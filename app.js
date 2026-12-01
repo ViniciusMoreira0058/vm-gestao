@@ -27,6 +27,8 @@ const ICONES = {
   espera:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
   clientes:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-1.8-5.6-4.5-6.6"/>',
   vmclub:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+  rotina:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  estoque:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
   importar:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/>',
   equipe:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   senha:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -42,7 +44,7 @@ const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
-try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='importar'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
+try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='importar'||h==='rotina'||h==='estoque'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
 
 let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2800); }
 
@@ -173,9 +175,12 @@ function tabs(){
   const pend = perfis.filter(p => !p.aprovado).length;
   const t = [['painel','Painel',0], ...ORDER.map(k => [k, SEC[k].nome, items.filter(i => i.secao===k && aberto(i)).length])];
   t.push(['espera','Aguardando horário',clientes.filter(c => c.aguardando).length], ['clientes','Clientes',0]);
+  if(gestao()){ const r = rotinaOk && tarefas.length ? resumoDia(hoje()) : null;
+    t.push(['rotina','Rotina da recepção', r ? r.total - r.feitas : 0], ['estoque','Estoque e recompra', estOk ? precisaComprar().length : 0]);
+    t[t.length-2].push('sep'); }
   if(gestao()) t.push(['vmclub','Assinantes VM Club',assin.filter(a => /atras/i.test(a.status)).length]);
   if(eu?.papel === 'dono') t.push(['importar','Importar planilhas',0], ['equipe','Equipe',pend]);
-  $('#tabs').innerHTML = t.map(([k,n,c]) => `<button class="mi${k==='equipe'||k==='espera'?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
+  $('#tabs').innerHTML = t.map(([k,n,c,sp]) => `<button class="mi${k==='equipe'||k==='espera'||sp?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
   $('#here').textContent = (t.find(x => x[0]===tab)||t[0])[1];
 }
 function menu(abrir){
@@ -189,6 +194,14 @@ function mini(on){
   b.title = on ? 'Expandir menu' : 'Encolher menu'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!on));
   try { localStorage.setItem('vm-menu-mini', on ? '1' : '0'); } catch(e){}
 }
+function painelGestao(){
+  const r = resumoDia(hoje()), fb = fbDe(hoje()), ontem = addDias(hoje(), -1), wOntem = new Date(ontem+'T12:00').getDay();
+  const semOntem = eu.papel === 'dono' && wOntem !== 0 && wOntem !== 1 && !fbDe(ontem) && feedbacks.length;
+  const novos = eu.papel === 'dono' ? feedbacks.filter(f => !f.lido_em).length : 0, comp = precisaComprar().length;
+  return `<div class="grid2 gest">
+  <button class="sec" data-tab="rotina"><h3>Rotina de hoje</h3><span class="n">${r.total ? `<b>${r.feitas} de ${r.total}</b> tarefas feitas` : 'Sem tarefas cadastradas'} · ${fb ? 'feedback enviado' : '<b>feedback pendente</b>'}${novos ? ` · ${novos} feedback${novos>1?'s':''} para ler` : ''}${semOntem ? ' · <b>ontem ficou sem feedback</b>' : ''}</span></button>
+  <button class="sec" data-tab="estoque"><h3>Recompra</h3><span class="n">${estoque.length ? comp ? `<b>${comp} ite${comp>1?'ns':'m'} para comprar agora</b>` : 'Nada para comprar agora' : 'Cadastre os itens do estoque'}</span></button></div>`;
+}
 function painel(){
   const by = k => items.filter(i => i.secao === k);
   const prox = by('reunioes').filter(i => i.status==='Agendada').sort((a,b) => (a.data||'').localeCompare(b.data||''))[0];
@@ -199,6 +212,7 @@ function painel(){
   return `<div class="hd"><h1>Olá, <em>${esc((eu?.nome||'').split(' ')[0])}</em></h1></div>${brush}
   <p class="lead">O caminho de cada assunto: anote a ideia, transforme em estratégia, coloque em prática e avalie se deu certo.</p>
   ${eu?.papel==='dono' && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
+  ${gestao() && rotinaOk && estOk ? painelGestao() : ''}
   <div class="painel"><div class="pa">
   <div class="flow"><div><strong>${nIde}</strong><span>ideias novas</span></div><div><strong>${nEst}</strong><span>estratégias em andamento</span></div><div><strong>${nMel}</strong><span>melhorias em avaliação</span></div></div>
   <div class="next">${prox ? `<span class="chip s-novo" style="justify-self:start">Próxima reunião</span><div class="big">${esc(fmt(prox.data))}${prox.hora?' · '+esc(prox.hora):''}</div><h2>${esc(prox.titulo)}</h2>` : `<span class="chip s-novo" style="justify-self:start">Reunião mensal</span><h2>Nenhuma reunião agendada</h2><div>A próxima 1ª quinta é <b>${esc(fmt(pq))}</b>.</div>`}
@@ -235,8 +249,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : secao(tab);
-  $('#fab').hidden = tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='rotina' ? viewRotina() : tab==='estoque' ? viewEstoque() : secao(tab);
+  $('#fab').hidden = tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'estoque' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -679,6 +693,241 @@ async function confirmaContratos(btn){
   $('#dlg').close(); impClub = null; toast(`${lista.length} contratos importados` + (saidas.length ? ` · ${saidas.length} foram para Cancelados` : '') + (voltas.length ? ` · ${voltas.length} voltaram` : '')); carregarAssin();
 }
 
+/* ================= ROTINA DA RECEPÇÃO ================= */
+let tarefas = [], feitas = [], feedbacks = [], rotinaOk = true, diaRot = null, modoRot = 'tarefas', tarAtual = null, fbDia = null;
+const TURNOS = ['Abertura','Durante o dia','Fechamento'];
+const DIAS_SEM = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const addDias = (d, n) => { const x = new Date(d+'T12:00'); x.setDate(x.getDate()+n); return iso(x); };
+const diaLongo = d => new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long', day:'2-digit', month:'long'});
+const tarefasDoDia = d => { const w = new Date(d+'T12:00').getDay(); return tarefas.filter(t => t.ativa && (t.dia_semana === null || t.dia_semana === undefined || t.dia_semana === w)); };
+async function carregarRotina(){
+  if(!gestao()) return;
+  if(!diaRot) diaRot = hoje();
+  const [a, b, c] = await Promise.all([
+    sb.from('tarefas').select('*').order('ordem'),
+    sb.from('tarefas_feitas').select('*').gte('dia', addDias(hoje(), -45)),
+    sb.from('feedbacks').select('*').order('dia', {ascending:false}).limit(60)]);
+  if(a.error || b.error || c.error){ rotinaOk = false; tarefas = []; feitas = []; feedbacks = []; return; }
+  rotinaOk = true; tarefas = a.data; feitas = b.data; feedbacks = c.data;
+}
+const feitaDe = (t, d) => feitas.find(f => f.tarefa_id === t && f.dia === d && f.feito);
+const fbDe = d => feedbacks.find(f => f.dia === d);
+function resumoDia(d){ const l = tarefasDoDia(d); return { total: l.length, feitas: l.filter(t => feitaDe(t.id, d)).length }; }
+const semTabelaRotina = () => `<div class="empty">Falta criar as tabelas da rotina e do estoque no banco.<br>Rode o arquivo <b>schema-rotina-estoque.sql</b> no SQL Editor do Supabase.</div>`;
+function viewRotina(){
+  const cab = `<div class="hd"><h1>Rotina da <em>recepção</em></h1></div>${brush}`;
+  if(!rotinaOk) return cab + semTabelaRotina();
+  const sub = `<div class="filt"><button data-modorot="tarefas" aria-pressed="${modoRot==='tarefas'}">Tarefas do dia</button><button data-modorot="feedbacks" aria-pressed="${modoRot==='feedbacks'}">Feedbacks${eu.papel==='dono' && feedbacks.some(f => !f.lido_em) ? ` (${feedbacks.filter(f => !f.lido_em).length} novos)` : ''}</button>${eu.papel==='dono' ? `<button data-modorot="editar" aria-pressed="${modoRot==='editar'}">Editar tarefas</button>` : ''}</div>`;
+  if(modoRot === 'feedbacks') return cab + sub + viewFeedbacks();
+  if(modoRot === 'editar' && eu.papel === 'dono') return cab + sub + viewEditarTarefas();
+  const d = diaRot, l = tarefasDoDia(d), r = resumoDia(d), fb = fbDe(d), ehHoje = d === hoje();
+  const pct = r.total ? Math.round(r.feitas / r.total * 100) : 0;
+  return cab + sub + `<div class="dianav"><button class="btn g" type="button" data-diarot="-1" aria-label="Dia anterior">‹</button><div><b>${ehHoje ? 'Hoje' : d === addDias(hoje(), -1) ? 'Ontem' : esc(diaLongo(d).split(',')[0])}</b><span>${esc(diaLongo(d))}</span></div><button class="btn g" type="button" data-diarot="1" ${ehHoje ? 'disabled' : ''} aria-label="Próximo dia">›</button></div>
+  <div class="prog"><div class="prog-t"><b>${r.feitas} de ${r.total} feitas</b><span>${pct}%</span></div><div class="pl-bar"><i style="width:${pct}%"></i></div></div>
+  <div class="fbcard ${fb ? 'ok' : ''}">${fb ? `<div><b>Feedback enviado</b><span>por ${esc(fb.autor_nome)} às ${esc(new Date(fb.enviado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))} · nota ${fb.nota}/5</span></div><button class="btn g" type="button" data-fbver="${esc(d)}">Ver${ehHoje ? ' / editar' : ''}</button>`
+    : `<div><b>Feedback do dia</b><span>${ehHoje ? 'Envie ao fechar o dia: como foi, o que deu errado, o que faltou.' : 'Não foi enviado.'}</span></div>${ehHoje || eu.papel==='dono' ? `<button class="btn y" type="button" data-fbnovo="${esc(d)}">Enviar feedback</button>` : ''}`}</div>
+  ${!l.length ? `<div class="empty">Nenhuma tarefa para este dia.${eu.papel==='dono' ? ' Cadastre em “Editar tarefas”.' : ''}</div>` : TURNOS.map(tu => { const g = l.filter(t => t.turno === tu); if(!g.length) return '';
+    return `<h2 class="s">${tu} <small>${g.filter(t => feitaDe(t.id, d)).length}/${g.length}</small></h2><div class="tars">${g.map(t => { const f = feitaDe(t.id, d);
+      return `<button class="tar ${f ? 'on' : ''}" type="button" data-tar="${esc(t.id)}" aria-pressed="${!!f}"><span class="box">${f ? '✓' : ''}</span><span class="tt">${esc(t.titulo)}${t.dia_semana!=null ? ` <em>só ${DIAS_SEM[t.dia_semana]}</em>` : ''}${f ? `<small>${esc(f.por_nome)} · ${esc(new Date(f.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</small>` : ''}</span></button>`; }).join('')}</div>`; }).join('')}`;
+}
+async function marcarTarefa(id){
+  const d = diaRot, f = feitas.find(x => x.tarefa_id === id && x.dia === d);
+  if(d !== hoje() && eu.papel !== 'dono'){ toast('Só dá para marcar as tarefas de hoje.'); return; }
+  const novo = !(f && f.feito);
+  const r = await sb.from('tarefas_feitas').upsert({ tarefa_id: id, dia: d, feito: novo, por: eu.id, por_nome: primeiro(eu.nome), em: new Date().toISOString() }, { onConflict: 'tarefa_id,dia' }).select();
+  if(r.error){ toast('Não consegui marcar: '+r.error.message); return; }
+  feitas = feitas.filter(x => !(x.tarefa_id === id && x.dia === d)).concat(r.data); render();
+}
+function viewEditarTarefas(){
+  return `<p class="lead">A lista que a recepção vê todo dia. Toque numa tarefa para mudar o texto, o turno ou o dia da semana.</p>
+  <div class="busca"><button class="btn y" type="button" id="tarNova">+ Nova tarefa</button></div>
+  ${TURNOS.map(tu => { const g = tarefas.filter(t => t.turno === tu); return `<h2 class="s">${tu}</h2><div class="tars">${g.length ? g.map(t => `<button class="tar ed ${t.ativa ? '' : 'off'}" type="button" data-taredit="${esc(t.id)}"><span class="tt">${esc(t.titulo)}${t.dia_semana!=null ? ` <em>só ${DIAS_SEM[t.dia_semana]}</em>` : ''}${t.ativa ? '' : ' <em>pausada</em>'}</span><span class="go">Editar</span></button>`).join('') : '<div class="empty">Nenhuma tarefa neste turno.</div>'}</div>`; }).join('')}`;
+}
+function abrirTarefa(id){
+  const t = id ? tarefas.find(x => x.id === id) : { titulo:'', turno:'Durante o dia', dia_semana:null, ativa:true, ordem: (Math.max(0, ...tarefas.map(x => x.ordem||0)) + 1) };
+  if(!t) return; tarAtual = { ...t }; atual = null; cliAtual = null; cliMsg = null;
+  $('#frm').innerHTML = `<h2>${id ? 'Editar' : 'Nova'} <span style="color:var(--teal)">tarefa</span></h2>
+  <label>Tarefa<input id="t-tit" maxlength="200" value="${esc(t.titulo)}" placeholder="Ex.: Repor café e água"></label>
+  <div class="two"><label>Turno<select id="t-tur">${TURNOS.map(x => `<option ${x===t.turno?'selected':''}>${x}</option>`).join('')}</select></label>
+  <label>Quando<select id="t-dia"><option value="">Todo dia</option>${DIAS_SEM.map((x,i) => `<option value="${i}" ${t.dia_semana===i?'selected':''}>Só ${x}</option>`).join('')}</select></label></div>
+  ${id ? `<label class="chk"><input type="checkbox" id="t-at" ${t.ativa ? 'checked' : ''}> Ativa (desmarque para pausar sem apagar o histórico)</label>` : ''}
+  <div class="acts"><div>${id ? '<button type="button" class="btn d" id="tarDel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="tarOk">Salvar</button></div></div>`;
+  $('#dlg').showModal(); setTimeout(() => $('#t-tit').focus(), 50);
+}
+async function salvarTarefa(btn){
+  const o = { titulo: $('#t-tit').value.trim().slice(0,200), turno: $('#t-tur').value, dia_semana: $('#t-dia').value === '' ? null : Number($('#t-dia').value) };
+  if(!o.titulo){ $('#t-tit').focus(); return; }
+  if($('#t-at')) o.ativa = $('#t-at').checked;
+  btn.disabled = true;
+  const r = tarAtual.id ? await sb.from('tarefas').update(o).eq('id', tarAtual.id).select() : await sb.from('tarefas').insert({ ...o, ordem: tarAtual.ordem }).select();
+  if(r.error || !r.data?.length){ toast('Não consegui salvar: '+(r.error?.message || 'sem permissão')); btn.disabled = false; return; }
+  tarefas = tarefas.filter(x => x.id !== r.data[0].id).concat(r.data).sort((a,b) => (a.ordem||0) - (b.ordem||0));
+  tarAtual = null; $('#dlg').close(); toast('Tarefa salva'); render();
+}
+const FB_CAMPOS = [
+  ['deu_certo','O que deu certo hoje','Ex.: fechamos 2 planos Prime; agenda cheia à tarde'],
+  ['deu_errado','O que deu errado e como foi resolvido','Ex.: barbeiro atrasou 20 min; remarcamos 1 cliente'],
+  ['clientes','Reclamações e elogios de clientes','Ex.: cliente elogiou o corte do Lucas; reclamaram da espera'],
+  ['faltou','O que faltou ou está acabando','Ex.: pomada matte, papel toalha'],
+  ['precisa_dono','O que precisa do Vinicius','Vira uma Pendência para ele decidir'],
+  ['ideia','Ideia do dia','Vira uma Ideia no app']
+];
+const FB_NUM = [['atendimentos','Atendimentos'],['faltas','Faltas (não vieram)'],['encaixes','Encaixes da lista de espera'],['planos','Planos VM Club vendidos'],['produtos','Produtos vendidos']];
+function abrirFeedback(d){
+  const fb = fbDe(d) || {}, r = resumoDia(d); fbDia = d; atual = null; cliAtual = null; cliMsg = null;
+  const pend = tarefasDoDia(d).filter(t => !feitaDe(t.id, d));
+  const pode = d === hoje() || eu.papel === 'dono';
+  $('#frm').innerHTML = `<h2>Feedback <span style="color:var(--teal)">do dia</span></h2>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(diaLongo(d))} · tarefas: ${r.feitas} de ${r.total} feitas${fb.autor_nome ? ' · enviado por '+esc(fb.autor_nome) : ''}</p>
+  ${pend.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">Ficaram sem marcar: ${esc(pend.map(t => t.titulo).join('; '))}.</p>` : ''}
+  <label>Como foi o dia?</label><div class="notas">${[1,2,3,4,5].map(n => `<button type="button" class="nota ${fb.nota===n?'on':''}" data-nota="${n}">${n}</button>`).join('')}<span>1 = muito ruim · 5 = excelente</span></div>
+  <div class="nums">${FB_NUM.map(([k,l]) => `<label>${l}<input type="number" min="0" inputmode="numeric" id="fb-${k}" value="${fb[k] ?? ''}"></label>`).join('')}</div>
+  <div class="two"><label>O caixa bateu?<select id="fb-caixa"><option value="">-</option>${['Bateu','Não bateu'].map(x => `<option ${fb.caixa===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Diferença e motivo<input id="fb-caixa_dif" value="${esc(fb.caixa_dif||'')}" placeholder="Ex.: faltou R$ 10 de troco"></label></div>
+  ${FB_CAMPOS.map(([k,l,ph]) => `<label>${l}<textarea id="fb-${k}" rows="2" placeholder="${esc(ph)}">${esc(fb[k]||'')}</textarea></label>`).join('')}
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">${pode ? 'Cancelar' : 'Fechar'}</button>${pode ? `<button type="button" class="btn t" id="fbOk">${fb.id ? 'Salvar' : 'Enviar feedback'}</button>` : ''}</div></div>`;
+  if(!pode) $('#frm').querySelectorAll('input,textarea,select,.nota').forEach(x => x.disabled = true);
+  $('#dlg').showModal();
+  if(eu.papel === 'dono' && fb.id && !fb.lido_em){ sb.from('feedbacks').update({ lido_em: new Date().toISOString() }).eq('id', fb.id).select().then(x => { if(!x.error && x.data?.[0]) Object.assign(fb, x.data[0]); }); }
+}
+async function enviarFeedback(btn){
+  const d = fbDia, antes = fbDe(d), nota = Number($('#frm .nota.on')?.dataset.nota || 0);
+  if(!nota){ toast('Escolha a nota do dia (1 a 5).'); return; }
+  const r0 = resumoDia(d), o = { dia: d, nota, tarefas_feitas: r0.feitas, tarefas_total: r0.total };
+  for(const [k] of FB_NUM){ const v = $('#fb-'+k).value; o[k] = v === '' ? null : Math.max(0, Math.round(Number(v))); }
+  o.caixa = $('#fb-caixa').value; o.caixa_dif = $('#fb-caixa_dif').value.trim().slice(0,300);
+  for(const [k] of FB_CAMPOS) o[k] = $('#fb-'+k).value.trim().slice(0,2000);
+  if(!antes){ o.autor = eu.id; o.autor_nome = primeiro(eu.nome); o.enviado_em = new Date().toISOString(); }
+  btn.disabled = true;
+  const r = await sb.from('feedbacks').upsert(o, { onConflict: 'dia' }).select();
+  if(r.error){ toast('Não consegui enviar: '+r.error.message); btn.disabled = false; return; }
+  feedbacks = feedbacks.filter(x => x.dia !== d).concat(r.data).sort((a,b) => b.dia.localeCompare(a.dia));
+  const quem = primeiro(eu.nome), quando = fmtData(d), extra = [];
+  try{
+    if(o.precisa_dono && o.precisa_dono !== (antes?.precisa_dono || '')){ await salvar(null, { secao:'pendencias', titulo: o.precisa_dono.split('\n')[0].slice(0,150), detalhe: `Do feedback de ${quando} (${quem}):\n${o.precisa_dono}`, status:'Aberta', levar:false }); extra.push('pendência criada'); }
+    if(o.ideia && o.ideia !== (antes?.ideia || '')){ await salvar(null, { secao:'ideias', titulo: o.ideia.split('\n')[0].slice(0,150), detalhe: `Do feedback de ${quando} (${quem}):\n${o.ideia}`, status:'Nova' }); extra.push('ideia criada'); }
+  }catch(x){}
+  $('#dlg').close(); fbDia = null; toast('Feedback enviado' + (extra.length ? ' · ' + extra.join(' e ') : '')); render();
+}
+function viewFeedbacks(){
+  if(!feedbacks.length) return `<div class="empty">Nenhum feedback enviado ainda.</div>`;
+  const ult = feedbacks.slice(0, 30), media = (ult.reduce((s,f) => s + (f.nota||0), 0) / ult.length).toFixed(1).replace('.', ',');
+  const faltando = []; for(let i = 1; i <= 14; i++){ const d = addDias(hoje(), -i); const w = new Date(d+'T12:00').getDay(); if(w !== 0 && w !== 1 && !fbDe(d)) faltando.push(d); }
+  return `<div class="flow"><div><strong>${media}</strong><span>nota média (últimos ${ult.length})</span></div><div><strong>${faltando.length}</strong><span>dias sem feedback (14 dias, sem dom/seg)</span></div><div><strong>${ult.filter(f => f.caixa === 'Não bateu').length}</strong><span>dias com caixa que não bateu</span></div></div>
+  <div class="list">${ult.map(f => `<button class="item" type="button" data-fbver="${esc(f.dia)}"><div class="row"><h3>${esc(diaLongo(f.dia))}</h3><span class="chip s-${f.nota>=4?'ok':f.nota>=3?'and':'novo'}">Nota ${f.nota}/5</span></div>
+    <div class="meta"><span>${esc(f.autor_nome)}</span>${f.atendimentos!=null?`<span>${f.atendimentos} atendimentos</span>`:''}${f.faltas?`<span>${f.faltas} faltas</span>`:''}${f.planos?`<span>${f.planos} planos</span>`:''}${f.tarefas_total?`<span>tarefas ${f.tarefas_feitas}/${f.tarefas_total}</span>`:''}${f.caixa==='Não bateu'?'<span style="color:var(--yel)">caixa não bateu</span>':''}${eu.papel==='dono' && !f.lido_em ? '<span style="color:var(--teal)">novo</span>' : ''}</div>
+    ${f.deu_errado ? `<p class="dt"><b>Deu errado:</b> ${esc(f.deu_errado)}</p>` : ''}${f.faltou ? `<p class="dt"><b>Faltou:</b> ${esc(f.faltou)}</p>` : ''}</button>`).join('')}</div>`;
+}
+
+/* ================= ESTOQUE E RECOMPRA ================= */
+let estoque = [], estOk = true, estAtual = null, filtroEst = 'comprar';
+const CAT_EST = ['Venda','Uso na barbearia'];
+const num = v => Number(String(v ?? '').replace(',', '.')) || 0;
+const fmtN = v => (Math.round(v * 10) / 10).toLocaleString('pt-BR');
+const diasEntre = (a, b) => Math.round((new Date(b+'T12:00') - new Date(a+'T12:00')) / 864e5);
+function prevEst(e){
+  const porDia = num(e.consumo_semana) / 7, passados = Math.max(0, diasEntre(e.contado_em || hoje(), hoje()));
+  const agora = Math.max(0, num(e.qtd) - porDia * passados);
+  const dias = porDia > 0 ? Math.floor(agora / porDia) : null;
+  const aviso = Number(e.aviso_dias ?? 7);
+  const st = agora <= 0 && porDia > 0 ? 'Acabou' : dias === null ? 'Sem consumo' : dias <= aviso ? 'Comprar agora' : dias <= aviso + 7 ? 'Atenção' : 'OK';
+  const sug = porDia > 0 ? Math.max(Math.ceil(porDia * 30 - agora), 0) : 0;
+  return { agora, dias, st, acaba: dias === null ? null : addDias(hoje(), dias), sug: e.pedido_qtd ? num(e.pedido_qtd) : sug };
+}
+Object.assign(CLS, { 'Comprar agora':'novo', Acabou:'novo', 'Atenção':'and', OK:'ok', 'Sem consumo':'off' });
+async function carregarEstoque(){
+  if(!gestao()) return;
+  const r = await sb.from('estoque').select('*').order('nome');
+  if(r.error){ estOk = false; estoque = []; return; }
+  estOk = true; estoque = r.data;
+}
+const precisaComprar = () => estoque.filter(e => ['Comprar agora','Acabou'].includes(prevEst(e).st));
+function viewEstoque(){
+  const cab = `<div class="hd"><h1>Estoque e <em>recompra</em></h1></div>${brush}`;
+  if(!estOk) return cab + semTabelaRotina();
+  if(!estoque.length) return cab + `<p class="lead">Cadastre os produtos que vendem e os itens de uso (lâminas, álcool, toalhas, café). Com a quantidade e quanto gasta por semana, o app avisa quando comprar.</p><div class="busca"><button class="btn y" type="button" id="estNovo">+ Novo item</button></div><div class="empty">Nenhum item cadastrado ainda.</div>`;
+  const P = estoque.map(e => ({ e, p: prevEst(e) })), comprar = P.filter(x => ['Comprar agora','Acabou'].includes(x.p.st)), aten = P.filter(x => x.p.st === 'Atenção');
+  const custo = comprar.reduce((s,x) => s + (x.e.preco ? num(x.e.preco) * x.p.sug : 0), 0);
+  let l = filtroEst === 'comprar' ? [...comprar, ...aten] : filtroEst === 'todos' ? P : P.filter(x => x.e.categoria === filtroEst);
+  l = l.sort((a,b) => (a.p.dias ?? 9999) - (b.p.dias ?? 9999) || a.e.nome.localeCompare(b.e.nome));
+  return cab + `<p class="lead">O app calcula quanto ainda tem pelo consumo da semana. Na <b>quinta</b>, conte o estoque e toque em <b>Contei</b>: o consumo se ajusta sozinho. Quando chegar compra, toque em <b>Repus</b>.</p>
+  <div class="flow"><div><strong>${comprar.length}</strong><span>comprar agora</span></div><div><strong>${aten.length}</strong><span>acabam em breve</span></div><div><strong class="money">${custo ? esc(moeda0(custo)) : '-'}</strong><span>custo estimado da compra</span></div></div>
+  <div class="busca"><button class="btn y" type="button" id="estNovo">+ Novo item</button>${comprar.length ? `<button class="btn g" type="button" id="estLista">Copiar lista de compras</button>` : ''}</div>
+  <div class="filt"><button data-fest="comprar" aria-pressed="${filtroEst==='comprar'}">Comprar e atenção (${comprar.length + aten.length})</button><button data-fest="Venda" aria-pressed="${filtroEst==='Venda'}">Venda</button><button data-fest="Uso na barbearia" aria-pressed="${filtroEst==='Uso na barbearia'}">Uso na barbearia</button><button data-fest="todos" aria-pressed="${filtroEst==='todos'}">Todos (${estoque.length})</button></div>
+  <div class="list">${l.length ? l.map(({e,p}) => `<div class="cli est"><button class="cli-main" type="button" data-est="${esc(e.id)}"><h3>${esc(e.nome)}</h3>
+    <div class="meta"><span>~${fmtN(p.agora)} ${esc(e.unidade)} agora</span><span>${num(e.consumo_semana) ? `gasta ${fmtN(num(e.consumo_semana))}/semana` : 'consumo não informado'}</span>${p.acaba ? `<span>${p.dias <= 0 ? 'acabou' : `acaba ~${esc(fmtData(p.acaba).slice(0,5))} (${p.dias} dias)`}</span>` : ''}${e.fornecedor ? `<span>${esc(e.fornecedor)}</span>` : ''}</div>
+    ${['Comprar agora','Acabou'].includes(p.st) && p.sug ? `<p class="dt">Sugestão: comprar <b>${fmtN(p.sug)} ${esc(e.unidade)}</b>${e.preco ? ` (≈ ${esc(moeda(num(e.preco) * p.sug))})` : ''}</p>` : ''}</button>
+    <div class="cli-acts">${chip(p.st)}<button class="btn g" type="button" data-estcont="${esc(e.id)}">Contei</button><button class="btn t" type="button" data-estrep="${esc(e.id)}">Repus</button>${e.contato ? `<a class="btn wa" href="${esc(linkForn(e, p))}" target="_blank" rel="noopener">Pedir</a>` : ''}</div></div>`).join('') : `<div class="empty">${filtroEst==='comprar' ? 'Nada para comprar agora.' : 'Nenhum item aqui.'}</div>`}</div>`;
+}
+function linkForn(e, p){
+  const c = String(e.contato || '').trim();
+  if(/^https?:\/\//i.test(c)) return c;
+  const tel = normTel(c); if(!tel) return '#';
+  return `https://wa.me/${tel}?text=${encodeURIComponent(`Olá! Aqui é da VM BARBEARIA. Gostaria de pedir ${p.sug ? fmtN(p.sug)+' '+e.unidade+' de ' : ''}${e.nome}. Pode me passar valor e prazo?`)}`;
+}
+function abrirEst(id){
+  const e = id ? estoque.find(x => x.id === id) : { nome:'', categoria:'Venda', unidade:'un', qtd:'', consumo_semana:'', aviso_dias:7, pedido_qtd:'', fornecedor:'', contato:'', preco:'', obs:'' };
+  if(!e) return; estAtual = { ...e }; atual = null; cliAtual = null; cliMsg = null;
+  const p = id ? prevEst(e) : null;
+  $('#frm').innerHTML = `<h2>${id ? esc(e.nome) : 'Novo <span style="color:var(--teal)">item</span>'}</h2>
+  ${p ? `<p style="margin:0;color:var(--mut);font-size:13px">Agora ~${fmtN(p.agora)} ${esc(e.unidade)} · contado em ${esc(fmtData(e.contado_em))}${e.ultima_compra ? ' · última compra '+esc(fmtData(e.ultima_compra)) : ''}</p>` : ''}
+  <label>Nome<input id="e-nome" maxlength="120" value="${esc(e.nome)}" placeholder="Ex.: Pomada matte 100g"></label>
+  <div class="two"><label>Tipo<select id="e-cat">${CAT_EST.map(x => `<option ${x===e.categoria?'selected':''}>${x}</option>`).join('')}</select></label><label>Unidade<input id="e-un" maxlength="20" value="${esc(e.unidade)}" placeholder="un, frasco, caixa, litro"></label>
+  ${id ? '' : `<label>Quantidade que tem hoje<input id="e-qtd" inputmode="decimal" value="${esc(e.qtd)}"></label>`}<label>Quanto gasta por semana<input id="e-cons" inputmode="decimal" value="${esc(e.consumo_semana)}" placeholder="Ex.: 3"></label>
+  <label>Avisar quantos dias antes de acabar<input id="e-aviso" type="number" min="0" value="${esc(e.aviso_dias)}"></label><label>Quanto costuma comprar (opcional)<input id="e-ped" inputmode="decimal" value="${esc(e.pedido_qtd ?? '')}"></label>
+  <label>Fornecedor<input id="e-forn" maxlength="120" value="${esc(e.fornecedor)}"></label><label>WhatsApp ou site do fornecedor<input id="e-cont" maxlength="300" value="${esc(e.contato)}" placeholder="(16) 99999-9999 ou https://..."></label>
+  <label>Preço por unidade (R$)<input id="e-preco" inputmode="decimal" value="${esc(e.preco ?? '')}"></label></div>
+  <label>Observações<textarea id="e-obs" rows="2">${esc(e.obs)}</textarea></label>
+  <p style="margin:0;font-size:12.5px;color:var(--mut)">O “gasta por semana” é um chute no começo. A cada contagem (“Contei”), o app compara com o que realmente saiu e ajusta sozinho.</p>
+  <div class="acts"><div>${id && eu.papel==='dono' ? '<button type="button" class="btn d" id="estDel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="estOk">Salvar</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function gravaEst(id, o){
+  o.atualizado_em = new Date().toISOString();
+  const r = id ? await sb.from('estoque').update(o).eq('id', id).select() : await sb.from('estoque').insert(o).select();
+  if(r.error || !r.data?.length){ toast('Não consegui salvar: '+(r.error?.message || 'sem permissão')); return false; }
+  estoque = estoque.filter(x => x.id !== r.data[0].id).concat(r.data).sort((a,b) => a.nome.localeCompare(b.nome)); return true;
+}
+async function salvarEst(btn){
+  const o = { nome: $('#e-nome').value.trim().slice(0,120), categoria: $('#e-cat').value, unidade: $('#e-un').value.trim().slice(0,20) || 'un',
+    consumo_semana: num($('#e-cons').value), aviso_dias: Math.max(0, Math.round(num($('#e-aviso').value))), pedido_qtd: $('#e-ped').value.trim() ? num($('#e-ped').value) : null,
+    fornecedor: $('#e-forn').value.trim().slice(0,120), contato: $('#e-cont').value.trim().slice(0,300), preco: $('#e-preco').value.trim() ? num($('#e-preco').value) : null, obs: $('#e-obs').value.trim().slice(0,1000) };
+  if(!o.nome){ $('#e-nome').focus(); return; }
+  if(!estAtual.id){ o.qtd = num($('#e-qtd').value); o.contado_em = hoje(); }
+  btn.disabled = true;
+  if(await gravaEst(estAtual.id, o)){ $('#dlg').close(); estAtual = null; toast('Item salvo'); render(); } else btn.disabled = false;
+}
+function abrirMov(id, tipo){
+  const e = estoque.find(x => x.id === id); if(!e) return; const p = prevEst(e); estAtual = { ...e, _tipo: tipo }; atual = null; cliAtual = null; cliMsg = null;
+  $('#frm').innerHTML = tipo === 'contar' ? `<h2>Contei <span style="color:var(--teal)">${esc(e.nome)}</span></h2>
+    <p style="margin:0;color:var(--mut);font-size:13px">O app estimava ~${fmtN(p.agora)} ${esc(e.unidade)}. Quanto tem de verdade?</p>
+    <label>Quantidade agora (${esc(e.unidade)})<input id="m-q" inputmode="decimal" autofocus></label>
+    <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="movOk">Salvar contagem</button></div></div>`
+  : `<h2>Repus <span style="color:var(--teal)">${esc(e.nome)}</span></h2>
+    <p style="margin:0;color:var(--mut);font-size:13px">Tinha ~${fmtN(p.agora)} ${esc(e.unidade)}. Quanto chegou?</p>
+    <label>Quantidade que chegou (${esc(e.unidade)})<input id="m-q" inputmode="decimal" value="${p.sug ? fmtN(p.sug) : ''}"></label>
+    <label>Preço por unidade (opcional)<input id="m-p" inputmode="decimal" value="${esc(e.preco ?? '')}"></label>
+    <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="movOk">Salvar</button></div></div>`;
+  $('#dlg').showModal(); setTimeout(() => $('#m-q').focus(), 50);
+}
+async function salvarMov(btn){
+  const e = estAtual, v = $('#m-q').value.trim(); if(v === ''){ $('#m-q').focus(); return; }
+  const q = Math.max(0, num(v)), p = prevEst(e), o = {};
+  if(e._tipo === 'contar'){
+    const dias = diasEntre(e.contado_em || hoje(), hoje()), saiu = num(e.qtd) - q;
+    if(dias >= 3 && saiu >= 0){ const real = saiu / dias * 7, velho = num(e.consumo_semana); o.consumo_semana = Math.round((velho ? (velho + real) / 2 : real) * 10) / 10; }
+    o.qtd = q; o.contado_em = hoje();
+  } else {
+    o.qtd = Math.round((p.agora + q) * 100) / 100; o.contado_em = hoje(); o.ultima_compra = hoje();
+    if($('#m-p').value.trim()) o.preco = num($('#m-p').value);
+  }
+  btn.disabled = true;
+  if(await gravaEst(e.id, o)){ $('#dlg').close(); estAtual = null; toast(e._tipo === 'contar' ? 'Contagem salva' + (o.consumo_semana !== undefined ? ` · consumo ajustado para ${fmtN(o.consumo_semana)}/semana` : '') : 'Reposição salva'); render(); } else btn.disabled = false;
+}
+function listaCompras(){
+  const l = precisaComprar().map(e => { const p = prevEst(e); return `- ${e.nome}: ${p.sug ? fmtN(p.sug)+' '+e.unidade : 'repor'}${e.fornecedor ? ' ('+e.fornecedor+')' : ''}`; });
+  return `Lista de compras VM BARBEARIA · ${fmtData(hoje())}\n` + l.join('\n');
+}
+
 /* ================= IMPORTAR PLANILHAS (central) ================= */
 const TIPOS_PLANILHA = [
   {id:'clientes', nome:'Clientes', ic:'clientes', desc:'Cadastro de clientes do sistema da barbearia (nome, WhatsApp, nascimento, última visita). Importar de novo só atualiza e acrescenta os novos.'},
@@ -746,6 +995,25 @@ document.addEventListener('click', async e => {
     if(st === 'Voltou' && !cancAtual.voltou_em) up.voltou_em = new Date().toISOString();
     if(await salvarCanc(cancAtual.id, up)){ $('#dlg').close(); cancAtual = null; toast('Salvo'); render(); } else b.disabled = false; return; }
   if(b.id==='canc-del' && cancAtual){ const r = await sb.from('cancelados').delete().eq('id', cancAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } canc = canc.filter(x => x.id !== cancAtual.id); cancAtual = null; $('#dlg').close(); toast('Apagado'); render(); return; }
+  if(b.dataset.modorot){ modoRot = b.dataset.modorot; render(); return; }
+  if(b.dataset.diarot){ diaRot = addDias(diaRot, Number(b.dataset.diarot)); if(diaRot > hoje()) diaRot = hoje(); render(); return; }
+  if(b.dataset.tar){ b.disabled = true; await marcarTarefa(b.dataset.tar); return; }
+  if(b.id==='tarNova'){ abrirTarefa(null); return; }
+  if(b.dataset.taredit){ abrirTarefa(b.dataset.taredit); return; }
+  if(b.id==='tarOk'){ await salvarTarefa(b); return; }
+  if(b.id==='tarDel' && tarAtual){ if(!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Toque de novo para apagar'; return; } const r = await sb.from('tarefas').delete().eq('id', tarAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } tarefas = tarefas.filter(x => x.id !== tarAtual.id); tarAtual = null; $('#dlg').close(); toast('Tarefa apagada'); render(); return; }
+  if(b.dataset.fbnovo || b.dataset.fbver){ abrirFeedback(b.dataset.fbnovo || b.dataset.fbver); return; }
+  if(b.dataset.nota){ $('#frm').querySelectorAll('.nota').forEach(x => x.classList.toggle('on', x === b)); return; }
+  if(b.id==='fbOk'){ await enviarFeedback(b); return; }
+  if(b.dataset.fest){ filtroEst = b.dataset.fest; render(); return; }
+  if(b.id==='estNovo'){ abrirEst(null); return; }
+  if(b.dataset.est){ abrirEst(b.dataset.est); return; }
+  if(b.id==='estOk'){ await salvarEst(b); return; }
+  if(b.dataset.estcont){ abrirMov(b.dataset.estcont, 'contar'); return; }
+  if(b.dataset.estrep){ abrirMov(b.dataset.estrep, 'repor'); return; }
+  if(b.id==='movOk'){ await salvarMov(b); return; }
+  if(b.id==='estLista'){ const t = listaCompras(); try{ await navigator.clipboard.writeText(t); toast('Lista copiada. Cole no WhatsApp.'); }catch(x){ toast('Não consegui copiar.'); } return; }
+  if(b.id==='estDel' && estAtual){ if(!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Toque de novo para apagar'; return; } const r = await sb.from('estoque').delete().eq('id', estAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } estoque = estoque.filter(x => x.id !== estAtual.id); estAtual = null; $('#dlg').close(); toast('Item apagado'); render(); return; }
   if(b.id==='club-ok'){ await confirmaContratos(b); return; }
   if(b.dataset.msgcli){ abrirMensagens(b.dataset.msgcli, b.dataset.sug); return; }
   if(b.dataset.cli){ abrirCliente(b.dataset.cli); return; }
@@ -817,7 +1085,7 @@ document.addEventListener('dragleave', e => { if(!e.relatedTarget && $('.drop'))
 document.addEventListener('drop', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.remove('on'); const f = e.dataTransfer?.files?.[0]; if(f){ modoArquivo = 'auto'; lerArquivo(f); } });
 addEventListener('keydown', e => { if(e.key==='Escape') menu(false); });
 $('#dlg').addEventListener('click', e => { if(e.target === $('#dlg')) $('#dlg').close(); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]||((h==='equipe'||h==='importar')&&eu?.papel==='dono')){ tab = h; render(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||(gestao()&&(h==='vmclub'||h==='rotina'||h==='estoque'))||SEC[h]||((h==='equipe'||h==='importar')&&eu?.papel==='dono')){ tab = h; render(); } });
 
 /* ================= INÍCIO ================= */
 let iniciando = false;
@@ -835,11 +1103,11 @@ async function iniciar(){
     eu = r.data || {id:session.user.id, nome:session.user.email, aprovado:false, papel:'equipe'};
     if(!eu.aprovado){ telaAguardando(); return; }
     if(tab==='equipe' && eu.papel!=='dono') tab = 'painel';
-    if(tab==='vmclub' && !gestao()) tab = 'painel';
+    if((tab==='vmclub'||tab==='rotina'||tab==='estoque') && !gestao()) tab = 'painel';
     if((tab==='importar'||tab==='equipe') && eu?.papel!=='dono') tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
     $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
-    await Promise.all([carregar(), carregarClientes(), carregarAssin()]);
+    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarEstoque()]); render();
     if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
   } finally { iniciando = false; }
 }
