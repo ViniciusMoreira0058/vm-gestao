@@ -174,7 +174,7 @@ function card(i){
 }
 function tabs(){
   const pend = perfis.filter(p => !p.aprovado).length;
-  const t = [['painel','Painel',0], ...ORDER.map(k => [k, SEC[k].nome, items.filter(i => i.secao===k && aberto(i)).length])];
+  const t = [['painel','Dashboard',0], ...ORDER.map(k => [k, SEC[k].nome, items.filter(i => i.secao===k && aberto(i)).length])];
   t.push(['espera','Aguardando horário',clientes.filter(c => c.aguardando).length], ['clientes','Clientes',0]);
   if(gestao()){ const r = rotinaOk && tarefas.length ? resumoDia(hoje()) : null;
     t.push(['rotina','Rotina da recepção', r ? r.total - r.feitas : 0]); t[t.length-1].push('sep'); }
@@ -202,10 +202,12 @@ function painel(){
   const pq = primeiraQuinta();
   const nIde = by('ideias').filter(aberto).length, nEst = by('estrategias').filter(aberto).length, nMel = by('melhorias').filter(aberto).length;
   const pend = perfis.filter(p => !p.aprovado).length;
-  return `<div class="hd"><h1>Olá, <em>${esc((eu?.nome||'').split(' ')[0])}</em></h1></div>${brush}
-  <p class="lead">O caminho de cada assunto: anote a ideia, transforme em estratégia, coloque em prática e avalie se deu certo.</p>
+  const saud = new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite';
+  return `<div class="hd dash-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>Dash<em>board</em></h1></div><p class="saud">${saud}, <b>${esc((eu?.nome||'').split(' ')[0])}</b></p></div>${brush}
   ${eu?.papel==='dono' && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
-  ${gestao() ? painelDash() : ''}
+  ${gestao() ? painelDash() + relBloco() : ''}
+  <h2 class="s">Gestão da equipe</h2>
+  <p class="lead">O caminho de cada assunto: anote a ideia, transforme em estratégia, coloque em prática e avalie se deu certo.</p>
   <div class="painel"><div class="pa">
   <div class="flow"><div><strong>${nIde}</strong><span>ideias novas</span></div><div><strong>${nEst}</strong><span>estratégias em andamento</span></div><div><strong>${nMel}</strong><span>melhorias em avaliação</span></div></div>
   <div class="next">${prox ? `<span class="chip s-novo" style="justify-self:start">Próxima reunião</span><div class="big">${esc(fmt(prox.data))}${prox.hora?' · '+esc(prox.hora):''}</div><h2>${esc(prox.titulo)}</h2>` : `<span class="chip s-novo" style="justify-self:start">Reunião mensal</span><h2>Nenhuma reunião agendada</h2><div>A próxima 1ª quinta é <b>${esc(fmt(pq))}</b>.</div>`}
@@ -326,7 +328,7 @@ function abrirMensagens(id, sugerido){
   lista.sort((a,b) => (b.id===sugerido) - (a.id===sugerido));
   $('#frm').innerHTML = `<h2>Mensagem para <span style="color:var(--teal)">${esc(primeiro(c.nome) || 'cliente')}</span></h2>
   <p style="margin:0;color:var(--mut);font-size:13px">Toque numa mensagem para abrir o WhatsApp já com o texto. Dá pra mudar antes de enviar.</p>
-  <div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(c, preenche(m.txt, c)))}" target="_blank" rel="noopener" data-wa="${esc(c.id)}" data-modelo="${esc(m.id)}"><b>${esc(m.nome)}</b><span>${esc(preenche(m.txt, c))}</span></a>`).join('')}</div>
+  ${ultimoContatoTxt(c.telefone)}<div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(c, preenche(m.txt, c)))}" target="_blank" rel="noopener" data-wa="${esc(c.id)}" data-modelo="${esc(m.id)}" ${lg('Cliente', m.nome, c.nome, c.telefone)}><b>${esc(m.nome)}</b><span>${esc(preenche(m.txt, c))}</span></a>`).join('')}</div>
   <p style="margin:0;color:var(--mut);font-size:12.5px">Para criar uma mensagem pronta: escreva o texto na seção Mensagens usando {nome} e mude o status para “Na prática”.</p>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   if(!$('#dlg').open) $('#dlg').showModal();
@@ -571,7 +573,7 @@ function abrirMsgCanc(id){
   const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
   $('#frm').innerHTML = `<h2>Recuperar <span style="color:var(--teal)">${esc(primeiro(a.nome) || 'cliente')}</span></h2>
   <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</p>
-  <div class="msgs">${MODELOS_CANC.map(m => `<a class="msg" href="${esc(waTxt(a, preenche(m.txt, a)))}" target="_blank" rel="noopener" data-fecha="1" data-canccont="${esc(a.id)}"><b>${esc(m.nome)}</b><span>${esc(preenche(m.txt, a))}</span></a>`).join('')}</div>
+  ${ultimoContatoTxt(a.telefone)}<div class="msgs">${MODELOS_CANC.map(m => `<a class="msg" href="${esc(waTxt(a, preenche(m.txt, a)))}" target="_blank" rel="noopener" data-fecha="1" data-canccont="${esc(a.id)}" ${lg('Cancelado', m.nome, a.nome, a.telefone)}><b>${esc(m.nome)}</b><span>${esc(preenche(m.txt, a))}</span></a>`).join('')}</div>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
 }
@@ -633,7 +635,7 @@ function abrirMsgAssin(id, sug){
   const fill = t => preenche(t.replace(/\{plano\}/gi, a.plano.replace(/\s*\(ANTIGO\)/i,'')).replace(/\{vencimento\}/gi, fmtData(a.vencimento)), a);
   $('#frm').innerHTML = `<h2>Mensagem para <span style="color:var(--teal)">${esc(primeiro(a.nome) || 'assinante')}</span></h2>
   <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · vence ${esc(fmtData(a.vencimento))}</p>
-  <div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(a, fill(m.txt)))}" target="_blank" rel="noopener" data-fecha="1"><b>${esc(m.nome)}</b><span>${esc(fill(m.txt))}</span></a>`).join('')}</div>
+  ${ultimoContatoTxt(a.telefone)}<div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(a, fill(m.txt)))}" target="_blank" rel="noopener" data-fecha="1" ${lg('Assinante', m.nome, a.nome, a.telefone)}><b>${esc(m.nome)}</b><span>${esc(fill(m.txt))}</span></a>`).join('')}</div>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
 }
@@ -719,8 +721,8 @@ function viewRotina(){
   const pct = r.total ? Math.round(r.feitas / r.total * 100) : 0;
   return cab + sub + `<div class="dianav"><button class="btn g" type="button" data-diarot="-1" aria-label="Dia anterior">‹</button><div><b>${ehHoje ? 'Hoje' : d === addDias(hoje(), -1) ? 'Ontem' : esc(diaLongo(d).split(',')[0])}</b><span>${esc(diaLongo(d))}</span></div><button class="btn g" type="button" data-diarot="1" ${ehHoje ? 'disabled' : ''} aria-label="Próximo dia">›</button></div>
   <div class="prog"><div class="prog-t"><b>${r.feitas} de ${r.total} feitas</b><span>${pct}%</span></div><div class="pl-bar"><i style="width:${pct}%"></i></div></div>
-  <div class="fbcard ${fb ? 'ok' : ''}">${fb ? `<div><b>Feedback enviado</b><span>por ${esc(fb.autor_nome)} às ${esc(new Date(fb.enviado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))} · nota ${fb.nota}/5</span></div><button class="btn g" type="button" data-fbver="${esc(d)}">Ver${ehHoje ? ' / editar' : ''}</button>`
-    : `<div><b>Feedback do dia</b><span>${ehHoje ? 'Envie ao fechar o dia: como foi, o que deu errado, o que faltou.' : 'Não foi enviado.'}</span></div>${ehHoje || eu.papel==='dono' ? `<button class="btn y" type="button" data-fbnovo="${esc(d)}">Enviar feedback</button>` : ''}`}</div>
+  <div class="fbcard ${fb ? 'ok' : ''}">${fb ? `<div><b>Feedback enviado</b><span>por ${esc(fb.autor_nome)} às ${esc(new Date(fb.enviado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))} · nota ${fb.nota}/5</span></div><span class="foot-btns"><button class="btn g" type="button" data-fbver="${esc(d)}">Ver${ehHoje ? ' / editar' : ''}</button><button class="btn y" type="button" data-pdfdia="${esc(d)}" data-pdfpessoa="${esc(fb.autor || '')}">PDF do feedback</button></span>`
+    : `<div><b>Feedback do dia</b><span>${ehHoje ? 'Ao fechar o dia: preencha, gere o PDF e envie no grupo da equipe.' : 'Não foi enviado.'}</span></div>${ehHoje || eu.papel==='dono' ? `<button class="btn y" type="button" data-fbnovo="${esc(d)}">Gerar feedback</button>` : ''}`}</div>
   ${!l.length ? `<div class="empty">Nenhuma tarefa para este dia.${eu.papel==='dono' ? ' Cadastre em “Editar tarefas”.' : ''}</div>` : TURNOS.map(tu => { const g = l.filter(t => t.turno === tu); if(!g.length) return '';
     return `<h2 class="s">${tu} <small>${g.filter(t => feitaDe(t.id, d)).length}/${g.length}</small></h2><div class="tars">${g.map(t => { const f = feitaDe(t.id, d);
       return `<button class="tar ${f ? 'on' : ''}" type="button" data-tar="${esc(t.id)}" aria-pressed="${!!f}"><span class="box">${f ? '✓' : ''}</span><span class="tt">${esc(t.titulo)}${t.dia_semana!=null ? ` <em>só ${DIAS_SEM[t.dia_semana]}</em>` : ''}${f ? `<small>${esc(f.por_nome)} · ${esc(new Date(f.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</small>` : ''}</span></button>`; }).join('')}</div>`; }).join('')}`;
@@ -779,7 +781,7 @@ function abrirFeedback(d){
   <div class="nums">${FB_NUM.map(([k,l]) => `<label>${l}<input type="number" min="0" inputmode="numeric" id="fb-${k}" value="${fb[k] ?? ''}"></label>`).join('')}</div>
   <div class="two"><label>O caixa bateu?<select id="fb-caixa"><option value="">-</option>${['Bateu','Não bateu'].map(x => `<option ${fb.caixa===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Diferença e motivo<input id="fb-caixa_dif" value="${esc(fb.caixa_dif||'')}" placeholder="Ex.: faltou R$ 10 de troco"></label></div>
   ${FB_CAMPOS.map(([k,l,ph]) => `<label>${l}<textarea id="fb-${k}" rows="2" placeholder="${esc(ph)}">${esc(fb[k]||'')}</textarea></label>`).join('')}
-  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">${pode ? 'Cancelar' : 'Fechar'}</button>${pode ? `<button type="button" class="btn t" id="fbOk">${fb.id ? 'Salvar' : 'Enviar feedback'}</button>` : ''}</div></div>`;
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">${pode ? 'Cancelar' : 'Fechar'}</button>${pode ? `<button type="button" class="btn t" id="fbOk">${fb.id ? 'Salvar e gerar PDF' : 'Gerar feedback'}</button>` : ''}</div></div>`;
   if(!pode) $('#frm').querySelectorAll('input,textarea,select,.nota').forEach(x => x.disabled = true);
   $('#dlg').showModal();
   if(eu.papel === 'dono' && fb.id && !fb.lido_em){ sb.from('feedbacks').update({ lido_em: new Date().toISOString() }).eq('id', fb.id).select().then(x => { if(!x.error && x.data?.[0]) Object.assign(fb, x.data[0]); }); }
@@ -802,7 +804,8 @@ async function enviarFeedback(btn){
     if(compOk && o.faltou && o.faltou !== (antes?.faltou || '')){ const r2 = await sb.from('compras').insert({ tipo:'Comprar', descricao: o.faltou.slice(0,500), urgencia:'Importante', criado_por: eu.id, criado_nome: quem }).select(); if(!r2.error && r2.data?.[0]){ compras.unshift(r2.data[0]); extra.push('anotado em Comprar e consertar'); } }
     if(o.ideia && o.ideia !== (antes?.ideia || '')){ await salvar(null, { secao:'ideias', titulo: o.ideia.split('\n')[0].slice(0,150), detalhe: `Do feedback de ${quando} (${quem}):\n${o.ideia}`, status:'Nova' }); extra.push('ideia criada'); }
   }catch(x){}
-  $('#dlg').close(); fbDia = null; toast('Feedback enviado' + (extra.length ? ' · ' + extra.join(' e ') : '')); render();
+  $('#dlg').close(); const dFb = fbDia, autorFb = r.data[0].autor || eu.id; fbDia = null; toast('Feedback enviado' + (extra.length ? ' · ' + extra.join(' e ') : '')); render();
+  try{ await gerarRelatorio('Dia', dFb, autorFb); }catch(x){ toast('Feedback salvo, mas o PDF falhou: ' + (x.message || x)); }
 }
 function viewFeedbacks(){
   if(!feedbacks.length) return `<div class="empty">Nenhum feedback enviado ainda.</div>`;
@@ -1005,7 +1008,7 @@ function abrirMsgInd(id){
   const fill = t => preenche(t.replace(/\{assinante\}/gi, primeiro(i.assinante_nome)).replace(/\{oferta\}/gi, cfg.indic_oferta ? ' Para quem veio como convidado: ' + cfg.indic_oferta + '.' : ''), c);
   $('#frm').innerHTML = `<h2>Mensagem para <span style="color:var(--teal)">${esc(primeiro(i.convidado_nome))}</span></h2>
   <p style="margin:0;color:var(--mut);font-size:13px">Veio há ${d} dia${d===1?'':'s'}, a convite de ${esc(i.assinante_nome)}.</p>
-  <div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(c, fill(m.txt)))}" target="_blank" rel="noopener" data-fecha="1" data-indcont="${esc(i.id)}"><b>${esc(m.nome)}</b><span>${esc(fill(m.txt))}</span></a>`).join('')}</div>
+  ${ultimoContatoTxt(i.convidado_tel)}<div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(c, fill(m.txt)))}" target="_blank" rel="noopener" data-fecha="1" data-indcont="${esc(i.id)}" ${lg('Convidado', m.nome, i.convidado_nome, i.convidado_tel)}><b>${esc(m.nome)}</b><span>${esc(fill(m.txt))}</span></a>`).join('')}</div>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
 }
@@ -1089,6 +1092,274 @@ function painelDash(){
     <div class="chart"><h3>Nota do dia (14 dias)</h3>${feedbacks.length ? barras(notas, 'Nota do feedback por dia') : '<p class="vazio">Aparece quando a recepção enviar os feedbacks.</p>'}</div>
     <div class="chart"><h3>Ranking de indicações</h3>${rk.length ? `<div class="rank">${rk.map((x,k) => `<div class="rk"><span class="pos">${k+1}º</span><span class="nm">${esc(x.nome)}<small>${esc(familia(x.plano))}</small></span><span class="v"><b>${x.fechou}</b>/${x.total}</span></div>`).join('')}</div>` : '<p class="vazio">Aparece com os primeiros convidados.</p>'}</div>
   </div>`;
+}
+
+/* ================= HISTÓRICO DE MENSAGENS ================= */
+let contatosRec = [], contOk = true;
+const lg = (origem, tipo, nome, tel) => `data-lo="${esc(origem)}" data-lt="${esc(tipo)}" data-ln="${esc(nome||'')}" data-lp="${esc(tel||'')}"`;
+async function carregarContatos(){
+  if(!gestao()) return;
+  const r = await sb.from('contatos').select('*').gte('dia', addDias(hoje(), -45)).order('em', {ascending:false}).range(0, 4999);
+  if(r.error){ contOk = false; contatosRec = []; return; } contOk = true; contatosRec = r.data;
+}
+async function registraContato(origem, tipo, nome, tel){
+  if(!contOk || !eu) return;
+  const o = { por: eu.id, por_nome: primeiro(eu.nome), em: new Date().toISOString(), dia: hoje(), origem, tipo, alvo_nome: String(nome||'').slice(0,120), alvo_tel: tel || '' };
+  const r = await sb.from('contatos').insert(o).select();
+  if(!r.error && r.data?.[0]) contatosRec.unshift(r.data[0]); else if(r.error) contOk = !/contatos|schema cache|does not exist/i.test(r.error.message);
+}
+function ultimoContatoTxt(tel){
+  if(!tel) return ''; const c = contatosRec.find(x => x.alvo_tel === tel && x.origem !== 'Lista de espera'); if(!c) return '';
+  const d = new Date(c.em), dias = diasEntre(c.dia, hoje());
+  return `<p class="ultc">Último contato: ${dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : esc(d.toLocaleDateString('pt-BR'))} às ${esc(d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}, por ${esc(c.por_nome)} (${esc(c.tipo)})</p>`;
+}
+
+/* ---- análise automática do feedback (regras próprias) ---- */
+function analisaDia(S, per){
+  let pts = 50; const bom = [], melhorar = [];
+  const um = per === 'Dia', f = um ? S.fbs[S.fbs.length - 1] : null, nota = S.nota;
+  if(nota !== null){ pts += (nota - 3) * 14; if(nota >= 4) bom.push(um ? `Dia avaliado com nota ${f.nota}/5.` : `Nota média ${String(Math.round(nota*10)/10).replace('.',',')}/5.`); if(nota <= 2) melhorar.push('Dia difícil. Registre com detalhe o que aconteceu e combine com o Vinicius como evitar que se repita.'); }
+  else { pts -= 10; melhorar.push(um ? 'O feedback do dia não foi enviado. Ele é obrigatório ao fechar o dia.' : 'Faltaram feedbacks em vários dias. Envie todos os dias ao fechar.'); }
+  if(S.pct !== null){ pts += Math.max(-20, Math.min(10, (S.pct - 80) / 2)); if(S.pct >= 90) bom.push(`${S.pct}% das tarefas feitas.`); else if(S.pct < 70) melhorar.push(`Só ${S.pct}% das tarefas foram marcadas. Use a lista ao longo do dia, não só no fim.`); }
+  if(um){ const naoFeitas = tarefasDoDia(S.ini).filter(t => !S.tf.some(x => x.tarefa_id === t.id)); if(naoFeitas.length && naoFeitas.length <= 6) melhorar.push('Ficaram sem marcar: ' + naoFeitas.map(t => t.titulo).join('; ') + '.'); }
+  const fbs = S.fbs, soma = k => fbs.reduce((s,x) => s + (Number(x[k]) || 0), 0);
+  const at = soma('atendimentos'), fa = soma('faltas'), pl = soma('planos'), en = soma('encaixes'), pr = soma('produtos');
+  if(at && fa / at > 0.12){ pts -= 10; melhorar.push(`${fa} falta${fa>1?'s':''} em ${at} atendimentos. Confirme todos os horários na véspera e de novo pela manhã.`); }
+  if(pl){ pts += 8; bom.push(`${pl} plano${pl>1?'s':''} VM Club vendido${pl>1?'s':''}.`); }
+  if(en){ pts += 4; bom.push(`${en} encaixe${en>1?'s':''} feito${en>1?'s':''} com a lista de espera.`); }
+  if(pr) bom.push(`${pr} produto${pr>1?'s':''} vendido${pr>1?'s':''}.`);
+  const nb = fbs.filter(x => x.caixa === 'Não bateu').length;
+  if(nb){ pts -= 15; melhorar.push(`Caixa não bateu${um ? '' : ` em ${nb} dia(s)`}. Registre cada pagamento na hora e confira o caixa no meio do dia.`); } else if(fbs.some(x => x.caixa === 'Bateu')) bom.push('Caixa conferido e bateu.');
+  const txt = k => fbs.map(x => x[k] || '').join(' ').toLowerCase();
+  if(/reclam|demor|atras|ruim|insatisf/.test(txt('clientes'))){ pts -= 8; melhorar.push('Teve reclamação de cliente. Leve o caso ao Vinicius e combine uma resposta para o cliente.'); }
+  if(/elogi|gost|ador|amou|parab/.test(txt('clientes'))){ pts += 5; bom.push('Cliente elogiou o atendimento.'); }
+  if(txt('deu_errado').trim()) pts -= 4;
+  if(!txt('deu_certo').trim() && !txt('deu_errado').trim() && fbs.length) melhorar.push('O feedback veio sem detalhes. Conte o que deu certo e o que deu errado, isso ajuda a melhorar a casa.');
+  const m = S.msgs.length;
+  if(m >= 5){ pts += 5; bom.push(`${m} mensagens enviadas pelo app.`); } else if(m === 0) { pts -= 5; }
+  const atr = assin.filter(a => /atras/i.test(a.status)).length, cobr = S.msgs.filter(x => x.origem === 'Assinante').length;
+  if(atr && !cobr) melhorar.push(`Há ${atr} assinante${atr>1?'s':''} com mensalidade atrasada e nenhuma cobrança foi enviada. Chame no mesmo dia.`);
+  const ca = canc.filter(c => c.status === 'A contatar').length; if(ca && !S.msgs.some(x => x.origem === 'Cancelado')) melhorar.push(`${ca} cancelado${ca>1?'s':''} do VM Club esperando contato para tentar recuperar.`);
+  const iv = indic.filter(i => i.status === 'Veio' && diasEntre(i.dia, hoje()) >= 2).length; if(iv) melhorar.push(`${iv} convidado${iv>1?'s':''} de indicação sem contato há mais de 2 dias. Mande a oferta do VM Club.`);
+  const esp = clientes.filter(c => c.aguardando).length; if(esp && !en) melhorar.push(`${esp} cliente${esp>1?'s':''} na lista de espera. Use os buracos da agenda para encaixar.`);
+  if(m === 0) melhorar.push('Nenhuma mensagem pronta enviada pelo app. Use-as para chamar sumidos, aniversariantes e atrasados.');
+  pts = Math.max(0, Math.min(100, Math.round(pts)));
+  const cls = pts >= 65 ? 'Positivo' : pts >= 40 ? 'Médio' : 'Negativo';
+  return { pts, cls, bom: bom.slice(0, 6), melhorar: melhorar.slice(0, 7) };
+}
+
+/* ================= RELATÓRIOS EM PDF ================= */
+const PERIODOS = ['Dia','Semana','Quinzena','Mês','Trimestre','Semestre','Ano'];
+const NOME_PER = { Dia:'do dia', Semana:'semanal', Quinzena:'quinzenal', 'Mês':'mensal', Trimestre:'trimestral', Semestre:'semestral', Ano:'anual' };
+let relUltimoAn = null, relPer = 'Dia', relData = null, relPessoa = null, relLista = [], relOk = true, relUltimo = null;
+const fimMes = (a, m) => iso(new Date(a, m + 1, 0));
+function intervalo(per, d){
+  const x = new Date(d+'T12:00'), a = x.getFullYear(), m = x.getMonth();
+  if(per === 'Dia') return [d, d];
+  if(per === 'Semana'){ const w = (x.getDay() + 6) % 7, ini = addDias(d, -w); return [ini, addDias(ini, 6)]; }
+  if(per === 'Quinzena') return x.getDate() <= 15 ? [iso(new Date(a, m, 1)), iso(new Date(a, m, 15))] : [iso(new Date(a, m, 16)), fimMes(a, m)];
+  if(per === 'Mês') return [iso(new Date(a, m, 1)), fimMes(a, m)];
+  if(per === 'Trimestre'){ const q = Math.floor(m / 3) * 3; return [iso(new Date(a, q, 1)), fimMes(a, q + 2)]; }
+  if(per === 'Semestre'){ const s = m < 6 ? 0 : 6; return [iso(new Date(a, s, 1)), fimMes(a, s + 5)]; }
+  return [iso(new Date(a, 0, 1)), iso(new Date(a, 11, 31))];
+}
+const anterior = (per, ini) => intervalo(per, addDias(ini, -1));
+const rotIntervalo = (ini, fim) => ini === fim ? diaLongo(ini) : `${fmtData(ini)} a ${fmtData(fim)}`;
+async function carregarRelLista(){
+  const r = await sb.from('relatorios').select('*').order('criado_em', {ascending:false}).limit(60);
+  if(r.error){ relOk = !/relatorios|schema cache|does not exist/i.test(r.error.message); relLista = []; return; } relOk = true; relLista = r.data;
+}
+function relBloco(){
+  const cab = `<h2 class="s">Relatórios em PDF</h2>`;
+  if(!relOk || !contOk) return cab + `<div class="empty">Falta criar as tabelas de relatórios no banco.<br>Rode o arquivo <b>schema-relatorios.sql</b> no SQL Editor do Supabase.</div>`;
+  if(!relData) relData = hoje();
+  const [ini, fim] = intervalo(relPer, relData), dono = eu.papel === 'dono';
+  const pessoas = perfis.filter(p => p.aprovado && (p.papel === 'recepcao' || p.papel === 'dono'));
+  return cab + `<p class="lead">Escolha o período e gere o PDF. Ele junta tarefas, feedbacks, mensagens enviadas, assinantes, indicações, lista de espera e anotações, e compara com o período anterior.</p>
+  <div class="filt">${PERIODOS.map(p => `<button data-per="${p}" aria-pressed="${relPer===p}">${p}</button>`).join('')}</div>
+  <div class="f relf"><div class="two"><label>Período que inclui o dia<input type="date" id="relData" value="${esc(relData)}" max="${hoje()}"></label>
+  <label>De quem<select id="relPessoa" ${dono ? '' : 'disabled'}>${dono ? `<option value="">Equipe toda</option>` : ''}${pessoas.filter(p => dono || p.id === eu.id).map(p => `<option value="${esc(p.id)}" ${(relPessoa ?? (dono ? '' : eu.id)) === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label></div></div>
+  <div class="fbcard ok"><div><b>Relatório ${NOME_PER[relPer]}</b><span>${esc(rotIntervalo(ini, fim))}</span></div><button class="btn y" type="button" id="relGerar">Gerar PDF</button></div>
+  <h2 class="s">PDFs gerados</h2>
+  <div class="list">${relLista.length ? relLista.map(r => `<div class="cli"><div class="cli-main" style="cursor:default"><h3>Relatório ${esc(NOME_PER[r.periodo] || r.periodo)}</h3><div class="meta"><span>${esc(rotIntervalo(r.ini, r.fim))}</span><span>${esc(r.pessoa_nome || 'Equipe toda')}</span><span>gerado por ${esc(r.gerado_nome)} em ${esc(new Date(r.criado_em).toLocaleDateString('pt-BR'))}</span></div></div><div class="cli-acts"><button class="btn g" type="button" data-relabre="${esc(r.path)}">Abrir</button></div></div>`).join('') : '<div class="empty">Nenhum PDF gerado ainda.</div>'}</div>`;
+}
+const carregaScript = (src, teste) => teste() ? Promise.resolve() : new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => erro(new Error('Não consegui carregar o gerador de PDF.')); document.head.appendChild(s); });
+const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for(let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+let _pdfAssets = null;
+async function pdfAssets(){
+  if(_pdfAssets) return _pdfAssets;
+  await carregaScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf);
+  const busca = async f => { const r = await fetch(f); if(!r.ok) throw new Error('Arquivo '+f+' não encontrado.'); return b64(await r.arrayBuffer()); };
+  const [ls, p4, p6, logo] = await Promise.all(['fonts/LeagueSpartan-700.ttf','fonts/Poppins-400.ttf','fonts/Poppins-600.ttf','logo-pdf.png'].map(busca));
+  return _pdfAssets = { ls, p4, p6, logo: 'data:image/png;base64,' + logo };
+}
+async function dadosPeriodo(per, ini, fim, pessoa){
+  const [pi] = anterior(per, ini);
+  const qs = [sb.from('tarefas_feitas').select('*').gte('dia', pi).lte('dia', fim).range(0, 9999), sb.from('feedbacks').select('*').gte('dia', pi).lte('dia', fim).range(0, 999), sb.from('contatos').select('*').gte('dia', pi).lte('dia', fim).range(0, 9999)];
+  const [a, b, c] = await Promise.all(qs);
+  if(a.error || b.error || c.error) throw new Error((a.error || b.error || c.error).message);
+  const base = { tf: a.data.filter(x => x.feito), fbs: b.data, cts: c.data };
+  return { atual: calcula(base, ini, fim, pessoa), ant: calcula(base, ...anterior(per, ini), pessoa) };
+}
+function calcula(base, ini, fim, pessoa){
+  const em = d => d >= ini && d <= fim, emTs = t => t && em(String(new Date(t).toISOString()).slice(0,10)), dono = p => !pessoa || p === pessoa;
+  const tf = base.tf.filter(x => em(x.dia) && dono(x.por)), fbs = base.fbs.filter(x => em(x.dia) && dono(x.autor)).sort((x,y) => x.dia.localeCompare(y.dia));
+  const cts = base.cts.filter(x => em(x.dia) && dono(x.por)), msgs = cts.filter(x => x.origem !== 'Lista de espera');
+  const dias = [...new Set([...tf.map(x => x.dia), ...fbs.map(x => x.dia), ...cts.map(x => x.dia)])].sort();
+  const esperadas = dias.reduce((s, d) => s + tarefasDoDia(d).length, 0);
+  const porTipo = {}; for(const m of msgs){ const k = m.origem + ': ' + m.tipo; porTipo[k] = (porTipo[k] || 0) + 1; }
+  const hs = hist.filter(h => em(h.dia)), ultH = [...hist].filter(h => h.dia <= fim).pop();
+  const notas = fbs.filter(f => f.nota);
+  return { ini, fim, tf, fbs, msgs, dias, esperadas, porTipo,
+    pct: esperadas ? Math.round(tf.length / esperadas * 100) : null,
+    nota: notas.length ? notas.reduce((s,f) => s + f.nota, 0) / notas.length : null,
+    entraram: hs.reduce((s,h) => s + h.entraram, 0), sairam: hs.reduce((s,h) => s + h.sairam, 0), voltaram: hs.reduce((s,h) => s + h.voltaram, 0), ativos: ultH ? ultH.ativos : null, atrasados: ultH ? ultH.atrasados : null,
+    recuperados: canc.filter(c => emTs(c.voltou_em)).length,
+    indReg: indic.filter(i => em(i.dia) && dono(i.criado_por)), indFech: indic.filter(i => emTs(i.fechou_em) && (!pessoa || i.criado_por === pessoa)),
+    esperaIn: cts.filter(x => x.origem === 'Lista de espera' && x.tipo === 'Entrou na espera'), agendados: cts.filter(x => x.origem === 'Lista de espera' && x.tipo === 'Agendado'),
+    compAnot: compras.filter(c => emTs(c.criado_em) && dono(c.criado_por)), compResol: compras.filter(c => emTs(c.resolvido_em)),
+    itensCriados: items.filter(i => emTs(i.criado_em) && dono(i.criado_por) && (i.secao === 'pendencias' || i.secao === 'ideias')) };
+}
+function subPeriodos(per, ini, fim){
+  const r = [];
+  if(per === 'Semana' || per === 'Quinzena' || per === 'Mês'){ for(let d = ini; d <= fim && d <= hoje(); d = addDias(d, 1)) r.push([d, d, d.slice(8,10)]); }
+  else if(per !== 'Dia'){ let d = ini; while(d <= fim && d <= hoje()){ const [a, b] = intervalo('Mês', d); r.push([a, b, new Date(a+'T12:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','')]); d = addDias(b, 1); } }
+  return r;
+}
+async function gerarRelatorio(per, dataRef, pessoaId){
+  const [ini, fim] = intervalo(per, dataRef), pessoa = pessoaId ? perfis.find(p => p.id === pessoaId) : null, nomeP = pessoa ? pessoa.nome : 'Equipe toda';
+  toast('Gerando o PDF…');
+  const A = await pdfAssets(), { atual: S, ant: P } = await dadosPeriodo(per, ini, fim, pessoaId);
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.addFileToVFS('LS.ttf', A.ls); doc.addFont('LS.ttf', 'LS', 'bold');
+  doc.addFileToVFS('P4.ttf', A.p4); doc.addFont('P4.ttf', 'P', 'normal');
+  doc.addFileToVFS('P6.ttf', A.p6); doc.addFont('P6.ttf', 'P', 'bold');
+  const W = 210, H = 297, M = 16, TEAL = [49,189,159], YEL = [255,222,89], GRN = [17,167,101], CARD = [20,20,20], MUT = [160,160,160];
+  let y = 0, pag = 0;
+  const fundo = () => { doc.setFillColor(0,0,0); doc.rect(0, 0, W, H, 'F'); pag++;
+    doc.setDrawColor(...TEAL); doc.setLineWidth(0.4); doc.line(M, H - 14, W - M, H - 14);
+    doc.setFont('P','normal'); doc.setFontSize(8); doc.setTextColor(...MUT); doc.text('VM BARBEARIA · CNPJ 46.867.713/0001-58', M, H - 9); doc.text('Página ' + pag, W - M, H - 9, { align: 'right' }); };
+  const nova = () => { doc.addPage(); fundo(); y = 20; };
+  const espaco = h => { if(y + h > H - 20) nova(); };
+  const titulo = (branco, verde) => { espaco(18); y += 4; doc.setFont('LS','bold'); doc.setFontSize(17); doc.setTextColor(255,255,255); doc.text(branco + ' ', M, y); const w = doc.getTextWidth(branco + ' '); doc.setTextColor(...TEAL); doc.text(verde, M + w, y); doc.setFillColor(...TEAL); doc.roundedRect(M, y + 2.5, 22, 1.2, 0.6, 0.6, 'F'); y += 10; };
+  const texto = (t, o = {}) => { if(o.b && o.c) espaco(14); doc.setFont('P', o.b ? 'bold' : 'normal'); doc.setFontSize(o.s || 10); doc.setTextColor(...(o.c || [230,230,230])); const ls = doc.splitTextToSize(String(t), o.w || (W - 2 * M - (o.x || 0))); for(const l of ls){ espaco(5.2); doc.text(l, M + (o.x || 0), y); y += (o.s || 10) * 0.45 + 0.6; } };
+  const selo = (t, x, yy, cor, corTxt) => { doc.setFont('P','bold'); doc.setFontSize(8); const w = doc.getTextWidth(t) + 5; doc.setFillColor(...cor); doc.roundedRect(x, yy - 3.6, w, 5.2, 1.2, 1.2, 'F'); doc.setTextColor(...(corTxt || [0,0,0])); doc.text(t, x + 2.5, yy); return w; };
+  const delta = (a, b, inv) => { if(a === null || b === null || a === undefined || b === undefined) return ''; const d = Math.round((a - b) * 10) / 10; if(!d) return 'igual ao anterior'; return (d > 0 ? '+' : '') + String(d).replace('.', ',') + ' vs anterior'; };
+  const kpis = l => { const cw = (W - 2 * M - 8) / 3, ch = 25; for(let i = 0; i < l.length; i++){ const c = i % 3; if(c === 0){ espaco(ch + 4); } const x = M + c * (cw + 4), yy = y;
+      doc.setFillColor(...CARD); doc.roundedRect(x, yy, cw, ch, 3, 3, 'F'); doc.setFillColor(...[TEAL, YEL, GRN][i % 3]); doc.rect(x + 3, yy, cw - 6, 1.4, 'F');
+      doc.setFont('LS','bold'); doc.setFontSize(20); doc.setTextColor(255,255,255); doc.text(String(l[i][0]), x + 5, yy + 11);
+      doc.setFont('P','bold'); doc.setFontSize(8.5); doc.setTextColor(230,230,230); doc.text(l[i][1], x + 5, yy + 16.5);
+      doc.setFont('P','normal'); doc.setFontSize(7.5); doc.setTextColor(...TEAL); doc.text(l[i][2] || '', x + 5, yy + 21);
+      if(c === 2 || i === l.length - 1) y += ch + 4; } };
+  const hbar = (rot, v, max, cor) => { espaco(8); doc.setFont('P','normal'); doc.setFontSize(9); doc.setTextColor(230,230,230); doc.text(doc.splitTextToSize(rot, 70)[0], M, y); const bx = M + 74, bw = W - 2 * M - 88;
+    doc.setFillColor(30,30,30); doc.roundedRect(bx, y - 3, bw, 3.6, 1.8, 1.8, 'F'); if(v) { doc.setFillColor(...(cor || TEAL)); doc.roundedRect(bx, y - 3, Math.max(3.6, bw * v / (max || 1)), 3.6, 1.8, 1.8, 'F'); }
+    doc.setFont('P','bold'); doc.text(String(v), W - M, y, { align: 'right' }); y += 7; };
+  const vbars = (dados, fmtV) => { const h = 34; espaco(h + 12); const n = dados.length, bw = (W - 2 * M) / n, max = Math.max(...dados.map(d => d.v || 0), 1), base = y + h;
+    doc.setDrawColor(60,60,60); doc.setLineWidth(0.2); doc.line(M, base, W - M, base);
+    dados.forEach((d, i) => { const x = M + i * bw; if(d.v){ const bh = Math.max(1.5, h * d.v / max); doc.setFillColor(...TEAL); doc.roundedRect(x + bw * 0.18, base - bh, bw * 0.64, bh, 1, 1, 'F'); }
+      doc.setFont('P','normal'); doc.setFontSize(n > 16 ? 5.5 : 7); doc.setTextColor(...MUT); doc.text(d.r, x + bw / 2, base + 4, { align: 'center' });
+      if(d.v !== null && d.v !== undefined && n <= 16){ doc.setTextColor(230,230,230); doc.text(fmtV ? fmtV(d.v) : String(d.v), x + bw / 2, base - (d.v ? Math.max(1.5, h * d.v / max) : 0) - 1.5, { align: 'center' }); } });
+    y = base + 10; };
+  const fmtNota = v => v === null ? '-' : String(Math.round(v * 10) / 10).replace('.', ',');
+  // Capa / cabeçalho
+  fundo(); doc.addImage(A.logo, 'PNG', M, 14, 34, 34 / 2.066);
+  selo('Gerado em ' + new Date().toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}), W - M - 52, 23, YEL);
+  y = 48; doc.setFont('LS','bold'); doc.setFontSize(30); doc.setTextColor(255,255,255); doc.text('Relatório ', M, y); const tw = doc.getTextWidth('Relatório '); doc.setTextColor(...TEAL); doc.text(NOME_PER[per], M + tw, y);
+  y += 9; doc.setFont('P','bold'); doc.setFontSize(12); doc.setTextColor(255,255,255); doc.text(nomeP, M, y);
+  y += 6; doc.setFont('P','normal'); doc.setFontSize(10); doc.setTextColor(...MUT); doc.text(rotIntervalo(ini, fim) + (per !== 'Dia' && S.dias.length ? ` · ${S.dias.length} dia${S.dias.length>1?'s':''} com registro` : ''), M, y);
+  y += 8;
+  kpis([
+    [S.pct === null ? '-' : S.pct + '%', 'tarefas feitas', S.esperadas ? `${S.tf.length} de ${S.esperadas}` + (per !== 'Dia' && P.pct !== null && S.pct !== null ? ' · ' + delta(S.pct, P.pct) : '') : ''],
+    [S.msgs.length, 'mensagens enviadas', delta(S.msgs.length, P.msgs.length)],
+    [fmtNota(S.nota), 'nota do feedback', S.fbs.length ? `${S.fbs.length} feedback${S.fbs.length>1?'s':''}` + (P.nota !== null && S.nota !== null ? ' · ' + delta(S.nota, P.nota) : '') : 'sem feedback'],
+    [S.entraram, 'novos assinantes', delta(S.entraram, P.entraram)],
+    [S.sairam, 'cancelamentos', S.voltaram || S.recuperados ? `${Math.max(S.voltaram, S.recuperados)} voltaram` : delta(S.sairam, P.sairam)],
+    [`${S.indFech.length}/${S.indReg.length}`, 'indicações fechadas / vieram', '']
+  ]);
+  // Análise
+  const AN = analisaDia(S, per), corAn = AN.cls === 'Positivo' ? GRN : AN.cls === 'Médio' ? YEL : [229,72,77];
+  titulo('Análise do', per === 'Dia' ? 'feedback' : 'período');
+  espaco(14); const sw = selo(AN.cls.toUpperCase(), M, y, corAn, AN.cls === 'Médio' ? [0,0,0] : [255,255,255]);
+  doc.setFont('P','normal'); doc.setFontSize(9); doc.setTextColor(...MUT); doc.text(`Pontuação ${AN.pts}/100`, M + sw + 4, y); y += 8;
+  const bullet = (t, cor) => { espaco(6); doc.setFillColor(...cor); doc.circle(M + 1.6, y - 1.3, 1.3, 'F'); texto(t, { x: 6, s: 9.5 }); y += 0.8; };
+  if(AN.bom.length){ texto('Pontos positivos', { b: true, s: 10, c: GRN }); for(const t of AN.bom) bullet(t, GRN); y += 2; }
+  if(AN.melhorar.length){ texto('O que melhorar', { b: true, s: 10, c: YEL }); for(const t of AN.melhorar) bullet(t, YEL); }
+  relUltimoAn = AN;
+  // Tarefas
+  titulo('Tarefas da', 'recepção');
+  if(per === 'Dia'){
+    const l = tarefasDoDia(ini); if(!l.length) texto('Nenhuma tarefa cadastrada para este dia.', { c: MUT });
+    for(const tu of TURNOS){ const g = l.filter(t => t.turno === tu); if(!g.length) continue; espaco(10); texto(tu, { b: true, s: 10.5, c: TEAL });
+      for(const t of g){ const f = S.tf.find(x => x.tarefa_id === t.id) || (!pessoaId ? null : feitas.find(x => x.tarefa_id === t.id && x.dia === ini && x.feito));
+        espaco(6); if(f){ doc.setFillColor(...GRN); doc.circle(M + 2, y - 1.3, 1.8, 'F'); } else { doc.setDrawColor(110,110,110); doc.setLineWidth(0.4); doc.circle(M + 2, y - 1.3, 1.8, 'S'); }
+        texto(t.titulo + (f ? `  ·  ${f.por_nome} às ${new Date(f.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : '  ·  não feita'), { x: 7, s: 9.5, c: f ? [230,230,230] : [200,160,160] }); } }
+  } else {
+    const sp = subPeriodos(per, ini, fim);
+    texto(`${S.tf.length} tarefas marcadas como feitas${S.esperadas ? ` de ${S.esperadas} esperadas nos dias com registro` : ''}.`, { s: 9.5 });
+    if(sp.length > 1){ y += 2; texto('% de tarefas feitas', { b: true, s: 9.5, c: MUT });
+      vbars(sp.map(([a, b, r]) => { const x = calcula({ tf: S.tf, fbs: S.fbs, cts: S.msgs }, a, b, pessoaId); return { r, v: x.pct }; }), v => v + '%'); }
+  }
+  // Mensagens
+  titulo('Mensagens', 'enviadas');
+  const tipos = Object.entries(S.porTipo).sort((a,b) => b[1] - a[1]);
+  if(!tipos.length) texto('Nenhuma mensagem pronta enviada pelo app neste período.', { c: MUT });
+  else { const mx = tipos[0][1]; for(const [k, v] of tipos) hbar(k, v, mx); }
+  if(per === 'Dia' && S.msgs.length){ y += 1; texto('Para quem', { b: true, s: 9.5, c: MUT });
+    for(const m of [...S.msgs].sort((a,b) => a.em.localeCompare(b.em)).slice(0, 80)) texto(`${new Date(m.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}  ${m.alvo_nome}  ·  ${m.tipo}`, { s: 9 }); }
+  else if(per !== 'Dia'){ const sp = subPeriodos(per, ini, fim); if(sp.length > 1){ y += 2; texto('Mensagens por ' + (per === 'Trimestre' || per === 'Semestre' || per === 'Ano' ? 'mês' : 'dia'), { b: true, s: 9.5, c: MUT }); vbars(sp.map(([a, b, r]) => ({ r, v: S.msgs.filter(m => m.dia >= a && m.dia <= b).length }))); } }
+  // Feedback
+  titulo('Feedback do', per === 'Dia' ? 'dia' : 'período');
+  if(per === 'Dia'){
+    const f = S.fbs[0] || (!pessoaId ? null : fbDe(ini));
+    if(!f) texto('Feedback não enviado.', { c: MUT });
+    else { espaco(10); selo('Nota ' + f.nota + '/5', M, y, f.nota >= 4 ? GRN : YEL, f.nota >= 4 ? [255,255,255] : [0,0,0]); y += 7;
+      const nums = FB_NUM.filter(([k]) => f[k] !== null && f[k] !== undefined).map(([k, l]) => `${l}: ${f[k]}`); if(nums.length) texto(nums.join('   ·   '), { s: 9.5 });
+      if(f.caixa) texto(`Caixa: ${f.caixa}${f.caixa_dif ? ' (' + f.caixa_dif + ')' : ''}`, { s: 9.5 });
+      for(const [k, l] of FB_CAMPOS) if(f[k]){ y += 1.5; texto(l, { b: true, s: 9.5, c: TEAL }); texto(f[k], { s: 9.5 }); } }
+  } else {
+    texto(`${S.fbs.length} feedback${S.fbs.length===1?'':'s'} enviado${S.fbs.length===1?'':'s'} · nota média ${fmtNota(S.nota)}${S.fbs.filter(f => f.caixa === 'Não bateu').length ? ' · caixa não bateu em ' + S.fbs.filter(f => f.caixa === 'Não bateu').length + ' dia(s)' : ''}.`, { s: 9.5 });
+    const sp = subPeriodos(per, ini, fim); if(sp.length > 1 && S.fbs.length){ y += 2; texto('Nota média', { b: true, s: 9.5, c: MUT }); vbars(sp.map(([a, b, r]) => { const l = S.fbs.filter(f => f.dia >= a && f.dia <= b && f.nota); return { r, v: l.length ? Math.round(l.reduce((s,f) => s + f.nota, 0) / l.length * 10) / 10 : null }; }), fmtNota); }
+    for(const [k, l] of [['deu_errado','O que deu errado'],['clientes','Reclamações e elogios'],['precisa_dono','O que precisou do Vinicius']]){ const it = S.fbs.filter(f => f[k]).slice(-25); if(!it.length) continue; y += 1.5; texto(l, { b: true, s: 9.5, c: TEAL }); for(const f of it) texto(`${fmtData(f.dia).slice(0,5)}  ${f[k]}`, { s: 9 }); }
+  }
+  // VM Club
+  titulo('Assinantes', 'VM Club');
+  texto(`Assinantes ativos: ${S.ativos ?? '-'}${S.atrasados != null ? ` · atrasados: ${S.atrasados}` : ''}`, { s: 9.5 });
+  texto(`Novos: ${S.entraram} · cancelamentos: ${S.sairam} · cancelados que voltaram: ${Math.max(S.voltaram, S.recuperados)}`, { s: 9.5 });
+  if(!hist.some(h => h.dia >= ini && h.dia <= fim)) texto('Os números de novos e cancelamentos vêm das importações de contratos feitas no período.', { s: 8.5, c: MUT });
+  // Indicações
+  titulo('Indicações', 'VM Club');
+  texto(`${S.indReg.length} convidado${S.indReg.length===1?'':'s'} registrado${S.indReg.length===1?'':'s'} · ${S.indFech.length} fechou${S.indFech.length===1?'':'ram'} plano.`, { s: 9.5 });
+  if(S.indReg.length && S.indReg.length <= 40) for(const i of S.indReg) texto(`${fmtData(i.dia).slice(0,5)}  ${i.convidado_nome}  ·  trazido por ${i.assinante_nome}  ·  ${i.status}`, { s: 9 });
+  // Lista de espera
+  titulo('Lista de', 'espera');
+  texto(`Entraram na lista: ${S.esperaIn.length} · agendados a partir da lista: ${S.agendados.length}`, { s: 9.5 });
+  // Comprar e consertar
+  titulo('Comprar e', 'consertar');
+  texto(`Anotados: ${S.compAnot.length} · resolvidos: ${S.compResol.length}`, { s: 9.5 });
+  for(const c of S.compAnot.slice(0, 40)) texto(`${c.urgencia}  ·  ${c.tipo}: ${c.descricao}`, { s: 9 });
+  // Pendências e ideias
+  if(S.itensCriados.length){ titulo('Pendências e', 'ideias'); for(const i of S.itensCriados.slice(0, 40)) texto(`${SEC[i.secao].nome.replace(/s$/, '')}: ${i.titulo}`, { s: 9 }); }
+  const nomeArq = `VM-relatorio-${per.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}-${ini}${pessoa ? '-' + primeiro(pessoa.nome).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'') : ''}.pdf`;
+  const blob = doc.output('blob');
+  relUltimo = { blob, nome: nomeArq, per, ini, fim };
+  // cópia para o dono
+  try{
+    const path = `${ini}/${per.normalize('NFD').replace(/[̀-ͯ]/g,'')}-${pessoaId || 'equipe'}-${Date.now()}.pdf`;
+    const up = await sb.storage.from('relatorios').upload(path, blob, { contentType: 'application/pdf' });
+    if(!up.error){ const r = await sb.from('relatorios').insert({ periodo: per, ini, fim, pessoa: pessoaId || null, pessoa_nome: pessoa ? pessoa.nome : '', path, gerado_por: eu.id, gerado_nome: primeiro(eu.nome) }).select(); if(!r.error && r.data?.[0]) relLista.unshift(r.data[0]); }
+  }catch(e){}
+  atual = null; cliAtual = null; cliMsg = null;
+  $('#frm').innerHTML = `<h2>PDF <span style="color:var(--teal)">pronto</span></h2>
+  <p style="margin:0;color:#cfcfcf">Relatório ${esc(NOME_PER[per])} · ${esc(rotIntervalo(ini, fim))} · ${esc(nomeP)}</p>
+  ${relUltimoAn ? `<div class="anl"><span class="chip s-${relUltimoAn.cls==='Positivo'?'ok':relUltimoAn.cls==='Médio'?'novo':'urg'}">${relUltimoAn.cls}</span><span>Pontuação ${relUltimoAn.pts}/100</span></div>${relUltimoAn.melhorar.length ? `<ul class="anl-l">${relUltimoAn.melhorar.slice(0,3).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}` : ''}
+  <p style="margin:0;font-size:13px;color:var(--mut)">${navigator.canShare ? 'Toque em <b>Enviar no grupo</b> e escolha o grupo da equipe no WhatsApp.' : 'Baixe o PDF e anexe no grupo da equipe no WhatsApp.'} Uma cópia fica salva para o Vinicius.</p>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button><button type="button" class="btn g" id="relBaixar">Baixar</button>${navigator.canShare ? '<button type="button" class="btn wa" id="relShare">Enviar no grupo</button>' : '<a class="btn wa" href="https://web.whatsapp.com/" target="_blank" rel="noopener">Abrir WhatsApp</a>'}</div></div>`;
+  $('#dlg').showModal(); render();
+}
+function baixarUltimo(){ if(!relUltimo) return; const u = URL.createObjectURL(relUltimo.blob), a = document.createElement('a'); a.href = u; a.download = relUltimo.nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+async function compartilharUltimo(){
+  if(!relUltimo) return; const f = new File([relUltimo.blob], relUltimo.nome, { type: 'application/pdf' });
+  try{ if(navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: relUltimo.nome }); else baixarUltimo(); }catch(e){ if(e.name !== 'AbortError') baixarUltimo(); }
 }
 
 /* ================= IMPORTAR PLANILHAS (central) ================= */
@@ -1187,11 +1458,17 @@ document.addEventListener('click', async e => {
   if(b.id==='compOk'){ await salvarCompra(b); return; }
   if(b.dataset.compok){ b.disabled = true; await resolverCompra(b.dataset.compok); return; }
   if(b.id==='compDel' && compAtual){ if(!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Toque de novo para apagar'; return; } const r = await sb.from('compras').delete().eq('id', compAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } compras = compras.filter(x => x.id !== compAtual.id); compAtual = null; $('#dlg').close(); toast('Apagado'); render(); return; }
+  if(b.dataset.per){ relPer = b.dataset.per; render(); return; }
+  if(b.id==='relGerar'){ b.disabled = true; try{ await gerarRelatorio(relPer, relData || hoje(), eu.papel === 'dono' ? ($('#relPessoa')?.value || null) : eu.id); }catch(x){ toast('Erro ao gerar o PDF: ' + (x.message || x)); } b.disabled = false; return; }
+  if(b.dataset.pdfdia){ b.disabled = true; try{ await gerarRelatorio('Dia', b.dataset.pdfdia, b.dataset.pdfpessoa || eu.id); }catch(x){ toast('Erro ao gerar o PDF: ' + (x.message || x)); } b.disabled = false; return; }
+  if(b.id==='relBaixar'){ baixarUltimo(); return; }
+  if(b.id==='relShare'){ await compartilharUltimo(); return; }
+  if(b.dataset.relabre){ const w = window.open('', '_blank'); const r = await sb.storage.from('relatorios').createSignedUrl(b.dataset.relabre, 600); if(r.data?.signedUrl){ if(w) w.location = r.data.signedUrl; else location.href = r.data.signedUrl; } else { if(w) w.close(); toast('Não consegui abrir o PDF.'); } return; }
   if(b.id==='club-ok'){ await confirmaContratos(b); return; }
   if(b.dataset.msgcli){ abrirMensagens(b.dataset.msgcli, b.dataset.sug); return; }
   if(b.dataset.cli){ abrirCliente(b.dataset.cli); return; }
-  if(b.dataset.espera){ try{ await salvarCliente(b.dataset.espera, {aguardando:true, aguardando_desde:new Date().toISOString()}); toast('Colocado na lista de espera'); }catch(x){} return; }
-  if(b.dataset.agendado){ try{ await salvarCliente(b.dataset.agendado, {aguardando:false, aguardando_desde:null}); toast('Saiu da lista de espera'); }catch(x){} return; }
+  if(b.dataset.espera){ try{ await salvarCliente(b.dataset.espera, {aguardando:true, aguardando_desde:new Date().toISOString()}); toast('Colocado na lista de espera'); const c = clientes.find(x => x.id === b.dataset.espera); registraContato('Lista de espera', 'Entrou na espera', c?.nome, c?.telefone); }catch(x){} return; }
+  if(b.dataset.agendado){ try{ await salvarCliente(b.dataset.agendado, {aguardando:false, aguardando_desde:null}); toast('Saiu da lista de espera'); const c = clientes.find(x => x.id === b.dataset.agendado); registraContato('Lista de espera', 'Agendado', c?.nome, c?.telefone); }catch(x){} return; }
   if(b.id==='importar'){ modoArquivo = 'clientes'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.id==='i-ok'){ await confirmaImportacao(b); return; }
   if(b.id==='cdel'){ if(!cliDel){ cliDel = true; b.textContent = 'Toque de novo para apagar'; return; } $('#dlg').close();
@@ -1237,11 +1514,13 @@ $('#frm').addEventListener('submit', async e => {
   try{ await salvar(atual.id, o); $('#dlg').close(); toast('Salvo'); }catch(x){ $('#ok').disabled = false; }
 });
 $('#scrim').addEventListener('click', () => menu(false));
+document.addEventListener('change', e => { if(e.target.id === 'relData'){ relData = e.target.value || hoje(); render(); } if(e.target.id === 'relPessoa'){ relPessoa = e.target.value; } });
 document.addEventListener('change', async e => { const sel = e.target.closest('select[data-papel]'); if(!sel) return;
   const r = await sb.from('perfis').update({papel: sel.value}).eq('id', sel.dataset.papel).select();
   if(r.error || !r.data?.length){ toast('Não foi possível mudar a função. O arquivo schema-vmclub.sql já foi rodado?'); carregar(); return; }
   toast('Função atualizada'); carregar(); });
 document.addEventListener('click', e => { if(e.target.closest('a[data-fecha]')) setTimeout(() => $('#dlg').close(), 300); });
+document.addEventListener('click', e => { const a = e.target.closest('a[data-lo]'); if(a) registraContato(a.dataset.lo, a.dataset.lt, a.dataset.ln, a.dataset.lp); });
 document.addEventListener('click', e => { const a = e.target.closest('a[data-indcont]'); if(!a) return; const i = indic.find(x => x.id === a.dataset.indcont); if(!i) return;
   const up = { contatado_em: new Date().toISOString() }; if(i.status === 'Veio') up.status = 'Contatado'; gravaInd(i.id, up).then(ok => { if(ok) setTimeout(render, 350); }); });
 document.addEventListener('click', e => { const a = e.target.closest('a[data-canccont]'); if(!a) return; const c = canc.find(x => x.id === a.dataset.canccont); if(!c) return;
@@ -1282,7 +1561,7 @@ async function iniciar(){
     if((tab==='importar'||tab==='equipe') && eu?.papel!=='dono') tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
     $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
-    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic()]); render();
+    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarContatos(), gestao() ? carregarRelLista() : null]); render();
     if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
   } finally { iniciando = false; }
 }
