@@ -174,14 +174,17 @@ function painel(){
   return `<div class="hd"><h1>Olá, <em>${esc((eu?.nome||'').split(' ')[0])}</em></h1></div>${brush}
   <p class="lead">O caminho de cada assunto: anote a ideia, transforme em estratégia, coloque em prática e avalie se deu certo.</p>
   ${eu?.papel==='dono' && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
+  <div class="painel"><div class="pa">
   <div class="flow"><div><strong>${nIde}</strong><span>ideias novas</span></div><div><strong>${nEst}</strong><span>estratégias em andamento</span></div><div><strong>${nMel}</strong><span>melhorias em avaliação</span></div></div>
   <div class="next">${prox ? `<span class="chip s-novo" style="justify-self:start">Próxima reunião</span><div class="big">${esc(fmt(prox.data))}${prox.hora?' · '+esc(prox.hora):''}</div><h2>${esc(prox.titulo)}</h2>` : `<span class="chip s-novo" style="justify-self:start">Reunião mensal</span><h2>Nenhuma reunião agendada</h2><div>A próxima 1ª quinta é <b>${esc(fmt(pq))}</b>.</div>`}
   <div><b>Pauta (${pauta.length}):</b>${pauta.length ? `<ul>${pauta.slice(0,6).map(p => `<li>${esc(p.titulo)}</li>`).join('')}</ul>` : ' nenhuma pendência marcada ainda.'}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">${prox ? `<button class="btn" data-open="${esc(prox.id)}">Abrir reunião</button>` : `<button class="btn" id="agendar">Agendar para ${esc(fmt(pq))}</button>`}</div></div>
+  </div><div class="pb">
   <h2 class="s">Seções</h2>
   <div class="grid2"><button class="sec" data-tab="espera"><h3>Aguardando horário</h3><span class="n">${clientes.filter(c=>c.aguardando).length ? `<b>${clientes.filter(c=>c.aguardando).length} na espera</b>` : 'Ninguém na espera'}</span></button>${ORDER.map(k => { const a = by(k).filter(aberto).length; return `<button class="sec" data-tab="${k}"><h3>${SEC[k].nome}</h3><span class="n">${a?`<b>${a} em aberto</b> · `:''}${by(k).length} no total</span></button>`; }).join('')}</div>
   <h2 class="s">Últimas atualizações</h2>
   <div class="list">${items.length ? [...items].sort((a,b) => (b.atualizado_em||'').localeCompare(a.atualizado_em||'')).slice(0,5).map(card).join('') : '<div class="empty">Nada registrado ainda. Toque em <b>+ Novo</b> para começar.</div>'}</div>
+  </div></div>
   <p class="note">VM BARBEARIA · CNPJ 46.867.713/0001-58 · Uso interno da equipe</p>`;
 }
 function secao(k){
