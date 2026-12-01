@@ -659,3 +659,4 @@ body::after{inset:-8%!important;animation:relevo 60s ease-in-out infinite altern
 @media(prefers-reduced-motion:reduce){body::after,.menu::after,.auth-side::before{animation:none!important}}
 .auth{width:100%;max-width:none!important;margin:0!important}.auth-split{width:100%}
 body:has(#auth:not([hidden])){padding-left:0!important}
+.auth[hidden]{display:none!important}
