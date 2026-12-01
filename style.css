@@ -195,3 +195,32 @@ form.f{padding:20px max(16px,4vw) calc(20px + env(safe-area-inset-bottom,0px));d
   .painel .grid2{grid-template-columns:repeat(3,minmax(0,1fr))}
   .painel .pb .list{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* ===== Ícones do menu e menu encolhido ===== */
+.mi .ic{flex:none;opacity:.9}
+.mi .tx{flex:1;min-width:0}
+.mi[aria-current=page] .ic{opacity:1}
+.foot-btns button{display:inline-flex;align-items:center;gap:6px}
+.foot-btns .ic{width:16px;height:16px}
+.encolher{display:none}
+@media(min-width:1000px){
+  .menu-top{justify-content:space-between}
+  .encolher{display:grid;place-content:center;width:36px;height:36px;flex:none;background:none;border:1px solid #333;border-radius:10px;cursor:pointer;color:#cfcfcf}
+  .encolher:hover{border-color:var(--teal);color:var(--teal)}
+  .encolher .ic{width:18px;height:18px}
+  body,.menu{transition:padding-left .2s ease,width .2s ease}
+  body.mini{padding-left:76px}
+  body.mini .menu{width:76px;padding-left:10px;padding-right:10px}
+  body.mini .menu-top{justify-content:center}
+  body.mini .menu-top img{display:none}
+  body.mini .mi{justify-content:center;padding:12px 0;position:relative}
+  body.mini .mi .tx{display:none}
+  body.mini .mi b{position:absolute;top:4px;right:4px;padding:0 5px;font-size:10px;line-height:16px;min-width:16px;text-align:center}
+  body.mini .mi.sep{border-radius:12px}
+  body.mini .menu-foot{flex-direction:column;align-items:center}
+  body.mini .menu-foot .nm{display:none}
+  body.mini .foot-btns{flex-direction:column}
+  body.mini .foot-btns button{padding:9px}
+  body.mini .foot-btns .tx{display:none}
+  body.mini .menu-foot{padding-top:12px}
+}
+@media(prefers-reduced-motion:reduce){body,.menu{transition:none!important}}

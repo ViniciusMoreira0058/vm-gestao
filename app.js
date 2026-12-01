@@ -15,6 +15,24 @@ const ORDER = ['ideias','estrategias','mensagens','pendencias','reunioes','melho
 const OPEN = {Nova:1,'A fazer':1,Testando:1,Rascunho:1,'Em teste':1,Aberta:1,Agendada:1,Avaliando:1};
 const CLS = {Nova:'novo','A fazer':'novo',Rascunho:'novo',Aberta:'novo',Agendada:'novo',Testando:'and','Em teste':'and',Avaliando:'and','Na prática':'ok','Deu certo':'ok',Resolvida:'ok',Realizada:'ok','Virou ação':'ok',Dono:'ok',Liberado:'and',Aguardando:'novo',Recepção:'and',Regular:'ok',Atrasado:'novo'};
 
+const IC = (d) => `<svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONES = {
+  painel:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  ideias:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  estrategias:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  mensagens:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  pendencias:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>',
+  reunioes:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  melhorias:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  espera:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+  clientes:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-1.8-5.6-4.5-6.6"/>',
+  vmclub:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+  equipe:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  senha:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  sair:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>',
+  recolher:'<path d="M15 6l-6 6 6 6"/>',
+  expandir:'<path d="M9 6l6 6-6 6"/>'
+};
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = d => { if(!d) return ''; const x = new Date(d+'T12:00'); return isNaN(x) ? '' : x.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).replace(/\./g,''); };
@@ -156,13 +174,19 @@ function tabs(){
   t.push(['espera','Aguardando horário',clientes.filter(c => c.aguardando).length], ['clientes','Clientes',0]);
   if(gestao()) t.push(['vmclub','Assinantes VM Club',assin.filter(a => /atras/i.test(a.status)).length]);
   if(eu?.papel === 'dono') t.push(['equipe','Equipe',pend]);
-  $('#tabs').innerHTML = t.map(([k,n,c]) => `<button class="mi${k==='equipe'||k==='espera'?' sep':''}" type="button" data-tab="${k}" ${tab===k?'aria-current="page"':''}><span>${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
+  $('#tabs').innerHTML = t.map(([k,n,c]) => `<button class="mi${k==='equipe'||k==='espera'?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
   $('#here').textContent = (t.find(x => x[0]===tab)||t[0])[1];
 }
 function menu(abrir){
   $('#menu').classList.toggle('open', abrir); $('#scrim').hidden = !abrir;
   $('#menu').setAttribute('aria-hidden', String(!abrir)); $('#burger').setAttribute('aria-expanded', String(abrir));
   if(abrir) $('#fechar').focus();
+}
+function mini(on){
+  document.body.classList.toggle('mini', on);
+  const b = $('#encolher'); b.innerHTML = IC(on ? ICONES.expandir : ICONES.recolher);
+  b.title = on ? 'Expandir menu' : 'Encolher menu'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!on));
+  try { localStorage.setItem('vm-menu-mini', on ? '1' : '0'); } catch(e){}
 }
 function painel(){
   const by = k => items.filter(i => i.secao === k);
@@ -595,6 +619,7 @@ async function confirmaContratos(btn){
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
+  if(b.id==='encolher'){ mini(!document.body.classList.contains('mini')); return; }
   if(b.id==='burger'){ menu(true); return; }
   if(b.id==='fechar'){ menu(false); return; }
   if(b.dataset.tab){ menu(false); tab = b.dataset.tab; filtro = 'abertos'; try{ history.replaceState(null,'','#'+tab); }catch(x){} render(); scrollTo(0,0); return; }
@@ -679,6 +704,8 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h===
 /* ================= INÍCIO ================= */
 let iniciando = false;
 async function iniciar(){
+  let m = false; try { m = localStorage.getItem('vm-menu-mini') === '1'; } catch(e){}
+  mini(m);
   if(iniciando) return; iniciando = true;
   try{
     const { data:{ session } } = await sb.auth.getSession();
@@ -692,7 +719,7 @@ async function iniciar(){
     if(tab==='equipe' && eu.papel!=='dono') tab = 'painel';
     if(tab==='vmclub' && !gestao()) tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
-    $('#who').innerHTML = `<span>${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><span class="foot-btns"><button id="trocaSenha" type="button">Trocar senha</button><button id="sair" type="button">Sair</button></span>`;
+    $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
     await Promise.all([carregar(), carregarClientes(), carregarAssin()]);
     if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
   } finally { iniciando = false; }
