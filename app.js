@@ -22,7 +22,7 @@ const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
-try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||SEC[h]) tab = h; } catch(e){}
+try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='espera'||h==='clientes'||SEC[h]) tab = h; } catch(e){}
 
 let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2800); }
 
@@ -114,8 +114,9 @@ function card(i){
 function tabs(){
   const pend = perfis.filter(p => !p.aprovado).length;
   const t = [['painel','Painel',0], ...ORDER.map(k => [k, SEC[k].nome, items.filter(i => i.secao===k && aberto(i)).length])];
+  t.push(['espera','Aguardando horário',clientes.filter(c => c.aguardando).length], ['clientes','Clientes',0]);
   if(eu?.papel === 'dono') t.push(['equipe','Equipe',pend]);
-  $('#tabs').innerHTML = t.map(([k,n,c]) => `<button class="mi${k==='equipe'?' sep':''}" type="button" data-tab="${k}" ${tab===k?'aria-current="page"':''}><span>${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
+  $('#tabs').innerHTML = t.map(([k,n,c]) => `<button class="mi${k==='equipe'||k==='espera'?' sep':''}" type="button" data-tab="${k}" ${tab===k?'aria-current="page"':''}><span>${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
   $('#here').textContent = (t.find(x => x[0]===tab)||t[0])[1];
 }
 function menu(abrir){
@@ -138,7 +139,7 @@ function painel(){
   <div><b>Pauta (${pauta.length}):</b>${pauta.length ? `<ul>${pauta.slice(0,6).map(p => `<li>${esc(p.titulo)}</li>`).join('')}</ul>` : ' nenhuma pendência marcada ainda.'}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">${prox ? `<button class="btn" data-open="${esc(prox.id)}">Abrir reunião</button>` : `<button class="btn" id="agendar">Agendar para ${esc(fmt(pq))}</button>`}</div></div>
   <h2 class="s">Seções</h2>
-  <div class="grid2">${ORDER.map(k => { const a = by(k).filter(aberto).length; return `<button class="sec" data-tab="${k}"><h3>${SEC[k].nome}</h3><span class="n">${a?`<b>${a} em aberto</b> · `:''}${by(k).length} no total</span></button>`; }).join('')}</div>
+  <div class="grid2"><button class="sec" data-tab="espera"><h3>Aguardando horário</h3><span class="n">${clientes.filter(c=>c.aguardando).length ? `<b>${clientes.filter(c=>c.aguardando).length} na espera</b>` : 'Ninguém na espera'}</span></button>${ORDER.map(k => { const a = by(k).filter(aberto).length; return `<button class="sec" data-tab="${k}"><h3>${SEC[k].nome}</h3><span class="n">${a?`<b>${a} em aberto</b> · `:''}${by(k).length} no total</span></button>`; }).join('')}</div>
   <h2 class="s">Últimas atualizações</h2>
   <div class="list">${items.length ? [...items].sort((a,b) => (b.atualizado_em||'').localeCompare(a.atualizado_em||'')).slice(0,5).map(card).join('') : '<div class="empty">Nada registrado ainda. Toque em <b>+ Novo</b> para começar.</div>'}</div>
   <p class="note">VM BARBEARIA · CNPJ 46.867.713/0001-58 · Uso interno da equipe</p>`;
@@ -164,16 +165,17 @@ function equipe(){
 }
 function render(){
   tabs();
-  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : secao(tab);
-  $('#fab').hidden = tab === 'equipe';
-  $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : '+ Novo';
+  if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
+  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : secao(tab);
+  $('#fab').hidden = tab === 'equipe' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
 /* ================= FORMULÁRIO ================= */
 let atual = null, confDel = false;
 function abrir(id, sec, pre){
   const i = id ? items.find(x => x.id === id) : {secao:sec, status:SEC[sec].st[0], ...(pre||{})}; if(!i) return;
-  atual = i; confDel = false;
+  atual = i; confDel = false; cliAtual = null;
   const k = i.secao, S = SEC[k], reu = k==='reunioes', mel = k==='melhorias';
   const pauta = items.filter(p => p.secao==='pendencias' && p.levar && p.status==='Aberta');
   let mov = '';
@@ -204,6 +206,243 @@ function ler(){
   return o;
 }
 
+
+/* ================= CLIENTES E LISTA DE ESPERA ================= */
+let clientes = [], clientesOk = true, busca = '', filtroCli = 'todos', cliAtual = null, cliDel = false, importacao = null;
+const SUMIDO_DIAS = 60;
+const soDig = s => String(s ?? '').replace(/\D/g, '');
+function normTel(v){
+  let d = soDig(v).replace(/^0+/, '');
+  if(d.length === 10 || d.length === 11) d = '55' + d;
+  if((d.length === 12 || d.length === 13) && d.startsWith('55')) return d;
+  return '';
+}
+function fmtTel(t){
+  const d = soDig(t); if(!d.startsWith('55') || d.length < 12) return t || '';
+  const n = d.slice(2), ddd = n.slice(0,2), r = n.slice(2);
+  return `(${ddd}) ${r.length===9 ? r.slice(0,5)+'-'+r.slice(5) : r.slice(0,4)+'-'+r.slice(4)}`;
+}
+function dataBR(v){ // "25/12/1990" ou "1990-12-25" -> "1990-12-25"
+  const s = String(v ?? '').trim(); let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : null;
+}
+const fmtData = d => d ? d.split('-').reverse().join('/') : '';
+const diasAte = d => d ? Math.floor((Date.now() - new Date(d + 'T12:00')) / 864e5) : null;
+const sumido = c => c.ultima_visita && diasAte(c.ultima_visita) > SUMIDO_DIAS;
+const mesAtual = () => String(new Date().getMonth() + 1).padStart(2, '0');
+const aniversariante = c => c.nascimento && c.nascimento.slice(5,7) === mesAtual();
+const primeiro = n => { const p = String(n||'').trim().split(/\s+/)[0] || ''; return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase(); };
+const MODELOS = [
+  {id:'geral', nome:'Só abrir a conversa', txt:'Olá, {nome}! Aqui é da VM BARBEARIA.'},
+  {id:'espera', nome:'Abriu um horário', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Abriu um horário pra você. Quer que a gente reserve?'},
+  {id:'sumido', nome:'Saudade (cliente sumido)', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Faz um tempinho que você não aparece por aqui. Bora marcar um horário?'},
+  {id:'niver', nome:'Feliz aniversário', txt:'Olá, {nome}! A VM BARBEARIA te deseja um feliz aniversário! Vem comemorar com um corte novo.'},
+  {id:'club', nome:'Convite VM Club', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Você já é de casa, então queria te apresentar o VM Club, nossa assinatura mensal: Start a partir de R$ 89,90 (4 serviços no mês), Prime a partir de R$ 109,90 (ilimitado, de segunda a sábado) e Black a partir de R$ 149,90 (ilimitado, com prioridade na agenda). Quer que eu te mande os detalhes?'}
+];
+const modelosEquipe = () => items.filter(i => i.secao==='mensagens' && i.status==='Na prática' && i.detalhe).map(i => ({id:'m-'+i.id, nome:i.titulo, txt:i.detalhe}));
+const preenche = (txt, c) => txt.replace(/\{nome\}/gi, primeiro(c.nome) || '').replace(/\{barbeiro\}/gi, c.barbeiro || '').replace(/\s+([!?.,])/g,'$1');
+const waTxt = (c, txt) => `https://wa.me/${soDig(c.telefone)}?text=${encodeURIComponent(txt)}`;
+let cliMsg = null;
+function abrirMensagens(id, sugerido){
+  const c = clientes.find(x => x.id === id); if(!c) return; cliMsg = c; cliAtual = null; atual = null;
+  const lista = [...MODELOS, ...modelosEquipe()];
+  lista.sort((a,b) => (b.id===sugerido) - (a.id===sugerido));
+  $('#frm').innerHTML = `<h2>Mensagem para <span style="color:var(--teal)">${esc(primeiro(c.nome) || 'cliente')}</span></h2>
+  <p style="margin:0;color:var(--mut);font-size:13px">Toque numa mensagem para abrir o WhatsApp já com o texto. Dá pra mudar antes de enviar.</p>
+  <div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(c, preenche(m.txt, c)))}" target="_blank" rel="noopener" data-wa="${esc(c.id)}" data-modelo="${esc(m.id)}"><b>${esc(m.nome)}</b><span>${esc(preenche(m.txt, c))}</span></a>`).join('')}</div>
+  <p style="margin:0;color:var(--mut);font-size:12.5px">Para criar uma mensagem pronta: escreva o texto na seção Mensagens usando {nome} e mude o status para “Na prática”.</p>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  if(!$('#dlg').open) $('#dlg').showModal();
+}
+const frequente = c => c.ultima_visita && diasAte(c.ultima_visita) <= 30 && c.cadastro && diasAte(c.cadastro) >= 90;
+const convidavel = c => frequente(c) && !c.vm_club;
+function waLink(c, tipo){
+  const oi = primeiro(c.nome) ? `Olá, ${primeiro(c.nome)}!` : 'Olá!';
+  const txt = tipo==='espera' ? `${oi} Aqui é da VM BARBEARIA. Abriu um horário pra você. Quer que a gente reserve?`
+    : tipo==='sumido' ? `${oi} Aqui é da VM BARBEARIA. Faz um tempinho que você não aparece por aqui. Bora marcar um horário?`
+    : tipo==='niver' ? `${oi} A VM BARBEARIA te deseja um feliz aniversário! Vem comemorar com um corte novo.`
+    : `${oi} Aqui é da VM BARBEARIA.`;
+  return `https://wa.me/${soDig(c.telefone)}?text=${encodeURIComponent(txt)}`;
+}
+const CAMPOS_CLI = 'id,codigo,nome,telefone,email,nascimento,cadastro,ultima_visita,obs,aguardando,preferencia,aguardando_desde,ultimo_contato,corte,barbeiro,vm_club,convidado_em';
+async function carregarClientes(){
+  const todos = []; let de = 0;
+  while(true){
+    const r = await sb.from('clientes').select(CAMPOS_CLI).order('nome').range(de, de + 999);
+    if(r.error){ clientesOk = !/clientes|schema cache|does not exist/i.test(r.error.message); if(clientesOk) toast('Erro nos clientes: '+r.error.message); clientes = []; render(); return; }
+    todos.push(...r.data); if(r.data.length < 1000) break; de += 1000;
+  }
+  clientesOk = true; clientes = todos; render();
+}
+let recarCliT; function agendaClientes(){ clearTimeout(recarCliT); recarCliT = setTimeout(carregarClientes, 600); }
+async function salvarCliente(id, obj){
+  const r = id ? await sb.from('clientes').update(obj).eq('id', id).select(CAMPOS_CLI).single()
+               : await sb.from('clientes').insert(obj).select(CAMPOS_CLI).single();
+  if(r.error){ toast('Não foi possível salvar: '+r.error.message); throw r.error; }
+  const k = clientes.findIndex(x => x.id === r.data.id);
+  if(k >= 0) clientes[k] = r.data; else clientes.push(r.data);
+  render(); return r.data;
+}
+const diasDesde = t => { if(!t) return ''; const d = Math.floor((Date.now() - new Date(t)) / 864e5); return d <= 0 ? 'hoje' : d === 1 ? 'há 1 dia' : `há ${d} dias`; };
+const semTabela = () => `<div class="empty">Falta criar a tabela de clientes no banco.<br>Rode o arquivo <b>schema-clientes.sql</b> no SQL Editor do Supabase.</div>`;
+function cardCli(c, tipo){
+  const m = [];
+  if(c.telefone) m.push(`<span class="tel">${esc(fmtTel(c.telefone))}</span>`); else m.push('<span>Sem telefone</span>');
+  if(tipo==='espera'){ if(c.preferencia) m.push('Prefere: '+esc(c.preferencia)); m.push('Na espera '+esc(diasDesde(c.aguardando_desde))); }
+  else {
+    if(c.aguardando) m.push('<span class="flag">Na lista de espera</span>');
+    if(c.ultima_visita) m.push((sumido(c) ? '<span class="flag">Sumido</span> · ' : '') + 'Última visita '+esc(fmtData(c.ultima_visita)));
+    if(c.vm_club==='assinante') m.push('<span class="flag">VM Club</span>'); else if(c.vm_club==='convidado') m.push('Convidado pro VM Club');
+    if(c.corte) m.push('Corte: '+esc(c.corte));
+    if(aniversariante(c)) m.push('<span class="flag">Aniversário '+esc(fmtData(c.nascimento).slice(0,5))+'</span>');
+  }
+  if(c.ultimo_contato) m.push('Chamado no Whats '+esc(diasDesde(c.ultimo_contato)));
+  const wtipo = tipo==='espera' ? 'espera' : filtroCli==='niver' ? 'niver' : filtroCli==='club' ? 'club' : sumido(c) ? 'sumido' : 'geral';
+  return `<div class="cli"><button class="cli-main" type="button" data-cli="${esc(c.id)}"><h3>${esc(c.nome || 'Sem nome')}</h3><div class="meta">${m.map(x=>`<span>${x}</span>`).join('')}</div>${c.obs?`<p>${esc(c.obs)}</p>`:''}</button>
+  <div class="cli-acts">${c.telefone ? `<button class="btn wa" type="button" data-msgcli="${esc(c.id)}" data-sug="${esc(wtipo)}">WhatsApp</button>` : ''}${tipo==='espera'
+    ? `<button class="btn g" type="button" data-agendado="${esc(c.id)}">Agendado</button>`
+    : c.aguardando ? '' : `<button class="btn g" type="button" data-espera="${esc(c.id)}">Pôr na espera</button>`}</div></div>`;
+}
+function viewEspera(){
+  const l = clientes.filter(c => c.aguardando).sort((a,b) => (a.aguardando_desde||'').localeCompare(b.aguardando_desde||''));
+  return `<div class="hd"><h1>Aguardando <em>horário</em></h1></div>${brush}
+  <p class="lead">Clientes esperando um encaixe. Quando abrir um horário, chame pelo WhatsApp. Depois de marcar, toque em <b>Agendado</b> pra tirar da lista.</p>
+  <div class="list">${!clientesOk ? semTabela() : l.length ? l.map(c => cardCli(c, 'espera')).join('') : '<div class="empty">Ninguém na lista de espera.<br>Toque em <b>+ Na espera</b> ou use “Pôr na espera” na aba Clientes.</div>'}</div>`;
+}
+function filtraClientes(){
+  let l = clientes;
+  if(filtroCli === 'sumidos') l = l.filter(sumido).sort((a,b) => b.ultima_visita.localeCompare(a.ultima_visita));
+  if(filtroCli === 'club') l = l.filter(convidavel).sort((a,b) => b.ultima_visita.localeCompare(a.ultima_visita));
+  if(filtroCli === 'niver') l = l.filter(aniversariante).sort((a,b) => a.nascimento.slice(8).localeCompare(b.nascimento.slice(8)));
+  const q = busca.trim().toLowerCase(), qd = soDig(q);
+  if(q) l = l.filter(c => (c.nome||'').toLowerCase().includes(q) || (qd.length >= 3 && soDig(c.telefone).includes(qd)));
+  return l;
+}
+function listaClientes(){
+  const l = filtraClientes(), max = 80;
+  const rot = {todos:'cliente', sumidos:'cliente sumido', niver:'aniversariante do mês', club:'cliente bom pra convidar'}[filtroCli];
+  return `<p class="count">${l.length} ${rot}${l.length===1?'':'s'}${l.length>max?` · mostrando ${max}, use a busca`:''}</p>
+  ${l.length ? l.slice(0,max).map(c => cardCli(c, '')).join('') : `<div class="empty">${clientes.length ? 'Nenhum cliente encontrado.' : 'Nenhum cliente ainda.'+(eu.papel==='dono'?'<br>Toque em <b>Importar planilha</b> para trazer a sua lista.':'')}</div>`}`;
+}
+function viewClientes(){
+  if(!clientesOk) return `<div class="hd"><h1>Nossos <em>clientes</em></h1></div>${brush}${semTabela()}`;
+  const ns = clientes.filter(sumido).length, nn = clientes.filter(aniversariante).length;
+  return `<div class="hd"><h1>Nossos <em>clientes</em></h1></div>${brush}
+  <p class="lead">Busque pelo nome ou telefone e chame direto no WhatsApp com uma mensagem pronta.</p>
+  <div class="busca"><input id="busca" type="search" placeholder="Buscar nome ou telefone" value="${esc(busca)}" autocomplete="off">${eu.papel==='dono'?`<button class="btn y" type="button" id="importar">Importar planilha</button>`:''}</div>
+  <div class="filt"><button data-fc="todos" aria-pressed="${filtroCli==='todos'}">Todos (${clientes.length})</button><button data-fc="sumidos" aria-pressed="${filtroCli==='sumidos'}">Sumidos (${ns})</button><button data-fc="niver" aria-pressed="${filtroCli==='niver'}">Aniversariantes do mês (${nn})</button><button data-fc="club" aria-pressed="${filtroCli==='club'}">Convidar pro VM Club (${clientes.filter(convidavel).length})</button></div>
+  <p class="count">${{todos:'', sumidos:`Não vêm há mais de ${SUMIDO_DIAS} dias. Os que sumiram há menos tempo aparecem primeiro.`, niver:'Fazem aniversário neste mês.', club:'Clientes da casa (cadastro com mais de 3 meses) que vieram nos últimos 30 dias e ainda não foram convidados.'}[filtroCli]}</p>
+  <div class="list" id="clist">${listaClientes()}</div>`;
+}
+function abrirCliente(id, pre){
+  const c = id ? clientes.find(x => x.id === id) : {nome:'', telefone:'', email:'', obs:'', preferencia:'', aguardando:false, ...(pre||{})}; if(!c) return;
+  cliAtual = c; cliDel = false; atual = null; cliMsg = null;
+  const info = [['Última visita', fmtData(c.ultima_visita)], ['Nascimento', fmtData(c.nascimento)], ['Cliente desde', fmtData(c.cadastro)]].filter(x => x[1]);
+  $('#frm').innerHTML = `<h2>${id?'Cliente':'Novo cliente'}</h2>
+  <label>Nome<input id="c-nome" required maxlength="120" value="${esc(c.nome)}"></label>
+  <div class="two"><label>WhatsApp com DDD<input id="c-tel" inputmode="tel" maxlength="20" value="${esc(c.telefone?fmtTel(c.telefone):'')}" placeholder="(11) 99999-8888"></label>
+  <label>E-mail<input id="c-email" type="email" maxlength="120" value="${esc(c.email)}"></label></div>
+  <label class="chk"><input type="checkbox" id="c-esp" ${c.aguardando?'checked':''}> Aguardando horário</label>
+  <label>Preferência de horário<input id="c-pref" maxlength="120" value="${esc(c.preferencia)}" placeholder="Ex.: sábado de manhã"></label>
+  <div class="two"><label>Corte preferido<input id="c-corte" maxlength="120" value="${esc(c.corte||'')}" placeholder="Ex.: degradê baixo, máquina 1"></label>
+  <label>Barbeiro<input id="c-barb" maxlength="60" list="nomes" value="${esc(c.barbeiro||'')}"></label></div>
+  <datalist id="nomes">${perfis.filter(p=>p.aprovado).map(p=>`<option value="${esc(p.nome)}">`).join('')}</datalist>
+  <label>VM Club<select id="c-club">${[['','Não convidado'],['convidado','Convidado'],['assinante','Assinante'],['nao_quer','Não quer']].map(([v,t]) => `<option value="${v}" ${(c.vm_club||'')===v?'selected':''}>${t}</option>`).join('')}</select></label>
+  <label>Anotações<textarea id="c-obs" placeholder="Gostos, conversa, alergias, o que for útil" maxlength="2000">${esc(c.obs)}</textarea></label>
+  ${info.length ? `<div class="pauta">${info.map(([k,v]) => `<div class="pi"><span style="color:var(--mut)">${k}</span><span>${esc(v)}</span></div>`).join('')}</div>` : ''}
+  <div class="acts"><div>${id && eu.papel==='dono' ? '<button type="button" class="btn d" id="cdel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="submit" class="btn t" id="ok">Salvar</button></div></div>
+  ${id && c.telefone ? `<button type="button" class="btn wa" data-msgcli="${esc(c.id)}" data-sug="geral">Mandar mensagem no WhatsApp</button>` : ''}`;
+  $('#dlg').showModal();
+}
+async function salvarFormCliente(){
+  const bruto = $('#c-tel').value.trim(), tel = normTel(bruto);
+  if(bruto && !tel){ toast('Telefone inválido. Use DDD + número.'); return; }
+  const esp = $('#c-esp').checked;
+  const o = { nome: $('#c-nome').value.trim(), telefone: tel, email: $('#c-email').value.trim(), preferencia: $('#c-pref').value.trim(), corte: $('#c-corte').value.trim(), barbeiro: $('#c-barb').value.trim(), vm_club: $('#c-club').value, obs: $('#c-obs').value.trim(), aguardando: esp };
+  if(!o.nome){ toast('Coloque o nome.'); return; }
+  if(esp && !cliAtual.aguardando) o.aguardando_desde = new Date().toISOString();
+  if(!esp) o.aguardando_desde = null;
+  if(!cliAtual.id){
+    const igual = tel && clientes.find(c => c.telefone === tel);
+    if(igual && !confirmaDup){ confirmaDup = true; toast(`Já existe ${igual.nome || 'um cliente'} com esse telefone. Toque em Salvar de novo para criar mesmo assim.`); return; }
+    o.codigo = 'app-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+  }
+  confirmaDup = false; $('#ok').disabled = true;
+  try{ await salvarCliente(cliAtual.id, o); $('#dlg').close(); toast('Salvo'); }catch(x){ $('#ok').disabled = false; }
+}
+let confirmaDup = false;
+
+/* ---- importar planilha ---- */
+const NAO_IMPORTA = ['cpf','rg','logradouro','endereco','bairro','numero','cep','complemento','cidade','uf'];
+function carregaSheetJS(){
+  if(window.XLSX) return Promise.resolve();
+  return new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = () => erro(new Error('Não consegui carregar o leitor de planilhas.')); document.head.appendChild(s); });
+}
+const normCab = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const acha = (cabs, teste) => cabs.find(h => teste(normCab(h))) || '';
+async function lerPlanilha(arquivo){
+  await carregaSheetJS();
+  const wb = XLSX.read(await arquivo.arrayBuffer(), {type:'array', raw:true});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const linhas = XLSX.utils.sheet_to_json(ws, {defval:'', raw:false});
+  if(!linhas.length) throw new Error('A planilha está vazia.');
+  const cabs = Object.keys(linhas[0]);
+  importacao = { arquivo: arquivo.name, linhas, cabs,
+    col: {
+      codigo: acha(cabs, h => h === 'id' || h === 'codigo' || h === 'cod' || h === 'id cliente'),
+      nome: acha(cabs, h => h.includes('nome') || h === 'cliente'),
+      telefone: acha(cabs, h => ['whats','celular','telefone','fone','contato'].some(p => h.includes(p))),
+      email: acha(cabs, h => h.includes('email') || h.includes('e-mail')),
+      nascimento: acha(cabs, h => h.includes('nasc') || h.includes('aniver')),
+      cadastro: acha(cabs, h => h.includes('cadastro')),
+      ultima_visita: acha(cabs, h => h.includes('visita'))
+    } };
+  telaImportacao();
+}
+function preparaImportacao(){
+  const { linhas, col } = importacao, porCod = new Map(); let semTel = 0, semNome = 0;
+  for(const l of linhas){
+    const nome = String(l[col.nome] ?? '').trim().replace(/\s+/g,' ').slice(0,120);
+    if(!nome){ semNome++; continue; }
+    const tel = normTel(l[col.telefone]); if(!tel) semTel++;
+    const idExt = col.codigo ? String(l[col.codigo] ?? '').trim() : '';
+    const codigo = idExt ? 'id-' + idExt : tel ? 'tel-' + tel : 'nome-' + normCab(nome);
+    const email = col.email ? String(l[col.email] ?? '').trim().toLowerCase() : '';
+    porCod.set(codigo, { codigo, nome, telefone: tel, email: /@/.test(email) ? email.slice(0,120) : '',
+      nascimento: col.nascimento ? dataBR(l[col.nascimento]) : null,
+      cadastro: col.cadastro ? dataBR(l[col.cadastro]) : null,
+      ultima_visita: col.ultima_visita ? dataBR(l[col.ultima_visita]) : null });
+  }
+  const ja = new Set(clientes.map(c => c.codigo)), lista = [...porCod.values()];
+  return { lista, novos: lista.filter(c => !ja.has(c.codigo)).length, atualizados: lista.filter(c => ja.has(c.codigo)).length, semTel, semNome };
+}
+function telaImportacao(){
+  const { arquivo, cabs, col } = importacao, p = preparaImportacao();
+  const opt = sel => '<option value="">(nenhuma)</option>' + cabs.map(h => `<option ${h===sel?'selected':''}>${esc(h)}</option>`).join('');
+  const fora = cabs.filter(h => NAO_IMPORTA.some(x => normCab(h).includes(x)));
+  cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>Importar <span style="color:var(--teal)">planilha</span></h2>
+  <p style="margin:0;color:#cfcfcf">${esc(arquivo)} · ${importacao.linhas.length} linhas</p>
+  <div class="two"><label>Nome<select data-col="nome">${opt(col.nome)}</select></label><label>Telefone<select data-col="telefone">${opt(col.telefone)}</select></label>
+  <label>Código do cliente<select data-col="codigo">${opt(col.codigo)}</select></label><label>E-mail<select data-col="email">${opt(col.email)}</select></label>
+  <label>Nascimento<select data-col="nascimento">${opt(col.nascimento)}</select></label><label>Última visita<select data-col="ultima_visita">${opt(col.ultima_visita)}</select></label></div>
+  <div class="flow" style="margin:0"><div><strong>${p.novos}</strong><span>clientes novos</span></div><div><strong>${p.atualizados}</strong><span>já existiam (serão atualizados)</span></div><div><strong>${p.semTel}</strong><span>sem WhatsApp válido</span></div></div>
+  <p style="margin:0;font-size:13px;color:var(--mut)">O código do cliente evita repetidos: importar de novo só atualiza. Lista de espera e observações ficam como estão.${fora.length ? ` Por segurança (LGPD), não são importados: ${esc(fora.join(', '))}.` : ''}${p.semNome ? ` ${p.semNome} linhas sem nome foram ignoradas.` : ''}</p>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="i-ok" ${p.lista.length?'':'disabled'}>Importar ${p.lista.length}</button></div></div>`;
+  $('#frm').querySelectorAll('select[data-col]').forEach(s => s.onchange = () => { importacao.col[s.dataset.col] = s.value; telaImportacao(); });
+  if(!$('#dlg').open) $('#dlg').showModal();
+}
+async function confirmaImportacao(btn){
+  const { lista } = preparaImportacao(); btn.disabled = true;
+  for(let i = 0; i < lista.length; i += 500){
+    btn.textContent = `Importando ${Math.min(i+500, lista.length)} de ${lista.length}…`;
+    const r = await sb.from('clientes').upsert(lista.slice(i, i+500), { onConflict: 'codigo' });
+    if(r.error){ toast('Erro ao importar: '+r.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
+  }
+  $('#dlg').close(); importacao = null; toast(`${lista.length} clientes importados`); carregarClientes();
+}
+
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
@@ -211,10 +450,22 @@ document.addEventListener('click', async e => {
   if(b.id==='fechar'){ menu(false); return; }
   if(b.dataset.tab){ menu(false); tab = b.dataset.tab; filtro = 'abertos'; try{ history.replaceState(null,'','#'+tab); }catch(x){} render(); scrollTo(0,0); return; }
   if(b.dataset.f){ filtro = b.dataset.f; render(); return; }
+  if(b.dataset.fc){ filtroCli = b.dataset.fc; render(); return; }
   if(b.dataset.id || b.dataset.open){ abrir(b.dataset.id || b.dataset.open); return; }
+  if(b.id==='fab' && tab==='espera'){ abrirCliente(null,{aguardando:true}); return; }
+  if(b.id==='fab' && tab==='clientes'){ abrirCliente(null); return; }
   if(b.id==='fab'){ abrir(null, tab==='painel'?'ideias':tab, tab==='reunioes'?{titulo:'Reunião mensal',data:primeiraQuinta(),hora:'09:00'}:null); return; }
   if(b.id==='agendar'){ abrir(null,'reunioes',{titulo:'Reunião mensal',data:primeiraQuinta(),hora:'09:00'}); return; }
-  if(b.id==='cancel'){ $('#dlg').close(); return; }
+  if(b.id==='cancel'){ $('#dlg').close(); importacao = null; return; }
+  if(b.dataset.msgcli){ abrirMensagens(b.dataset.msgcli, b.dataset.sug); return; }
+  if(b.dataset.cli){ abrirCliente(b.dataset.cli); return; }
+  if(b.dataset.espera){ try{ await salvarCliente(b.dataset.espera, {aguardando:true, aguardando_desde:new Date().toISOString()}); toast('Colocado na lista de espera'); }catch(x){} return; }
+  if(b.dataset.agendado){ try{ await salvarCliente(b.dataset.agendado, {aguardando:false, aguardando_desde:null}); toast('Saiu da lista de espera'); }catch(x){} return; }
+  if(b.id==='importar'){ $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.id==='i-ok'){ await confirmaImportacao(b); return; }
+  if(b.id==='cdel'){ if(!cliDel){ cliDel = true; b.textContent = 'Toque de novo para apagar'; return; } $('#dlg').close();
+    const r = await sb.from('clientes').delete().eq('id', cliAtual.id).select(); if(r.error || !r.data?.length){ toast('Não foi possível apagar.'); return; }
+    clientes = clientes.filter(c => c.id !== cliAtual.id); render(); toast('Cliente apagado'); return; }
   if(b.id==='sair'){ sb.auth.signOut(); return; }
   if(b.id==='del'){ if(!confDel){ confDel = true; b.textContent = 'Toque de novo para apagar'; return; } $('#dlg').close(); await apagar(atual.id); return; }
   if(b.dataset.res){ try{ await salvar(b.dataset.res,{status:'Resolvida',levar:false}); b.closest('.pi').remove(); toast('Pendência resolvida'); }catch(x){} return; }
@@ -238,13 +489,20 @@ document.addEventListener('click', async e => {
   if(b.dataset.recusa) return perfilAcao(b.dataset.recusa, null, 'Pedido recusado');
 });
 $('#frm').addEventListener('submit', async e => {
-  e.preventDefault(); const o = ler(); if(!o.titulo) return; $('#ok').disabled = true;
+  e.preventDefault(); if(cliAtual){ await salvarFormCliente(); return; } if(!atual) return; const o = ler(); if(!o.titulo) return; $('#ok').disabled = true;
   try{ await salvar(atual.id, o); $('#dlg').close(); toast('Salvo'); }catch(x){ $('#ok').disabled = false; }
 });
 $('#scrim').addEventListener('click', () => menu(false));
+document.addEventListener('click', e => { const a = e.target.closest('a[data-wa]'); if(!a) return; const id = a.dataset.wa;
+  const agora = new Date().toISOString(), up = {ultimo_contato: agora}, c = clientes.find(x => x.id === id);
+  if(a.dataset.modelo === 'club' && c && !c.vm_club){ up.vm_club = 'convidado'; up.convidado_em = agora; }
+  sb.from('clientes').update(up).eq('id', id).then(r => { if(!r.error && c){ Object.assign(c, up); } });
+  if($('#dlg').open && cliMsg) setTimeout(() => { $('#dlg').close(); cliMsg = null; render(); }, 300); });
+document.addEventListener('input', e => { if(e.target.id === 'busca'){ busca = e.target.value; $('#clist').innerHTML = listaClientes(); } });
+$('#arquivo').addEventListener('change', async e => { const f = e.target.files[0]; if(!f) return; try{ await lerPlanilha(f); }catch(x){ toast(x.message || 'Não consegui ler a planilha.'); } });
 addEventListener('keydown', e => { if(e.key==='Escape') menu(false); });
 $('#dlg').addEventListener('click', e => { if(e.target === $('#dlg')) $('#dlg').close(); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||SEC[h]||(h==='equipe'&&eu?.papel==='dono')){ tab = h; render(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||SEC[h]||(h==='equipe'&&eu?.papel==='dono')){ tab = h; render(); } });
 
 /* ================= INÍCIO ================= */
 let iniciando = false;
@@ -260,8 +518,8 @@ async function iniciar(){
     if(tab==='equipe' && eu.papel!=='dono') tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
     $('#who').innerHTML = `<span>${esc(eu.nome)}${eu.papel==='dono'?' · dono':''}</span><button id="sair" type="button">Sair</button>`;
-    await carregar();
-    if(!canal) canal = sb.channel('itens').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).subscribe();
+    await Promise.all([carregar(), carregarClientes()]);
+    if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
   } finally { iniciando = false; }
 }
 sb.auth.onAuthStateChange(ev => { if(ev==='SIGNED_IN' || ev==='SIGNED_OUT') setTimeout(iniciar, 0); });
