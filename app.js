@@ -37,17 +37,23 @@ const ICONES = {
   senha:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   sair:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>',
   recolher:'<path d="M15 6l-6 6 6 6"/>',
-  expandir:'<path d="M9 6l6 6-6 6"/>'
+  expandir:'<path d="M9 6l6 6-6 6"/>',
+  metas:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M4 4l3 3M20 4l-3 3"/>',
+  financeiro:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  admin:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
 };
 const $ = s => document.querySelector(s);
+const admin = () => !!eu && (eu.papel === 'dono' || eu.papel === 'admin');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = d => { if(!d) return ''; const x = new Date(d+'T12:00'); return isNaN(x) ? '' : x.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).replace(/\./g,''); };
 const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
+const ABAS = ['painel','equipe','importar','novos','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin'];
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
-try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='importar'||h==='novos'||h==='rotina'||h==='comprar'||h==='indicacoes'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
+try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
 let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2800); }
 
@@ -181,17 +187,18 @@ function card(i){
   return `<button class="item" type="button" data-id="${esc(i.id)}"><div class="row"><h3>${esc(i.titulo)}</h3>${chip(i.status)}</div>${i.detalhe?`<p>${esc(i.detalhe)}</p>`:''}<div class="meta">${m.map(x=>`<span>${x}</span>`).join('')}</div></button>`;
 }
 function tabs(){
-  const pend = perfis.filter(p => !p.aprovado).length;
-  const t = [['painel','Dashboard',0], ...ORDER.map(k => [k, SEC[k].nome, items.filter(i => i.secao===k && aberto(i)).length])];
-  t.push(['espera','Aguardando horário',clientes.filter(c => c.aguardando).length], ['clientes','Clientes',0]);
-  if(gestao()) t.push(['novos','Clientes novos', novosOk ? novos.filter(n => !n.barbeiro).length : 0]);
-  if(gestao()){ const r = rotinaOk && tarefas.length ? resumoDia(hoje()) : null;
-    t.push(['rotina','Rotina da recepção', r ? r.total - r.feitas : 0]); t[t.length-1].push('sep'); }
-  t.push(['comprar','Comprar e consertar', compOk && eu?.papel === 'dono' ? comprasAbertas().length : 0]); if(!gestao()) t[t.length-1].push('sep');
-  if(gestao()) t.push(['vmclub','Assinantes VM Club',assin.filter(a => /atras/i.test(a.status)).length], ['indicacoes','Indicações VM Club', indOk ? indic.filter(i => i.status === 'Veio').length : 0]);
-  if(gestao()) t.push(['importar','Importar planilhas',0]);
-  if(eu?.papel === 'dono') t.push(['equipe','Equipe',pend]);
-  $('#tabs').innerHTML = t.map(([k,n,c,sp]) => `<button class="mi${k==='equipe'||k==='espera'||sp?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
+  const pend = perfis.filter(p => !p.aprovado).length, t = [];
+  const add = (k, n, c, sep) => { if(pode(k)) t.push([k, n, c, sep]); };
+  add('painel', 'Dashboard', 0); add('gestaodono', 'Gestão do dono', 0); add('metas', 'Metas do mês', 0);
+  ORDER.forEach((k, i) => add(k, SEC[k].nome, items.filter(x => x.secao===k && aberto(x)).length, i === 0));
+  add('espera', 'Aguardando horário', clientes.filter(c => c.aguardando).length, true); add('clientes', 'Clientes', 0);
+  add('novos', 'Clientes novos', novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0);
+  const r = gestao() && rotinaOk && tarefas.length ? resumoDia(hoje()) : null; add('rotina', 'Rotina da recepção', r ? r.total - r.feitas : 0);
+  add('comprar', 'Comprar e consertar', compOk && admin() ? comprasAbertas().length : 0, true);
+  add('vmclub', 'Assinantes VM Club', assin.filter(a => /atras/i.test(a.status)).length, true); add('indicacoes', 'Indicações VM Club', indOk ? indic.filter(i => i.status === 'Veio').length : 0);
+  add('financeiro', 'Financeiro', 0, true); add('importar', 'Importar planilhas', 0);
+  add('equipe', 'Equipe', pend, true); add('admin', 'Administração', admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? 1 : 0);
+  $('#tabs').innerHTML = t.map(([k,n,c,sp]) => `<button class="mi${sp?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
   $('#here').textContent = (t.find(x => x[0]===tab)||t[0])[1];
 }
 function menu(abrir){
@@ -214,7 +221,9 @@ function painel(){
   const pend = perfis.filter(p => !p.aprovado).length;
   const saud = new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite';
   return `<div class="hd dash-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>Dash<em>board</em></h1></div><div class="dash-acts"><p class="saud">${saud}, <b>${esc((eu?.nome||'').split(' ')[0])}</b></p>${gestao() && rotinaOk ? `<button class="btn y dash-fb" type="button" data-fbnovo="${esc(hoje())}">${IC(ICONES.relatorio)}${fbDe(hoje()) ? 'Gerar feedback de novo' : 'Gerar feedback'}</button>` : ''}</div></div>${brush}
-  ${eu?.papel==='dono' && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
+  ${admin() && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
+  ${admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? `<button class="btn g bk-aviso" type="button" data-tab="admin">${IC(ICONES.admin)}${diasDesdeBackup() === null ? 'Faça o primeiro backup do app' : 'Faça o backup da semana: o último foi há ' + diasDesdeBackup() + ' dias'}</button>` : ''}
+  ${pode('metas') && metasOk ? (metaDe(anoMes()) ? `<h2 class="s">Metas de ${esc(nomeMes(anoMes(), 1))} <button class="lnk" type="button" data-tab="metas">ver tudo</button></h2>${barrasMetas(anoMes(), true)}` : admin() ? `<button class="todo meta-def" type="button" data-tab="metas"><b>!</b><span>Defina as metas de ${esc(nomeMes(anoMes(), 1))}</span></button>` : '') : ''}
   ${gestao() ? painelDash() + relBloco() : ''}
   <h2 class="s">Gestão da equipe</h2>
   <p class="lead">O caminho de cada assunto: anote a ideia, transforme em estratégia, coloque em prática e avalie se deu certo.</p>
@@ -239,7 +248,7 @@ function secao(k){
   <div class="filt"><button data-f="abertos" aria-pressed="${filtro==='abertos'}">Em aberto</button><button data-f="todos" aria-pressed="${filtro==='todos'}">Todos</button></div>
   <div class="list">${l.length ? l.map(card).join('') : `<div class="empty">${filtro==='abertos'?'Nada em aberto aqui.':'Nada registrado ainda.'}<br>Toque em <b>+ Novo</b> para adicionar.</div>`}</div>`;
 }
-function equipe(){
+function equipeAntiga(){
   const linha = p => `<div class="pessoa"><span><b>${esc(p.nome)}</b> ${p.papel==='dono'?chip('Dono'):!p.aprovado?chip('Aguardando'):p.papel==='recepcao'?chip('Recepção'):chip('Liberado')}</span>
     ${p.id===eu.id ? '<span style="color:var(--mut);font-size:13px">você</span>' : `<div>${p.aprovado
       ? `${p.papel!=='dono'?`<select class="papel" data-papel="${esc(p.id)}" aria-label="Função de ${esc(p.nome)}"><option value="equipe" ${p.papel==='equipe'?'selected':''}>Barbeiro</option><option value="recepcao" ${p.papel==='recepcao'?'selected':''}>Recepção</option></select><button class="btn g" data-bloq="${esc(p.id)}">Bloquear</button>`:''}`
@@ -254,8 +263,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : secao(tab);
-  $('#fab').hidden = tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : secao(tab);
+  $('#fab').hidden = tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -269,7 +278,7 @@ function abrir(id, sec, pre){
   let mov = '';
   if(id && k==='ideias') mov = `<div class="move"><p>Transformar esta ideia em:</p><div><button type="button" class="btn y" data-mv="estrategias">Estratégia</button><button type="button" class="btn y" data-mv="mensagens">Mensagem</button><button type="button" class="btn y" data-mv="pendencias">Pendência</button></div></div>`;
   if(id && (k==='estrategias' || k==='mensagens')) mov = `<div class="move"><p>Já colocou em prática? Mande para avaliação.</p><div><button type="button" class="btn y" data-mv="melhorias">Colocar em prática → Melhorias</button></div></div>`;
-  const podeApagar = id && (eu.papel==='dono' || i.criado_por===eu.id);
+  const podeApagar = id && (admin() || i.criado_por===eu.id);
   $('#frm').innerHTML = `<h2>${id?'Editar':'Novo'} · <span style="color:var(--teal)">${S.nome}</span></h2>
   <label>${reu?'Reunião':'Título'}<input id="f-titulo" required maxlength="160" value="${esc(i.titulo)}" placeholder="${esc(S.ph)}"></label>
   <label>${reu?'Objetivo / anotações':k==='mensagens'?'Texto da mensagem ou mudança':mel?'O que foi feito e como medir':'Detalhes'}<textarea id="f-detalhe" maxlength="4000">${esc(i.detalhe)}</textarea></label>
@@ -412,14 +421,14 @@ function listaClientes(){
   const l = filtraClientes(), max = 80;
   const rot = {todos:'cliente', sumidos:'cliente sumido', niver:'aniversariante do mês', club:'cliente bom pra convidar'}[filtroCli];
   return `<p class="count">${l.length} ${rot}${l.length===1?'':'s'}${l.length>max?` · mostrando ${max}, use a busca`:''}</p>
-  ${l.length ? l.slice(0,max).map(c => cardCli(c, '')).join('') : `<div class="empty">${clientes.length ? 'Nenhum cliente encontrado.' : 'Nenhum cliente ainda.'+(eu.papel==='dono'?'<br>Toque em <b>Importar planilha</b> para trazer a sua lista.':'')}</div>`}`;
+  ${l.length ? l.slice(0,max).map(c => cardCli(c, '')).join('') : `<div class="empty">${clientes.length ? 'Nenhum cliente encontrado.' : 'Nenhum cliente ainda.'+(admin()?'<br>Toque em <b>Importar planilha</b> para trazer a sua lista.':'')}</div>`}`;
 }
 function viewClientes(){
   if(!clientesOk) return `<div class="hd"><h1>Nossos <em>clientes</em></h1></div>${brush}${semTabela()}`;
   const ns = clientes.filter(sumido).length, nn = clientes.filter(aniversariante).length;
   return `<div class="hd"><h1>Nossos <em>clientes</em></h1></div>${brush}
   <p class="lead">Busque pelo nome ou telefone e chame direto no WhatsApp com uma mensagem pronta.</p>
-  <div class="busca"><input id="busca" type="search" placeholder="Buscar nome ou telefone" value="${esc(busca)}" autocomplete="off">${eu.papel==='dono'?`<button class="btn y" type="button" id="importar">Importar planilha</button>`:''}</div>
+  <div class="busca"><input id="busca" type="search" placeholder="Buscar nome ou telefone" value="${esc(busca)}" autocomplete="off">${admin()?`<button class="btn y" type="button" id="importar">Importar planilha</button>`:''}</div>
   <div class="filt"><button data-fc="todos" aria-pressed="${filtroCli==='todos'}">Todos (${clientes.length})</button><button data-fc="sumidos" aria-pressed="${filtroCli==='sumidos'}">Sumidos (${ns})</button><button data-fc="niver" aria-pressed="${filtroCli==='niver'}">Aniversariantes do mês (${nn})</button><button data-fc="club" aria-pressed="${filtroCli==='club'}">Convidar pro VM Club (${clientes.filter(convidavel).length})</button></div>
   <p class="count">${{todos:'', sumidos:`Não vêm há mais de ${SUMIDO_DIAS} dias. Os que sumiram há menos tempo aparecem primeiro.`, niver:'Fazem aniversário neste mês.', club:'Clientes da casa (cadastro com mais de 3 meses) que vieram nos últimos 30 dias e ainda não foram convidados.'}[filtroCli]}</p>
   <div class="list" id="clist">${listaClientes()}</div>`;
@@ -440,7 +449,7 @@ function abrirCliente(id, pre){
   <label>VM Club<select id="c-club">${[['','Não convidado'],['convidado','Convidado'],['assinante','Assinante'],['nao_quer','Não quer']].map(([v,t]) => `<option value="${v}" ${(c.vm_club||'')===v?'selected':''}>${t}</option>`).join('')}</select></label>
   <label>Anotações<textarea id="c-obs" placeholder="Gostos, conversa, alergias, o que for útil" maxlength="2000">${esc(c.obs)}</textarea></label>
   ${info.length ? `<div class="pauta">${info.map(([k,v]) => `<div class="pi"><span style="color:var(--mut)">${k}</span><span>${esc(v)}</span></div>`).join('')}</div>` : ''}
-  <div class="acts"><div>${id && eu.papel==='dono' ? '<button type="button" class="btn d" id="cdel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="submit" class="btn t" id="ok">Salvar</button></div></div>
+  <div class="acts"><div>${id && admin() ? '<button type="button" class="btn d" id="cdel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="submit" class="btn t" id="ok">Salvar</button></div></div>
   ${id && c.telefone ? `<button type="button" class="btn wa" data-msgcli="${esc(c.id)}" data-sug="geral">Mandar mensagem no WhatsApp</button>` : ''}`;
   $('#dlg').showModal();
 }
@@ -550,7 +559,7 @@ async function confirmaImportacao(btn){
 /* ================= ASSINANTES VM CLUB ================= */
 let canc = [], cancOk = true, cancAtual = null;
 let assin = [], assinOk = true, filtroClub = 'atrasados', buscaClub = '', modoArquivo = 'clientes', impClub = null;
-const gestao = () => eu && (eu.papel === 'dono' || eu.papel === 'recepcao');
+const gestao = () => eu && (admin() || eu.papel === 'recepcao');
 const moeda0 = v => 'R$ ' + Math.round(Number(v||0)).toLocaleString('pt-BR');
 const moeda = v => Number(v||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const familia = p => /antigo/i.test(p) ? 'Planos antigos' : /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outros';
@@ -608,7 +617,7 @@ function abrirCanc(id){
   <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}${a.telefone?' · '+esc(fmtTel(a.telefone)):''}${a.voltou_em?' · voltou em '+esc(new Date(a.voltou_em).toLocaleDateString('pt-BR')):''}</p>
   <label>Situação<select id="c-st">${ST_CANC.map(x => `<option ${x===a.status?'selected':''}>${x}</option>`).join('')}</select></label>
   <label>Anotações<textarea id="c-obs" rows="4" placeholder="Ex.: saiu porque mudou de bairro; ligar em março">${esc(a.obs)}</textarea></label>
-  <div class="acts"><div>${eu.papel==='dono'?'<button type="button" class="btn g" id="canc-del">Apagar</button>':''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="canc-ok">Salvar</button></div></div>`;
+  <div class="acts"><div>${admin()?'<button type="button" class="btn g" id="canc-del">Apagar</button>':''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="canc-ok">Salvar</button></div></div>`;
   $('#dlg').showModal();
 }
 async function salvarCanc(id, up){
@@ -624,7 +633,7 @@ const MODELOS_CLUB = [
 function viewClub(){
   const cab = `<div class="hd"><h1>Assinantes <em>VM Club</em></h1></div>${brush}`;
   if(!assinOk) return cab + `<div class="empty">Falta criar a tabela de assinantes no banco.<br>Rode o arquivo <b>schema-vmclub.sql</b> no SQL Editor do Supabase.</div>`;
-  const imp = eu.papel==='dono' ? `<button class="btn y" type="button" id="importarClub">Importar contratos</button>` : '';
+  const imp = admin() ? `<button class="btn y" type="button" id="importarClub">Importar contratos</button>` : '';
   if(!assin.length) return cab + `<p class="lead">Importe o relatório de contratos ativos do Cel Cash para ver assinantes e clientes inadimplentes.</p><div class="busca">${imp}</div><div class="empty">Nenhum contrato importado ainda.</div>`;
   const total = assin.reduce((s,a) => s + Number(a.valor||0), 0), atr = assin.filter(a => /atras/i.test(a.status));
   const fam = FAM_ORDEM.map(f => { const l = assin.filter(a => familia(a.plano) === f); return {f, n:l.length, v:l.reduce((s,a) => s + Number(a.valor||0), 0)}; }).filter(x => x.n);
@@ -729,6 +738,7 @@ async function confirmaContratos(btn){
 let tarefas = [], feitas = [], feedbacks = [], rotinaOk = true, diaRot = null, modoRot = 'tarefas', tarAtual = null, fbDia = null;
 const TURNOS = ['Abertura','Durante o dia','Fechamento'];
 const DIAS_SEM = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const diasEntre = (a, b) => Math.round((new Date(b+'T12:00') - new Date(a+'T12:00')) / 864e5);
 const addDias = (d, n) => { const x = new Date(d+'T12:00'); x.setDate(x.getDate()+n); return iso(x); };
 const diaLongo = d => new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long', day:'2-digit', month:'long'});
 const tarefasDoDia = d => { const w = new Date(d+'T12:00').getDay(); return tarefas.filter(t => t.ativa && (t.dia_semana === null || t.dia_semana === undefined || t.dia_semana === w)); };
@@ -749,22 +759,22 @@ const semTabelaRotina = () => `<div class="empty">Falta criar as tabelas da roti
 function viewRotina(){
   const cab = `<div class="hd"><h1>Rotina da <em>recepção</em></h1></div>${brush}`;
   if(!rotinaOk) return cab + semTabelaRotina();
-  const sub = `<div class="filt"><button data-modorot="tarefas" aria-pressed="${modoRot==='tarefas'}">Tarefas do dia</button><button data-modorot="feedbacks" aria-pressed="${modoRot==='feedbacks'}">Feedbacks${eu.papel==='dono' && feedbacks.some(f => !f.lido_em) ? ` (${feedbacks.filter(f => !f.lido_em).length} novos)` : ''}</button>${eu.papel==='dono' ? `<button data-modorot="editar" aria-pressed="${modoRot==='editar'}">Editar tarefas</button>` : ''}</div>`;
+  const sub = `<div class="filt"><button data-modorot="tarefas" aria-pressed="${modoRot==='tarefas'}">Tarefas do dia</button><button data-modorot="feedbacks" aria-pressed="${modoRot==='feedbacks'}">Feedbacks${admin() && feedbacks.some(f => !f.lido_em) ? ` (${feedbacks.filter(f => !f.lido_em).length} novos)` : ''}</button>${admin() ? `<button data-modorot="editar" aria-pressed="${modoRot==='editar'}">Editar tarefas</button>` : ''}</div>`;
   if(modoRot === 'feedbacks') return cab + sub + viewFeedbacks();
-  if(modoRot === 'editar' && eu.papel === 'dono') return cab + sub + viewEditarTarefas();
+  if(modoRot === 'editar' && admin()) return cab + sub + viewEditarTarefas();
   const d = diaRot, l = tarefasDoDia(d), r = resumoDia(d), fb = fbDe(d), ehHoje = d === hoje();
   const pct = r.total ? Math.round(r.feitas / r.total * 100) : 0;
   return cab + sub + `<div class="dianav"><button class="btn g" type="button" data-diarot="-1" aria-label="Dia anterior">‹</button><div><b>${ehHoje ? 'Hoje' : d === addDias(hoje(), -1) ? 'Ontem' : esc(diaLongo(d).split(',')[0])}</b><span>${esc(diaLongo(d))}</span></div><button class="btn g" type="button" data-diarot="1" ${ehHoje ? 'disabled' : ''} aria-label="Próximo dia">›</button></div>
   <div class="prog"><div class="prog-t"><b>${r.feitas} de ${r.total} feitas</b><span>${pct}%</span></div><div class="pl-bar"><i style="width:${pct}%"></i></div></div>
   <div class="fbcard ${fb ? 'ok' : ''}">${fb ? `<div><b>Feedback enviado</b><span>por ${esc(fb.autor_nome)} às ${esc(new Date(fb.enviado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))} · nota ${fb.nota}/5</span></div><span class="foot-btns"><button class="btn g" type="button" data-fbver="${esc(d)}">Ver${ehHoje ? ' / editar' : ''}</button><button class="btn y" type="button" data-pdfdia="${esc(d)}" data-pdfpessoa="${esc(fb.autor || '')}">PDF do feedback</button></span>`
-    : `<div><b>Feedback do dia</b><span>${ehHoje ? 'Ao fechar o dia: preencha, gere o PDF e envie no grupo da equipe.' : 'Não foi enviado.'}</span></div>${ehHoje || eu.papel==='dono' ? `<button class="btn y" type="button" data-fbnovo="${esc(d)}">Gerar feedback</button>` : ''}`}</div>
-  ${!l.length ? `<div class="empty">Nenhuma tarefa para este dia.${eu.papel==='dono' ? ' Cadastre em “Editar tarefas”.' : ''}</div>` : TURNOS.map(tu => { const g = l.filter(t => t.turno === tu); if(!g.length) return '';
+    : `<div><b>Feedback do dia</b><span>${ehHoje ? 'Ao fechar o dia: preencha, gere o PDF e envie no grupo da equipe.' : 'Não foi enviado.'}</span></div>${ehHoje || admin() ? `<button class="btn y" type="button" data-fbnovo="${esc(d)}">Gerar feedback</button>` : ''}`}</div>
+  ${!l.length ? `<div class="empty">Nenhuma tarefa para este dia.${admin() ? ' Cadastre em “Editar tarefas”.' : ''}</div>` : TURNOS.map(tu => { const g = l.filter(t => t.turno === tu); if(!g.length) return '';
     return `<h2 class="s">${tu} <small>${g.filter(t => feitaDe(t.id, d)).length}/${g.length}</small></h2><div class="tars">${g.map(t => { const f = feitaDe(t.id, d);
       return `<button class="tar ${f ? 'on' : ''}" type="button" data-tar="${esc(t.id)}" aria-pressed="${!!f}"><span class="box">${f ? '✓' : ''}</span><span class="tt">${esc(t.titulo)}${t.dia_semana!=null ? ` <em>só ${DIAS_SEM[t.dia_semana]}</em>` : ''}${f ? `<small>${esc(f.por_nome)} · ${esc(new Date(f.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</small>` : ''}</span></button>`; }).join('')}</div>`; }).join('')}`;
 }
 async function marcarTarefa(id){
   const d = diaRot, f = feitas.find(x => x.tarefa_id === id && x.dia === d);
-  if(d !== hoje() && eu.papel !== 'dono'){ toast('Só dá para marcar as tarefas de hoje.'); return; }
+  if(d !== hoje() && !admin()){ toast('Só dá para marcar as tarefas de hoje.'); return; }
   const novo = !(f && f.feito);
   const r = await sb.from('tarefas_feitas').upsert({ tarefa_id: id, dia: d, feito: novo, por: eu.id, por_nome: primeiro(eu.nome), em: new Date().toISOString() }, { onConflict: 'tarefa_id,dia' }).select();
   if(r.error){ toast('Não consegui marcar: '+r.error.message); return; }
@@ -808,7 +818,7 @@ const FB_NUM = [['atendimentos','Atendimentos'],['faltas','Faltas (não vieram)'
 function abrirFeedback(d){
   const fb = fbDe(d) || {}, r = resumoDia(d); fbDia = d; atual = null; cliAtual = null; cliMsg = null;
   const pend = tarefasDoDia(d).filter(t => !feitaDe(t.id, d));
-  const pode = d === hoje() || eu.papel === 'dono';
+  const pode = d === hoje() || admin();
   $('#frm').innerHTML = `<h2>Feedback <span style="color:var(--teal)">do dia</span></h2>
   <p style="margin:0;color:var(--mut);font-size:13px">${esc(diaLongo(d))} · tarefas: ${r.feitas} de ${r.total} feitas${fb.autor_nome ? ' · enviado por '+esc(fb.autor_nome) : ''}</p>
   ${pend.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">Ficaram sem marcar: ${esc(pend.map(t => t.titulo).join('; '))}.</p>` : ''}
@@ -819,7 +829,7 @@ function abrirFeedback(d){
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">${pode ? 'Cancelar' : 'Fechar'}</button>${pode ? `<button type="button" class="btn t" id="fbOk">${fb.id ? 'Salvar e gerar PDF' : 'Gerar feedback'}</button>` : ''}</div></div>`;
   if(!pode) $('#frm').querySelectorAll('input,textarea,select,.nota').forEach(x => x.disabled = true);
   $('#dlg').showModal();
-  if(eu.papel === 'dono' && fb.id && !fb.lido_em){ sb.from('feedbacks').update({ lido_em: new Date().toISOString() }).eq('id', fb.id).select().then(x => { if(!x.error && x.data?.[0]) Object.assign(fb, x.data[0]); }); }
+  if(admin() && fb.id && !fb.lido_em){ sb.from('feedbacks').update({ lido_em: new Date().toISOString() }).eq('id', fb.id).select().then(x => { if(!x.error && x.data?.[0]) Object.assign(fb, x.data[0]); }); }
 }
 async function enviarFeedback(btn){
   const d = fbDia, antes = fbDe(d), nota = Number($('#frm .nota.on')?.dataset.nota || 0);
@@ -848,7 +858,7 @@ function viewFeedbacks(){
   const faltando = []; for(let i = 1; i <= 14; i++){ const d = addDias(hoje(), -i); const w = new Date(d+'T12:00').getDay(); if(w !== 0 && w !== 1 && !fbDe(d)) faltando.push(d); }
   return `<div class="flow"><div><strong>${media}</strong><span>nota média (últimos ${ult.length})</span></div><div><strong>${faltando.length}</strong><span>dias sem feedback (14 dias, sem dom/seg)</span></div><div><strong>${ult.filter(f => f.caixa === 'Não bateu').length}</strong><span>dias com caixa que não bateu</span></div></div>
   <div class="list">${ult.map(f => `<button class="item" type="button" data-fbver="${esc(f.dia)}"><div class="row"><h3>${esc(diaLongo(f.dia))}</h3><span class="chip s-${f.nota>=4?'ok':f.nota>=3?'and':'novo'}">Nota ${f.nota}/5</span></div>
-    <div class="meta"><span>${esc(f.autor_nome)}</span>${f.atendimentos!=null?`<span>${f.atendimentos} atendimentos</span>`:''}${f.faltas?`<span>${f.faltas} faltas</span>`:''}${f.planos?`<span>${f.planos} planos</span>`:''}${f.tarefas_total?`<span>tarefas ${f.tarefas_feitas}/${f.tarefas_total}</span>`:''}${f.caixa==='Não bateu'?'<span style="color:var(--yel)">caixa não bateu</span>':''}${eu.papel==='dono' && !f.lido_em ? '<span style="color:var(--teal)">novo</span>' : ''}</div>
+    <div class="meta"><span>${esc(f.autor_nome)}</span>${f.atendimentos!=null?`<span>${f.atendimentos} atendimentos</span>`:''}${f.faltas?`<span>${f.faltas} faltas</span>`:''}${f.planos?`<span>${f.planos} planos</span>`:''}${f.tarefas_total?`<span>tarefas ${f.tarefas_feitas}/${f.tarefas_total}</span>`:''}${f.caixa==='Não bateu'?'<span style="color:var(--yel)">caixa não bateu</span>':''}${admin() && !f.lido_em ? '<span style="color:var(--teal)">novo</span>' : ''}</div>
     ${f.deu_errado ? `<p class="dt"><b>Deu errado:</b> ${esc(f.deu_errado)}</p>` : ''}${f.faltou ? `<p class="dt"><b>Faltou:</b> ${esc(f.faltou)}</p>` : ''}</button>`).join('')}</div>`;
 }
 
@@ -864,7 +874,7 @@ async function carregarCompras(){
   if(sem.length){ try{ const s = await sb.storage.from('fotos').createSignedUrls(sem, 3600); for(const x of (s.data || [])) if(x.signedUrl) fotosUrl[x.path] = x.signedUrl; }catch(e){} }
 }
 const comprasAbertas = () => compras.filter(c => c.status !== 'Resolvido');
-const podeResolver = () => eu?.papel === 'dono';
+const podeResolver = () => admin();
 function viewCompras(){
   const cab = `<div class="hd"><h1>Comprar e <em>consertar</em></h1></div>${brush}`;
   if(!compOk) return cab + `<div class="empty">Falta criar a lista no banco.<br>Rode o arquivo <b>schema-comprar-consertar.sql</b> no SQL Editor do Supabase.</div>`;
@@ -883,7 +893,7 @@ function viewCompras(){
 function abrirCompra(id){
   const c = id ? compras.find(x => x.id === id) : { tipo:'Comprar', descricao:'', urgencia:'Importante', obs_dono:'' };
   if(!c) return; atual = null; cliAtual = null; cliMsg = null; compAtual = { ...c };
-  const meu = !id || c.criado_por === eu.id || eu.papel === 'dono';
+  const meu = !id || c.criado_por === eu.id || admin();
   $('#frm').innerHTML = `<h2>${id ? 'Anotação' : 'Anotar para o <span style="color:var(--teal)">Vinicius</span>'}</h2>
   ${id ? `<p style="margin:0;color:var(--mut);font-size:13px">Anotado por ${esc(c.criado_nome)} em ${esc(new Date(c.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</p>` : ''}
   <label>O que é?</label><div class="tipos">${TIPOS_C.map(t => `<button type="button" class="nota tp ${t===c.tipo?'on':''}" data-tipoc="${t}">${t}</button>`).join('')}</div>
@@ -891,8 +901,8 @@ function abrirCompra(id){
   <label>Urgência</label><div class="tipos urg">${URG.map(u => `<button type="button" class="nota ug u-${CLS[u]} ${u===c.urgencia?'on':''}" data-urgc="${u}">${u}</button>`).join('')}</div>
   ${c.foto && fotosUrl[c.foto] ? `<img class="foto-g" src="${esc(fotosUrl[c.foto])}" alt="Foto">` : ''}
   <label>${c.foto ? 'Trocar a foto' : 'Foto (opcional)'}<input id="k-foto" type="file" accept="image/*"></label>
-  ${eu.papel === 'dono' ? `<label>Resposta do Vinicius (opcional)<input id="k-obs" maxlength="300" value="${esc(c.obs_dono || '')}" placeholder="Ex.: já pedi, chega sexta"></label>` : ''}
-  <div class="acts"><div>${id && eu.papel === 'dono' ? '<button type="button" class="btn d" id="compDel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button>${meu ? `<button type="button" class="btn t" id="compOk">${id ? 'Salvar' : 'Anotar'}</button>` : ''}</div></div>`;
+  ${admin() ? `<label>Resposta do Vinicius (opcional)<input id="k-obs" maxlength="300" value="${esc(c.obs_dono || '')}" placeholder="Ex.: já pedi, chega sexta"></label>` : ''}
+  <div class="acts"><div>${id && admin() ? '<button type="button" class="btn d" id="compDel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button>${meu ? `<button type="button" class="btn t" id="compOk">${id ? 'Salvar' : 'Anotar'}</button>` : ''}</div></div>`;
   if(!meu) $('#frm').querySelectorAll('input,textarea,select,.tp,.ug').forEach(x => x.disabled = true);
   $('#dlg').showModal(); if(!id) setTimeout(() => $('#k-desc').focus(), 50);
 }
@@ -955,7 +965,7 @@ function viewIndic(){
   let l = filtroInd === 'contatar' ? aContatar : filtroInd === 'contatados' ? cont : filtroInd === 'fechou' ? fech : filtroInd === 'naoquis' ? indic.filter(i => i.status === 'Não quis') : indic;
   return cab + `<p class="lead">Prime traz <b>1 convidado por mês</b> e Black traz <b>2</b>. O convidado não pode ser cliente da casa nem ter vindo antes. Depois do serviço, a recepção chama para fechar o plano.</p>
   <div class="flow"><div><strong>${doMes.length}</strong><span>convidados este mês</span></div><div><strong>${aContatar.length}</strong><span>esperando contato</span></div><div><strong>${fech.length}</strong><span>fecharam plano (${conv}%)</span></div></div>
-  <div class="regras"><div><b>Recompensa de quem indica</b><span>${esc(cfg.indic_recompensa || 'Ainda não definida')}</span></div><div><b>Oferta para o convidado fechar</b><span>${esc(cfg.indic_oferta || 'Ainda não definida')}</span></div>${eu.papel==='dono' ? '<button class="btn g" type="button" id="indCfg">Definir</button>' : ''}</div>
+  <div class="regras"><div><b>Recompensa de quem indica</b><span>${esc(cfg.indic_recompensa || 'Ainda não definida')}</span></div><div><b>Oferta para o convidado fechar</b><span>${esc(cfg.indic_oferta || 'Ainda não definida')}</span></div>${admin() ? '<button class="btn g" type="button" id="indCfg">Definir</button>' : ''}</div>
   <div class="busca"><button class="btn y" type="button" id="indNovo">+ Registrar convidado</button></div>
   <div class="filt"><button data-find="contatar" aria-pressed="${filtroInd==='contatar'}">A contatar (${aContatar.length})</button><button data-find="contatados" aria-pressed="${filtroInd==='contatados'}">Contatados (${cont.length})</button><button data-find="fechou" aria-pressed="${filtroInd==='fechou'}">Fecharam (${fech.length})</button><button data-find="naoquis" aria-pressed="${filtroInd==='naoquis'}">Não quiseram</button><button data-find="todos" aria-pressed="${filtroInd==='todos'}">Todos (${indic.length})</button></div>
   <div class="list">${l.length ? l.slice(0,150).map(i => { const d = diasEntre(i.dia, hoje());
@@ -998,8 +1008,8 @@ async function salvarIndNovo(btn){
   const prob = checaIndic(a, tel, dia), av = $('#i-aviso');
   const duro = !a || !tel || indic.some(i => i.convidado_tel === tel);
   if(prob.length && !btn.dataset.forca){
-    av.hidden = false; av.innerHTML = `<b>Não pode pela regra:</b><ul>${prob.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${!duro && eu.papel === 'dono' ? 'Como dono, você pode liberar mesmo assim.' : ''}`;
-    if(!duro && eu.papel === 'dono'){ btn.dataset.forca = 1; btn.textContent = 'Liberar mesmo assim'; }
+    av.hidden = false; av.innerHTML = `<b>Não pode pela regra:</b><ul>${prob.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${!duro && admin() ? 'Como dono, você pode liberar mesmo assim.' : ''}`;
+    if(!duro && admin()){ btn.dataset.forca = 1; btn.textContent = 'Liberar mesmo assim'; }
     return;
   }
   btn.disabled = true;
@@ -1016,7 +1026,7 @@ function abrirInd(id){
   <label>Plano que fechou<select id="i-pl"><option value="">-</option>${['Start','Prime','Black'].map(x => `<option ${x===i.plano_fechado?'selected':''}>${x}</option>`).join('')}</select></label></div>
   <label class="chk"><input type="checkbox" id="i-rec" ${i.recompensa_paga ? 'checked' : ''}> Recompensa entregue para ${esc(primeiro(i.assinante_nome))}</label>
   <label>Anotações<textarea id="i-obs" rows="3" placeholder="Ex.: gostou do corte, pediu para chamar no dia 10">${esc(i.obs)}</textarea></label>
-  <div class="acts"><div>${eu.papel==='dono' ? '<button type="button" class="btn d" id="indDel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="indSalva">Salvar</button></div></div>`;
+  <div class="acts"><div>${admin() ? '<button type="button" class="btn d" id="indDel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="indSalva">Salvar</button></div></div>`;
   $('#dlg').showModal();
 }
 async function gravaInd(id, up){
@@ -1069,11 +1079,11 @@ const niverHoje = c => c.nascimento && c.nascimento.slice(5) === hoje().slice(5)
 function barras(dados, rot){ // dados: [{rotulo, v, dica}] — barras verticais simples, uma série
   if(!dados.length) return '';
   const max = Math.max(...dados.map(d => d.v), 1);
-  return `<div class="vbars" role="img" aria-label="${esc(rot)}">${dados.map(d => `<div class="vb" title="${esc(d.dica || (d.rotulo + ': ' + d.v))}"><span class="vv">${d.v === null ? '' : d.v}</span><i class="${d.c || ''}" style="height:${d.v ? Math.max(4, d.v / max * 100) : 0}%"></i><span class="vl">${esc(d.rotulo)}</span></div>`).join('')}</div>`;
+  return `<div class="vbars" role="img" aria-label="${esc(rot)}">${dados.map(d => `<div class="vb" title="${esc(d.dica || (d.rotulo + ': ' + d.v))}"><span class="vv">${d.v === null ? '' : (d.t ?? d.v)}</span><i class="${d.c || ''}" style="height:${d.v ? Math.max(4, d.v / max * 100) : 0}%"></i><span class="vl">${esc(d.rotulo)}</span></div>`).join('')}</div>`;
 }
 function hbarras(dados){
   const max = Math.max(...dados.map(d => d.v), 1);
-  return `<div class="planos">${dados.map(d => `<div class="pl" title="${esc(d.rotulo)}: ${d.v}"><span class="pl-n">${esc(d.rotulo)}</span><span class="pl-bar"><i class="${d.c || ''}" style="width:${(d.v/max*100).toFixed(1)}%"></i></span><span class="pl-v">${d.v}</span></div>`).join('')}</div>`;
+  return `<div class="planos">${dados.map(d => `<div class="pl" title="${esc(d.rotulo)}: ${d.v}"><span class="pl-n">${esc(d.rotulo)}</span><span class="pl-bar"><i class="${d.c || ''}" style="width:${(d.v/max*100).toFixed(1)}%"></i></span><span class="pl-v">${d.t ?? d.v}</span></div>`).join('')}</div>`;
 }
 function porMes(){
   const m = new Map(); for(const h of hist){ const k = h.dia.slice(0,7); const x = m.get(k) || { ativos: 0, entraram: 0, sairam: 0, voltaram: 0 }; x.ativos = h.ativos; x.entraram += h.entraram; x.sairam += h.sairam; x.voltaram += h.voltaram; m.set(k, x); }
@@ -1213,7 +1223,7 @@ function relBloco(){
   const cab = `<h2 class="s">Relatórios em PDF</h2>`;
   if(!relOk || !contOk) return cab + `<div class="empty">Falta criar as tabelas de relatórios no banco.<br>Rode o arquivo <b>schema-relatorios.sql</b> no SQL Editor do Supabase.</div>`;
   if(!relData) relData = hoje();
-  const [ini, fim] = intervalo(relPer, relData), dono = eu.papel === 'dono';
+  const [ini, fim] = intervalo(relPer, relData), dono = admin();
   const pessoas = perfis.filter(p => p.aprovado && (p.papel === 'recepcao' || p.papel === 'dono'));
   return cab + `<p class="lead">Escolha o período e gere o PDF. Ele junta tarefas, feedbacks, mensagens enviadas, assinantes, indicações, lista de espera e anotações, e compara com o período anterior.</p>
   <div class="filt">${PERIODOS.map(p => `<button data-per="${p}" aria-pressed="${relPer===p}">${p}</button>`).join('')}</div>
@@ -1414,17 +1424,19 @@ async function compartilharUltimo(){
 /* ================= IMPORTAR PLANILHAS (central) ================= */
 const TIPOS_PLANILHA = [
   {id:'clientes', nome:'Clientes', ic:'clientes', desc:'Cadastro de clientes do sistema da barbearia (nome, WhatsApp, nascimento, última visita). Importar de novo só atualiza e acrescenta os novos.'},
+  {id:'financeiro', nome:'Financeiro (comandas e assinaturas)', ic:'financeiro', desc:'Relatório do sistema com ID da comanda, Profissional, Cliente, Tipo, Valor e Data. Pode mandar vários meses: o que já foi importado não duplica. Só dono e quem ele liberar.'},
   {id:'club', nome:'Contratos VM Club', ic:'vmclub', desc:'Relatório de contratos ativos do Cel Cash. Substitui a lista de assinantes inteira pela nova.'}
 ];
 function viewImportar(){
   const quandoClub = assin[0]?.importado_em ? new Date(assin[0].importado_em).toLocaleDateString('pt-BR') : '';
   const info = { clientes: clientesOk ? `${clientes.length.toLocaleString('pt-BR')} clientes no app` : 'Falta criar a tabela (schema-clientes.sql)',
+    financeiro: !finOk ? 'Falta criar a tabela ('+SQL_NOVO+')' : fin.length ? `${fin.length.toLocaleString('pt-BR')} lançamentos no app` : 'Nada importado ainda',
     club: !assinOk ? 'Falta criar a tabela (schema-vmclub.sql)' : assin.length ? `${assin.length} contratos · importado em ${esc(quandoClub)}` : 'Nenhum contrato importado ainda' };
   return `<div class="hd"><h1>Importar <em>planilhas</em></h1></div>${brush}
   <p class="lead">Escolha ou arraste a planilha (CSV ou Excel). O app reconhece sozinho se é de clientes ou de contratos e mostra um resumo antes de salvar.</p>
   <button type="button" class="drop" id="importarAuto">${IC(ICONES.importar)}<b>Escolher planilha</b><span>ou arraste o arquivo para cá</span></button>
   <h2 class="s">Tipos de planilha</h2>
-  <div class="list">${TIPOS_PLANILHA.map(t => `<div class="cli imp"><div class="cli-main" style="cursor:default"><h3>${IC(ICONES[t.ic])} ${esc(t.nome)}</h3>
+  <div class="list">${TIPOS_PLANILHA.filter(t => t.id !== 'financeiro' || pode('financeiro')).map(t => `<div class="cli imp"><div class="cli-main" style="cursor:default"><h3>${IC(ICONES[t.ic])} ${esc(t.nome)}</h3>
     <p>${esc(t.desc)}</p><div class="meta"><span>${info[t.id]}</span></div></div>
     <div class="cli-acts"><button class="btn g" type="button" data-imptipo="${t.id}">Importar</button></div></div>`).join('')}
     <div class="cli imp"><div class="cli-main" style="cursor:default"><h3>${IC('<path d="M12 5v14M5 12h14"/>')} Outra planilha</h3><p>Tem outro relatório que quer ver aqui (agenda, caixa, produtos)? Me manda o arquivo que eu preparo a importação dele também.</p></div></div>
@@ -1437,6 +1449,7 @@ async function lerAuto(arquivo){
   if(!linhas.length) throw new Error('A planilha está vazia.');
   const cabs = Object.keys(linhas[0]).map(normCab);
   const tem = f => cabs.some(f);
+  if(tem(h => h.includes('comanda')) && tem(h => h === 'tipo' || h.includes('valor'))) return lerFinanceiro(linhas, arquivo.name);
   if(tem(h => h.includes('plano')) && tem(h => h.includes('venc') || h.includes('valor') || h.includes('status'))){
     if(!gestao() || !assinOk) throw new Error('A tabela de assinantes ainda não existe no banco.');
     return lerContratos(arquivo);
@@ -1448,7 +1461,7 @@ async function lerAuto(arquivo){
   throw new Error('Não reconheci essa planilha. Ela precisa ter colunas de nome e telefone (clientes) ou de plano e vencimento (contratos).');
 }
 async function lerArquivo(f){
-  try{ if(modoArquivo === 'club') await lerContratos(f); else if(modoArquivo === 'auto') await lerAuto(f); else await lerPlanilha(f); }
+  try{ if(modoArquivo === 'club') await lerContratos(f); else if(modoArquivo === 'financeiro') await lerAuto(f); else if(modoArquivo === 'auto') await lerAuto(f); else await lerPlanilha(f); }
   catch(x){ toast(x.message || 'Não consegui ler a planilha.'); }
 }
 
@@ -1515,6 +1528,484 @@ async function salvarNovo(b){
   Object.assign(novoAtual, r.data[0]); novoAtual = null; $('#dlg').close(); toast('Salvo'); render();
 }
 
+/* ================= PERFIS E PERMISSÕES ================= */
+const PAPEIS = { dono:'Dono', admin:'Admin', recepcao:'Recepção', equipe:'Barbeiro' };
+const SECOES = [['painel','Dashboard'],['gestaodono','Gestão do dono'],['metas','Metas do mês'], ...ORDER.map(k => [k, SEC[k].nome]),
+  ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
+  ['vmclub','Assinantes VM Club'],['indicacoes','Indicações VM Club'],['financeiro','Financeiro'],['importar','Importar planilhas']];
+const PADRAO_ACESSO = {
+  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','rotina','comprar','vmclub','indicacoes','importar'],
+  equipe: ['painel',...ORDER,'espera','clientes','comprar']
+};
+const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
+function pode(k){
+  if(!eu) return false; if(admin()) return true;
+  if(k === 'equipe' || k === 'admin') return false; if(k === 'painel') return true;
+  return acessosDe(eu).includes(k);
+}
+const SQL_LINK = 'https://supabase.com/dashboard/project/ivdehgxtwsewgapkieac/sql/new';
+const SQL_NOVO = 'schema-perfis-financeiro-metas-admin.sql';
+const faltaSQL = (o) => `<div class="empty">Falta preparar ${o} no banco.<br>Rode o arquivo <b>${SQL_NOVO}</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+const baixarBlob = (blob, nome) => { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+async function tudo(tabela, sel = '*', ordem){
+  let out = [];
+  for(let i = 0; ; i += 1000){
+    let q = sb.from(tabela).select(sel); if(ordem) q = q.order(ordem); q = q.range(i, i + 999);
+    const r = await q; if(r.error) return { error: r.error, data: out };
+    out = out.concat(r.data || []); if(!r.data || r.data.length < 1000) return { data: out };
+  }
+}
+function equipe(){
+  const secs = SECOES.filter(s => s[0] !== 'painel');
+  const opts = (p, attr) => `<select class="papel" ${attr}="${esc(p.id)}" aria-label="Perfil de ${esc(p.nome)}">${(eu.papel === 'dono' ? ['admin','recepcao','equipe'] : ['recepcao','equipe']).map(v => `<option value="${v}" ${p.papel === v ? 'selected' : ''}>${PAPEIS[v]}</option>`).join('')}</select>`;
+  const cartao = p => {
+    const dono = p.papel === 'dono', adm = dono || p.papel === 'admin', ac = acessosDe(p), custom = Array.isArray(p.acessos), mexe = !dono && p.id !== eu.id && !(p.papel === 'admin' && eu.papel !== 'dono');
+    return `<div class="pc"><div class="pc-top"><div class="pc-nome"><b>${esc(p.nome)}</b>${chip(PAPEIS[p.papel] || 'Barbeiro')}${p.id === eu.id ? '<small>você</small>' : ''}</div>
+      ${mexe ? `<div class="pc-acts">${opts(p, 'data-papel')}<button class="btn g" type="button" data-bloq="${esc(p.id)}">Bloquear</button></div>` : ''}</div>
+      ${adm ? `<p class="pc-info">${dono ? 'Dono' : 'Admin'}: vê e mexe em tudo, inclusive Financeiro, Equipe e Administração.</p>`
+      : `<div class="pc-secs">${secs.map(([k, n]) => `<label class="pc-sec"><input type="checkbox" data-acc="${k}" data-pessoa="${esc(p.id)}" ${ac.includes(k) ? 'checked' : ''} ${mexe ? '' : 'disabled'}><span>${esc(n)}</span></label>`).join('')}</div>
+        <p class="pc-info">${custom ? `Seções escolhidas por você. ${mexe ? `<button class="lnk" type="button" data-accpadrao="${esc(p.id)}">Voltar ao padrão de ${PAPEIS[p.papel]}</button>` : ''}` : `Padrão de ${PAPEIS[p.papel] || 'Barbeiro'}. Marque ou desmarque para escolher o que a pessoa vê.`}</p>`}
+    </div>`;
+  };
+  const espera = p => `<div class="pessoa"><span><b>${esc(p.nome)}</b> ${chip('Aguardando')}</span><div>${opts(p, 'data-aprovpapel')}<button class="btn t" type="button" data-aprov="${esc(p.id)}">Liberar acesso</button><button class="btn d" type="button" data-recusa="${esc(p.id)}">Recusar</button></div></div>`;
+  const esp = perfis.filter(p => !p.aprovado), ok = perfis.filter(p => p.aprovado).sort((a, b) => ['dono','admin','recepcao','equipe'].indexOf(a.papel) - ['dono','admin','recepcao','equipe'].indexOf(b.papel));
+  const nomeSec = k => (SECOES.find(s => s[0] === k) || [k, k])[1];
+  return `<div class="hd"><div><p class="eyebrow">Quem entra e o que cada um vê</p><h1>Sua <em>equipe</em></h1></div></div>${brush}
+  <p class="lead">Cada pessoa cria a própria conta no app e só entra depois que você liberar. Escolha o perfil e, se quiser, marque seção por seção o que a pessoa pode ver.</p>
+  <div class="perfis3">
+    <div><b>Admin</b><span>Vê e mexe em tudo, como você: Financeiro, Equipe e Administração.</span></div>
+    <div><b>Recepção</b><span>${PADRAO_ACESSO.recepcao.filter(k => k !== 'painel' && !ORDER.includes(k)).map(nomeSec).join(', ')} e as 6 seções.</span></div>
+    <div><b>Barbeiro</b><span>${PADRAO_ACESSO.equipe.filter(k => k !== 'painel' && !ORDER.includes(k)).map(nomeSec).join(', ')} e as 6 seções. Metas por barbeiro chegam depois.</span></div>
+  </div>
+  <h2 class="s">Esperando aprovação</h2><div class="list">${esp.length ? esp.map(espera).join('') : '<div class="empty">Ninguém esperando.</div>'}</div>
+  <h2 class="s" style="margin-top:22px">Com acesso</h2><div class="pcs">${ok.map(cartao).join('')}</div>`;
+}
+async function mudaPerfil(id, campos, msg){
+  let r = await sb.from('perfis').update(campos).eq('id', id).select();
+  if(r.error && /acessos|papel_check|check constraint/i.test(r.error.message)){ toast('Antes, rode o arquivo ' + SQL_NOVO + ' no Supabase.'); carregar(); return false; }
+  if(r.error || !r.data?.length){ toast('Não foi possível alterar.'); carregar(); return false; }
+  toast(msg); carregar(); return true;
+}
+document.addEventListener('change', e => {
+  const c = e.target.closest('input[data-acc]'); if(!c) return;
+  const p = perfis.find(x => x.id === c.dataset.pessoa); if(!p) return;
+  const l = new Set(acessosDe(p)); if(c.checked) l.add(c.dataset.acc); else l.delete(c.dataset.acc); l.add('painel');
+  mudaPerfil(p.id, { acessos: SECOES.map(s => s[0]).filter(k => l.has(k)) }, c.checked ? 'Seção liberada' : 'Seção escondida');
+});
+
+/* ================= FINANCEIRO ================= */
+let fin = [], finOk = true, finPer = 'mes', impFin = null;
+const brl = (v, dec = 2) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: dec, maximumFractionDigits: dec });
+const brlK = v => v >= 1000 ? 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : brl(v, 0);
+const numBR = v => { if(typeof v === 'number') return v; const s = String(v ?? '').replace(/[^\d,.-]/g, ''); if(!s) return 0; return Number(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s) || 0; };
+const nomeN = s => normCab(s).replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+function dataHoraBR(v){
+  if(typeof v === 'number'){ const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 16); }
+  const s = String(v ?? '').trim(); let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2}))?/);
+  if(m){ const a = m[3].length === 2 ? '20' + m[3] : m[3]; return `${a}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}T${(m[4]||'00').padStart(2,'0')}:${m[5]||'00'}`; }
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/); if(m) return `${m[1]}-${m[2]}-${m[3]}T${m[4]||'00'}:${m[5]||'00'}`;
+  return '';
+}
+async function carregarFin(){
+  if(!pode('financeiro')) return;
+  const r = await tudo('financeiro', '*', 'data_hora');
+  if(r.error){ finOk = false; fin = []; return; } finOk = true; fin = r.data.map(x => ({ ...x, valor: Number(x.valor) || 0 }));
+}
+function lerFinanceiro(linhas, arquivo){
+  if(!pode('financeiro')) throw new Error('Só o dono e quem ele liberar importam o financeiro.');
+  if(!finOk) throw new Error('A tabela do financeiro ainda não existe. Rode o arquivo ' + SQL_NOVO + ' no Supabase.');
+  const cabs = Object.keys(linhas[0]), A = t => acha(cabs, t);
+  const col = { id: A(h => h.includes('id da comanda') || h === 'comanda' || h === 'id'), prof: A(h => h.includes('profissional') || h.includes('barbeiro')), cli: A(h => h.includes('cliente')),
+    tipo: A(h => h === 'tipo'), ext: A(h => h.includes('externo')), valor: A(h => h.includes('valor')), data: A(h => h.includes('data')) };
+  if(!col.valor || !col.data) throw new Error('Não achei as colunas de valor e data nessa planilha.');
+  const na = v => { const s = String(v ?? '').trim(); return /^n\/?a$/i.test(s) ? '' : s; };
+  const vistos = new Map(), lista = []; let semData = 0;
+  for(const l of linhas){
+    const dh = dataHoraBR(l[col.data]); if(!dh){ semData++; continue; }
+    const tipo = /assin/i.test(l[col.tipo]) ? 'Assinatura' : 'Comanda', id = na(l[col.id]), cli = na(l[col.cli]).replace(/\s+/g, ' ').slice(0, 120), valor = Math.round(numBR(l[col.valor]) * 100) / 100;
+    const base = tipo === 'Comanda' && id ? 'C|' + id : 'A|' + nomeN(cli) + '|' + valor.toFixed(2) + '|' + dh; const n = (vistos.get(base) || 0) + 1; vistos.set(base, n);
+    lista.push({ chave: n > 1 ? base + '#' + n : base, comanda: id.slice(0, 40), profissional: na(l[col.prof]).slice(0, 80), cliente: cli, tipo, externo: /^s/i.test(na(l[col.ext])), valor, data_hora: dh + ':00', dia: dh.slice(0, 10) });
+  }
+  if(!lista.length) throw new Error('Nenhuma linha com data nessa planilha.');
+  const ja = new Set(fin.map(f => f.chave)), novas = lista.filter(x => !ja.has(x.chave));
+  impFin = { arquivo, lista, novas, semData }; telaFin();
+}
+function telaFin(){
+  const { arquivo, lista, novas, semData } = impFin, s = finStats(lista), dias = lista.map(x => x.dia).sort();
+  cliAtual = null; atual = null;
+  const porP = Object.entries(s.porProf).sort((a, b) => b[1].r - a[1].r);
+  $('#frm').innerHTML = `<h2>Importar <span style="color:var(--teal)">financeiro</span></h2>
+  <p style="margin:0;color:var(--mut)">${esc(arquivo)} · ${lista.length} linhas · ${esc(fmtData(dias[0]))} a ${esc(fmtData(dias[dias.length - 1]))}</p>
+  <div class="kpis kpis-dlg">
+    <div class="kpi"><strong>${brl(s.total)}</strong><span>total no arquivo</span></div>
+    <div class="kpi"><strong>${s.comN}</strong><span>comandas</span><small>${brl(s.comR)}</small></div>
+    <div class="kpi"><strong>${s.assN}</strong><span>assinaturas</span><small>${brl(s.assR)}</small></div>
+  </div>
+  <p style="margin:0"><b>${novas.length}</b> linha${novas.length === 1 ? '' : 's'} nova${novas.length === 1 ? '' : 's'} · ${lista.length - novas.length} já estava${lista.length - novas.length === 1 ? '' : 'm'} no app (não duplica)${semData ? ` · ${semData} sem data ignorada${semData > 1 ? 's' : ''}` : ''}</p>
+  ${porP.length ? `<div class="planos">${porP.slice(0, 8).map(([k, v]) => `<div class="pl"><span class="pl-n">${esc(k)}</span><span class="pl-bar"><i style="width:${(v.r / (porP[0][1].r || 1) * 100).toFixed(1)}%"></i></span><span class="pl-v">${brl(v.r, 0)}</span></div>`).join('')}</div>` : ''}
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="fin-ok" ${novas.length ? '' : 'disabled'}>${novas.length ? 'Salvar ' + novas.length + ' linhas' : 'Nada novo'}</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function confirmaFin(btn){
+  const { novas } = impFin; btn.disabled = true; btn.textContent = 'Salvando…';
+  for(let i = 0; i < novas.length; i += 500){
+    const r = await sb.from('financeiro').upsert(novas.slice(i, i + 500), { onConflict: 'chave', ignoreDuplicates: true });
+    if(r.error){ toast('Não consegui salvar: ' + r.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
+  }
+  await carregarFin(); const nb = await preencheBarbeiros(); impFin = null; $('#dlg').close();
+  toast(`Financeiro importado: ${novas.length} linhas${nb ? ` · ${nb} cliente${nb > 1 ? 's' : ''} novo${nb > 1 ? 's' : ''} ganhou barbeiro` : ''}`); render();
+}
+async function preencheBarbeiros(){ // usa o Profissional das comandas para marcar quem atendeu os Clientes novos
+  if(!novosOk || !gestao()) return 0;
+  const por = new Map(); for(const f of fin){ if(f.tipo !== 'Comanda' || !f.profissional || !f.cliente) continue; const k = nomeN(f.cliente); if(!por.has(k)) por.set(k, []); por.get(k).push(f); }
+  const muda = [];
+  for(const n of novos.filter(x => !x.barbeiro)){
+    const l = por.get(nomeN(n.nome)); if(!l) continue;
+    const f = l.find(x => x.dia >= (n.primeiro_atendimento || '')) || l[0]; muda.push([n, f.profissional.slice(0, 60)]);
+  }
+  let ok = 0;
+  for(const [n, b] of muda){ const r = await sb.from('clientes_novos').update({ barbeiro: b }).eq('id', n.id).select(); if(!r.error && r.data?.length){ n.barbeiro = b; ok++; } }
+  return ok;
+}
+function finStats(l){
+  const s = { total: 0, comN: 0, comR: 0, pagas: 0, zero: 0, assN: 0, assR: 0, extN: 0, extR: 0, porProf: {}, porDia: {}, porMes: {} };
+  for(const f of l){
+    s.total += f.valor; s.porDia[f.dia] = (s.porDia[f.dia] || 0) + f.valor; const m = f.dia.slice(0, 7); s.porMes[m] = s.porMes[m] || { com: 0, ass: 0, n: 0, pagas: 0 };
+    if(f.externo){ s.extN++; s.extR += f.valor; }
+    if(f.tipo === 'Assinatura'){ s.assN++; s.assR += f.valor; s.porMes[m].ass += f.valor; continue; }
+    s.comN++; s.comR += f.valor; s.porMes[m].com += f.valor; s.porMes[m].n++; if(f.valor > 0){ s.pagas++; s.porMes[m].pagas++; } else s.zero++;
+    const k = f.profissional || 'Sem profissional'; s.porProf[k] = s.porProf[k] || { n: 0, r: 0, zero: 0 }; s.porProf[k].n++; s.porProf[k].r += f.valor; if(!f.valor) s.porProf[k].zero++;
+  }
+  s.ticket = s.pagas ? s.comR / s.pagas : 0; return s;
+}
+const addMes = (m, n) => { const d = new Date(m + '-15T12:00'); d.setMonth(d.getMonth() + n); return iso(d).slice(0, 7); };
+const ultDia = m => iso(new Date(+m.slice(0, 4), +m.slice(5, 7), 0));
+const nomeMes = (m, longo) => new Date(m + '-15T12:00').toLocaleDateString('pt-BR', longo ? { month: 'long', year: 'numeric' } : { month: 'short' }).replace('.', '');
+function finIntervalo(per){
+  const m = anoMes();
+  if(per === 'mes') return [m + '-01', hoje(), [addMes(m, -1) + '-01', addMes(m, -1) + '-' + hoje().slice(8, 10)]];
+  if(per === 'ant'){ const a = addMes(m, -1); return [a + '-01', ultDia(a), [addMes(a, -1) + '-01', ultDia(addMes(a, -1))]]; }
+  const n = per === '3m' ? 3 : per === '6m' ? 6 : per === '12m' ? 12 : 0;
+  if(n){ const a = addMes(m, -(n - 1)); return [a + '-01', hoje(), [addMes(a, -n) + '-01', ultDia(addMes(m, -n))]]; }
+  return ['0000-01-01', '9999-12-31', null];
+}
+function viewFin(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Só você e quem você liberar veem</p><h1>Finan<em>ceiro</em></h1></div></div>${brush}`;
+  if(!finOk) return cab + faltaSQL('o Financeiro');
+  if(!fin.length) return cab + `<p class="lead">Importe o relatório de comandas e assinaturas do sistema da barbearia. Pode mandar vários meses de uma vez: o app não duplica o que já foi importado.</p>
+    <button type="button" class="drop" data-imptipo="financeiro">${IC(ICONES.importar)}<b>Importar relatório financeiro</b><span>CSV ou Excel, com ID da comanda, Profissional, Cliente, Tipo, Valor e Data</span></button>`;
+  const [ini, fim, ant] = finIntervalo(finPer), l = fin.filter(f => f.dia >= ini && f.dia <= fim), s = finStats(l);
+  const p = ant ? finStats(fin.filter(f => f.dia >= ant[0] && f.dia <= ant[1])) : null;
+  const dlt = (a, b) => { if(!p || !b) return ''; const d = Math.round((a - b) / b * 100); return d ? `<span class="${d > 0 ? 't-up' : 't-down'}">${d > 0 ? '+' : ''}${d}% vs período anterior</span>` : 'igual ao período anterior'; };
+  const kpi = (v, t, sub) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const mesAtual = finPer === 'mes', diaN = +hoje().slice(8, 10), diasMes = +ultDia(anoMes()).slice(8, 10), proj = mesAtual && diaN ? s.total / diaN * diasMes : 0;
+  const mesesL = Object.keys(s.porMes).sort(), diasL = Object.keys(s.porDia).sort();
+  const serie = (finPer === 'mes' || finPer === 'ant') ? diasL.map(d => ({ rotulo: d.slice(8, 10), v: Math.round(s.porDia[d]), t: '', dica: `${fmtData(d)}: ${brl(s.porDia[d])}` }))
+    : mesesL.map(m => ({ rotulo: nomeMes(m), v: Math.round(s.porMes[m].com + s.porMes[m].ass), t: brlK(s.porMes[m].com + s.porMes[m].ass), dica: `${nomeMes(m, 1)}: ${brl(s.porMes[m].com + s.porMes[m].ass)}` }));
+  const porP = Object.entries(s.porProf).sort((a, b) => b[1].r - a[1].r);
+  const todos = finStats(fin), mesesT = Object.keys(todos.porMes).sort().reverse().slice(0, 12);
+  const imps = {}; for(const f of fin){ const d = (f.importado_em || '').slice(0, 10); imps[d] = (imps[d] || 0) + 1; }
+  const PER = [['mes','Este mês'],['ant','Mês passado'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses'],['tudo','Tudo']];
+  return cab + `<div class="filt">${PER.map(([k, n]) => `<button type="button" data-finper="${k}" aria-pressed="${finPer === k}">${n}</button>`).join('')}<button type="button" data-imptipo="financeiro" class="fin-imp">${IC(ICONES.importar)} Importar</button></div>
+  <div class="kpis">
+    ${kpi(brl(s.total, 0), 'faturamento', dlt(s.total, p?.total))}
+    ${kpi(brl(s.comR, 0), 'comandas', [`${s.pagas} paga${s.pagas === 1 ? '' : 's'}`, dlt(s.comR, p?.comR)].filter(Boolean).join(' · '))}
+    ${kpi(brl(s.assR, 0), 'assinaturas VM Club', [`${s.assN} cobrança${s.assN === 1 ? '' : 's'}`, dlt(s.assR, p?.assR)].filter(Boolean).join(' · '))}
+    ${kpi(brl(s.ticket), 'ticket médio da comanda', dlt(s.ticket, p?.ticket))}
+    ${kpi(s.zero, 'atendimentos de assinante', 'comandas de R$ 0,00 (usou o plano)')}
+    ${kpi(s.extN, 'pagamentos externos', s.extN ? brl(s.extR) : 'nenhum')}
+    ${mesAtual ? kpi(brl(proj, 0), 'projeção do mês', `no ritmo de ${brl(s.total / (diaN || 1), 0)} por dia`) : ''}
+  </div>
+  <div class="charts">
+    <div class="chart chart-w"><h3>${finPer === 'mes' || finPer === 'ant' ? 'Faturamento por dia' : 'Faturamento por mês'}</h3>${serie.length ? barras(serie, 'Faturamento') : '<p class="vazio">Sem lançamentos no período.</p>'}</div>
+    <div class="chart"><h3>Comandas por barbeiro</h3>${porP.length ? hbarras(porP.map(([k, v]) => ({ rotulo: `${k} · ${v.n} atend.`, v: Math.round(v.r), t: brl(v.r, 0) }))) : '<p class="vazio">Sem comandas no período.</p>'}</div>
+    <div class="chart"><h3>De onde vem o dinheiro</h3>${s.total ? hbarras([{ rotulo: 'Comandas', v: Math.round(s.comR), t: brl(s.comR, 0) }, { rotulo: 'Assinaturas', v: Math.round(s.assR), t: brl(s.assR, 0), c: 'up' }]) : '<p class="vazio">Sem valores no período.</p>'}
+      ${s.total ? `<p class="vazio">Assinaturas são ${Math.round(s.assR / s.total * 100)}% do faturamento.</p>` : ''}</div>
+  </div>
+  <h2 class="s">Balanço por mês</h2>
+  <div class="tabela"><table><thead><tr><th>Mês</th><th>Comandas</th><th>Assinaturas</th><th>Total</th><th>Atend.</th><th>Ticket médio</th></tr></thead><tbody>
+  ${mesesT.map(m => { const x = todos.porMes[m], t = x.com + x.ass; return `<tr><td>${esc(nomeMes(m, 1))}${m === anoMes() ? ' <small>(parcial)</small>' : ''}</td><td>${brl(x.com, 0)}</td><td>${brl(x.ass, 0)}</td><td><b>${brl(t, 0)}</b></td><td>${x.n}</td><td>${brl(x.pagas ? x.com / x.pagas : 0)}</td></tr>`; }).join('')}
+  </tbody></table></div>
+  <h2 class="s">Últimas importações</h2>
+  <div class="list">${Object.entries(imps).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 5).map(([d, n]) => `<div class="pessoa"><span>${esc(fmtData(d))}</span><span>${n} linha${n > 1 ? 's' : ''}</span></div>`).join('')}</div>
+  <p class="note">Os valores do Financeiro aparecem só aqui. No resto do app continuam só as quantidades.</p>`;
+}
+
+/* ================= METAS DO MÊS ================= */
+let metas = [], metasOk = true, mesMeta = anoMes();
+const METAS = [
+  { k: 'assinantes', nome: 'Assinantes novos no VM Club' },
+  { k: 'clientes', nome: 'Clientes novos' },
+  { k: 'indicacoes', nome: 'Indicações que fecharam plano' },
+  { k: 'recuperados', nome: 'Cancelados recuperados' },
+  { k: 'inadimplentes', nome: 'Inadimplentes (no máximo)', max: true },
+  { k: 'nota', nome: 'Nota média do feedback', media: true, dec: true },
+  { k: 'tarefas', nome: 'Tarefas da recepção feitas (%)', media: true }
+];
+async function carregarMetas(){
+  const r = await sb.from('metas').select('*'); if(r.error){ metasOk = false; metas = []; return; } metasOk = true; metas = r.data;
+}
+const metaDe = (m, alvo = 'geral') => metas.find(x => x.mes === m && x.alvo === alvo)?.dados || null;
+function realMeta(k, m){
+  const doMes = t => (t || '').slice(0, 7) === m;
+  if(k === 'assinantes') return hist.filter(h => doMes(h.dia)).reduce((s, h) => s + h.entraram, 0);
+  if(k === 'clientes') return novosDoMes(m).length;
+  if(k === 'indicacoes') return indic.filter(i => i.status === 'Fechou plano' && doMes(i.fechou_em || i.dia)).length;
+  if(k === 'recuperados') return canc.filter(c => doMes(c.voltou_em)).length;
+  if(k === 'inadimplentes'){ if(m === anoMes()) return assin.filter(a => /atras/i.test(a.status)).length; const h = hist.filter(x => doMes(x.dia)).pop(); return h ? h.atrasados : null; }
+  if(k === 'nota'){ const f = feedbacks.filter(x => doMes(x.dia) && x.nota); return f.length ? Math.round(f.reduce((s, x) => s + x.nota, 0) / f.length * 10) / 10 : null; }
+  if(k === 'tarefas'){ let t = 0, f = 0; for(let d = m + '-01'; d <= ultDia(m) && d <= hoje(); d = addDias(d, 1)){ const x = resumoDia(d); t += x.total; f += x.feitas; } return t ? Math.round(f / t * 100) : null; }
+  return null;
+}
+function ritmo(m){ if(m < anoMes()) return 1; if(m > anoMes()) return 0; return +hoje().slice(8, 10) / +ultDia(m).slice(8, 10); }
+function avalia(def, meta, real, m){
+  if(real === null || real === undefined) return { c: '', txt: 'sem dados ainda', pct: 0 };
+  const fmtN = v => def.dec ? String(v).replace('.', ',') : v;
+  if(def.max){ const c = real <= meta ? 'up' : real <= meta * 1.25 + 1 ? 'mid' : 'down'; return { c, pct: meta ? Math.min(100, real / meta * 100) : (real ? 100 : 0), txt: real <= meta ? 'dentro do limite' : `${fmtN(real - meta)} acima do limite` }; }
+  if(def.media){ const c = real >= meta ? 'up' : real >= meta * 0.9 ? 'mid' : 'down'; return { c, pct: Math.min(100, real / (meta || 1) * 100), txt: real >= meta ? 'na meta' : `faltam ${fmtN(Math.round((meta - real) * 10) / 10)}` }; }
+  const r = ritmo(m), esp = meta * r, c = real >= meta ? 'up' : real >= esp ? 'up' : real >= esp * 0.8 ? 'mid' : 'down';
+  return { c, pct: Math.min(100, real / (meta || 1) * 100), ritmo: r < 1 ? r * 100 : null, txt: real >= meta ? 'meta batida!' : r < 1 ? (real >= esp ? `no ritmo · faltam ${meta - real}` : `abaixo do ritmo · faltam ${meta - real}`) : `faltaram ${meta - real}` };
+}
+function barrasMetas(m, compacto){
+  const d = metaDe(m); if(!d) return '';
+  return `<div class="metas${compacto ? ' compacto' : ''}">${METAS.filter(x => d[x.k] !== undefined && d[x.k] !== null && d[x.k] !== '').map(x => {
+    const meta = Number(d[x.k]), real = realMeta(x.k, m), a = avalia(x, meta, real, m), fmtN = v => v === null ? '-' : x.dec ? String(v).replace('.', ',') : v;
+    return `<div class="mt"><div class="mt-t"><b>${esc(x.nome)}</b><span>${fmtN(real)} <small>/ ${fmtN(meta)}</small></span></div>
+      <div class="mt-bar"><i class="${a.c}" style="width:${a.pct.toFixed(1)}%"></i>${a.ritmo !== null && a.ritmo !== undefined ? `<s style="left:${a.ritmo.toFixed(1)}%" title="Onde deveria estar hoje"></s>` : ''}</div>
+      <small class="${a.c ? 't-' + a.c : ''}">${esc(a.txt)}</small></div>`; }).join('')}</div>`;
+}
+function resumoMetas(m){ const d = metaDe(m); if(!d) return null; let ok = 0, n = 0; for(const x of METAS){ if(d[x.k] === undefined || d[x.k] === null || d[x.k] === '') continue; n++; const a = avalia(x, Number(d[x.k]), realMeta(x.k, m), m); if(a.c === 'up') ok++; } return { ok, n }; }
+function viewMetas(){
+  const cab = `<div class="hd"><div><p class="eyebrow">${esc(nomeMes(mesMeta, 1))}</p><h1>Metas do <em>mês</em></h1></div>
+    <div class="mes-nav"><button type="button" class="btn g" data-mesmeta="-1" aria-label="Mês anterior">‹</button><button type="button" class="btn g" data-mesmeta="0">Este mês</button><button type="button" class="btn g" data-mesmeta="1" aria-label="Próximo mês">›</button></div></div>${brush}`;
+  if(!metasOk) return cab + faltaSQL('as Metas');
+  const d = metaDe(mesMeta), antes = metaDe(addMes(mesMeta, -1)), r = resumoMetas(mesMeta);
+  const acoes = admin() ? `<div class="mt-acts"><button type="button" class="btn y" data-metaedit="1">${d ? 'Editar metas' : 'Definir metas'}</button>${antes ? '<button type="button" class="btn g" data-metacopia="1">Copiar do mês passado</button>' : ''}</div>` : '';
+  const novosB = {}; for(const n of novosDoMes(mesMeta)){ const k = n.barbeiro || 'Sem barbeiro'; novosB[k] = (novosB[k] || 0) + 1; }
+  return cab + `<p class="lead">A barra mostra quanto já foi feito. O tracinho mostra onde deveria estar hoje para bater a meta no fim do mês. Verde: no ritmo. Amarelo: um pouco atrás. Vermelho: precisa de atenção.</p>
+  ${acoes}
+  ${d ? `<div class="flow"><div><strong>${r.ok}/${r.n}</strong><span>metas no ritmo</span></div><div><strong>${Math.round(ritmo(mesMeta) * 100)}%</strong><span>do mês já passou</span></div><div><strong>${mesMeta === anoMes() ? +ultDia(mesMeta).slice(8, 10) - +hoje().slice(8, 10) : 0}</strong><span>dias para acabar</span></div></div>${barrasMetas(mesMeta)}`
+    : `<div class="empty">Nenhuma meta definida para ${esc(nomeMes(mesMeta, 1))}.${admin() ? '<br>Toque em <b>Definir metas</b>.' : ''}</div>`}
+  <h2 class="s">Metas por barbeiro</h2>
+  <p class="lead">Próximo passo: meta de clientes novos e de planos vendidos para cada barbeiro. Por enquanto, veja quantos clientes novos cada um atendeu no mês.</p>
+  <div class="chart">${Object.keys(novosB).length ? hbarras(Object.entries(novosB).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ rotulo: k, v, c: k === 'Sem barbeiro' ? 'mid' : '' }))) : '<p class="vazio">Aparece quando a planilha de clientes trouxer clientes novos.</p>'}</div>`;
+}
+function abrirMetas(copiar){
+  const d = (copiar ? metaDe(addMes(mesMeta, -1)) : metaDe(mesMeta)) || {};
+  cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>Metas de <span style="color:var(--teal)">${esc(nomeMes(mesMeta, 1))}</span></h2>
+  <p style="margin:0;color:var(--mut)">Deixe em branco o que não quiser acompanhar.${copiar ? ' Valores copiados do mês passado.' : ''}</p>
+  <div class="two">${METAS.map(x => `<label>${esc(x.nome)}<input type="number" inputmode="decimal" min="0" step="${x.dec ? '0.1' : '1'}" ${x.k === 'nota' ? 'max="5"' : x.k === 'tarefas' ? 'max="100"' : ''} data-meta="${x.k}" value="${esc(d[x.k] ?? '')}"></label>`).join('')}</div>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="meta-ok">Salvar metas</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function salvarMetas(btn){
+  const dados = {}; document.querySelectorAll('[data-meta]').forEach(i => { if(i.value !== '') dados[i.dataset.meta] = Number(i.value); });
+  btn.disabled = true;
+  const r = await sb.from('metas').upsert({ mes: mesMeta, alvo: 'geral', dados, atualizado_em: new Date().toISOString() }, { onConflict: 'mes,alvo' }).select();
+  if(r.error){ toast('Não consegui salvar: ' + r.error.message); btn.disabled = false; return; }
+  await carregarMetas(); $('#dlg').close(); toast('Metas salvas'); render();
+}
+
+/* ================= GESTÃO DO DONO ================= */
+function viewDono(){
+  const m = anoMes(), ma = addMes(m, -1), doMes = (t, x) => (t || '').slice(0, 7) === x;
+  const hm = x => hist.filter(h => doMes(h.dia, x)), soma = (l, k) => l.reduce((s, h) => s + h[k], 0);
+  const entr = soma(hm(m), 'entraram'), entrA = soma(hm(ma), 'entraram'), sai = soma(hm(m), 'sairam'), saiA = soma(hm(ma), 'sairam');
+  const nov = novosDoMes(m).length, novA = novosDoMes(ma).length, conv = novosDoMes(m).filter(assinDeNovo).length;
+  const fec = realMeta('indicacoes', m), fecA = realMeta('indicacoes', ma), rec = realMeta('recuperados', m), recA = realMeta('recuperados', ma);
+  const atr = assin.filter(a => /atras/i.test(a.status)).length, cancA = canc.filter(c => c.status === 'A contatar').length;
+  const fb30 = feedbacks.filter(f => f.dia >= addDias(hoje(), -29) && f.nota), nota = fb30.length ? fb30.reduce((s, f) => s + f.nota, 0) / fb30.length : null;
+  const fbAnt = feedbacks.filter(f => f.dia >= addDias(hoje(), -59) && f.dia < addDias(hoje(), -29) && f.nota), notaA = fbAnt.length ? fbAnt.reduce((s, f) => s + f.nota, 0) / fbAnt.length : null;
+  let t7 = 0, f7 = 0; for(let k = 0; k < 7; k++){ const x = resumoDia(addDias(hoje(), -k)); t7 += x.total; f7 += x.feitas; } const tar = t7 ? f7 / t7 : null;
+  const rm = metasOk ? resumoMetas(m) : null;
+  const sFin = pode('financeiro') && fin.length ? [finStats(fin.filter(f => doMes(f.dia, m))), finStats(fin.filter(f => f.dia >= ma + '-01' && f.dia <= ma + '-' + hoje().slice(8, 10)))] : null;
+  // nota de saúde (0 a 100), só com o que tem dado
+  const partes = [];
+  if(tar !== null) partes.push(['Rotina da recepção', tar, 25]);
+  if(nota !== null) partes.push(['Feedback do dia', (nota - 1) / 4, 20]);
+  if(assin.length) partes.push(['Inadimplência', Math.max(0, 1 - atr / assin.length * 5), 20]);
+  if(rm && rm.n) partes.push(['Metas no ritmo', rm.ok / rm.n, 20]);
+  if(entr || sai) partes.push(['Entradas x saídas do VM Club', entr + sai ? entr / (entr + sai) : 0.5, 15]);
+  const pesoT = partes.reduce((s, p) => s + p[2], 0), score = pesoT ? Math.round(partes.reduce((s, p) => s + p[1] * p[2], 0) / pesoT * 100) : null;
+  const cor = score === null ? '' : score >= 75 ? 'up' : score >= 55 ? 'mid' : 'down';
+  const comp = (v, a, inv, dec) => { if(v === null || a === null || v === undefined || a === undefined) return ''; const d = Math.round((v - a) * (dec ? 10 : 1)) / (dec ? 10 : 1); if(!d) return 'igual ao mês passado'; const bom = (d > 0) !== !!inv; return `<span class="${bom ? 't-up' : 't-down'}">${d > 0 ? '+' : ''}${String(d).replace('.', ',')} vs mês passado</span>`; };
+  const kpi = (v, t, sub) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  // dicas por regras
+  const dicas = [];
+  if(atr) dicas.push(['down', `${atr} assinante${atr > 1 ? 's' : ''} inadimplente${atr > 1 ? 's' : ''}. Cobre hoje pelo WhatsApp antes que vire cancelamento.`, 'vmclub']);
+  if(cancA) dicas.push(['mid', `${cancA} cancelado${cancA > 1 ? 's' : ''} ainda sem contato. Uma mensagem de reconquista recupera parte deles.`, 'vmclub']);
+  if(sai > entr) dicas.push(['down', `Saíram mais assinantes (${sai}) do que entraram (${entr}) este mês. Reforce a oferta do VM Club para os clientes novos.`, 'novos']);
+  if(nov >= 5 && conv / nov < 0.1) dicas.push(['mid', `Só ${conv} de ${nov} clientes novos viraram assinante. Combine com os barbeiros de oferecer o plano no fim do corte.`, 'novos']);
+  if(tar !== null && tar < 0.8) dicas.push(['mid', `A recepção fez ${Math.round(tar * 100)}% das tarefas nos últimos 7 dias. Vale conversar na reunião de quinta.`, 'rotina']);
+  if(nota !== null && nota < 3.5) dicas.push(['down', `A nota média do feedback está em ${nota.toFixed(1).replace('.', ',')}. Leia o que deu errado nos últimos dias.`, 'rotina']);
+  const caixa = feedbacks.filter(f => f.dia >= addDias(hoje(), -29) && /n[aã]o/i.test(f.caixa)).length; if(caixa) dicas.push(['down', `O caixa não bateu em ${caixa} dia${caixa > 1 ? 's' : ''} no último mês.`, 'rotina']);
+  const precisa = feedbacks.filter(f => f.dia >= addDias(hoje(), -6) && (f.precisa_dono || '').trim()); if(precisa.length) dicas.push(['mid', `A recepção pediu sua ajuda em ${precisa.length} dia${precisa.length > 1 ? 's' : ''} desta semana.`, 'rotina']);
+  if(metasOk && metaDe(m)) for(const x of METAS){ const d = metaDe(m); if(d[x.k] === undefined) continue; const a = avalia(x, Number(d[x.k]), realMeta(x.k, m), m); if(a.c === 'down') dicas.push(['down', `Meta "${x.nome}": ${a.txt}.`, 'metas']); }
+  else if(metasOk && admin()) dicas.push(['mid', 'Defina as metas do mês para acompanhar o ritmo da equipe.', 'metas']);
+  const sum = clientes.filter(sumido).length; if(sum) dicas.push(['mid', `${sum.toLocaleString('pt-BR')} clientes sumidos há mais de 60 dias. Uma campanha de volta pode encher a agenda dos dias fracos.`, 'clientes']);
+  if(sFin && sFin[1].ticket && sFin[0].ticket < sFin[1].ticket * 0.9) dicas.push(['mid', `O ticket médio da comanda caiu para ${brl(sFin[0].ticket)} (era ${brl(sFin[1].ticket)}). Ofereça barba, sobrancelha e produtos no atendimento.`, 'financeiro']);
+  const urg = compOk ? comprasAbertas().filter(c => c.urgencia === 'Urgente').length : 0; if(urg) dicas.push(['down', `${urg} item${urg > 1 ? 's' : ''} urgente${urg > 1 ? 's' : ''} para comprar ou consertar.`, 'comprar']);
+  // tendência
+  const meses6 = []; for(let k = 5; k >= 0; k--) meses6.push(addMes(m, -k));
+  const ativosM = meses6.map((x, i) => { const h = hm(x).pop(); return { rotulo: nomeMes(x), v: h ? h.ativos : 0 }; });
+  const novosM = meses6.map(x => ({ rotulo: nomeMes(x), v: novosDoMes(x).length }));
+  const fatM = pode('financeiro') && fin.length ? meses6.map(x => { const v = fin.filter(f => doMes(f.dia, x)).reduce((s, f) => s + f.valor, 0); return { rotulo: nomeMes(x), v: Math.round(v), t: v ? brlK(v) : '', dica: `${nomeMes(x, 1)}: ${brl(v)}` }; }) : null;
+  const cores = l => l.map((x, i) => ({ ...x, c: i === 0 ? '' : x.v > l[i - 1].v ? 'up' : x.v < l[i - 1].v ? 'down' : 'mid' }));
+  const pos = fb30.filter(f => f.nota >= 4).length, med = fb30.filter(f => f.nota === 3).length, neg = fb30.filter(f => f.nota <= 2).length;
+  const R = 52, C = 2 * Math.PI * R;
+  return `<div class="hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>Gestão do <em>dono</em></h1></div><button type="button" class="btn y" data-pdfmes="1">${IC(ICONES.relatorio)}PDF do mês</button></div>${brush}
+  <div class="dono-top">
+    <div class="chart saude"><h3>Saúde da barbearia</h3>
+      <div class="saude-in"><svg viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Nota ${score ?? '-'} de 100"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#ececec" stroke-width="10"/>${score !== null ? `<circle cx="60" cy="60" r="${R}" fill="none" class="ring-${cor}" stroke-width="10" stroke-dasharray="${(C * score / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/>` : ''}<text x="60" y="66" text-anchor="middle" font-size="30" font-weight="700" fill="#0a0a0a">${score ?? '-'}</text></svg>
+      <div class="saude-l">${partes.length ? partes.map(p => `<div><span>${esc(p[0])}</span><b class="t-${p[1] >= 0.75 ? 'up' : p[1] >= 0.55 ? 'mid' : 'down'}">${Math.round(p[1] * 100)}</b></div>`).join('') : '<p class="vazio">A nota aparece quando houver rotina, feedbacks e contratos importados.</p>'}</div></div></div>
+    <div class="chart"><h3>O que fazer esta semana</h3>${dicas.length ? `<div class="dicas">${dicas.slice(0, 7).map(([c, t, k]) => `<button type="button" class="dica" data-tab="${k}"><i class="b-${c}"></i><span>${esc(t)}</span></button>`).join('')}</div>` : '<p class="vazio">Tudo no ritmo. Bom trabalho!</p>'}</div>
+  </div>
+  <h2 class="s">Resultados do mês</h2>
+  <div class="kpis">
+    ${sFin ? kpi(brl(sFin[0].total, 0), 'faturamento no mês', (sFin[1].total ? (d => `<span class="${d >= 0 ? 't-up' : 't-down'}">${d > 0 ? '+' : ''}${d}% vs mesmo dia do mês passado</span>`)(Math.round((sFin[0].total - sFin[1].total) / sFin[1].total * 100)) : '')) : ''}
+    ${kpi(assin.length, 'assinantes ativos', atr ? `<span class="t-down">${atr} inadimplente${atr > 1 ? 's' : ''}</span>` : 'nenhum inadimplente')}
+    ${kpi(entr, 'novos assinantes', comp(entr, entrA))}
+    ${kpi(sai, 'cancelamentos', comp(sai, saiA, true))}
+    ${kpi(nov, 'clientes novos', comp(nov, novA))}
+    ${kpi(fec, 'indicações que fecharam', comp(fec, fecA))}
+    ${kpi(rec, 'cancelados recuperados', comp(rec, recA))}
+    ${kpi(nota === null ? '-' : nota.toFixed(1).replace('.', ','), 'nota do feedback (30 dias)', comp(nota === null ? null : Math.round(nota * 10) / 10, notaA === null ? null : Math.round(notaA * 10) / 10, false, true).replace('mês passado', '30 dias antes'))}
+    ${kpi(tar === null ? '-' : Math.round(tar * 100) + '%', 'tarefas feitas (7 dias)', t7 ? `${f7} de ${t7}` : '')}
+  </div>
+  ${metasOk && metaDe(m) ? `<h2 class="s">Metas do mês</h2>${barrasMetas(m, true)}` : ''}
+  <h2 class="s">Feedback da recepção (30 dias)</h2>
+  <div class="flow fb3"><div><strong>${pos}</strong><span>dias positivos (nota 4 ou 5)</span></div><div><strong>${med}</strong><span>dias médios (nota 3)</span></div><div><strong>${neg}</strong><span>dias negativos (nota 1 ou 2)</span></div></div>
+  ${precisa.length || feedbacks.some(f => f.dia >= addDias(hoje(), -29) && (f.precisa_dono || '').trim()) ? `<div class="chart"><h3>Precisou de você</h3><div class="precisa">${feedbacks.filter(f => f.dia >= addDias(hoje(), -29) && (f.precisa_dono || '').trim()).slice(0, 6).map(f => `<p><b>${esc(fmtData(f.dia))}</b> ${esc(f.precisa_dono)}</p>`).join('')}</div></div>` : ''}
+  <h2 class="s">Tendência (6 meses)</h2>
+  <div class="charts">
+    <div class="chart"><h3>Assinantes ativos</h3>${hist.length ? barras(cores(ativosM), 'Assinantes ativos por mês') : '<p class="vazio">Aparece com as importações de contratos.</p>'}</div>
+    <div class="chart"><h3>Clientes novos</h3>${novos.length ? barras(cores(novosM), 'Clientes novos por mês') : '<p class="vazio">Aparece com a planilha de clientes.</p>'}</div>
+    ${fatM ? `<div class="chart"><h3>Faturamento</h3>${barras(cores(fatM), 'Faturamento por mês')}</div>` : ''}
+  </div>`;
+}
+
+/* ================= ADMINISTRAÇÃO ================= */
+const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro'];
+const SQLS = [
+  ['schema-supabase.sql','Base do app (equipe e 6 seções)','perfis'], ['schema-clientes.sql','Clientes e lista de espera','clientes'], ['schema-vmclub.sql','Assinantes VM Club','assinaturas'],
+  ['schema-cancelados.sql','Cancelados do VM Club','cancelados'], ['schema-rotina.sql','Rotina da recepção e feedback','feedbacks'], ['schema-comprar-consertar.sql','Comprar e consertar','compras'],
+  ['schema-indicacoes-painel.sql','Indicações e gráficos','indicacoes'], ['schema-relatorios.sql','Relatórios em PDF e histórico de mensagens','relatorios'],
+  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas']
+];
+let adm = null, admCarregando = false, restaura = null;
+async function carregarAdmin(){
+  if(admCarregando) return; admCarregando = true;
+  const cont = await Promise.all(TABELAS.concat('backups').map(t => sb.from(t).select('*', { count: 'exact', head: true }).then(r => [t, r.error ? null : r.count])));
+  const tam = await sb.rpc('tamanho_banco'), bk = await sb.from('backups').select('dia,linhas,criado_em').order('dia', { ascending: false });
+  adm = { cont: Object.fromEntries(cont), tam: tam.error ? null : tam.data, bks: bk.error ? null : bk.data };
+  admCarregando = false; if(tab === 'admin') render();
+}
+const diasDesdeBackup = () => { const d = cfg.ultimo_backup; return d ? diasEntre(d.slice(0, 10), hoje()) : null; };
+function viewAdmin(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Só dono e admin</p><h1>Adminis<em>tração</em></h1></div></div>${brush}`;
+  if(!adm){ carregarAdmin(); return cab + '<div class="empty">Carregando…</div>'; }
+  const ub = cfg.ultimo_backup, db = diasDesdeBackup(), mb = adm.tam ? adm.tam / 1048576 : null;
+  const linhas = TABELAS.reduce((s, t) => s + (adm.cont[t] || 0), 0);
+  const porPapel = k => perfis.filter(p => p.aprovado && p.papel === k).length;
+  return cab + `<p class="lead">Cópias de segurança, tamanho do banco, usuários e os arquivos SQL que precisam estar rodados. Faça o backup uma vez por semana e guarde no Google Drive.</p>
+  <div class="adm">
+    <div class="chart"><h3>Backup completo</h3><p class="vazio">Baixa todos os dados do app (${linhas.toLocaleString('pt-BR')} linhas). ${ub ? `Último backup: <b class="${db > 7 ? 't-down' : ''}">${esc(fmtData(ub.slice(0, 10)))}</b>${db > 7 ? ' (mais de 7 dias)' : ''}.` : '<b class="t-down">Nenhum backup baixado ainda.</b>'}</p>
+      <div class="adm-b"><button type="button" class="btn t" data-bk="json">Baixar backup (.json)</button><button type="button" class="btn g" data-bk="xlsx">Planilha Excel</button></div></div>
+    <div class="chart"><h3>Restaurar backup</h3><p class="vazio">Escolha um arquivo de backup. O app mostra o que está faltando e só coloca de volta o que sumiu. Nada que já existe é apagado ou trocado.</p>
+      <div class="adm-b"><button type="button" class="btn g" data-bk="restaurar">Escolher arquivo de backup</button></div>${restaura ? restauraHTML() : ''}</div>
+    <div class="chart"><h3>Backup automático no servidor</h3>${adm.bks === null ? `<p class="vazio">Ainda não ligado. Rode o arquivo <b>${SQL_NOVO}</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor</a>.</p>` : `<p class="vazio">Todo dia às 3h30 o banco guarda uma cópia. Ficam os últimos 5 dias.</p>
+      <div class="bks">${adm.bks.length ? adm.bks.map(b => `<div class="bk"><span><b>${esc(fmtData(b.dia))}</b><small>${b.linhas.toLocaleString('pt-BR')} linhas · ${new Date(b.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small></span><span><button type="button" class="btn g" data-bkdia="${esc(b.dia)}">Baixar</button><button type="button" class="btn g" data-bkvolta="${esc(b.dia)}">Voltar para este dia</button></span></div>`).join('') : '<p class="vazio">Nenhuma cópia ainda.</p>'}</div>
+      <div class="adm-b"><button type="button" class="btn y" data-bk="agora">Fazer uma cópia agora</button></div>`}</div>
+    <div class="chart"><h3>Tamanho do banco</h3>${mb !== null ? `<div class="mt-bar"><i class="${mb > 400 ? 'down' : mb > 300 ? 'mid' : 'up'}" style="width:${Math.min(100, mb / 5).toFixed(1)}%"></i></div><p class="vazio"><b>${mb.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB</b> de 500 MB do plano grátis (${(mb / 5).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%).</p>` : '<p class="vazio">Aparece depois de rodar o SQL novo.</p>'}
+      <div class="tbls">${TABELAS.map(t => `<span>${esc(t)}<b>${adm.cont[t] === null ? '—' : adm.cont[t].toLocaleString('pt-BR')}</b></span>`).join('')}</div></div>
+    <div class="chart"><h3>Usuários</h3><div class="tbls"><span>Dono<b>${porPapel('dono')}</b></span><span>Admin<b>${porPapel('admin')}</b></span><span>Recepção<b>${porPapel('recepcao')}</b></span><span>Barbeiros<b>${porPapel('equipe')}</b></span><span>Esperando<b>${perfis.filter(p => !p.aprovado).length}</b></span></div>
+      <div class="adm-b"><button type="button" class="btn g" data-tab="equipe">Abrir Equipe</button></div></div>
+    <div class="chart"><h3>SQLs do banco</h3><p class="vazio">Cada arquivo prepara uma parte do app. O app confere sozinho o que já foi rodado.</p>
+      <div class="sqls">${SQLS.map(([f, d, t]) => { const ok = adm.cont[t] !== null && adm.cont[t] !== undefined; return `<div class="sq"><i class="${ok ? 'b-up' : 'b-down'}"></i><span><b>${esc(d)}</b><small>${esc(f)}</small></span><em class="${ok ? 't-up' : 't-down'}">${ok ? 'rodado' : 'falta rodar'}</em></div>`; }).join('')}</div>
+      <div class="adm-b"><a class="btn g" href="${SQL_LINK}" target="_blank" rel="noopener">Abrir SQL Editor</a></div></div>
+    <div class="chart"><h3>Segurança</h3><div class="sqls">${[
+      ['Cada tabela só abre para quem você liberou', true], ['Financeiro só para dono, admin e quem você marcar', adm.cont.financeiro !== null], ['A chave secreta do Supabase nunca fica no app', true],
+      ['Planilhas de clientes não vão para o GitHub', true], ['Backup automático no servidor ligado', !!(adm.bks && adm.bks.length)], ['Backup baixado nos últimos 7 dias', db !== null && db <= 7]
+    ].map(([t, ok]) => `<div class="sq"><i class="${ok ? 'b-up' : 'b-mid'}"></i><span><b>${esc(t)}</b></span><em class="${ok ? 't-up' : 't-mid'}">${ok ? 'ok' : 'atenção'}</em></div>`).join('')}</div>
+      <p class="vazio">Confira também se o repositório no GitHub está como <b>privado</b>.</p></div>
+  </div>`;
+}
+async function juntaTudo(){
+  const out = {}, falhou = [];
+  for(const t of TABELAS){ const r = await tudo(t); if(r.error) falhou.push(t); else out[t] = r.data; }
+  return { out, falhou };
+}
+async function marcaBackup(){ const v = new Date().toISOString(); const r = await sb.from('config').upsert({ chave: 'ultimo_backup', valor: v }, { onConflict: 'chave' }); if(!r.error) cfg.ultimo_backup = v; }
+async function backup(tipo, btn){
+  if(tipo === 'restaurar'){ $('#bkArquivo').value = ''; $('#bkArquivo').click(); return; }
+  if(tipo === 'agora'){ btn.disabled = true; btn.textContent = 'Copiando…'; const r = await sb.rpc('fazer_backup'); if(r.error) toast('Não consegui: ' + r.error.message); else toast(`Cópia feita: ${r.data} linhas`); adm = null; render(); return; }
+  btn.disabled = true; const txt = btn.textContent; btn.textContent = 'Juntando os dados…';
+  try{
+    const { out, falhou } = await juntaTudo(), nome = 'backup-vm-gestao-' + hoje();
+    if(tipo === 'json') baixarBlob(new Blob([JSON.stringify({ app: 'VM Gestão', versao: 1, gerado_em: new Date().toISOString(), tabelas: out })], { type: 'application/json' }), nome + '.json');
+    else { await carregaSheetJS(); const wb = XLSX.utils.book_new();
+      for(const [t, l] of Object.entries(out)){ const ws = XLSX.utils.json_to_sheet(l.map(x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v !== null && typeof v === 'object' ? JSON.stringify(v) : v])))); XLSX.utils.book_append_sheet(wb, ws, t.slice(0, 31)); }
+      XLSX.writeFile(wb, nome + '.xlsx'); }
+    await marcaBackup(); toast('Backup baixado' + (falhou.length ? ` (sem: ${falhou.join(', ')})` : ''));
+  } catch(x){ toast('Não consegui gerar o backup.'); }
+  btn.disabled = false; btn.textContent = txt; render();
+}
+const chaveDe = (t, x) => t === 'config' ? x.chave : t === 'metas' ? x.mes + '|' + x.alvo : x.id;
+async function preparaRestauracao(dados, origem){
+  const tabs = dados.tabelas || dados; restaura = { origem, linhas: [], carregando: true }; render();
+  for(const t of TABELAS){
+    if(t === 'perfis' || !Array.isArray(tabs[t])) continue;
+    const sel = t === 'config' ? 'chave' : t === 'metas' ? 'mes,alvo' : 'id';
+    const r = await tudo(t, sel); if(r.error){ restaura.linhas.push({ t, total: tabs[t].length, faltam: [], erro: true }); continue; }
+    const ja = new Set(r.data.map(x => chaveDe(t, x)));
+    restaura.linhas.push({ t, total: tabs[t].length, faltam: tabs[t].filter(x => !ja.has(chaveDe(t, x))) });
+  }
+  restaura.carregando = false; render();
+}
+function restauraHTML(){
+  if(restaura.carregando) return '<p class="vazio">Comparando com o banco…</p>';
+  const falta = restaura.linhas.reduce((s, l) => s + l.faltam.length, 0);
+  return `<div class="rest"><p class="vazio">Arquivo: <b>${esc(restaura.origem)}</b></p><div class="tbls">${restaura.linhas.map(l => `<span>${esc(l.t)}<b class="${l.erro ? 't-down' : l.faltam.length ? 't-mid' : 't-up'}">${l.erro ? 'sem tabela' : l.faltam.length ? l.faltam.length + ' faltando' : 'igual'}</b></span>`).join('')}</div>
+    <div class="adm-b">${falta ? `<button type="button" class="btn y" data-bk="volta">Colocar de volta ${falta} linha${falta > 1 ? 's' : ''}</button>` : '<span class="t-up">Nada faltando: o banco já tem tudo deste backup.</span>'}<button type="button" class="btn g" data-bk="fecharrest">Fechar</button></div></div>`;
+}
+async function restaurar(btn){
+  btn.disabled = true; btn.textContent = 'Restaurando…'; let ok = 0; const erros = [];
+  for(const l of restaura.linhas){
+    for(let i = 0; i < l.faltam.length; i += 500){ const r = await sb.from(l.t).upsert(l.faltam.slice(i, i + 500), { ignoreDuplicates: true }); if(r.error){ erros.push(l.t); break; } ok += Math.min(500, l.faltam.length - i); }
+  }
+  restaura = null; adm = null; toast(`${ok} linha${ok === 1 ? '' : 's'} de volta${erros.length ? ' · não deu em: ' + erros.join(', ') : ''}`);
+  await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarNovos(), carregarMetas(), carregarFin()]); render();
+}
+document.addEventListener('change', async e => {
+  if(e.target.id !== 'bkArquivo' || !e.target.files?.[0]) return;
+  const f = e.target.files[0];
+  try{ const j = JSON.parse(await f.text()); await preparaRestauracao(j, f.name); } catch(x){ restaura = null; toast('Esse arquivo não é um backup do app.'); render(); }
+});
+
+/* eventos das partes novas */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.finper){ finPer = b.dataset.finper; render(); return; }
+  if(b.id === 'fin-ok'){ confirmaFin(b); return; }
+  if(b.dataset.mesmeta !== undefined){ const n = +b.dataset.mesmeta; mesMeta = n ? addMes(mesMeta, n) : anoMes(); render(); return; }
+  if(b.dataset.metaedit){ abrirMetas(false); return; }
+  if(b.dataset.metacopia){ abrirMetas(true); return; }
+  if(b.id === 'meta-ok'){ salvarMetas(b); return; }
+  if(b.dataset.pdfmes){ b.disabled = true; try{ await gerarRelatorio('Mês', hoje()); } finally { b.disabled = false; } return; }
+  if(b.dataset.accpadrao){ mudaPerfil(b.dataset.accpadrao, { acessos: null }, 'Voltou ao padrão do perfil'); return; }
+  if(b.dataset.bk === 'volta'){ restaurar(b); return; }
+  if(b.dataset.bk === 'fecharrest'){ restaura = null; render(); return; }
+  if(b.dataset.bk){ backup(b.dataset.bk, b); return; }
+  if(b.dataset.bkdia || b.dataset.bkvolta){
+    const d = b.dataset.bkdia || b.dataset.bkvolta; b.disabled = true;
+    const r = await sb.from('backups').select('dados').eq('dia', d).single(); b.disabled = false;
+    if(r.error){ toast('Não consegui abrir a cópia.'); return; }
+    if(b.dataset.bkdia) baixarBlob(new Blob([JSON.stringify({ app: 'VM Gestão', versao: 1, gerado_em: d, tabelas: r.data.dados })], { type: 'application/json' }), 'backup-servidor-' + d + '.json');
+    else { await preparaRestauracao(r.data.dados, 'cópia do servidor de ' + fmtData(d)); document.querySelector('.rest')?.scrollIntoView({ block: 'center' }); }
+  }
+});
+
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
@@ -1576,7 +2067,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.compok){ b.disabled = true; await resolverCompra(b.dataset.compok); return; }
   if(b.id==='compDel' && compAtual){ if(!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Toque de novo para apagar'; return; } const r = await sb.from('compras').delete().eq('id', compAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } compras = compras.filter(x => x.id !== compAtual.id); compAtual = null; $('#dlg').close(); toast('Apagado'); render(); return; }
   if(b.dataset.per){ relPer = b.dataset.per; render(); return; }
-  if(b.id==='relGerar'){ b.disabled = true; try{ await gerarRelatorio(relPer, relData || hoje(), eu.papel === 'dono' ? ($('#relPessoa')?.value || null) : eu.id); }catch(x){ toast('Erro ao gerar o PDF: ' + (x.message || x)); } b.disabled = false; return; }
+  if(b.id==='relGerar'){ b.disabled = true; try{ await gerarRelatorio(relPer, relData || hoje(), admin() ? ($('#relPessoa')?.value || null) : eu.id); }catch(x){ toast('Erro ao gerar o PDF: ' + (x.message || x)); } b.disabled = false; return; }
   if(b.dataset.pdfdia){ b.disabled = true; try{ await gerarRelatorio('Dia', b.dataset.pdfdia, b.dataset.pdfpessoa || eu.id); }catch(x){ toast('Erro ao gerar o PDF: ' + (x.message || x)); } b.disabled = false; return; }
   if(b.id==='relBaixar'){ baixarUltimo(); return; }
   if(b.id==='relShare'){ await compartilharUltimo(); return; }
@@ -1622,7 +2113,7 @@ document.addEventListener('click', async e => {
     if(r.error || !r.data?.length){ toast('Não foi possível alterar.'); return; }
     toast(msg); carregar();
   };
-  if(b.dataset.aprov) return perfilAcao(b.dataset.aprov, {aprovado:true}, 'Acesso liberado');
+  if(b.dataset.aprov) return perfilAcao(b.dataset.aprov, {aprovado:true, papel: document.querySelector(`select[data-aprovpapel="${b.dataset.aprov}"]`)?.value || 'equipe'}, 'Acesso liberado');
   if(b.dataset.bloq) return perfilAcao(b.dataset.bloq, {aprovado:false}, 'Acesso bloqueado');
   if(b.dataset.recusa) return perfilAcao(b.dataset.recusa, null, 'Pedido recusado');
 });
@@ -1632,10 +2123,8 @@ $('#frm').addEventListener('submit', async e => {
 });
 $('#scrim').addEventListener('click', () => menu(false));
 document.addEventListener('change', e => { if(e.target.id === 'relData'){ relData = e.target.value || hoje(); render(); } if(e.target.id === 'relPessoa'){ relPessoa = e.target.value; } });
-document.addEventListener('change', async e => { const sel = e.target.closest('select[data-papel]'); if(!sel) return;
-  const r = await sb.from('perfis').update({papel: sel.value}).eq('id', sel.dataset.papel).select();
-  if(r.error || !r.data?.length){ toast('Não foi possível mudar a função. O arquivo schema-vmclub.sql já foi rodado?'); carregar(); return; }
-  toast('Função atualizada'); carregar(); });
+document.addEventListener('change', e => { const sel = e.target.closest('select[data-papel]'); if(!sel) return;
+  mudaPerfil(sel.dataset.papel, {papel: sel.value, acessos: null}, 'Perfil atualizado'); });
 document.addEventListener('click', e => { if(e.target.closest('a[data-fecha]')) setTimeout(() => $('#dlg').close(), 300); });
 document.addEventListener('click', e => { const a = e.target.closest('a[data-lo]'); if(a) registraContato(a.dataset.lo, a.dataset.lt, a.dataset.ln, a.dataset.lp); });
 document.addEventListener('click', e => { const a = e.target.closest('a[data-indcont]'); if(!a) return; const i = indic.find(x => x.id === a.dataset.indcont); if(!i) return;
@@ -1656,7 +2145,7 @@ document.addEventListener('dragleave', e => { if(!e.relatedTarget && $('.drop'))
 document.addEventListener('drop', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.remove('on'); const f = e.dataTransfer?.files?.[0]; if(f){ modoArquivo = 'auto'; lerArquivo(f); } });
 addEventListener('keydown', e => { if(e.key==='Escape') menu(false); });
 $('#dlg').addEventListener('click', e => { if(e.target === $('#dlg')) $('#dlg').close(); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||h==='comprar'||(gestao()&&(h==='vmclub'||h==='rotina'||h==='indicacoes'))||SEC[h]||((h==='importar'||h==='novos')&&gestao())||(h==='equipe'&&eu?.papel==='dono')){ tab = h; render(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if((ABAS.includes(h)||SEC[h]) && pode(h)){ tab = h; render(); } });
 
 /* ================= INÍCIO ================= */
 let iniciando = false;
@@ -1673,12 +2162,10 @@ async function iniciar(){
     if(r.error){ telaLogin('Não foi possível carregar seu perfil. O banco já foi configurado? ('+r.error.message+')'); return; }
     eu = r.data || {id:session.user.id, nome:session.user.email, aprovado:false, papel:'equipe'};
     if(!eu.aprovado){ telaAguardando(); return; }
-    if(tab==='equipe' && eu.papel!=='dono') tab = 'painel';
-    if((tab==='vmclub'||tab==='rotina'||tab==='indicacoes') && !gestao()) tab = 'painel';
-    if((tab==='equipe' && eu?.papel!=='dono') || ((tab==='importar'||tab==='novos') && !gestao())) tab = 'painel';
+    if(!pode(tab)) tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
-    $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
-    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarNovos(), carregarContatos(), gestao() ? carregarRelLista() : null]); render();
+    $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${' · ' + (PAPEIS[eu.papel] || 'Barbeiro').toLowerCase()}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
+    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarNovos(), carregarContatos(), carregarMetas(), carregarFin(), gestao() ? carregarRelLista() : null]); render();
     if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
   } finally { iniciando = false; }
 }
