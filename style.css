@@ -486,3 +486,40 @@ header{background:rgba(0,0,0,.92);backdrop-filter:saturate(1.2) blur(6px)}
 .sec .n b,.flag{color:#fff}
 h2.s::before{background:var(--bd2)}
 .mi[aria-current=page]{box-shadow:inset 2px 0 0 var(--acc)}
+
+/* =====================================================================
+   INSTITUCIONAL+ : monocromático, títulos brancos, cantos e tipografia discretos
+   ===================================================================== */
+:root{--r1:6px;--r2:8px;--r3:10px}
+.hd h1 em,.auth h1 em,.f h2 span[style],h2 span[style]{color:#fff!important}
+.brush{display:none}
+.hd{margin-bottom:var(--s4);padding-bottom:var(--s4);border-bottom:1px solid var(--bd)}
+.hd h1{font-size:clamp(26px,4.5vw,32px);font-weight:700;letter-spacing:-.015em}
+h2.s{font-family:Poppins,sans-serif;font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:var(--s6) 0 var(--s3);padding-bottom:8px;border-bottom:1px solid var(--bd)}
+h2.s::before{display:none}
+h2.s small{font-size:12px;letter-spacing:0;text-transform:none}
+.item h3,.cli-main h3,.sec h3,.chart h3,.next h2,.f h2{font-family:Poppins,sans-serif;font-weight:600;letter-spacing:0}
+.item h3,.cli-main h3{font-size:15.5px}
+.sec h3{font-size:15px}
+.chart h3{font-size:13px;color:var(--txt2)}
+.f h2{font-size:20px}
+.next h2{font-size:18px}
+.next .big{font-size:28px}
+.flow strong,.kpi strong,.todo b{font-family:Poppins,sans-serif;font-weight:600;letter-spacing:-.02em}
+.flow strong,.kpi strong{font-size:28px}
+.todo b{font-size:22px}
+.item,.cli,.sec,.pessoa,.chart,.regras,.tar,.fbcard,.rk,.next,.empty,.flow div,.kpi,.todo,.msg,.filt,.btn,dialog,.f input,.f textarea,.f select,.busca input{border-radius:var(--r2)}
+.chip{border-radius:4px}
+.mi{border-radius:var(--r1)}
+.mi[aria-current=page]{box-shadow:inset 2px 0 0 #fff}
+.mi[aria-current=page] .ic{color:#fff}
+.todo.urg{border-left:2px solid var(--dot-urg)}
+.lead{font-size:14px;color:var(--mut)}
+.eyebrow{color:var(--mut)}
+.here{font-family:Poppins,sans-serif;font-size:15px;font-weight:600}
+.drop b{font-family:Poppins,sans-serif;font-size:17px;font-weight:600}
+.dianav b{font-family:Poppins,sans-serif;font-size:17px;font-weight:600}
+.rk .pos{font-family:Poppins,sans-serif;font-size:15px}
+.auth h1{font-size:28px}
+.next{border-left:1px solid var(--bd)}
+.next .chip{justify-self:start}
