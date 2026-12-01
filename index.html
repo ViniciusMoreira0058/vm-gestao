@@ -20,10 +20,19 @@
 <div id="app" hidden>
   <header>
     <div class="wrap">
-      <div class="top"><img src="logo.png" alt="VM Barbearia"><div class="sync who" id="who"></div></div>
-      <nav class="tabs" id="tabs" role="tablist"></nav>
+      <div class="top">
+        <button class="burger" id="burger" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+        <span class="here" id="here">Painel</span>
+        <img src="logo.png" alt="VM Barbearia">
+      </div>
     </div>
   </header>
+  <div class="scrim" id="scrim" hidden></div>
+  <nav class="menu" id="menu" aria-label="Menu" aria-hidden="true">
+    <div class="menu-top"><img src="logo.png" alt="VM Barbearia"><button class="close" id="fechar" type="button" aria-label="Fechar menu">×</button></div>
+    <div id="tabs"></div>
+    <div class="menu-foot" id="who"></div>
+  </nav>
   <main class="wrap" id="view"></main>
   <button class="fab" id="fab" type="button">+ Novo</button>
 </div>

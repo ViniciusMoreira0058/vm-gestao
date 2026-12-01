@@ -115,7 +115,13 @@ function tabs(){
   const pend = perfis.filter(p => !p.aprovado).length;
   const t = [['painel','Painel',0], ...ORDER.map(k => [k, SEC[k].nome, items.filter(i => i.secao===k && aberto(i)).length])];
   if(eu?.papel === 'dono') t.push(['equipe','Equipe',pend]);
-  $('#tabs').innerHTML = t.map(([k,n,c]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${tab===k}">${n}${c?`<b>${c}</b>`:''}</button>`).join('');
+  $('#tabs').innerHTML = t.map(([k,n,c]) => `<button class="mi${k==='equipe'?' sep':''}" type="button" data-tab="${k}" ${tab===k?'aria-current="page"':''}><span>${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
+  $('#here').textContent = (t.find(x => x[0]===tab)||t[0])[1];
+}
+function menu(abrir){
+  $('#menu').classList.toggle('open', abrir); $('#scrim').hidden = !abrir;
+  $('#menu').setAttribute('aria-hidden', String(!abrir)); $('#burger').setAttribute('aria-expanded', String(abrir));
+  if(abrir) $('#fechar').focus();
 }
 function painel(){
   const by = k => items.filter(i => i.secao === k);
@@ -201,7 +207,9 @@ function ler(){
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
-  if(b.dataset.tab){ tab = b.dataset.tab; filtro = 'abertos'; try{ history.replaceState(null,'','#'+tab); }catch(x){} render(); scrollTo(0,0); return; }
+  if(b.id==='burger'){ menu(true); return; }
+  if(b.id==='fechar'){ menu(false); return; }
+  if(b.dataset.tab){ menu(false); tab = b.dataset.tab; filtro = 'abertos'; try{ history.replaceState(null,'','#'+tab); }catch(x){} render(); scrollTo(0,0); return; }
   if(b.dataset.f){ filtro = b.dataset.f; render(); return; }
   if(b.dataset.id || b.dataset.open){ abrir(b.dataset.id || b.dataset.open); return; }
   if(b.id==='fab'){ abrir(null, tab==='painel'?'ideias':tab, tab==='reunioes'?{titulo:'Reunião mensal',data:primeiraQuinta(),hora:'09:00'}:null); return; }
@@ -233,6 +241,8 @@ $('#frm').addEventListener('submit', async e => {
   e.preventDefault(); const o = ler(); if(!o.titulo) return; $('#ok').disabled = true;
   try{ await salvar(atual.id, o); $('#dlg').close(); toast('Salvo'); }catch(x){ $('#ok').disabled = false; }
 });
+$('#scrim').addEventListener('click', () => menu(false));
+addEventListener('keydown', e => { if(e.key==='Escape') menu(false); });
 $('#dlg').addEventListener('click', e => { if(e.target === $('#dlg')) $('#dlg').close(); });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||SEC[h]||(h==='equipe'&&eu?.papel==='dono')){ tab = h; render(); } });
 
@@ -249,7 +259,7 @@ async function iniciar(){
     if(!eu.aprovado){ telaAguardando(); return; }
     if(tab==='equipe' && eu.papel!=='dono') tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
-    $('#who').innerHTML = `<span>${esc(eu.nome)}</span><button id="sair" type="button">Sair</button>`;
+    $('#who').innerHTML = `<span>${esc(eu.nome)}${eu.papel==='dono'?' · dono':''}</span><button id="sair" type="button">Sair</button>`;
     await carregar();
     if(!canal) canal = sb.channel('itens').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).subscribe();
   } finally { iniciando = false; }
