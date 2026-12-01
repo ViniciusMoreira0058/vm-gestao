@@ -523,3 +523,10 @@ h2.s small{font-size:12px;letter-spacing:0;text-transform:none}
 .auth h1{font-size:28px}
 .next{border-left:1px solid var(--bd)}
 .next .chip{justify-self:start}
+/* Cores de evolução nos gráficos e números de atenção */
+:root{--c-up:#11A765;--c-mid:#FFDE59;--c-down:#E5484D}
+.pl-bar i.up,.vb i.up{background:var(--c-up)!important}
+.pl-bar i.mid,.vb i.mid{background:var(--c-mid)!important}
+.pl-bar i.down,.vb i.down{background:var(--c-down)!important}
+.t-up{color:var(--c-up)!important}.t-mid{color:var(--c-mid)!important}.t-down{color:var(--c-down)!important}
+.io .in{color:var(--c-up)!important}.io .out{color:var(--c-down)!important}

@@ -1034,11 +1034,11 @@ const niverHoje = c => c.nascimento && c.nascimento.slice(5) === hoje().slice(5)
 function barras(dados, rot){ // dados: [{rotulo, v, dica}] — barras verticais simples, uma série
   if(!dados.length) return '';
   const max = Math.max(...dados.map(d => d.v), 1);
-  return `<div class="vbars" role="img" aria-label="${esc(rot)}">${dados.map(d => `<div class="vb" title="${esc(d.dica || (d.rotulo + ': ' + d.v))}"><span class="vv">${d.v === null ? '' : d.v}</span><i style="height:${d.v ? Math.max(4, d.v / max * 100) : 0}%"></i><span class="vl">${esc(d.rotulo)}</span></div>`).join('')}</div>`;
+  return `<div class="vbars" role="img" aria-label="${esc(rot)}">${dados.map(d => `<div class="vb" title="${esc(d.dica || (d.rotulo + ': ' + d.v))}"><span class="vv">${d.v === null ? '' : d.v}</span><i class="${d.c || ''}" style="height:${d.v ? Math.max(4, d.v / max * 100) : 0}%"></i><span class="vl">${esc(d.rotulo)}</span></div>`).join('')}</div>`;
 }
 function hbarras(dados){
   const max = Math.max(...dados.map(d => d.v), 1);
-  return `<div class="planos">${dados.map(d => `<div class="pl" title="${esc(d.rotulo)}: ${d.v}"><span class="pl-n">${esc(d.rotulo)}</span><span class="pl-bar"><i style="width:${(d.v/max*100).toFixed(1)}%"></i></span><span class="pl-v">${d.v}</span></div>`).join('')}</div>`;
+  return `<div class="planos">${dados.map(d => `<div class="pl" title="${esc(d.rotulo)}: ${d.v}"><span class="pl-n">${esc(d.rotulo)}</span><span class="pl-bar"><i class="${d.c || ''}" style="width:${(d.v/max*100).toFixed(1)}%"></i></span><span class="pl-v">${d.v}</span></div>`).join('')}</div>`;
 }
 function porMes(){
   const m = new Map(); for(const h of hist){ const k = h.dia.slice(0,7); const x = m.get(k) || { ativos: 0, entraram: 0, sairam: 0, voltaram: 0 }; x.ativos = h.ativos; x.entraram += h.entraram; x.sairam += h.sairam; x.voltaram += h.voltaram; m.set(k, x); }
@@ -1069,26 +1069,26 @@ function painelDash(){
   const dias7 = []; for(let k = 6; k >= 0; k--){ const d = addDias(hoje(), -k); const x = resumoDia(d); dias7.push({ d, ...x }); }
   const t7 = dias7.reduce((s,x) => s + x.total, 0), f7 = dias7.reduce((s,x) => s + x.feitas, 0);
   const pm = porMes(), rk = ranking().slice(0,5);
-  const notas = []; for(let k = 13; k >= 0; k--){ const d = addDias(hoje(), -k), f = fbDe(d); notas.push({ rotulo: d.slice(8,10), v: f ? f.nota : null, dica: f ? `${fmtData(d)}: nota ${f.nota}` : `${fmtData(d)}: sem feedback` }); }
+  const notas = []; for(let k = 13; k >= 0; k--){ const d = addDias(hoje(), -k), f = fbDe(d); notas.push({ c: !f ? '' : f.nota >= 4 ? 'up' : f.nota === 3 ? 'mid' : 'down', rotulo: d.slice(8,10), v: f ? f.nota : null, dica: f ? `${fmtData(d)}: nota ${f.nota}` : `${fmtData(d)}: sem feedback` }); }
   const kpi = (v, l, s) => `<div class="kpi"><strong>${v}</strong><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
   return `<h2 class="s">O que fazer hoje</h2>
   <div class="todos">${fazer.length ? fazer.join('') : '<div class="empty" style="grid-column:1/-1">Tudo em dia por aqui.</div>'}</div>
   <h2 class="s">Números</h2>
   <div class="kpis">
-    ${kpi(assin.length, 'assinantes ativos', assin.length ? `${atr} atrasado${atr===1?'':'s'}` : 'importe os contratos')}
+    ${kpi(assin.length, 'assinantes ativos', assin.length ? (atr ? `<span class="t-down">${atr} atrasado${atr===1?'':'s'}</span>` : 'nenhum atrasado') : 'importe os contratos')}
     ${kpi(clientes.length.toLocaleString('pt-BR'), 'clientes cadastrados', `${clientes.filter(sumido).length.toLocaleString('pt-BR')} sumidos`)}
-    ${kpi(entr, 'novos assinantes no mês', hm.length ? '' : 'conta a partir da próxima importação')}
-    ${kpi(sai, 'cancelamentos no mês', volt ? `${volt} voltaram` : '')}
+    ${kpi(entr ? `<span class="t-up">${entr}</span>` : entr, 'novos assinantes no mês', hm.length ? '' : 'conta a partir da próxima importação')}
+    ${kpi(sai ? `<span class="t-down">${sai}</span>` : sai, 'cancelamentos no mês', volt ? `<span class="t-up">${volt} voltaram</span>` : '')}
     ${kpi(indMes.length, 'convidados no mês', `${convMes} fecharam plano`)}
     ${kpi(media, 'nota média do feedback', ult.length ? `últimos ${ult.length} dias` : 'sem feedbacks ainda')}
-    ${kpi(t7 ? Math.round(f7 / t7 * 100) + '%' : '-', 'tarefas feitas (7 dias)', t7 ? `${f7} de ${t7}` : '')}
+    ${kpi(t7 ? `<span class="${f7/t7 >= .9 ? 't-up' : f7/t7 >= .7 ? 't-mid' : 't-down'}">${Math.round(f7 / t7 * 100)}%</span>` : '-', 'tarefas feitas (7 dias)', t7 ? `${f7} de ${t7}` : '')}
     ${kpi(pendA, 'pendências em aberto', '')}
   </div>
   <div class="charts">
     <div class="chart"><h3>Assinantes por plano</h3>${fam.length ? hbarras(fam) : '<p class="vazio">Importe os contratos para ver.</p>'}</div>
-    <div class="chart"><h3>Assinantes ativos por mês</h3>${pm.length ? barras(pm.map(x => ({ rotulo: x.rot, v: x.ativos, dica: `${x.rot}: ${x.ativos} ativos · ${x.entraram} entraram · ${x.sairam} saíram` })), 'Assinantes ativos por mês') : '<p class="vazio">O gráfico começa na próxima importação de contratos. Cada importação guarda uma foto do mês.</p>'}</div>
+    <div class="chart"><h3>Assinantes ativos por mês</h3>${pm.length ? barras(pm.map((x, k) => ({ c: k === 0 ? '' : x.ativos > pm[k-1].ativos ? 'up' : x.ativos < pm[k-1].ativos ? 'down' : 'mid', rotulo: x.rot, v: x.ativos, dica: `${x.rot}: ${x.ativos} ativos · ${x.entraram} entraram · ${x.sairam} saíram` })), 'Assinantes ativos por mês') : '<p class="vazio">O gráfico começa na próxima importação de contratos. Cada importação guarda uma foto do mês.</p>'}</div>
     <div class="chart"><h3>Entradas e saídas por mês</h3>${pm.length ? `<div class="io">${pm.map(x => `<div title="${esc(x.rot)}: ${x.entraram} entraram, ${x.sairam} saíram"><span>${esc(x.rot)}</span><b class="in">+${x.entraram}</b><b class="out">−${x.sairam}</b></div>`).join('')}</div>` : '<p class="vazio">Aparece a partir da próxima importação.</p>'}</div>
-    <div class="chart"><h3>Funil das indicações</h3>${indic.length ? hbarras([{rotulo:'Vieram', v: indic.length}, {rotulo:'Contatados', v: indic.filter(i => i.status !== 'Veio').length}, {rotulo:'Fecharam', v: indic.filter(i => i.status === 'Fechou plano').length}]) : '<p class="vazio">Registre os convidados em Indicações.</p>'}</div>
+    <div class="chart"><h3>Funil das indicações</h3>${indic.length ? hbarras([{rotulo:'Vieram', v: indic.length}, {rotulo:'Contatados', v: indic.filter(i => i.status !== 'Veio').length, c:'mid'}, {rotulo:'Fecharam', v: indic.filter(i => i.status === 'Fechou plano').length, c:'up'}]) : '<p class="vazio">Registre os convidados em Indicações.</p>'}</div>
     <div class="chart"><h3>Nota do dia (14 dias)</h3>${feedbacks.length ? barras(notas, 'Nota do feedback por dia') : '<p class="vazio">Aparece quando a recepção enviar os feedbacks.</p>'}</div>
     <div class="chart"><h3>Ranking de indicações</h3>${rk.length ? `<div class="rank">${rk.map((x,k) => `<div class="rk"><span class="pos">${k+1}º</span><span class="nm">${esc(x.nome)}<small>${esc(familia(x.plano))}</small></span><span class="v"><b>${x.fechou}</b>/${x.total}</span></div>`).join('')}</div>` : '<p class="vazio">Aparece com os primeiros convidados.</p>'}</div>
   </div>`;
@@ -1256,7 +1256,7 @@ async function gerarRelatorio(per, dataRef, pessoaId){
     doc.setFont('P','bold'); doc.text(String(v), W - M, y, { align: 'right' }); y += 7; };
   const vbars = (dados, fmtV) => { const h = 34; espaco(h + 12); const n = dados.length, bw = (W - 2 * M) / n, max = Math.max(...dados.map(d => d.v || 0), 1), base = y + h;
     doc.setDrawColor(60,60,60); doc.setLineWidth(0.2); doc.line(M, base, W - M, base);
-    dados.forEach((d, i) => { const x = M + i * bw; if(d.v){ const bh = Math.max(1.5, h * d.v / max); doc.setFillColor(...TEAL); doc.roundedRect(x + bw * 0.18, base - bh, bw * 0.64, bh, 1, 1, 'F'); }
+    dados.forEach((d, i) => { const x = M + i * bw; if(d.v){ const bh = Math.max(1.5, h * d.v / max); doc.setFillColor(...(d.c === 'up' ? GRN : d.c === 'mid' ? YEL : d.c === 'down' ? [229,72,77] : TEAL)); doc.roundedRect(x + bw * 0.18, base - bh, bw * 0.64, bh, 1, 1, 'F'); }
       doc.setFont('P','normal'); doc.setFontSize(n > 16 ? 5.5 : 7); doc.setTextColor(...MUT); doc.text(d.r, x + bw / 2, base + 4, { align: 'center' });
       if(d.v !== null && d.v !== undefined && n <= 16){ doc.setTextColor(230,230,230); doc.text(fmtV ? fmtV(d.v) : String(d.v), x + bw / 2, base - (d.v ? Math.max(1.5, h * d.v / max) : 0) - 1.5, { align: 'center' }); } });
     y = base + 10; };
@@ -1297,7 +1297,7 @@ async function gerarRelatorio(per, dataRef, pessoaId){
     const sp = subPeriodos(per, ini, fim);
     texto(`${S.tf.length} tarefas marcadas como feitas${S.esperadas ? ` de ${S.esperadas} esperadas nos dias com registro` : ''}.`, { s: 9.5 });
     if(sp.length > 1){ y += 2; texto('% de tarefas feitas', { b: true, s: 9.5, c: MUT });
-      vbars(sp.map(([a, b, r]) => { const x = calcula({ tf: S.tf, fbs: S.fbs, cts: S.msgs }, a, b, pessoaId); return { r, v: x.pct }; }), v => v + '%'); }
+      vbars(sp.map(([a, b, r]) => { const x = calcula({ tf: S.tf, fbs: S.fbs, cts: S.msgs }, a, b, pessoaId); return { r, v: x.pct, c: x.pct === null ? '' : x.pct >= 90 ? 'up' : x.pct >= 70 ? 'mid' : 'down' }; }), v => v + '%'); }
   }
   // Mensagens
   titulo('Mensagens', 'enviadas');
@@ -1318,7 +1318,7 @@ async function gerarRelatorio(per, dataRef, pessoaId){
       for(const [k, l] of FB_CAMPOS) if(f[k]){ y += 1.5; texto(l, { b: true, s: 9.5, c: TEAL }); texto(f[k], { s: 9.5 }); } }
   } else {
     texto(`${S.fbs.length} feedback${S.fbs.length===1?'':'s'} enviado${S.fbs.length===1?'':'s'} · nota média ${fmtNota(S.nota)}${S.fbs.filter(f => f.caixa === 'Não bateu').length ? ' · caixa não bateu em ' + S.fbs.filter(f => f.caixa === 'Não bateu').length + ' dia(s)' : ''}.`, { s: 9.5 });
-    const sp = subPeriodos(per, ini, fim); if(sp.length > 1 && S.fbs.length){ y += 2; texto('Nota média', { b: true, s: 9.5, c: MUT }); vbars(sp.map(([a, b, r]) => { const l = S.fbs.filter(f => f.dia >= a && f.dia <= b && f.nota); return { r, v: l.length ? Math.round(l.reduce((s,f) => s + f.nota, 0) / l.length * 10) / 10 : null }; }), fmtNota); }
+    const sp = subPeriodos(per, ini, fim); if(sp.length > 1 && S.fbs.length){ y += 2; texto('Nota média', { b: true, s: 9.5, c: MUT }); vbars(sp.map(([a, b, r]) => { const l = S.fbs.filter(f => f.dia >= a && f.dia <= b && f.nota); const v = l.length ? Math.round(l.reduce((s,f) => s + f.nota, 0) / l.length * 10) / 10 : null; return { r, v, c: v === null ? '' : v >= 4 ? 'up' : v >= 3 ? 'mid' : 'down' }; }), fmtNota); }
     for(const [k, l] of [['deu_errado','O que deu errado'],['clientes','Reclamações e elogios'],['precisa_dono','O que precisou do Vinicius']]){ const it = S.fbs.filter(f => f[k]).slice(-25); if(!it.length) continue; y += 1.5; texto(l, { b: true, s: 9.5, c: TEAL }); for(const f of it) texto(`${fmtData(f.dia).slice(0,5)}  ${f[k]}`, { s: 9 }); }
   }
   // VM Club
