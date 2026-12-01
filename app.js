@@ -1430,7 +1430,7 @@ const TIPOS_PLANILHA = [
 function viewImportar(){
   const quandoClub = assin[0]?.importado_em ? new Date(assin[0].importado_em).toLocaleDateString('pt-BR') : '';
   const info = { clientes: clientesOk ? `${clientes.length.toLocaleString('pt-BR')} clientes no app` : 'Falta criar a tabela (schema-clientes.sql)',
-    financeiro: !finOk ? 'Falta criar a tabela ('+SQL_NOVO+')' : fin.length ? `${fin.length.toLocaleString('pt-BR')} lançamentos no app` : 'Nada importado ainda',
+    financeiro: !finOk ? 'Falta criar a tabela ('+SQL_NOVO+')' : finTotal ? `${finTotal.toLocaleString('pt-BR')} lançamentos no app` : finAviso || 'Nada importado ainda',
     club: !assinOk ? 'Falta criar a tabela (schema-vmclub.sql)' : assin.length ? `${assin.length} contratos · importado em ${esc(quandoClub)}` : 'Nenhum contrato importado ainda' };
   return `<div class="hd"><h1>Importar <em>planilhas</em></h1></div>${brush}
   <p class="lead">Escolha ou arraste a planilha (CSV ou Excel). O app reconhece sozinho se é de clientes ou de contratos e mostra um resumo antes de salvar.</p>
@@ -1594,7 +1594,7 @@ document.addEventListener('change', e => {
 });
 
 /* ================= FINANCEIRO ================= */
-let fin = [], finOk = true, finPer = 'mes', impFin = null;
+let fin = [], finOk = true, finPer = 'mes', impFin = null, finImps = [], finTotal = 0, finAviso = '';
 const brl = (v, dec = 2) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: dec, maximumFractionDigits: dec });
 const brlK = v => v >= 1000 ? 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : brl(v, 0);
 const numBR = v => { if(typeof v === 'number') return v; const s = String(v ?? '').replace(/[^\d,.-]/g, ''); if(!s) return 0; return Number(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s) || 0; };
@@ -1606,12 +1606,29 @@ function dataHoraBR(v){
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/); if(m) return `${m[1]}-${m[2]}-${m[3]}T${m[4]||'00'}:${m[5]||'00'}`;
   return '';
 }
+function agregaFin(l){ // linhas soltas -> mesmo formato do resumo do banco
+  const m = new Map();
+  for(const f of l){ const pago = Number(f.valor) > 0, k = f.dia + '|' + f.tipo + '|' + f.profissional + '|' + pago; let x = m.get(k);
+    if(!x){ x = { dia: f.dia, tipo: f.tipo, profissional: f.profissional, pago, n: 0, valor: 0, en: 0, ev: 0 }; m.set(k, x); }
+    x.n++; x.valor += Number(f.valor) || 0; if(f.externo){ x.en++; x.ev += Number(f.valor) || 0; } }
+  return [...m.values()];
+}
 async function carregarFin(){
   if(!pode('financeiro')) return;
-  const r = await tudo('financeiro', '*', 'data_hora');
-  if(r.error){ finOk = false; fin = []; return; } finOk = true; fin = r.data.map(x => ({ ...x, valor: Number(x.valor) || 0 }));
+  finAviso = '';
+  const r = await sb.rpc('fin_resumo');
+  if(!r.error && r.data && Array.isArray(r.data.linhas)){
+    finOk = true; fin = (r.data.linhas || []).map(x => ({ ...x, valor: Number(x.valor) || 0, ev: Number(x.ev) || 0 }));
+    finImps = r.data.imps || []; finTotal = r.data.total || 0; return;
+  }
+  const t = await tudo('financeiro', 'dia,tipo,profissional,valor,externo,importado_em', 'id');
+  if(t.error){ finOk = !/does not exist|relation|schema cache/i.test(t.error.message); fin = []; finTotal = 0; finAviso = finOk ? 'Não consegui ler o financeiro: ' + t.error.message : ''; return; }
+  finOk = true; fin = agregaFin(t.data); finTotal = t.data.length;
+  const im = {}; for(const f of t.data){ const d = (f.importado_em || '').slice(0, 10); im[d] = (im[d] || 0) + 1; }
+  finImps = Object.entries(im).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 10).map(([d, n]) => ({ d, n }));
+  if(!finTotal){ const c = await sb.from('financeiro').select('id', { count: 'exact', head: true }); if(c.count) finAviso = `O banco tem ${c.count} lançamentos, mas não consegui carregar.${r.error ? ' (' + r.error.message + ')' : ''}`; }
 }
-function lerFinanceiro(linhas, arquivo){
+async function lerFinanceiro(linhas, arquivo){
   if(!pode('financeiro')) throw new Error('Só o dono e quem ele liberar importam o financeiro.');
   if(!finOk) throw new Error('A tabela do financeiro ainda não existe. Rode o arquivo ' + SQL_NOVO + ' no Supabase.');
   const cabs = Object.keys(linhas[0]), A = t => acha(cabs, t);
@@ -1627,7 +1644,10 @@ function lerFinanceiro(linhas, arquivo){
     lista.push({ chave: n > 1 ? base + '#' + n : base, comanda: id.slice(0, 40), profissional: na(l[col.prof]).slice(0, 80), cliente: cli, tipo, externo: /^s/i.test(na(l[col.ext])), valor, data_hora: dh + ':00', dia: dh.slice(0, 10) });
   }
   if(!lista.length) throw new Error('Nenhuma linha com data nessa planilha.');
-  const ja = new Set(fin.map(f => f.chave)), novas = lista.filter(x => !ja.has(x.chave));
+  const dias = lista.map(x => x.dia).sort(), ja = new Set();
+  for(let i = 0; ; i += 1000){ const r = await sb.from('financeiro').select('chave').gte('dia', dias[0]).lte('dia', dias[dias.length - 1]).order('id').range(i, i + 999);
+    if(r.error) throw new Error('Não consegui conferir o que já foi importado: ' + r.error.message); for(const x of r.data) ja.add(x.chave); if(r.data.length < 1000) break; }
+  const novas = lista.filter(x => !ja.has(x.chave));
   impFin = { arquivo, lista, novas, semData }; telaFin();
 }
 function telaFin(){
@@ -1652,12 +1672,12 @@ async function confirmaFin(btn){
     const r = await sb.from('financeiro').upsert(novas.slice(i, i + 500), { onConflict: 'chave', ignoreDuplicates: true });
     if(r.error){ toast('Não consegui salvar: ' + r.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
   }
-  await carregarFin(); const nb = await preencheBarbeiros(); impFin = null; $('#dlg').close();
+  await carregarFin(); const nb = await preencheBarbeiros(impFin.lista); impFin = null; $('#dlg').close();
   toast(`Financeiro importado: ${novas.length} linhas${nb ? ` · ${nb} cliente${nb > 1 ? 's' : ''} novo${nb > 1 ? 's' : ''} ganhou barbeiro` : ''}`); render();
 }
-async function preencheBarbeiros(){ // usa o Profissional das comandas para marcar quem atendeu os Clientes novos
+async function preencheBarbeiros(lista){ // usa o Profissional das comandas para marcar quem atendeu os Clientes novos
   if(!novosOk || !gestao()) return 0;
-  const por = new Map(); for(const f of fin){ if(f.tipo !== 'Comanda' || !f.profissional || !f.cliente) continue; const k = nomeN(f.cliente); if(!por.has(k)) por.set(k, []); por.get(k).push(f); }
+  const por = new Map(); for(const f of lista){ if(f.tipo !== 'Comanda' || !f.profissional || !f.cliente) continue; const k = nomeN(f.cliente); if(!por.has(k)) por.set(k, []); por.get(k).push(f); }
   const muda = [];
   for(const n of novos.filter(x => !x.barbeiro)){
     const l = por.get(nomeN(n.nome)); if(!l) continue;
@@ -1670,11 +1690,12 @@ async function preencheBarbeiros(){ // usa o Profissional das comandas para marc
 function finStats(l){
   const s = { total: 0, comN: 0, comR: 0, pagas: 0, zero: 0, assN: 0, assR: 0, extN: 0, extR: 0, porProf: {}, porDia: {}, porMes: {} };
   for(const f of l){
-    s.total += f.valor; s.porDia[f.dia] = (s.porDia[f.dia] || 0) + f.valor; const m = f.dia.slice(0, 7); s.porMes[m] = s.porMes[m] || { com: 0, ass: 0, n: 0, pagas: 0 };
-    if(f.externo){ s.extN++; s.extR += f.valor; }
-    if(f.tipo === 'Assinatura'){ s.assN++; s.assR += f.valor; s.porMes[m].ass += f.valor; continue; }
-    s.comN++; s.comR += f.valor; s.porMes[m].com += f.valor; s.porMes[m].n++; if(f.valor > 0){ s.pagas++; s.porMes[m].pagas++; } else s.zero++;
-    const k = f.profissional || 'Sem profissional'; s.porProf[k] = s.porProf[k] || { n: 0, r: 0, zero: 0 }; s.porProf[k].n++; s.porProf[k].r += f.valor; if(!f.valor) s.porProf[k].zero++;
+    const n = f.n ?? 1, v = f.valor, pago = f.pago ?? v > 0, m = f.dia.slice(0, 7);
+    s.total += v; s.porDia[f.dia] = (s.porDia[f.dia] || 0) + v; s.porMes[m] = s.porMes[m] || { com: 0, ass: 0, n: 0, pagas: 0 };
+    s.extN += f.en ?? (f.externo ? 1 : 0); s.extR += f.ev ?? (f.externo ? v : 0);
+    if(f.tipo === 'Assinatura'){ s.assN += n; s.assR += v; s.porMes[m].ass += v; continue; }
+    s.comN += n; s.comR += v; s.porMes[m].com += v; s.porMes[m].n += n; if(pago){ s.pagas += n; s.porMes[m].pagas += n; } else s.zero += n;
+    const k = f.profissional || 'Sem profissional'; s.porProf[k] = s.porProf[k] || { n: 0, r: 0, zero: 0 }; s.porProf[k].n += n; s.porProf[k].r += v; if(!pago) s.porProf[k].zero += n;
   }
   s.ticket = s.pagas ? s.comR / s.pagas : 0; return s;
 }
@@ -1692,6 +1713,7 @@ function finIntervalo(per){
 function viewFin(){
   const cab = `<div class="hd"><div><p class="eyebrow">Só você e quem você liberar veem</p><h1>Finan<em>ceiro</em></h1></div></div>${brush}`;
   if(!finOk) return cab + faltaSQL('o Financeiro');
+  if(finAviso) return cab + `<div class="empty">${esc(finAviso)}<br>Rode o arquivo <b>schema-financeiro-resumo.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor</a> e atualize a página.</div>`;
   if(!fin.length) return cab + `<p class="lead">Importe o relatório de comandas e assinaturas do sistema da barbearia. Pode mandar vários meses de uma vez: o app não duplica o que já foi importado.</p>
     <button type="button" class="drop" data-imptipo="financeiro">${IC(ICONES.importar)}<b>Importar relatório financeiro</b><span>CSV ou Excel, com ID da comanda, Profissional, Cliente, Tipo, Valor e Data</span></button>`;
   const [ini, fim, ant] = finIntervalo(finPer), l = fin.filter(f => f.dia >= ini && f.dia <= fim), s = finStats(l);
@@ -1704,7 +1726,6 @@ function viewFin(){
     : mesesL.map(m => ({ rotulo: nomeMes(m), v: Math.round(s.porMes[m].com + s.porMes[m].ass), t: brlK(s.porMes[m].com + s.porMes[m].ass), dica: `${nomeMes(m, 1)}: ${brl(s.porMes[m].com + s.porMes[m].ass)}` }));
   const porP = Object.entries(s.porProf).sort((a, b) => b[1].r - a[1].r);
   const todos = finStats(fin), mesesT = Object.keys(todos.porMes).sort().reverse().slice(0, 12);
-  const imps = {}; for(const f of fin){ const d = (f.importado_em || '').slice(0, 10); imps[d] = (imps[d] || 0) + 1; }
   const PER = [['mes','Este mês'],['ant','Mês passado'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses'],['tudo','Tudo']];
   return cab + `<div class="filt">${PER.map(([k, n]) => `<button type="button" data-finper="${k}" aria-pressed="${finPer === k}">${n}</button>`).join('')}<button type="button" data-imptipo="financeiro" class="fin-imp">${IC(ICONES.importar)} Importar</button></div>
   <div class="kpis">
@@ -1727,7 +1748,7 @@ function viewFin(){
   ${mesesT.map(m => { const x = todos.porMes[m], t = x.com + x.ass; return `<tr><td>${esc(nomeMes(m, 1))}${m === anoMes() ? ' <small>(parcial)</small>' : ''}</td><td>${brl(x.com, 0)}</td><td>${brl(x.ass, 0)}</td><td><b>${brl(t, 0)}</b></td><td>${x.pagas}</td><td>${x.n - x.pagas}</td><td>${brl(x.pagas ? x.com / x.pagas : 0)}</td></tr>`; }).join('')}
   </tbody></table></div>
   <h2 class="s">Últimas importações</h2>
-  <div class="list">${Object.entries(imps).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 5).map(([d, n]) => `<div class="pessoa"><span>${esc(fmtData(d))}</span><span>${n} linha${n > 1 ? 's' : ''}</span></div>`).join('')}</div>
+  <div class="list">${finImps.slice(0, 5).map(({ d, n }) => `<div class="pessoa"><span>${esc(fmtData(d))}</span><span>${n} linha${n > 1 ? 's' : ''}</span></div>`).join('')}</div>
   <p class="note">Os valores do Financeiro aparecem só aqui. No resto do app continuam só as quantidades.</p>`;
 }
 
