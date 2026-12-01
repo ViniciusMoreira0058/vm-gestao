@@ -724,3 +724,9 @@ h2.s .lnk{font-size:12px;text-transform:none;letter-spacing:0;font-weight:500}
 .sq em.t-mid{color:#A17600!important}
 .rest{display:grid;gap:8px;border-top:1px solid var(--L-bd);padding-top:10px}
 .chart .vazio a{color:var(--L-tx)}
+/* Cash Barber */
+.cb-l{display:grid;gap:4px}
+.cb-i{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--L-soft)}
+.cb-i>span{display:grid;min-width:0}.cb-i b{font-size:13.5px;color:var(--L-tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cb-i small{font-size:12px;color:var(--L-mut)}
+.cb-zap{min-height:32px!important;padding:4px 10px!important;font-size:12.5px!important;text-decoration:none;flex:none}
+.cb-ult{margin-bottom:24px}.cb-ult span{font-size:12px}

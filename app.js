@@ -40,6 +40,7 @@ const ICONES = {
   expandir:'<path d="M9 6l6 6-6 6"/>',
   metas:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M4 4l3 3M20 4l-3 3"/>',
   financeiro:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  cashbarber:'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
   admin:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
 };
@@ -51,7 +52,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['painel','equipe','importar','novos','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin'];
+const ABAS = ['painel','equipe','importar','novos','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber'];
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -196,6 +197,7 @@ function tabs(){
   const r = gestao() && rotinaOk && tarefas.length ? resumoDia(hoje()) : null; add('rotina', 'Rotina da recepção', r ? r.total - r.feitas : 0);
   add('comprar', 'Comprar e consertar', compOk && admin() ? comprasAbertas().length : 0, true);
   add('vmclub', 'Assinantes VM Club', assin.filter(a => /atras/i.test(a.status)).length, true); add('indicacoes', 'Indicações VM Club', indOk ? indic.filter(i => i.status === 'Veio').length : 0);
+  add('cashbarber', 'Cash Barber', cbOk && gestao() ? cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).length : 0);
   add('financeiro', 'Financeiro', 0, true); add('importar', 'Importar planilhas', 0);
   add('equipe', 'Equipe', pend, true); add('admin', 'Administração', admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? 1 : 0);
   $('#tabs').innerHTML = t.map(([k,n,c,sp]) => `<button class="mi${sp?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
@@ -263,8 +265,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : secao(tab);
-  $('#fab').hidden = tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : secao(tab);
+  $('#fab').hidden = tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -559,7 +561,8 @@ async function confirmaImportacao(btn){
 /* ================= ASSINANTES VM CLUB ================= */
 let canc = [], cancOk = true, cancAtual = null;
 let assin = [], assinOk = true, filtroClub = 'atrasados', buscaClub = '', modoArquivo = 'clientes', impClub = null;
-const gestao = () => eu && (admin() || eu.papel === 'recepcao');
+const ACESSO_GESTAO = ['vmclub','indicacoes','rotina','novos','importar','gestaodono','cashbarber'];
+const gestao = () => !!eu && (admin() || eu.papel === 'recepcao' || (Array.isArray(eu.acessos) && eu.acessos.some(k => ACESSO_GESTAO.includes(k))));
 const moeda0 = v => 'R$ ' + Math.round(Number(v||0)).toLocaleString('pt-BR');
 const moeda = v => Number(v||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const familia = p => /antigo/i.test(p) ? 'Planos antigos' : /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outros';
@@ -593,7 +596,7 @@ function listaCanc(){
   if(!cancOk) return `<div class="empty">Falta criar a tabela de cancelados no banco.<br>Rode o arquivo <b>schema-cancelados.sql</b> no SQL Editor do Supabase.</div>`;
   if(!l.length) return `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém cancelou ainda. Quando você importar um relatório novo, quem sumiu da lista entra aqui.'}</div>`;
   return l.slice(0,120).map(a => `<div class="cli"><button class="cli-main" type="button" data-canc="${esc(a.id)}"><h3>${esc(a.nome || 'Sem nome')}</h3>
-    <div class="meta"><span>${esc(a.plano)}</span><span>Saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div>
+    <div class="meta"><span>${esc(a.plano)}</span><span>Saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</span>${a.motivo ? `<span>Motivo: ${esc(a.motivo)}</span>` : ''}${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div>
     ${a.obs ? `<p class="obs">${esc(a.obs)}</p>` : ''}</button>
     <div class="cli-acts">${chip(a.status)}${a.telefone && a.status !== 'Voltou' ? `<button class="btn wa" type="button" data-msgcanc="${esc(a.id)}">WhatsApp</button>` : ''}</div></div>`).join('')
     + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
@@ -1425,12 +1428,14 @@ async function compartilharUltimo(){
 const TIPOS_PLANILHA = [
   {id:'clientes', nome:'Clientes', ic:'clientes', desc:'Cadastro de clientes do sistema da barbearia (nome, WhatsApp, nascimento, última visita). Importar de novo só atualiza e acrescenta os novos.'},
   {id:'financeiro', nome:'Financeiro (comandas e assinaturas)', ic:'financeiro', desc:'Relatório do sistema com ID da comanda, Profissional, Cliente, Tipo, Valor e Data. Pode mandar vários meses: o que já foi importado não duplica. Só dono e quem ele liberar.'},
+  {id:'cashbarber', nome:'Relatórios do Cash Barber', ic:'cashbarber', desc:'Agendamentos e faltas (03), ausentes (16), cancelados com motivo (21), vendas do Club (22 e 30), pré-cancelados, aniversariantes (14), frequência (05), sem preferência (33), captação (11) e recompras. O app reconhece cada um sozinho.'},
   {id:'club', nome:'Contratos VM Club', ic:'vmclub', desc:'Relatório de contratos ativos do Cel Cash. Substitui a lista de assinantes inteira pela nova.'}
 ];
 function viewImportar(){
   const quandoClub = assin[0]?.importado_em ? new Date(assin[0].importado_em).toLocaleDateString('pt-BR') : '';
   const info = { clientes: clientesOk ? `${clientes.length.toLocaleString('pt-BR')} clientes no app` : 'Falta criar a tabela (schema-clientes.sql)',
     financeiro: !finOk ? 'Falta criar a tabela ('+SQL_NOVO+')' : finTotal ? `${finTotal.toLocaleString('pt-BR')} lançamentos no app` : finAviso || 'Nada importado ainda',
+    cashbarber: !cbOk ? 'Falta criar a tabela (schema-cashbarber.sql)' : cb.length ? `${cb.length.toLocaleString('pt-BR')} linhas de relatórios no app` : 'Nada importado ainda',
     club: !assinOk ? 'Falta criar a tabela (schema-vmclub.sql)' : assin.length ? `${assin.length} contratos · importado em ${esc(quandoClub)}` : 'Nenhum contrato importado ainda' };
   return `<div class="hd"><h1>Importar <em>planilhas</em></h1></div>${brush}
   <p class="lead">Escolha ou arraste a planilha (CSV ou Excel). O app reconhece sozinho se é de clientes ou de contratos e mostra um resumo antes de salvar.</p>
@@ -1449,6 +1454,7 @@ async function lerAuto(arquivo){
   if(!linhas.length) throw new Error('A planilha está vazia.');
   const cabs = Object.keys(linhas[0]).map(normCab);
   const tem = f => cabs.some(f);
+  const tcb = tipoCB(cabs); if(tcb) return lerCashBarber(tcb, linhas, arquivo.name);
   if(tem(h => h.includes('comanda')) && tem(h => h === 'tipo' || h.includes('valor'))) return lerFinanceiro(linhas, arquivo.name);
   if(tem(h => h.includes('plano')) && tem(h => h.includes('venc') || h.includes('valor') || h.includes('status'))){
     if(!gestao() || !assinOk) throw new Error('A tabela de assinantes ainda não existe no banco.');
@@ -1461,7 +1467,7 @@ async function lerAuto(arquivo){
   throw new Error('Não reconheci essa planilha. Ela precisa ter colunas de nome e telefone (clientes) ou de plano e vencimento (contratos).');
 }
 async function lerArquivo(f){
-  try{ if(modoArquivo === 'club') await lerContratos(f); else if(modoArquivo === 'financeiro') await lerAuto(f); else if(modoArquivo === 'auto') await lerAuto(f); else await lerPlanilha(f); }
+  try{ if(modoArquivo === 'club') await lerContratos(f); else if(modoArquivo === 'financeiro' || modoArquivo === 'cashbarber') await lerAuto(f); else if(modoArquivo === 'auto') await lerAuto(f); else await lerPlanilha(f); }
   catch(x){ toast(x.message || 'Não consegui ler a planilha.'); }
 }
 
@@ -1532,9 +1538,9 @@ async function salvarNovo(b){
 const PAPEIS = { dono:'Dono', admin:'Admin', recepcao:'Recepção', equipe:'Barbeiro' };
 const SECOES = [['painel','Dashboard'],['gestaodono','Gestão do dono'],['metas','Metas do mês'], ...ORDER.map(k => [k, SEC[k].nome]),
   ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
-  ['vmclub','Assinantes VM Club'],['indicacoes','Indicações VM Club'],['financeiro','Financeiro'],['importar','Importar planilhas']];
+  ['vmclub','Assinantes VM Club'],['indicacoes','Indicações VM Club'],['cashbarber','Cash Barber'],['financeiro','Financeiro'],['importar','Importar planilhas']];
 const PADRAO_ACESSO = {
-  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','rotina','comprar','vmclub','indicacoes','importar'],
+  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
   equipe: ['painel',...ORDER,'espera','clientes','comprar']
 };
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
@@ -1907,12 +1913,12 @@ function viewDono(){
 }
 
 /* ================= ADMINISTRAÇÃO ================= */
-const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro'];
+const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros'];
 const SQLS = [
   ['schema-supabase.sql','Base do app (equipe e 6 seções)','perfis'], ['schema-clientes.sql','Clientes e lista de espera','clientes'], ['schema-vmclub.sql','Assinantes VM Club','assinaturas'],
   ['schema-cancelados.sql','Cancelados do VM Club','cancelados'], ['schema-rotina.sql','Rotina da recepção e feedback','feedbacks'], ['schema-comprar-consertar.sql','Comprar e consertar','compras'],
   ['schema-indicacoes-painel.sql','Indicações e gráficos','indicacoes'], ['schema-relatorios.sql','Relatórios em PDF e histórico de mensagens','relatorios'],
-  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas']
+  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros']
 ];
 let adm = null, admCarregando = false, restaura = null;
 async function carregarAdmin(){
@@ -2025,6 +2031,177 @@ document.addEventListener('click', async e => {
     if(b.dataset.bkdia) baixarBlob(new Blob([JSON.stringify({ app: 'VM Gestão', versao: 1, gerado_em: d, tabelas: r.data.dados })], { type: 'application/json' }), 'backup-servidor-' + d + '.json');
     else { await preparaRestauracao(r.data.dados, 'cópia do servidor de ' + fmtData(d)); document.querySelector('.rest')?.scrollIntoView({ block: 'center' }); }
   }
+});
+
+/* ================= RELATÓRIOS DO CASH BARBER ================= */
+let cb = [], cbOk = true, impCb = null, cbPer = 30;
+const CB = {
+  agendamentos: { nome: 'Agendamentos e faltas', rel: 'Relatório 03', foto: false },
+  ausentes: { nome: 'Clientes ausentes', rel: 'Relatório 16', foto: true },
+  cancmotivo: { nome: 'Cancelados do Club com motivo', rel: 'Relatório 21', foto: false },
+  precancel: { nome: 'Pré-cancelados do Club', rel: 'Pré-cancelado', foto: true },
+  vendas: { nome: 'Vendas novas do Club', rel: 'Relatório 22', foto: false },
+  vendasorigem: { nome: 'Vendas do Club por origem', rel: 'Relatório 30', foto: false },
+  aniversariantes: { nome: 'Aniversariantes', rel: 'Relatório 14', foto: true },
+  frequencia: { nome: 'Frequência dos clientes', rel: 'Relatório 05', foto: true },
+  sempref: { nome: 'Clientes sem preferência de barbeiro', rel: 'Relatório 33', foto: false },
+  captacao: { nome: 'Captação (como conheceu)', rel: 'Relatório 11', foto: false },
+  recompras: { nome: 'Recompras', rel: 'Recompras', foto: true }
+};
+const CB_MSG = {
+  faltou: 'Olá, {nome}! Aqui é da VM BARBEARIA. Sentimos sua falta no seu horário. Quer remarcar? É só responder aqui.',
+  ausente: 'Olá, {nome}! Aqui é da VM BARBEARIA. Faz tempo que você não aparece por aqui! Bora marcar um horário para deixar o visual em dia?',
+  precancel: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que seu plano do VM Club vai ser cancelado. Aconteceu alguma coisa? Queremos te ajudar a continuar com a gente.',
+  recompra: 'Olá, {nome}! Aqui é da VM BARBEARIA. Já está na hora de repor: {item}. Quer que a gente separe pra você?'
+};
+function dataLivre(v){ // dd/mm/aaaa [hh:mm], aaaa-m-d, aaaa-mm-dd -> {dia, dh}
+  const s = String(v ?? '').trim(); let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if(m){ const dia = `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; return { dia, dh: m[4] ? `${dia}T${m[4].padStart(2,'0')}:${m[5]}` : dia }; }
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{2}):(\d{2}))?/);
+  if(m){ const dia = `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`; return { dia, dh: m[4] ? `${dia}T${m[4]}:${m[5]}` : dia }; }
+  return { dia: null, dh: '' };
+}
+function tipoCB(cabs){ // cabs normalizados
+  const t = h => cabs.includes(h), tem = f => cabs.some(f);
+  if(t('status do cliente') && t('origem agendamento')) return 'agendamentos';
+  if(t('data ultima visita')) return 'ausentes';
+  if(t('data de cancelamento') && t('motivo')) return 'cancmotivo';
+  if(t('nome do plano') && t('data de assinatura')) return 'vendas';
+  if(tem(h => h.startsWith('quem indicou'))) return 'vendasorigem';
+  if(t('id') && t('data cancelamento') && t('status')) return 'precancel';
+  if(t('data de nascimento') && t('nome')) return 'aniversariantes';
+  if(t('status do agendamento') && t('origem do agendamento')) return 'sempref';
+  if(t('como conheceu')) return 'captacao';
+  if(t('item para recompra')) return 'recompras';
+  if(t('cliente') && t('profissional') && tem(h => /^\d{2}\/\d{4}$/.test(h))) return 'frequencia';
+  return null;
+}
+function linhasCB(tipo, linhas){
+  const out = [], rodape = l => { const v = Object.values(l).map(x => String(x ?? '').trim()); return !v.some(Boolean) || v.some(x => /^total/i.test(x)); };
+  const C = l => { const o = {}; for(const [k, v] of Object.entries(l)) o[normCab(k)] = String(v ?? '').trim(); return o; };
+  const na = v => /^n\/?a$/i.test(v) ? '' : v, pessoa = (nome, tel) => normTel(tel) || normCab(nome);
+  for(const raw of linhas){
+    if(rodape(raw)) continue; const l = C(raw); let r = null;
+    if(tipo === 'agendamentos'){ const d = dataLivre(l['data e hora']); if(!d.dia) continue;
+      r = { chave: `ag|${l.profissional}|${normCab(l.cliente)}|${d.dh}`, dia: d.dia, dados: { prof: l.profissional, cliente: l.cliente, origem: l['origem agendamento'], clube: l['acesso ao clube'], status: l.status, scli: l['status do cliente'], dh: d.dh } }; }
+    else if(tipo === 'ausentes'){ const d = dataLivre(l['data ultima visita']); if(!l.nome) continue;
+      r = { chave: `au|${pessoa(l.nome, l.telefone)}`, dia: d.dia, dados: { nome: l.nome, tel: normTel(l.telefone) } }; }
+    else if(tipo === 'cancmotivo'){ const d = dataLivre(l['data de cancelamento']); if(!l.cliente) continue;
+      r = { chave: `cm|${pessoa(l.cliente, l.telefone)}|${l.plano}|${d.dia}`, dia: d.dia, dados: { nome: l.cliente, tel: normTel(l.telefone), plano: l.plano, motivo: na(l.motivo) || 'Não informado', desde: dataLivre(l['data assinatura']).dia, por: na(l.usuario) } }; }
+    else if(tipo === 'vendas'){ const d = dataLivre(l['data de assinatura']); if(!l.cliente) continue;
+      r = { chave: `vn|${pessoa(l.cliente, l.telefone)}|${l['nome do plano']}|${d.dia}`, dia: d.dia, dados: { nome: l.cliente, tel: normTel(l.telefone), plano: l['nome do plano'], status: l.status } }; }
+    else if(tipo === 'vendasorigem'){ const k = Object.keys(l).find(h => h.startsWith('quem indicou')), d = dataLivre(l['data da compra']); if(!l.cliente || !d.dia) continue;
+      r = { chave: `vo|${normCab(l.cliente)}|${l.plano}|${d.dia}`, dia: d.dia, dados: { nome: l.cliente, plano: l.plano, origem: l[k] || 'Não informado' } }; }
+    else if(tipo === 'precancel'){ const d = dataLivre(l['data cancelamento']); if(!l.cliente) continue;
+      r = { chave: `pc|${l.id || normCab(l.cliente)}`, dia: d.dia, dados: { nome: l.cliente, status: l.status, id: l.id } }; }
+    else if(tipo === 'aniversariantes'){ const d = dataLivre(l['data de nascimento']); if(!l.nome) continue;
+      r = { chave: `an|${pessoa(l.nome, l.telefone)}`, dia: null, dados: { nome: l.nome, tel: normTel(l.telefone), nasc: d.dia } }; }
+    else if(tipo === 'sempref'){ const d = dataLivre(l['data do agendamento']); if(!l.cliente || !d.dia) continue;
+      r = { chave: `sp|${l.profissional}|${normCab(l.cliente)}|${d.dh}`, dia: d.dia, dados: { prof: l.profissional, nome: l.cliente, tel: normTel(l.telefone), status: l['status do agendamento'], origem: l['origem do agendamento'] } }; }
+    else if(tipo === 'captacao'){ const d = dataLivre(l['data de cadastro']); if(!l.cliente) continue;
+      r = { chave: `cp|${normCab(l.cliente)}|${d.dia}`, dia: d.dia, dados: { nome: l.cliente, como: na(l['como conheceu']) || 'Não informado', indicado: na(l['indicado por']) } }; }
+    else if(tipo === 'recompras'){ const d = dataLivre(l['data da recompra']); if(!l.cliente) continue;
+      r = { chave: `rc|${pessoa(l.cliente, l.telefone)}|${l['item para recompra']}|${dataLivre(l['data da compra']).dia}`, dia: d.dia, dados: { nome: l.cliente, tel: normTel(l.telefone), item: l['item para recompra'], compra: dataLivre(l['data da compra']).dia } }; }
+    else if(tipo === 'frequencia'){ if(!l.cliente) continue; const meses = {};
+      for(const [k, v] of Object.entries(l)) if(/^\d{2}\/\d{4}$/.test(k)) meses[k.slice(3) + '-' + k.slice(0, 2)] = Number(v) || 0;
+      r = { chave: `fq|${normCab(l.cliente)}|${l.profissional}`, dia: null, dados: { nome: l.cliente, prof: l.profissional, meses } }; }
+    if(r){ r.tipo = tipo; r.chave = r.chave.slice(0, 300); out.push(r); }
+  }
+  const u = new Map(); for(const r of out) u.set(r.chave, r); return [...u.values()];
+}
+function lerCashBarber(tipo, linhas, arquivo){
+  if(!gestao()) throw new Error('Só dono e recepção importam os relatórios do Cash Barber.');
+  if(!cbOk) throw new Error('Falta criar a tabela do Cash Barber. Rode o arquivo schema-cashbarber.sql no Supabase.');
+  const lista = linhasCB(tipo, linhas); if(!lista.length) throw new Error('Nenhuma linha válida nesse relatório.');
+  impCb = { tipo, lista, arquivo }; cliAtual = null; atual = null;
+  const ja = new Set(cb.filter(x => x.tipo === tipo).map(x => x.chave)), novas = lista.filter(x => !ja.has(x.chave)).length, T = CB[tipo];
+  $('#frm').innerHTML = `<h2>Cash Barber · <span style="color:var(--teal)">${esc(T.nome)}</span></h2>
+  <p style="margin:0;color:var(--mut)">${esc(arquivo)} · ${esc(T.rel)} · ${lista.length} linha${lista.length > 1 ? 's' : ''}</p>
+  <p style="margin:0">${T.foto ? `Esta lista <b>substitui</b> a anterior (${cb.filter(x => x.tipo === tipo).length} hoje no app).` : `<b>${novas}</b> nova${novas === 1 ? '' : 's'} · ${lista.length - novas} já estava${lista.length - novas === 1 ? '' : 'm'} no app (atualiza, não duplica).`}</p>
+  ${tipo === 'cancmotivo' && cancOk ? `<p style="margin:0;color:var(--mut)">O motivo também vai para a lista de Cancelados do VM Club.</p>` : ''}
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="cb-ok">Salvar</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function confirmaCB(btn){
+  const { tipo, lista } = impCb; btn.disabled = true; btn.textContent = 'Salvando…';
+  try{
+    if(CB[tipo].foto){ const d = await sb.from('cb_registros').delete().eq('tipo', tipo); if(d.error) throw d.error; }
+    const agora = new Date().toISOString();
+    for(let i = 0; i < lista.length; i += 500){ const r = await sb.from('cb_registros').upsert(lista.slice(i, i + 500).map(x => ({ ...x, importado_em: agora })), { onConflict: 'chave' }); if(r.error) throw r.error; }
+    let mot = 0;
+    if(tipo === 'cancmotivo' && cancOk) for(const x of lista){
+      const c = canc.find(c => (x.dados.tel && c.telefone === x.dados.tel) || normCab(c.nome) === normCab(x.dados.nome)); if(!c || c.motivo === x.dados.motivo) continue;
+      const r = await sb.from('cancelados').update({ motivo: x.dados.motivo }).eq('id', c.id).select(); if(!r.error && r.data?.length){ c.motivo = x.dados.motivo; mot++; } }
+    await carregarCB(); impCb = null; $('#dlg').close(); $('#frm').innerHTML = '';
+    toast(`Cash Barber importado: ${CB[tipo].nome} · ${lista.length} linha${lista.length > 1 ? 's' : ''}${mot ? ` · ${mot} motivo${mot > 1 ? 's' : ''} nos Cancelados` : ''}`); render();
+  } catch(x){ toast('Erro ao importar Cash Barber: ' + (x.message || x)); btn.disabled = false; btn.textContent = 'Tentar de novo'; }
+}
+async function carregarCB(){
+  if(!gestao()) return;
+  const desde = addDias(hoje(), -120); let out = [];
+  for(let i = 0; ; i += 1000){
+    const r = await sb.from('cb_registros').select('tipo,chave,dia,dados,importado_em').or(`dia.gte.${desde},dia.is.null,tipo.in.(ausentes,precancel,aniversariantes,frequencia,recompras)`).order('chave').range(i, i + 999);
+    if(r.error){ cbOk = !/does not exist|relation|schema cache/i.test(r.error.message); if(!cbOk) cb = []; return; }
+    out = out.concat(r.data); if(r.data.length < 1000) break;
+  }
+  cbOk = true; cb = out;
+}
+const cbDe = t => cb.filter(x => x.tipo === t);
+const telPorNome = nome => { const k = normCab(nome); return (assin.find(a => normCab(a.nome) === k) || clientes.find(c => normCab(c.nome) === k) || {}).telefone || ''; };
+const zapCB = (tipo, nome, tel, txt) => tel ? `<a class="btn g cb-zap" href="${esc(waTxt({ telefone: tel }, txt))}" target="_blank" rel="noopener" ${lg('Cash Barber', tipo, nome, tel)}>WhatsApp</a>` : '<span class="vazio">sem telefone</span>';
+function viewCB(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Relatórios importados do sistema</p><h1>Cash <em>Barber</em></h1></div></div>${brush}`;
+  if(!cbOk) return cab + `<div class="empty">Falta preparar o banco para os relatórios do Cash Barber.<br>Rode o arquivo <b>schema-cashbarber.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(!cb.length) return cab + `<div class="empty">Nenhum relatório do Cash Barber importado ainda.<br>Importe em <button class="lnk" type="button" data-tab="importar">Importar planilhas</button> ou deixe o robô Bold fazer isso todo dia.</div>`;
+  const ult = {}; for(const x of cb){ if(!ult[x.tipo] || x.importado_em > ult[x.tipo]) ult[x.tipo] = x.importado_em; }
+  const ini = addDias(hoje(), -(cbPer - 1)), em = x => x.dia && x.dia >= ini && x.dia <= hoje();
+  const ag = cbDe('agendamentos').filter(em), fin = ag.filter(x => /finaliz/i.test(x.dados.status)), falt = ag.filter(x => /faltou/i.test(x.dados.scli)), cancA = ag.filter(x => /cancel/i.test(x.dados.status) && !/faltou/i.test(x.dados.scli));
+  const pctF = ag.length ? Math.round(falt.length / ag.length * 100) : 0;
+  const conta = (l, f) => { const m = {}; for(const x of l){ const k = f(x) || 'Não informado'; m[k] = (m[k] || 0) + 1; } return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([rotulo, v]) => ({ rotulo, v })); };
+  const faltProf = {}; for(const x of ag){ const k = x.dados.prof || 'Sem barbeiro'; faltProf[k] = faltProf[k] || { n: 0, f: 0 }; faltProf[k].n++; if(/faltou/i.test(x.dados.scli)) faltProf[k].f++; }
+  const falt7 = cbDe('agendamentos').filter(x => x.dia >= addDias(hoje(), -6) && /faltou/i.test(x.dados.scli)).sort((a, b) => b.dados.dh.localeCompare(a.dados.dh));
+  const aus = cbDe('ausentes').sort((a, b) => (b.dia || '').localeCompare(a.dia || '')), pre = cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).sort((a, b) => (a.dia || '').localeCompare(b.dia || ''));
+  const cm = cbDe('cancmotivo').filter(em), vn = cbDe('vendas').filter(em), vo = cbDe('vendasorigem').filter(em), cp = cbDe('captacao').filter(em), sp = cbDe('sempref').filter(em);
+  const rec = cbDe('recompras').filter(x => x.dia && x.dia <= addDias(hoje(), 7) && x.dia >= addDias(hoje(), -30)).sort((a, b) => a.dia.localeCompare(b.dia));
+  const mes = anoMes(), mesA = addMes(mes, -1), fq = cbDe('frequencia'), naoVoltou = fq.filter(x => (x.dados.meses[mesA] || 0) > 0 && !(x.dados.meses[mes] || 0));
+  const niver = cbDe('aniversariantes').filter(x => x.dados.nasc && x.dados.nasc.slice(5) === hoje().slice(5));
+  const kpi = (v, t, sub) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const quando = t => ult[t] ? new Date(ult[t]).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca';
+  const lista = (l, f, vazio, max = 12) => l.length ? `<div class="cb-l">${l.slice(0, max).map(f).join('')}${l.length > max ? `<p class="vazio">+ ${l.length - max} na lista</p>` : ''}</div>` : `<p class="vazio">${vazio}</p>`;
+  const PER = [[7, '7 dias'], [30, '30 dias'], [90, '90 dias']];
+  return cab + `<p class="lead">Faltas, clientes sumidos, cancelamentos e vendas do VM Club, direto dos relatórios do Cash Barber. As mensagens prontas abrem o WhatsApp.</p>
+  <div class="filt">${PER.map(([k, n]) => `<button type="button" data-cbper="${k}" aria-pressed="${cbPer === k}">${n}</button>`).join('')}</div>
+  <h2 class="s">Agendamentos e faltas</h2>
+  <div class="kpis">${kpi(ag.length, 'agendamentos', `atualizado ${quando('agendamentos')}`)}${kpi(fin.length, 'finalizados', '')}${kpi(`<b class="${pctF <= 5 ? 't-up' : pctF <= 10 ? 't-mid' : 't-down'}">${falt.length}</b>`, 'faltas', `${pctF}% dos agendamentos`)}${kpi(cancA.length, 'cancelados', '')}${kpi(ag.filter(x => /app/i.test(x.dados.origem)).length, 'marcados pelo app', `${ag.filter(x => /recep/i.test(x.dados.origem)).length} pela recepção`)}</div>
+  <div class="charts">
+    <div class="chart"><h3>Faltas por barbeiro</h3>${Object.keys(faltProf).length ? hbarras(Object.entries(faltProf).sort((a, b) => b[1].f - a[1].f).map(([k, v]) => ({ rotulo: `${k} · ${v.n} agend.`, v: v.f, c: v.n && v.f / v.n > 0.1 ? 'down' : v.f ? 'mid' : 'up' }))) : '<p class="vazio">Sem agendamentos no período.</p>'}</div>
+    <div class="chart"><h3>Faltaram nos últimos 7 dias</h3>${lista(falt7, x => { const tel = telPorNome(x.dados.cliente); return `<div class="cb-i"><span><b>${esc(x.dados.cliente)}</b><small>${esc(fmtData(x.dia))} ${esc(x.dados.dh.slice(11, 16))} · ${esc(x.dados.prof)}</small></span>${zapCB('Faltou', x.dados.cliente, tel, preenche(CB_MSG.faltou, { nome: x.dados.cliente }))}</div>`; }, 'Ninguém faltou nos últimos 7 dias.')}</div>
+  </div>
+  <h2 class="s">VM Club</h2>
+  <div class="charts">
+    <div class="chart"><h3>Vão cancelar (pré-cancelados)</h3>${lista(pre, x => { const tel = telPorNome(x.dados.nome), d = x.dia ? diasEntre(hoje(), x.dia) : null; return `<div class="cb-i"><span><b>${esc(x.dados.nome)}</b><small>${x.dia ? `cancela em ${esc(fmtData(x.dia))}${d !== null ? ` (${d < 0 ? 'já passou' : d === 0 ? 'hoje' : 'faltam ' + d + ' dias'})` : ''}` : ''}</small></span>${zapCB('Pré-cancelado', x.dados.nome, tel, preenche(CB_MSG.precancel, { nome: x.dados.nome }))}</div>`; }, 'Nenhum pré-cancelado aguardando.')}</div>
+    <div class="chart"><h3>Motivos de cancelamento</h3>${cm.length ? hbarras(conta(cm, x => x.dados.motivo).map(x => ({ ...x, c: /financ|reajuste|cobran/i.test(x.rotulo) ? 'mid' : /insatisf|saída de prof/i.test(x.rotulo) ? 'down' : '' }))) : '<p class="vazio">Sem cancelamentos no período.</p>'}<p class="vazio">${cm.length} cancelamento${cm.length === 1 ? '' : 's'} · atualizado ${quando('cancmotivo')}</p></div>
+    <div class="chart"><h3>Vendas novas por plano</h3>${vn.length ? hbarras(conta(vn, x => familia(x.dados.plano)).map(x => ({ ...x, c: 'up' }))) : '<p class="vazio">Sem vendas no período.</p>'}${vo.length ? `<h3 style="margin-top:8px">Por origem</h3>${hbarras(conta(vo, x => x.dados.origem))}` : ''}</div>
+  </div>
+  <h2 class="s">Clientes para chamar</h2>
+  <div class="charts">
+    <div class="chart"><h3>Clientes ausentes (${aus.length})</h3>${lista(aus, x => `<div class="cb-i"><span><b>${esc(x.dados.nome)}</b><small>${x.dia ? `última visita ${esc(fmtData(x.dia))} · ${diasEntre(x.dia, hoje())} dias` : ''}</small></span>${zapCB('Ausente', x.dados.nome, x.dados.tel, preenche(CB_MSG.ausente, { nome: x.dados.nome }))}</div>`, 'Nenhum cliente ausente na última importação.')}</div>
+    <div class="chart"><h3>Recompras (próximos 7 dias)</h3>${lista(rec, x => `<div class="cb-i"><span><b>${esc(x.dados.nome)}</b><small>${esc(x.dados.item)} · ${esc(fmtData(x.dia))}</small></span>${zapCB('Recompra', x.dados.nome, x.dados.tel, preenche(CB_MSG.recompra, { nome: x.dados.nome }).replace('{item}', x.dados.item))}</div>`, 'Nenhuma recompra para os próximos dias.')}</div>
+    <div class="chart"><h3>Não voltaram este mês (${naoVoltou.length})</h3><p class="vazio">Vieram em ${esc(nomeMes(mesA, 1))} e ainda não em ${esc(nomeMes(mes, 1))}.</p>${naoVoltou.length ? hbarras(conta(naoVoltou, x => x.dados.prof).map(x => ({ ...x, c: 'mid' }))) : ''}</div>
+    <div class="chart"><h3>Aniversariantes de hoje</h3>${lista(niver, x => `<div class="cb-i"><span><b>${esc(x.dados.nome)}</b></span>${zapCB('Aniversário', x.dados.nome, x.dados.tel, preenche('Olá, {nome}! A VM BARBEARIA te deseja um feliz aniversário! Passa aqui para comemorar com um visual novo.', { nome: x.dados.nome }))}</div>`, 'Ninguém faz aniversário hoje.')}</div>
+  </div>
+  <h2 class="s">Captação</h2>
+  <div class="charts">
+    <div class="chart"><h3>Como conheceram a barbearia</h3>${cp.length ? hbarras(conta(cp, x => x.dados.como)) : '<p class="vazio">Sem cadastros no período.</p>'}</div>
+    <div class="chart"><h3>Sem preferência de barbeiro</h3>${sp.length ? hbarras(conta(sp, x => x.dados.prof)) : '<p class="vazio">Sem dados no período.</p>'}${sp.length ? `<p class="vazio">${sp.length} agendamento${sp.length > 1 ? 's' : ''} · ${sp.filter(x => /recep/i.test(x.dados.origem)).length} pela recepção</p>` : ''}</div>
+  </div>
+  <h2 class="s">Última importação de cada relatório</h2>
+  <div class="tbls cb-ult">${Object.entries(CB).map(([k, t]) => `<span>${esc(t.nome)}<b>${esc(quando(k))}</b></span>`).join('')}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.id === 'cb-ok'){ confirmaCB(b); return; }
+  if(b.dataset.cbper){ cbPer = +b.dataset.cbper; render(); }
 });
 
 /* ================= EVENTOS ================= */
@@ -2186,7 +2363,7 @@ async function iniciar(){
     if(!pode(tab)) tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
     $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${' · ' + (PAPEIS[eu.papel] || 'Barbeiro').toLowerCase()}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
-    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarNovos(), carregarContatos(), carregarMetas(), carregarFin(), gestao() ? carregarRelLista() : null]); render();
+    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarNovos(), carregarContatos(), carregarMetas(), carregarFin(), carregarCB(), gestao() ? carregarRelLista() : null]); render();
     if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
   } finally { iniciando = false; }
 }
