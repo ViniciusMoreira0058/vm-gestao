@@ -13,7 +13,7 @@ const SEC = {
 };
 const ORDER = ['ideias','estrategias','mensagens','pendencias','reunioes','melhorias'];
 const OPEN = {Nova:1,'A fazer':1,Testando:1,Rascunho:1,'Em teste':1,Aberta:1,Agendada:1,Avaliando:1};
-const CLS = {Nova:'novo','A fazer':'novo',Rascunho:'novo',Aberta:'novo',Agendada:'novo',Testando:'and','Em teste':'and',Avaliando:'and','Na prática':'ok','Deu certo':'ok',Resolvida:'ok',Realizada:'ok','Virou ação':'ok',Dono:'ok',Liberado:'and',Aguardando:'novo',Recepção:'and',Regular:'ok',Atrasado:'novo'};
+const CLS = {Nova:'novo','A fazer':'novo',Rascunho:'novo',Aberta:'novo',Agendada:'novo',Testando:'and','Em teste':'and',Avaliando:'and','Na prática':'ok','Deu certo':'ok',Resolvida:'ok',Realizada:'ok','Virou ação':'ok',Dono:'ok',Liberado:'and',Aguardando:'novo',Recepção:'and',Regular:'ok',Atrasado:'novo','A contatar':'novo',Contatado:'and',Voltou:'ok','Não quer':'off'};
 
 const IC = (d) => `<svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONES = {
@@ -514,6 +514,7 @@ async function confirmaImportacao(btn){
 }
 
 /* ================= ASSINANTES VM CLUB ================= */
+let canc = [], cancOk = true, cancAtual = null;
 let assin = [], assinOk = true, filtroClub = 'atrasados', buscaClub = '', modoArquivo = 'clientes', impClub = null;
 const gestao = () => eu && (eu.papel === 'dono' || eu.papel === 'recepcao');
 const moeda0 = v => 'R$ ' + Math.round(Number(v||0)).toLocaleString('pt-BR');
@@ -531,7 +532,55 @@ async function carregarAssin(){
     if(r.error){ assinOk = !/assinaturas|schema cache|does not exist/i.test(r.error.message); if(assinOk) toast('Erro nos assinantes: '+r.error.message); assin = []; render(); return; }
     todos.push(...r.data); if(r.data.length < 1000) break; de += 1000;
   }
-  assinOk = true; assin = todos; render();
+  assinOk = true; assin = todos; await carregarCanc(); render();
+}
+const chaveAssin = a => a.telefone ? 'tel-' + a.telefone : a.email ? 'mail-' + a.email : 'nome-' + normCab(a.nome);
+async function carregarCanc(){
+  const r = await sb.from('cancelados').select('*').order('cancelado_em', {ascending:false}).range(0, 1999);
+  if(r.error){ cancOk = false; canc = []; return; }
+  cancOk = true; canc = r.data;
+}
+const ST_CANC = ['A contatar','Contatado','Voltou','Não quer'];
+const canceladosAbertos = () => canc.filter(c => c.status !== 'Voltou' && c.status !== 'Não quer');
+function listaCanc(){
+  let l = canc; const q = buscaClub.trim().toLowerCase(), qd = soDig(q);
+  if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano||'').toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
+  const ord = {'A contatar':0, Contatado:1, 'Não quer':2, Voltou:3};
+  l = [...l].sort((a,b) => (ord[a.status]??9) - (ord[b.status]??9) || (b.cancelado_em||'').localeCompare(a.cancelado_em||''));
+  if(!cancOk) return `<div class="empty">Falta criar a tabela de cancelados no banco.<br>Rode o arquivo <b>schema-cancelados.sql</b> no SQL Editor do Supabase.</div>`;
+  if(!l.length) return `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém cancelou ainda. Quando você importar um relatório novo, quem sumiu da lista entra aqui.'}</div>`;
+  return l.slice(0,120).map(a => `<div class="cli"><button class="cli-main" type="button" data-canc="${esc(a.id)}"><h3>${esc(a.nome || 'Sem nome')}</h3>
+    <div class="meta"><span>${esc(a.plano)}</span><span>${esc(moeda(a.valor))}</span><span>Saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div>
+    ${a.obs ? `<p class="obs">${esc(a.obs)}</p>` : ''}</button>
+    <div class="cli-acts">${chip(a.status)}${a.telefone && a.status !== 'Voltou' ? `<button class="btn wa" type="button" data-msgcanc="${esc(a.id)}">WhatsApp</button>` : ''}</div></div>`).join('')
+    + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
+}
+const MODELOS_CANC = [
+  {id:'volta', nome:'Convite para voltar', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você saiu do VM Club e sentimos sua falta por aqui. Aconteceu alguma coisa? Se quiser voltar, a gente prepara uma condição especial pra você.'},
+  {id:'feedback', nome:'Perguntar o motivo', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Notamos que seu plano do VM Club foi cancelado. Pode contar pra gente o que motivou? Sua opinião ajuda muito a melhorar.'},
+  {id:'planos', nome:'Apresentar os planos novos', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Agora o VM Club tem os planos Start, Prime e Black, com opções pra todo bolso e benefícios como trazer amigos e descontos em produtos. Quer que eu te mostre qual combina com você?'}
+];
+function abrirMsgCanc(id){
+  const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
+  $('#frm').innerHTML = `<h2>Recuperar <span style="color:var(--teal)">${esc(primeiro(a.nome) || 'cliente')}</span></h2>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · ${esc(moeda(a.valor))} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</p>
+  <div class="msgs">${MODELOS_CANC.map(m => `<a class="msg" href="${esc(waTxt(a, preenche(m.txt, a)))}" target="_blank" rel="noopener" data-fecha="1" data-canccont="${esc(a.id)}"><b>${esc(m.nome)}</b><span>${esc(preenche(m.txt, a))}</span></a>`).join('')}</div>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  $('#dlg').showModal();
+}
+function abrirCanc(id){
+  const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
+  $('#frm').innerHTML = `<h2>${esc(a.nome || 'Cancelado')}</h2>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · ${esc(moeda(a.valor))} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}${a.telefone?' · '+esc(fmtTel(a.telefone)):''}${a.voltou_em?' · voltou em '+esc(new Date(a.voltou_em).toLocaleDateString('pt-BR')):''}</p>
+  <label>Situação<select id="c-st">${ST_CANC.map(x => `<option ${x===a.status?'selected':''}>${x}</option>`).join('')}</select></label>
+  <label>Anotações<textarea id="c-obs" rows="4" placeholder="Ex.: saiu porque mudou de bairro; ligar em março">${esc(a.obs)}</textarea></label>
+  <div class="acts"><div>${eu.papel==='dono'?'<button type="button" class="btn g" id="canc-del">Apagar</button>':''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="canc-ok">Salvar</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function salvarCanc(id, up){
+  const r = await sb.from('cancelados').update(up).eq('id', id).select();
+  if(r.error || !r.data?.length){ toast('Não consegui salvar: ' + (r.error?.message || 'sem permissão')); return false; }
+  Object.assign(canc.find(x => x.id === id) || {}, r.data[0]); return true;
 }
 const MODELOS_CLUB = [
   {id:'cobranca', nome:'Cobrança gentil (atrasado)', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que a mensalidade do seu {plano} com vencimento em {vencimento} ainda não aparece como paga. Pode ter sido só um problema no cartão. Se precisar de ajuda pra regularizar, é só chamar aqui. Obrigado!'},
@@ -552,8 +601,9 @@ function viewClub(){
   <div class="flow"><div><strong>${assin.length}</strong><span>contratos ativos</span></div><div><strong class="money">${esc(moeda0(total))}</strong><span>por mês</span></div><div><strong>${atr.length}</strong><span>atrasados (${esc(moeda(atr.reduce((s,a)=>s+Number(a.valor||0),0)))})</span></div></div>
   <div class="planos">${fam.map(x => `<div class="pl"><span class="pl-n">${esc(x.f)}</span><span class="pl-bar"><i style="width:${(x.v/maxV*100).toFixed(1)}%"></i></span><span class="pl-v">${x.n} · ${esc(moeda(x.v))}</span></div>`).join('')}</div>
   <div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off">${imp}</div>
-  <div class="filt"><button data-fclub="atrasados" aria-pressed="${filtroClub==='atrasados'}">Atrasados (${atr.length})</button><button data-fclub="antigos" aria-pressed="${filtroClub==='antigos'}">Planos antigos (${ant})</button><button data-fclub="todos" aria-pressed="${filtroClub==='todos'}">Todos (${assin.length})</button></div>
-  <div class="list" id="clublist">${listaClub()}</div>`;
+  <div class="filt"><button data-fclub="atrasados" aria-pressed="${filtroClub==='atrasados'}">Atrasados (${atr.length})</button><button data-fclub="antigos" aria-pressed="${filtroClub==='antigos'}">Planos antigos (${ant})</button><button data-fclub="todos" aria-pressed="${filtroClub==='todos'}">Todos (${assin.length})</button><button data-fclub="cancelados" aria-pressed="${filtroClub==='cancelados'}">Cancelados (${cancOk ? canceladosAbertos().length : '!'})</button></div>
+  ${filtroClub==='cancelados' ? `<p class="count">Quem estava num relatório e não apareceu no seguinte. Chame no WhatsApp e marque a situação. Se a pessoa voltar a assinar, ela é marcada como “Voltou” sozinha na próxima importação.</p>` : ''}
+  <div class="list" id="clublist">${filtroClub==='cancelados' ? listaCanc() : listaClub()}</div>`;
 }
 function listaClub(){
   let l = assin;
@@ -595,12 +645,18 @@ async function lerContratos(arquivo){
     .map(l => ({ nome: String(l[col.nome]).trim().slice(0,120), email: String(l[col.email] ?? '').trim().toLowerCase().slice(0,120), telefone: normTel(l[col.telefone]),
       plano: String(l[col.plano]).trim().slice(0,120), cobranca: String(l[col.cobranca] ?? '').trim().slice(0,60), vencimento: dataBR(l[col.vencimento]),
       valor: reaisNum(l[col.valor]), status: String(l[col.status] ?? '').trim().slice(0,30) }));
-  impClub = { arquivo: arquivo.name, lista };
+  const novas = new Set(lista.map(chaveAssin)), velhas = new Map(assin.map(a => [chaveAssin(a), a]));
+  const saidas = [...velhas].filter(([k]) => !novas.has(k)).map(([,a]) => a);
+  const voltas = canc.filter(c => c.status !== 'Voltou' && novas.has(c.chave));
+  impClub = { arquivo: arquivo.name, lista, saidas, voltas };
   const total = lista.reduce((s,a) => s + a.valor, 0), atr = lista.filter(a => /atras/i.test(a.status)).length;
   cliAtual = null; atual = null; cliMsg = null;
   $('#frm').innerHTML = `<h2>Importar <span style="color:var(--teal)">contratos</span></h2>
   <p style="margin:0;color:#cfcfcf">${esc(arquivo.name)}</p>
   <div class="flow" style="margin:0"><div><strong>${lista.length}</strong><span>contratos</span></div><div><strong class="money">${esc(moeda0(total))}</strong><span>por mês</span></div><div><strong>${atr}</strong><span>atrasados</span></div></div>
+  ${assin.length ? `<div class="flow" style="margin:0"><div><strong>${saidas.length}</strong><span>saíram (vão para Cancelados)</span></div><div><strong>${voltas.length}</strong><span>cancelados que voltaram</span></div><div><strong>${lista.filter(a => !velhas.has(chaveAssin(a))).length}</strong><span>assinantes novos</span></div></div>` : ''}
+  ${saidas.length && saidas.length > assin.length / 2 ? `<p style="margin:0;font-size:13px;color:var(--yel)">Atenção: mais da metade dos assinantes sumiu nesse relatório. Confira se é o relatório completo de contratos ativos antes de importar.</p>` : ''}
+  ${!cancOk && saidas.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">A lista de cancelados ainda não existe no banco (rode schema-cancelados.sql). Sem ela, quem saiu não será guardado.</p>` : ''}
   <p style="margin:0;font-size:13px;color:var(--mut)">Isso <b>substitui</b> a lista atual de assinantes (${assin.length}) por esta. Linhas de total são ignoradas.</p>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="club-ok" ${lista.length?'':'disabled'}>Importar ${lista.length}</button></div></div>`;
   $('#dlg').showModal();
@@ -614,7 +670,13 @@ async function confirmaContratos(btn){
     const r = await sb.from('assinaturas').insert(lista.slice(i, i+500).map(a => ({...a, importado_em: agora})));
     if(r.error){ toast('Erro ao importar: '+r.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
   }
-  $('#dlg').close(); impClub = null; toast(`${lista.length} contratos importados`); carregarAssin();
+  const { saidas = [], voltas = [] } = impClub;
+  if(cancOk && saidas.length){
+    const reg = saidas.map(a => ({ chave: chaveAssin(a), nome: a.nome, email: a.email || '', telefone: a.telefone || '', plano: a.plano, valor: a.valor, cancelado_em: agora, status: 'A contatar', voltou_em: null, contatado_em: null }));
+    for(let i = 0; i < reg.length; i += 500){ const r = await sb.from('cancelados').upsert(reg.slice(i, i+500), { onConflict: 'chave' }); if(r.error){ toast('Contratos importados, mas não consegui guardar os cancelados: '+r.error.message); break; } }
+  }
+  if(cancOk && voltas.length){ await sb.from('cancelados').update({ status: 'Voltou', voltou_em: agora }).in('id', voltas.map(v => v.id)); }
+  $('#dlg').close(); impClub = null; toast(`${lista.length} contratos importados` + (saidas.length ? ` · ${saidas.length} foram para Cancelados` : '') + (voltas.length ? ` · ${voltas.length} voltaram` : '')); carregarAssin();
 }
 
 /* ================= IMPORTAR PLANILHAS (central) ================= */
@@ -678,6 +740,12 @@ document.addEventListener('click', async e => {
   if(b.id==='importarClub'){ modoArquivo = 'club'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.id==='importarAuto'){ modoArquivo = 'auto'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.dataset.imptipo){ modoArquivo = b.dataset.imptipo; $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.dataset.msgcanc){ abrirMsgCanc(b.dataset.msgcanc); return; }
+  if(b.dataset.canc){ abrirCanc(b.dataset.canc); return; }
+  if(b.id==='canc-ok' && cancAtual){ b.disabled = true; const st = $('#c-st').value, up = { status: st, obs: $('#c-obs').value.trim().slice(0,2000) };
+    if(st === 'Voltou' && !cancAtual.voltou_em) up.voltou_em = new Date().toISOString();
+    if(await salvarCanc(cancAtual.id, up)){ $('#dlg').close(); cancAtual = null; toast('Salvo'); render(); } else b.disabled = false; return; }
+  if(b.id==='canc-del' && cancAtual){ const r = await sb.from('cancelados').delete().eq('id', cancAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } canc = canc.filter(x => x.id !== cancAtual.id); cancAtual = null; $('#dlg').close(); toast('Apagado'); render(); return; }
   if(b.id==='club-ok'){ await confirmaContratos(b); return; }
   if(b.dataset.msgcli){ abrirMensagens(b.dataset.msgcli, b.dataset.sug); return; }
   if(b.dataset.cli){ abrirCliente(b.dataset.cli); return; }
@@ -733,13 +801,16 @@ document.addEventListener('change', async e => { const sel = e.target.closest('s
   if(r.error || !r.data?.length){ toast('Não foi possível mudar a função. O arquivo schema-vmclub.sql já foi rodado?'); carregar(); return; }
   toast('Função atualizada'); carregar(); });
 document.addEventListener('click', e => { if(e.target.closest('a[data-fecha]')) setTimeout(() => $('#dlg').close(), 300); });
+document.addEventListener('click', e => { const a = e.target.closest('a[data-canccont]'); if(!a) return; const c = canc.find(x => x.id === a.dataset.canccont); if(!c) return;
+  const up = { contatado_em: new Date().toISOString() }; if(c.status === 'A contatar') up.status = 'Contatado';
+  salvarCanc(c.id, up).then(ok => { if(ok) setTimeout(render, 350); }); });
 document.addEventListener('click', e => { const a = e.target.closest('a[data-wa]'); if(!a) return; const id = a.dataset.wa;
   const agora = new Date().toISOString(), up = {ultimo_contato: agora}, c = clientes.find(x => x.id === id);
   if(a.dataset.modelo === 'club' && c && !c.vm_club){ up.vm_club = 'convidado'; up.convidado_em = agora; }
   sb.from('clientes').update(up).eq('id', id).then(r => { if(!r.error && c){ Object.assign(c, up); } });
   if($('#dlg').open && cliMsg) setTimeout(() => { $('#dlg').close(); cliMsg = null; render(); }, 300); });
 document.addEventListener('input', e => { if(e.target.id === 'busca'){ busca = e.target.value; $('#clist').innerHTML = listaClientes(); }
-  if(e.target.id === 'buscaClub'){ buscaClub = e.target.value; $('#clublist').innerHTML = listaClub(); } });
+  if(e.target.id === 'buscaClub'){ buscaClub = e.target.value; $('#clublist').innerHTML = filtroClub==='cancelados' ? listaCanc() : listaClub(); } });
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; if(f) lerArquivo(f); });
 document.addEventListener('dragover', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.add('on'); });
 document.addEventListener('dragleave', e => { if(!e.relatedTarget && $('.drop')) $('.drop').classList.remove('on'); });
