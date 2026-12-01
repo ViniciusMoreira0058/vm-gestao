@@ -17,6 +17,7 @@ const CLS = {Nova:'novo','A fazer':'novo',Rascunho:'novo',Aberta:'novo',Agendada
 
 const IC = (d) => `<svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONES = {
+  relatorio:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
   painel:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
   ideias:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   estrategias:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
@@ -51,64 +52,70 @@ let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=fa
 
 /* ================= LOGIN ================= */
 let modo = 'entrar';
+const OLHO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const authShell = inner => `<div class="auth-split"><aside class="auth-side"><img src="logo.png" alt="VM Barbearia"><div class="auth-tag"><h2>Gestão da<br>VM Barbearia</h2><p>Rotina da recepção, clientes, VM Club e relatórios num só lugar.</p></div><small>VM BARBEARIA · CNPJ 46.867.713/0001-58</small></aside>
+  <section class="auth-main"><div class="box"><img class="auth-logo" src="logo-preto.png" alt="VM Barbearia">${inner}<p class="auth-cnpj">VM BARBEARIA · CNPJ 46.867.713/0001-58</p></div></section></div>`;
+const carregando = (b, txt) => { b.disabled = true; b.dataset.txt = b.textContent; b.innerHTML = `<span class="spin" aria-hidden="true"></span>${txt}`; };
+const pronto = b => { b.disabled = false; b.textContent = b.dataset.txt || b.textContent; };
+const erroLogin = m => { const e = $('#lerr'); e.textContent = m || ''; e.hidden = !m; };
 function telaLogin(msg){
   $('#app').hidden = true; $('#auth').hidden = false;
   const criar = modo === 'criar';
-  $('#auth').innerHTML = `<div class="box"><img src="logo.png" alt="VM Barbearia">
-  <h1>Gestão <em>VM</em></h1><p>${criar?'Crie sua conta. O Vinicius aprova seu acesso.':'Entre com seu e-mail e senha.'}</p>
+  $('#auth').innerHTML = authShell(`<h1>${criar?'Criar conta':'Entrar'}</h1><p class="auth-sub">${criar?'Crie sua conta. O Vinicius aprova seu acesso.':'Use o e-mail e a senha da sua conta.'}</p>
+  <div class="err" id="lerr" role="alert" ${msg?'':'hidden'}>${esc(msg||'')}</div>
   <form class="f" id="flogin">
     ${criar?'<label>Seu nome<input id="l-nome" required maxlength="60" autocomplete="name"></label>':''}
-    <label>E-mail<input id="l-email" type="email" required autocomplete="email"></label>
-    <label>Senha<input id="l-senha" type="password" required minlength="6" autocomplete="${criar?'new-password':'current-password'}"></label>
+    <label>E-mail<input id="l-email" type="email" required autocomplete="email" placeholder="voce@email.com"></label>
+    <label><span class="lbl-row">Senha${criar?'':'<button class="link" id="esqueci" type="button">Esqueci minha senha</button>'}</span><span class="senha"><input id="l-senha" type="password" required minlength="6" autocomplete="${criar?'new-password':'current-password'}" placeholder="${criar?'Mínimo 6 caracteres':''}"><button type="button" class="olho" id="olho" aria-label="Mostrar senha" aria-pressed="false">${OLHO}</button></span></label>
     <button class="btn t" type="submit">${criar?'Criar conta':'Entrar'}</button>
   </form>
-  <div class="err" id="lerr">${esc(msg||'')}</div>
-  <button class="link" id="trocar" type="button">${criar?'Já tenho conta: entrar':'Primeiro acesso? Criar conta'}</button>
-  ${criar?'':'<button class="link" id="esqueci" type="button">Esqueci minha senha</button>'}
-  <p style="font-size:12px;color:var(--mut)">VM BARBEARIA · CNPJ 46.867.713/0001-58</p></div>`;
+  <p class="auth-alt">${criar?'Já tem conta?':'Primeiro acesso?'} <button class="link" id="trocar" type="button">${criar?'Entrar':'Criar conta'}</button></p>`);
+  $('#olho').onclick = e => { const i = $('#l-senha'), v = i.type === 'password'; i.type = v ? 'text' : 'password'; e.currentTarget.setAttribute('aria-pressed', v); e.currentTarget.setAttribute('aria-label', v ? 'Esconder senha' : 'Mostrar senha'); i.focus(); };
   $('#trocar').onclick = () => { modo = criar ? 'entrar' : 'criar'; telaLogin(); };
   if($('#esqueci')) $('#esqueci').onclick = () => telaEsqueci($('#l-email').value.trim());
   $('#flogin').onsubmit = async e => {
-    e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; $('#lerr').textContent = '';
+    e.preventDefault(); const b = e.target.querySelector('button[type=submit]'); carregando(b, criar ? 'Criando conta…' : 'Entrando…'); erroLogin('');
     const email = $('#l-email').value.trim(), senha = $('#l-senha').value;
     let r;
-    if(criar) r = await sb.auth.signUp({ email, password: senha, options:{ data:{ nome: $('#l-nome').value.trim() } } });
-    else r = await sb.auth.signInWithPassword({ email, password: senha });
-    b.disabled = false;
-    if(r.error){ $('#lerr').textContent = traduz(r.error.message); return; }
+    try{
+      if(criar) r = await sb.auth.signUp({ email, password: senha, options:{ data:{ nome: $('#l-nome').value.trim() } } });
+      else r = await sb.auth.signInWithPassword({ email, password: senha });
+    }catch(x){ r = { error: { message: 'Sem conexão. Confira a internet e tente de novo.' } }; }
+    pronto(b);
+    if(r.error){ erroLogin(traduz(r.error.message)); $('#l-senha').select(); return; }
     if(criar && !r.data.session){ modo='entrar'; telaLogin('Conta criada. Confirme pelo link no seu e-mail e depois entre.'); }
   };
 }
 function telaEsqueci(email){
   $('#app').hidden = true; $('#auth').hidden = false;
-  $('#auth').innerHTML = `<div class="box"><img src="logo.png" alt="VM Barbearia">
-  <h1>Nova <em>senha</em></h1><p>Digite seu e-mail. Vamos mandar um link para você criar uma senha nova.</p>
+  $('#auth').innerHTML = authShell(`<h1>Esqueci a senha</h1><p class="auth-sub">Digite seu e-mail. Vamos mandar um link para você criar uma senha nova.</p>
+  <div class="err" id="lerr" role="alert" hidden></div>
   <form class="f" id="fesq"><label>E-mail<input id="e-email" type="email" required autocomplete="email" value="${esc(email||'')}"></label>
   <button class="btn t" type="submit">Enviar link</button></form>
-  <div class="err" id="lerr"></div><button class="link" id="voltar" type="button">Voltar para o login</button></div>`;
+  <p class="auth-alt"><button class="link" id="voltar" type="button">Voltar para o login</button></p>`);
   $('#voltar').onclick = () => { modo = 'entrar'; telaLogin(); };
   $('#fesq').onsubmit = async e => {
-    e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true;
+    e.preventDefault(); const b = e.target.querySelector('button'); carregando(b, 'Enviando…'); erroLogin('');
     const r = await sb.auth.resetPasswordForEmail($('#e-email').value.trim(), { redirectTo: location.origin + '/' });
-    b.disabled = false;
-    if(r.error){ $('#lerr').textContent = traduz(r.error.message); return; }
-    $('#auth').querySelector('.box p').textContent = 'Pronto! Se esse e-mail tem conta, chega um link em alguns minutos. Abra o link neste aparelho. Confira também o spam.';
+    pronto(b);
+    if(r.error){ erroLogin(traduz(r.error.message)); return; }
+    $('#auth').querySelector('.auth-sub').textContent = 'Pronto! Se esse e-mail tem conta, chega um link em alguns minutos. Abra o link neste aparelho. Confira também o spam.';
     e.target.remove();
   };
 }
 function telaNovaSenha(msg){
   $('#app').hidden = true; $('#auth').hidden = false;
-  $('#auth').innerHTML = `<div class="box"><img src="logo.png" alt="VM Barbearia">
-  <h1>Nova <em>senha</em></h1><p>Escolha sua senha nova (pelo menos 6 caracteres).</p>
+  $('#auth').innerHTML = authShell(`<h1>Nova senha</h1><p class="auth-sub">Escolha sua senha nova (pelo menos 6 caracteres).</p>
+  <div class="err" id="lerr" role="alert" ${msg?'':'hidden'}>${esc(msg||'')}</div>
   <form class="f" id="fnova"><label>Senha nova<input id="n1" type="password" required minlength="6" autocomplete="new-password"></label>
   <label>Repita a senha<input id="n2" type="password" required minlength="6" autocomplete="new-password"></label>
-  <button class="btn t" type="submit">Salvar senha</button></form><div class="err" id="lerr">${esc(msg||'')}</div></div>`;
+  <button class="btn t" type="submit">Salvar senha</button></form>`);
   $('#fnova').onsubmit = async e => {
-    e.preventDefault(); if($('#n1').value !== $('#n2').value){ $('#lerr').textContent = 'As duas senhas não são iguais.'; return; }
-    const b = e.target.querySelector('button'); b.disabled = true;
+    e.preventDefault(); if($('#n1').value !== $('#n2').value){ erroLogin('As duas senhas não são iguais.'); return; }
+    const b = e.target.querySelector('button'); carregando(b, 'Salvando…'); erroLogin('');
     const r = await sb.auth.updateUser({ password: $('#n1').value });
-    b.disabled = false;
-    if(r.error){ $('#lerr').textContent = traduz(r.error.message); return; }
+    pronto(b);
+    if(r.error){ erroLogin(traduz(r.error.message)); return; }
     recuperando = false; try{ history.replaceState(null,'',location.pathname); }catch(x){}
     toast('Senha alterada!'); iniciar();
   };
@@ -203,7 +210,7 @@ function painel(){
   const nIde = by('ideias').filter(aberto).length, nEst = by('estrategias').filter(aberto).length, nMel = by('melhorias').filter(aberto).length;
   const pend = perfis.filter(p => !p.aprovado).length;
   const saud = new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite';
-  return `<div class="hd dash-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>Dash<em>board</em></h1></div><p class="saud">${saud}, <b>${esc((eu?.nome||'').split(' ')[0])}</b></p></div>${brush}
+  return `<div class="hd dash-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>Dash<em>board</em></h1></div><div class="dash-acts"><p class="saud">${saud}, <b>${esc((eu?.nome||'').split(' ')[0])}</b></p>${gestao() && rotinaOk ? `<button class="btn y dash-fb" type="button" data-fbnovo="${esc(hoje())}">${IC(ICONES.relatorio)}${fbDe(hoje()) ? 'Gerar feedback de novo' : 'Gerar feedback'}</button>` : ''}</div></div>${brush}
   ${eu?.papel==='dono' && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
   ${gestao() ? painelDash() + relBloco() : ''}
   <h2 class="s">Gestão da equipe</h2>
@@ -805,7 +812,7 @@ async function enviarFeedback(btn){
     if(o.ideia && o.ideia !== (antes?.ideia || '')){ await salvar(null, { secao:'ideias', titulo: o.ideia.split('\n')[0].slice(0,150), detalhe: `Do feedback de ${quando} (${quem}):\n${o.ideia}`, status:'Nova' }); extra.push('ideia criada'); }
   }catch(x){}
   $('#dlg').close(); const dFb = fbDia, autorFb = r.data[0].autor || eu.id; fbDia = null; toast('Feedback enviado' + (extra.length ? ' · ' + extra.join(' e ') : '')); render();
-  try{ await gerarRelatorio('Dia', dFb, autorFb); }catch(x){ toast('Feedback salvo, mas o PDF falhou: ' + (x.message || x)); }
+  try{ await gerarRelatorio('Dia', dFb, null, 'Feedback de ' + (r.data[0].autor_nome || quem) + ' + dados do dia'); }catch(x){ toast('Feedback salvo, mas o PDF falhou: ' + (x.message || x)); }
 }
 function viewFeedbacks(){
   if(!feedbacks.length) return `<div class="empty">Nenhum feedback enviado ainda.</div>`;
@@ -1190,8 +1197,8 @@ async function pdfAssets(){
   if(_pdfAssets) return _pdfAssets;
   await carregaScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf);
   const busca = async f => { const r = await fetch(f); if(!r.ok) throw new Error('Arquivo '+f+' não encontrado.'); return b64(await r.arrayBuffer()); };
-  const [ls, p4, p6, logo] = await Promise.all(['fonts/LeagueSpartan-700.ttf','fonts/Poppins-400.ttf','fonts/Poppins-600.ttf','logo-pdf.png'].map(busca));
-  return _pdfAssets = { ls, p4, p6, logo: 'data:image/png;base64,' + logo };
+  const [ls, p4, p6, logo, rc, re] = await Promise.all(['fonts/IBMPlexSans-Bold.ttf','fonts/IBMPlexSans-Regular.ttf','fonts/IBMPlexSans-SemiBold.ttf','logo-pdf.png','img/pdf-relevo-claro.jpg','img/pdf-relevo-escuro.jpg'].map(busca));
+  return _pdfAssets = { ls, p4, p6, logo: 'data:image/png;base64,' + logo, rc: 'data:image/jpeg;base64,' + rc, re: 'data:image/jpeg;base64,' + re };
 }
 async function dadosPeriodo(per, ini, fim, pessoa){
   const [pi] = anterior(per, ini);
@@ -1226,46 +1233,48 @@ function subPeriodos(per, ini, fim){
   else if(per !== 'Dia'){ let d = ini; while(d <= fim && d <= hoje()){ const [a, b] = intervalo('Mês', d); r.push([a, b, new Date(a+'T12:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','')]); d = addDias(b, 1); } }
   return r;
 }
-async function gerarRelatorio(per, dataRef, pessoaId){
-  const [ini, fim] = intervalo(per, dataRef), pessoa = pessoaId ? perfis.find(p => p.id === pessoaId) : null, nomeP = pessoa ? pessoa.nome : 'Equipe toda';
+async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
+  const [ini, fim] = intervalo(per, dataRef), pessoa = pessoaId ? perfis.find(p => p.id === pessoaId) : null, nomeP = rotulo || (pessoa ? pessoa.nome : 'Equipe toda');
   toast('Gerando o PDF…');
   const A = await pdfAssets(), { atual: S, ant: P } = await dadosPeriodo(per, ini, fim, pessoaId);
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
   doc.addFileToVFS('LS.ttf', A.ls); doc.addFont('LS.ttf', 'LS', 'bold');
   doc.addFileToVFS('P4.ttf', A.p4); doc.addFont('P4.ttf', 'P', 'normal');
   doc.addFileToVFS('P6.ttf', A.p6); doc.addFont('P6.ttf', 'P', 'bold');
-  const W = 210, H = 297, M = 16, TEAL = [49,189,159], YEL = [255,222,89], GRN = [17,167,101], CARD = [20,20,20], MUT = [160,160,160];
+  const W = 210, H = 297, M = 16, INK = [10,10,10], TEAL = INK, YEL = [255,222,89], YELT = [161,118,0], GRN = [17,167,101], RED = [229,72,77], CARD = [255,255,255], BD = [229,229,229], MUT = [115,115,115], TX = [38,38,38];
   let y = 0, pag = 0;
-  const fundo = () => { doc.setFillColor(0,0,0); doc.rect(0, 0, W, H, 'F'); pag++;
-    doc.setDrawColor(...TEAL); doc.setLineWidth(0.4); doc.line(M, H - 14, W - M, H - 14);
+  const fundo = () => { doc.setFillColor(255,255,255); doc.rect(0, 0, W, H, 'F'); doc.addImage(A.rc, 'JPEG', 0, H - 150, W, 150 * 0 + W * 880 / 1240, 'relevoC'); pag++;
+    doc.setDrawColor(...BD); doc.setLineWidth(0.3); doc.line(M, H - 14, W - M, H - 14);
     doc.setFont('P','normal'); doc.setFontSize(8); doc.setTextColor(...MUT); doc.text('VM BARBEARIA · CNPJ 46.867.713/0001-58', M, H - 9); doc.text('Página ' + pag, W - M, H - 9, { align: 'right' }); };
   const nova = () => { doc.addPage(); fundo(); y = 20; };
   const espaco = h => { if(y + h > H - 20) nova(); };
-  const titulo = (branco, verde) => { espaco(18); y += 4; doc.setFont('LS','bold'); doc.setFontSize(17); doc.setTextColor(255,255,255); doc.text(branco + ' ', M, y); const w = doc.getTextWidth(branco + ' '); doc.setTextColor(...TEAL); doc.text(verde, M + w, y); doc.setFillColor(...TEAL); doc.roundedRect(M, y + 2.5, 22, 1.2, 0.6, 0.6, 'F'); y += 10; };
-  const texto = (t, o = {}) => { if(o.b && o.c) espaco(14); doc.setFont('P', o.b ? 'bold' : 'normal'); doc.setFontSize(o.s || 10); doc.setTextColor(...(o.c || [230,230,230])); const ls = doc.splitTextToSize(String(t), o.w || (W - 2 * M - (o.x || 0))); for(const l of ls){ espaco(5.2); doc.text(l, M + (o.x || 0), y); y += (o.s || 10) * 0.45 + 0.6; } };
-  const selo = (t, x, yy, cor, corTxt) => { doc.setFont('P','bold'); doc.setFontSize(8); const w = doc.getTextWidth(t) + 5; doc.setFillColor(...cor); doc.roundedRect(x, yy - 3.6, w, 5.2, 1.2, 1.2, 'F'); doc.setTextColor(...(corTxt || [0,0,0])); doc.text(t, x + 2.5, yy); return w; };
+  const titulo = (branco, verde) => { espaco(18); y += 5; doc.setFont('P','bold'); doc.setFontSize(9.5); doc.setTextColor(...INK); doc.setCharSpace(0.6); doc.text((branco + ' ' + verde).toUpperCase(), M, y); doc.setCharSpace(0); doc.setDrawColor(...BD); doc.setLineWidth(0.3); doc.line(M, y + 2.6, W - M, y + 2.6); y += 9; };
+  const texto = (t, o = {}) => { if(o.b && o.c) espaco(14); doc.setFont('P', o.b ? 'bold' : 'normal'); doc.setFontSize(o.s || 10); doc.setTextColor(...(o.c || TX)); const ls = doc.splitTextToSize(String(t), o.w || (W - 2 * M - (o.x || 0))); for(const l of ls){ espaco(5.2); doc.text(l, M + (o.x || 0), y); y += (o.s || 10) * 0.45 + 0.6; } };
+  const selo = (t, x, yy, cor, corTxt) => { doc.setFont('P','bold'); doc.setFontSize(8); const w = doc.getTextWidth(t) + 5; doc.setFillColor(...cor); doc.roundedRect(x, yy - 3.6, w, 5.2, 0.6, 0.6, 'F'); doc.setTextColor(...(corTxt || [0,0,0])); doc.text(t, x + 2.5, yy); return w; };
   const delta = (a, b, inv) => { if(a === null || b === null || a === undefined || b === undefined) return ''; const d = Math.round((a - b) * 10) / 10; if(!d) return 'igual ao anterior'; return (d > 0 ? '+' : '') + String(d).replace('.', ',') + ' vs anterior'; };
   const kpis = l => { const cw = (W - 2 * M - 8) / 3, ch = 25; for(let i = 0; i < l.length; i++){ const c = i % 3; if(c === 0){ espaco(ch + 4); } const x = M + c * (cw + 4), yy = y;
-      doc.setFillColor(...CARD); doc.roundedRect(x, yy, cw, ch, 3, 3, 'F'); doc.setFillColor(...[TEAL, YEL, GRN][i % 3]); doc.rect(x + 3, yy, cw - 6, 1.4, 'F');
-      doc.setFont('LS','bold'); doc.setFontSize(20); doc.setTextColor(255,255,255); doc.text(String(l[i][0]), x + 5, yy + 11);
-      doc.setFont('P','bold'); doc.setFontSize(8.5); doc.setTextColor(230,230,230); doc.text(l[i][1], x + 5, yy + 16.5);
-      doc.setFont('P','normal'); doc.setFontSize(7.5); doc.setTextColor(...TEAL); doc.text(l[i][2] || '', x + 5, yy + 21);
+      doc.setFillColor(...CARD); doc.setDrawColor(...BD); doc.setLineWidth(0.3); doc.roundedRect(x, yy, cw, ch, 1, 1, 'FD');
+      doc.setFont('LS','bold'); doc.setFontSize(19); doc.setTextColor(...INK); doc.text(String(l[i][0]), x + 5, yy + 11);
+      doc.setFont('P','bold'); doc.setFontSize(8.5); doc.setTextColor(64,64,64); doc.text(l[i][1], x + 5, yy + 16.5);
+      const sub = l[i][2] || '', bom = /^\+/.test(sub), ruim = /^-/.test(sub), corS = l[i][3] || (!bom && !ruim ? MUT : (bom !== !!l[i][4]) ? GRN : RED);
+      doc.setFont('P','normal'); doc.setFontSize(7.5); doc.setTextColor(...corS); doc.text(sub, x + 5, yy + 21);
       if(c === 2 || i === l.length - 1) y += ch + 4; } };
-  const hbar = (rot, v, max, cor) => { espaco(8); doc.setFont('P','normal'); doc.setFontSize(9); doc.setTextColor(230,230,230); doc.text(doc.splitTextToSize(rot, 70)[0], M, y); const bx = M + 74, bw = W - 2 * M - 88;
-    doc.setFillColor(30,30,30); doc.roundedRect(bx, y - 3, bw, 3.6, 1.8, 1.8, 'F'); if(v) { doc.setFillColor(...(cor || TEAL)); doc.roundedRect(bx, y - 3, Math.max(3.6, bw * v / (max || 1)), 3.6, 1.8, 1.8, 'F'); }
+  const hbar = (rot, v, max, cor) => { espaco(8); doc.setFont('P','normal'); doc.setFontSize(9); doc.setTextColor(...TX); doc.text(doc.splitTextToSize(rot, 70)[0], M, y); const bx = M + 74, bw = W - 2 * M - 88;
+    doc.setFillColor(238,238,238); doc.roundedRect(bx, y - 3, bw, 3.6, 0.6, 0.6, 'F'); if(v) { doc.setFillColor(...(cor || TEAL)); doc.roundedRect(bx, y - 3, Math.max(3.6, bw * v / (max || 1)), 3.6, 0.6, 0.6, 'F'); }
     doc.setFont('P','bold'); doc.text(String(v), W - M, y, { align: 'right' }); y += 7; };
   const vbars = (dados, fmtV) => { const h = 34; espaco(h + 12); const n = dados.length, bw = (W - 2 * M) / n, max = Math.max(...dados.map(d => d.v || 0), 1), base = y + h;
-    doc.setDrawColor(60,60,60); doc.setLineWidth(0.2); doc.line(M, base, W - M, base);
-    dados.forEach((d, i) => { const x = M + i * bw; if(d.v){ const bh = Math.max(1.5, h * d.v / max); doc.setFillColor(...(d.c === 'up' ? GRN : d.c === 'mid' ? YEL : d.c === 'down' ? [229,72,77] : TEAL)); doc.roundedRect(x + bw * 0.18, base - bh, bw * 0.64, bh, 1, 1, 'F'); }
+    doc.setDrawColor(...BD); doc.setLineWidth(0.3); doc.line(M, base, W - M, base);
+    dados.forEach((d, i) => { const x = M + i * bw; if(d.v){ const bh = Math.max(1.5, h * d.v / max); doc.setFillColor(...(d.c === 'up' ? GRN : d.c === 'mid' ? YEL : d.c === 'down' ? RED : INK)); doc.roundedRect(x + bw * 0.18, base - bh, bw * 0.64, bh, 0.4, 0.4, 'F'); }
       doc.setFont('P','normal'); doc.setFontSize(n > 16 ? 5.5 : 7); doc.setTextColor(...MUT); doc.text(d.r, x + bw / 2, base + 4, { align: 'center' });
-      if(d.v !== null && d.v !== undefined && n <= 16){ doc.setTextColor(230,230,230); doc.text(fmtV ? fmtV(d.v) : String(d.v), x + bw / 2, base - (d.v ? Math.max(1.5, h * d.v / max) : 0) - 1.5, { align: 'center' }); } });
+      if(d.v !== null && d.v !== undefined && n <= 16){ doc.setTextColor(...TX); doc.text(fmtV ? fmtV(d.v) : String(d.v), x + bw / 2, base - (d.v ? Math.max(1.5, h * d.v / max) : 0) - 1.5, { align: 'center' }); } });
     y = base + 10; };
   const fmtNota = v => v === null ? '-' : String(Math.round(v * 10) / 10).replace('.', ',');
   // Capa / cabeçalho
-  fundo(); doc.addImage(A.logo, 'PNG', M, 14, 34, 34 / 2.066);
-  selo('Gerado em ' + new Date().toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}), W - M - 52, 23, YEL);
-  y = 48; doc.setFont('LS','bold'); doc.setFontSize(30); doc.setTextColor(255,255,255); doc.text('Relatório ', M, y); const tw = doc.getTextWidth('Relatório '); doc.setTextColor(...TEAL); doc.text(NOME_PER[per], M + tw, y);
-  y += 9; doc.setFont('P','bold'); doc.setFontSize(12); doc.setTextColor(255,255,255); doc.text(nomeP, M, y);
+  fundo(); doc.setFillColor(0,0,0); doc.rect(0, 0, W, 50, 'F'); doc.addImage(A.re, 'JPEG', 0, 0, W, W * 330 / 1240 > 50 ? 50 : W * 330 / 1240, 'relevoE'); doc.setFillColor(0,0,0);
+  doc.addImage(A.logo, 'PNG', M, 12, 34, 34 / 2.066, 'logoVM', 'FAST');
+  doc.setFont('P','normal'); doc.setFontSize(8); doc.setTextColor(170,170,170); doc.text('Gerado em ' + new Date().toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}), W - M, 20, { align: 'right' });
+  doc.setFont('LS','bold'); doc.setFontSize(22); doc.setTextColor(255,255,255); doc.text('Relatório ' + NOME_PER[per], M, 42);
+  y = 62; doc.setFont('P','bold'); doc.setFontSize(12); doc.setTextColor(...INK); doc.text(nomeP, M, y);
   y += 6; doc.setFont('P','normal'); doc.setFontSize(10); doc.setTextColor(...MUT); doc.text(rotIntervalo(ini, fim) + (per !== 'Dia' && S.dias.length ? ` · ${S.dias.length} dia${S.dias.length>1?'s':''} com registro` : ''), M, y);
   y += 8;
   kpis([
@@ -1273,17 +1282,17 @@ async function gerarRelatorio(per, dataRef, pessoaId){
     [S.msgs.length, 'mensagens enviadas', delta(S.msgs.length, P.msgs.length)],
     [fmtNota(S.nota), 'nota do feedback', S.fbs.length ? `${S.fbs.length} feedback${S.fbs.length>1?'s':''}` + (P.nota !== null && S.nota !== null ? ' · ' + delta(S.nota, P.nota) : '') : 'sem feedback'],
     [S.entraram, 'novos assinantes', delta(S.entraram, P.entraram)],
-    [S.sairam, 'cancelamentos', S.voltaram || S.recuperados ? `${Math.max(S.voltaram, S.recuperados)} voltaram` : delta(S.sairam, P.sairam)],
+    [S.sairam, 'cancelamentos', S.voltaram || S.recuperados ? `${Math.max(S.voltaram, S.recuperados)} voltaram` : delta(S.sairam, P.sairam), S.voltaram || S.recuperados ? GRN : null, true],
     [`${S.indFech.length}/${S.indReg.length}`, 'indicações fechadas / vieram', '']
   ]);
   // Análise
-  const AN = analisaDia(S, per), corAn = AN.cls === 'Positivo' ? GRN : AN.cls === 'Médio' ? YEL : [229,72,77];
+  const AN = analisaDia(S, per), corAn = AN.cls === 'Positivo' ? GRN : AN.cls === 'Médio' ? YEL : RED;
   titulo('Análise do', per === 'Dia' ? 'feedback' : 'período');
   espaco(14); const sw = selo(AN.cls.toUpperCase(), M, y, corAn, AN.cls === 'Médio' ? [0,0,0] : [255,255,255]);
   doc.setFont('P','normal'); doc.setFontSize(9); doc.setTextColor(...MUT); doc.text(`Pontuação ${AN.pts}/100`, M + sw + 4, y); y += 8;
   const bullet = (t, cor) => { espaco(6); doc.setFillColor(...cor); doc.circle(M + 1.6, y - 1.3, 1.3, 'F'); texto(t, { x: 6, s: 9.5 }); y += 0.8; };
   if(AN.bom.length){ texto('Pontos positivos', { b: true, s: 10, c: GRN }); for(const t of AN.bom) bullet(t, GRN); y += 2; }
-  if(AN.melhorar.length){ texto('O que melhorar', { b: true, s: 10, c: YEL }); for(const t of AN.melhorar) bullet(t, YEL); }
+  if(AN.melhorar.length){ texto('O que melhorar', { b: true, s: 10, c: YELT }); for(const t of AN.melhorar) bullet(t, YEL); }
   relUltimoAn = AN;
   // Tarefas
   titulo('Tarefas da', 'recepção');
@@ -1291,8 +1300,8 @@ async function gerarRelatorio(per, dataRef, pessoaId){
     const l = tarefasDoDia(ini); if(!l.length) texto('Nenhuma tarefa cadastrada para este dia.', { c: MUT });
     for(const tu of TURNOS){ const g = l.filter(t => t.turno === tu); if(!g.length) continue; espaco(10); texto(tu, { b: true, s: 10.5, c: TEAL });
       for(const t of g){ const f = S.tf.find(x => x.tarefa_id === t.id) || (!pessoaId ? null : feitas.find(x => x.tarefa_id === t.id && x.dia === ini && x.feito));
-        espaco(6); if(f){ doc.setFillColor(...GRN); doc.circle(M + 2, y - 1.3, 1.8, 'F'); } else { doc.setDrawColor(110,110,110); doc.setLineWidth(0.4); doc.circle(M + 2, y - 1.3, 1.8, 'S'); }
-        texto(t.titulo + (f ? `  ·  ${f.por_nome} às ${new Date(f.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : '  ·  não feita'), { x: 7, s: 9.5, c: f ? [230,230,230] : [200,160,160] }); } }
+        espaco(6); if(f){ doc.setFillColor(...GRN); doc.circle(M + 2, y - 1.3, 1.8, 'F'); } else { doc.setDrawColor(...RED); doc.setLineWidth(0.4); doc.circle(M + 2, y - 1.3, 1.8, 'S'); }
+        texto(t.titulo + (f ? `  ·  ${f.por_nome} às ${new Date(f.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}` : '  ·  não feita'), { x: 7, s: 9.5, c: f ? TX : [190,55,60] }); } }
   } else {
     const sp = subPeriodos(per, ini, fim);
     texto(`${S.tf.length} tarefas marcadas como feitas${S.esperadas ? ` de ${S.esperadas} esperadas nos dias com registro` : ''}.`, { s: 9.5 });
@@ -1312,7 +1321,7 @@ async function gerarRelatorio(per, dataRef, pessoaId){
   if(per === 'Dia'){
     const f = S.fbs[0] || (!pessoaId ? null : fbDe(ini));
     if(!f) texto('Feedback não enviado.', { c: MUT });
-    else { espaco(10); selo('Nota ' + f.nota + '/5', M, y, f.nota >= 4 ? GRN : YEL, f.nota >= 4 ? [255,255,255] : [0,0,0]); y += 7;
+    else { espaco(10); selo('Nota ' + f.nota + '/5', M, y, f.nota >= 4 ? GRN : f.nota >= 3 ? YEL : RED, f.nota === 3 ? [0,0,0] : [255,255,255]); y += 7;
       const nums = FB_NUM.filter(([k]) => f[k] !== null && f[k] !== undefined).map(([k, l]) => `${l}: ${f[k]}`); if(nums.length) texto(nums.join('   ·   '), { s: 9.5 });
       if(f.caixa) texto(`Caixa: ${f.caixa}${f.caixa_dif ? ' (' + f.caixa_dif + ')' : ''}`, { s: 9.5 });
       for(const [k, l] of FB_CAMPOS) if(f[k]){ y += 1.5; texto(l, { b: true, s: 9.5, c: TEAL }); texto(f[k], { s: 9.5 }); } }
