@@ -13,10 +13,11 @@ const SEC = {
 };
 const ORDER = ['ideias','estrategias','mensagens','pendencias','reunioes','melhorias'];
 const OPEN = {Nova:1,'A fazer':1,Testando:1,Rascunho:1,'Em teste':1,Aberta:1,Agendada:1,Avaliando:1};
-const CLS = {Nova:'novo','A fazer':'novo',Rascunho:'novo',Aberta:'novo',Agendada:'novo',Testando:'and','Em teste':'and',Avaliando:'and','Na prática':'ok','Deu certo':'ok',Resolvida:'ok',Realizada:'ok','Virou ação':'ok',Dono:'ok',Liberado:'and',Aguardando:'novo',Recepção:'and',Regular:'ok',Atrasado:'novo','A contatar':'novo',Contatado:'and',Voltou:'ok','Não quer':'off'};
+const CLS = {Nova:'novo','A fazer':'novo',Rascunho:'novo',Aberta:'novo',Agendada:'novo',Testando:'and','Em teste':'and',Avaliando:'and','Na prática':'ok','Deu certo':'ok',Resolvida:'ok',Realizada:'ok','Virou ação':'ok',Dono:'ok',Liberado:'and',Aguardando:'novo',Recepção:'and',Regular:'ok',Atrasado:'novo',Inadimplente:'urg','A contatar':'novo',Contatado:'and',Voltou:'ok','Não quer':'off'};
 
 const IC = (d) => `<svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONES = {
+  novos:'<circle cx="10" cy="8" r="4"/><path d="M3 21v-1a7 7 0 0 1 11-5.7"/><path d="M19 14v6M16 17h6"/>',
   relatorio:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
   painel:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
   ideias:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
@@ -46,7 +47,7 @@ const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
-try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='importar'||h==='rotina'||h==='comprar'||h==='indicacoes'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
+try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='importar'||h==='novos'||h==='rotina'||h==='comprar'||h==='indicacoes'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
 
 let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2800); }
 
@@ -183,11 +184,13 @@ function tabs(){
   const pend = perfis.filter(p => !p.aprovado).length;
   const t = [['painel','Dashboard',0], ...ORDER.map(k => [k, SEC[k].nome, items.filter(i => i.secao===k && aberto(i)).length])];
   t.push(['espera','Aguardando horário',clientes.filter(c => c.aguardando).length], ['clientes','Clientes',0]);
+  if(gestao()) t.push(['novos','Clientes novos', novosOk ? novos.filter(n => !n.barbeiro).length : 0]);
   if(gestao()){ const r = rotinaOk && tarefas.length ? resumoDia(hoje()) : null;
     t.push(['rotina','Rotina da recepção', r ? r.total - r.feitas : 0]); t[t.length-1].push('sep'); }
   t.push(['comprar','Comprar e consertar', compOk && eu?.papel === 'dono' ? comprasAbertas().length : 0]); if(!gestao()) t[t.length-1].push('sep');
   if(gestao()) t.push(['vmclub','Assinantes VM Club',assin.filter(a => /atras/i.test(a.status)).length], ['indicacoes','Indicações VM Club', indOk ? indic.filter(i => i.status === 'Veio').length : 0]);
-  if(eu?.papel === 'dono') t.push(['importar','Importar planilhas',0], ['equipe','Equipe',pend]);
+  if(gestao()) t.push(['importar','Importar planilhas',0]);
+  if(eu?.papel === 'dono') t.push(['equipe','Equipe',pend]);
   $('#tabs').innerHTML = t.map(([k,n,c,sp]) => `<button class="mi${k==='equipe'||k==='espera'||sp?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
   $('#here').textContent = (t.find(x => x[0]===tab)||t[0])[1];
 }
@@ -251,8 +254,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : secao(tab);
-  $('#fab').hidden = tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : secao(tab);
+  $('#fab').hidden = tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -378,7 +381,7 @@ function cardCli(c, tipo){
   else {
     if(c.aguardando) m.push('<span class="flag">Na lista de espera</span>');
     if(c.ultima_visita) m.push((sumido(c) ? '<span class="flag">Sumido</span> · ' : '') + 'Última visita '+esc(fmtData(c.ultima_visita)));
-    const as = assinDe(c); if(as) m.push(`<span class="flag">${esc(familia(as.plano)==='Planos antigos' ? 'VM Club antigo' : 'VM Club '+familia(as.plano))}${/atras/i.test(as.status)?' · atrasado':''}</span>`);
+    const as = assinDe(c); if(as) m.push(`<span class="flag">${esc(familia(as.plano)==='Planos antigos' ? 'VM Club antigo' : 'VM Club '+familia(as.plano))}${/atras/i.test(as.status)?' · inadimplente':''}</span>`);
     else if(c.vm_club==='assinante') m.push('<span class="flag">VM Club</span>'); else if(c.vm_club==='convidado') m.push('Convidado pro VM Club');
     if(c.corte) m.push('Corte: '+esc(c.corte));
     if(aniversariante(c)) m.push('<span class="flag">Aniversário '+esc(fmtData(c.nascimento).slice(0,5))+'</span>');
@@ -482,7 +485,8 @@ async function lerPlanilha(arquivo){
       email: acha(cabs, h => h.includes('email') || h.includes('e-mail')),
       nascimento: acha(cabs, h => h.includes('nasc') || h.includes('aniver')),
       cadastro: acha(cabs, h => h.includes('cadastro')),
-      ultima_visita: acha(cabs, h => h.includes('visita'))
+      ultima_visita: acha(cabs, h => h.includes('visita')),
+      barbeiro: acha(cabs, h => ['barbeiro','profissional','colaborador','atendente'].some(p => h.includes(p)))
     } };
   telaImportacao();
 }
@@ -498,7 +502,8 @@ function preparaImportacao(){
     porCod.set(codigo, { codigo, nome, telefone: tel, email: /@/.test(email) ? email.slice(0,120) : '',
       nascimento: col.nascimento ? dataBR(l[col.nascimento]) : null,
       cadastro: col.cadastro ? dataBR(l[col.cadastro]) : null,
-      ultima_visita: col.ultima_visita ? dataBR(l[col.ultima_visita]) : null });
+      ultima_visita: col.ultima_visita ? dataBR(l[col.ultima_visita]) : null,
+      _barbeiro: col.barbeiro ? String(l[col.barbeiro] ?? '').trim().slice(0,60) : '' });
   }
   const ja = new Set(clientes.map(c => c.codigo)), lista = [...porCod.values()];
   return { lista, novos: lista.filter(c => !ja.has(c.codigo)).length, atualizados: lista.filter(c => ja.has(c.codigo)).length, semTel, semNome };
@@ -521,12 +526,25 @@ function telaImportacao(){
 }
 async function confirmaImportacao(btn){
   const { lista } = preparaImportacao(); btn.disabled = true;
+  const ja = new Set(clientes.map(c => c.codigo)), primeiraVez = !clientes.length;
+  const chegaram = primeiraVez ? [] : lista.filter(c => !ja.has(c.codigo));
+  const semB = ({ _barbeiro, ...c }) => c;
   for(let i = 0; i < lista.length; i += 500){
     btn.textContent = `Importando ${Math.min(i+500, lista.length)} de ${lista.length}…`;
-    const r = await sb.from('clientes').upsert(lista.slice(i, i+500), { onConflict: 'codigo' });
+    const r = await sb.from('clientes').upsert(lista.slice(i, i+500).map(semB), { onConflict: 'codigo' });
     if(r.error){ toast('Erro ao importar: '+r.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
   }
-  $('#dlg').close(); importacao = null; toast(`${lista.length} clientes importados`); carregarClientes();
+  let nNovos = 0;
+  if(novosOk && chegaram.length){
+    const reg = chegaram.map(c => ({ codigo: c.codigo, nome: c.nome, telefone: c.telefone || '', primeiro_atendimento: c.cadastro || c.ultima_visita || hoje(), barbeiro: c._barbeiro || '' }));
+    const r = await sb.from('clientes_novos').upsert(reg, { onConflict: 'codigo', ignoreDuplicates: true });
+    if(!r.error) nNovos = reg.length;
+  }
+  if(novosOk && importacao?.col?.barbeiro){ // export trouxe a coluna do barbeiro: preenche quem ainda está sem
+    const porCod = new Map(lista.filter(c => c._barbeiro).map(c => [c.codigo, c._barbeiro]));
+    for(const n of novos.filter(n => !n.barbeiro && porCod.has(n.codigo)).slice(0, 300)) await sb.from('clientes_novos').update({ barbeiro: porCod.get(n.codigo) }).eq('id', n.id);
+  }
+  $('#dlg').close(); importacao = null; toast(`${lista.length} clientes importados` + (nNovos ? ` · ${nNovos} foram para Clientes novos` : '')); carregarClientes(); carregarNovos().then(render);
 }
 
 /* ================= ASSINANTES VM CLUB ================= */
@@ -599,7 +617,7 @@ async function salvarCanc(id, up){
   Object.assign(canc.find(x => x.id === id) || {}, r.data[0]); return true;
 }
 const MODELOS_CLUB = [
-  {id:'cobranca', nome:'Cobrança gentil (atrasado)', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que a mensalidade do seu {plano} com vencimento em {vencimento} ainda não aparece como paga. Pode ter sido só um problema no cartão. Se precisar de ajuda pra regularizar, é só chamar aqui. Obrigado!'},
+  {id:'cobranca', nome:'Cobrança gentil (inadimplente)', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que a mensalidade do seu {plano} com vencimento em {vencimento} ainda não aparece como paga. Pode ter sido só um problema no cartão. Se precisar de ajuda pra regularizar, é só chamar aqui. Obrigado!'},
   {id:'migrar', nome:'Migrar do plano antigo', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Você está no {plano}, da versão antiga do VM Club. Agora temos os planos Start, Prime e Black, com mais benefícios, como trazer amigos e descontos em produtos. Quer que eu te explique qual combina mais com você?'},
   {id:'geral', nome:'Só abrir a conversa', txt:'Olá, {nome}! Aqui é da VM BARBEARIA.'}
 ];
@@ -607,17 +625,17 @@ function viewClub(){
   const cab = `<div class="hd"><h1>Assinantes <em>VM Club</em></h1></div>${brush}`;
   if(!assinOk) return cab + `<div class="empty">Falta criar a tabela de assinantes no banco.<br>Rode o arquivo <b>schema-vmclub.sql</b> no SQL Editor do Supabase.</div>`;
   const imp = eu.papel==='dono' ? `<button class="btn y" type="button" id="importarClub">Importar contratos</button>` : '';
-  if(!assin.length) return cab + `<p class="lead">Importe o relatório de contratos ativos do Cel Cash para ver assinantes, atrasados e receita.</p><div class="busca">${imp}</div><div class="empty">Nenhum contrato importado ainda.</div>`;
+  if(!assin.length) return cab + `<p class="lead">Importe o relatório de contratos ativos do Cel Cash para ver assinantes e clientes inadimplentes.</p><div class="busca">${imp}</div><div class="empty">Nenhum contrato importado ainda.</div>`;
   const total = assin.reduce((s,a) => s + Number(a.valor||0), 0), atr = assin.filter(a => /atras/i.test(a.status));
   const fam = FAM_ORDEM.map(f => { const l = assin.filter(a => familia(a.plano) === f); return {f, n:l.length, v:l.reduce((s,a) => s + Number(a.valor||0), 0)}; }).filter(x => x.n);
   const maxV = Math.max(...fam.map(x => x.n), 1);
   const quando = assin[0]?.importado_em ? new Date(assin[0].importado_em).toLocaleDateString('pt-BR') : '';
   const ant = assin.filter(a => familia(a.plano) === 'Planos antigos').length;
   return cab + `<p class="lead">Contratos ativos importados do Cel Cash${quando?` em ${esc(quando)}`:''}. Para atualizar, importe o relatório novo: ele substitui a lista inteira.</p>
-  <div class="flow"><div><strong>${assin.length}</strong><span>assinantes ativos</span></div><div><strong>${atr.length}</strong><span>atrasados</span></div><div><strong>${cancOk ? canc.filter(c => c.status === 'A contatar').length : 0}</strong><span>cancelados para chamar</span></div></div>
+  <div class="flow"><div><strong>${assin.length}</strong><span>assinantes ativos</span></div><div><strong>${atr.length}</strong><span>clientes inadimplentes</span></div><div><strong>${cancOk ? canc.filter(c => c.status === 'A contatar').length : 0}</strong><span>cancelados para chamar</span></div></div>
   <div class="planos">${fam.map(x => `<div class="pl"><span class="pl-n">${esc(x.f)}</span><span class="pl-bar"><i style="width:${(x.n/maxV*100).toFixed(1)}%"></i></span><span class="pl-v">${x.n}</span></div>`).join('')}</div>
   <div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off">${imp}</div>
-  <div class="filt"><button data-fclub="atrasados" aria-pressed="${filtroClub==='atrasados'}">Atrasados (${atr.length})</button><button data-fclub="antigos" aria-pressed="${filtroClub==='antigos'}">Planos antigos (${ant})</button><button data-fclub="todos" aria-pressed="${filtroClub==='todos'}">Todos (${assin.length})</button><button data-fclub="cancelados" aria-pressed="${filtroClub==='cancelados'}">Cancelados (${cancOk ? canceladosAbertos().length : '!'})</button></div>
+  <div class="filt"><button data-fclub="atrasados" aria-pressed="${filtroClub==='atrasados'}">Clientes inadimplentes (${atr.length})</button><button data-fclub="antigos" aria-pressed="${filtroClub==='antigos'}">Planos antigos (${ant})</button><button data-fclub="todos" aria-pressed="${filtroClub==='todos'}">Todos (${assin.length})</button><button data-fclub="cancelados" aria-pressed="${filtroClub==='cancelados'}">Cancelados (${cancOk ? canceladosAbertos().length : '!'})</button></div>
   ${filtroClub==='cancelados' ? `<p class="count">Quem estava num relatório e não apareceu no seguinte. Chame no WhatsApp e marque a situação. Se a pessoa voltar a assinar, ela é marcada como “Voltou” sozinha na próxima importação.</p>` : ''}
   <div class="list" id="clublist">${filtroClub==='cancelados' ? listaCanc() : listaClub()}</div>`;
 }
@@ -628,12 +646,12 @@ function listaClub(){
   const q = buscaClub.trim().toLowerCase(), qd = soDig(q);
   if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano||'').toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
   l = [...l].sort((a,b) => (a.vencimento||'').localeCompare(b.vencimento||''));
-  if(!l.length) return `<div class="empty">${filtroClub==='atrasados' && !q ? 'Nenhum atrasado.' : 'Nenhum contrato encontrado.'}</div>`;
+  if(!l.length) return `<div class="empty">${filtroClub==='atrasados' && !q ? 'Nenhum cliente inadimplente.' : 'Nenhum contrato encontrado.'}</div>`;
   return l.slice(0,120).map(a => {
     const atrasado = /atras/i.test(a.status), sug = atrasado ? 'cobranca' : familia(a.plano)==='Planos antigos' ? 'migrar' : 'geral';
     return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(a.nome || 'Sem nome')}</h3>
       <div class="meta"><span>${esc(a.plano)}</span><span>Vence ${esc(fmtData(a.vencimento))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div></div>
-      <div class="cli-acts">${chip(atrasado ? 'Atrasado' : 'Regular')}${a.telefone ? `<button class="btn wa" type="button" data-msgassin="${esc(a.id)}" data-sug="${sug}">WhatsApp</button>` : ''}</div></div>`;
+      <div class="cli-acts">${chip(atrasado ? 'Inadimplente' : 'Regular')}${a.telefone ? `<button class="btn wa" type="button" data-msgassin="${esc(a.id)}" data-sug="${sug}">WhatsApp</button>` : ''}</div></div>`;
   }).join('') + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
 }
 function abrirMsgAssin(id, sug){
@@ -663,13 +681,16 @@ async function lerContratos(arquivo){
       valor: reaisNum(l[col.valor]), status: String(l[col.status] ?? '').trim().slice(0,30) }));
   const novas = new Set(lista.map(chaveAssin)), velhas = new Map(assin.map(a => [chaveAssin(a), a]));
   const saidas = [...velhas].filter(([k]) => !novas.has(k)).map(([,a]) => a);
-  const voltas = canc.filter(c => c.status !== 'Voltou' && novas.has(c.chave));
-  impClub = { arquivo: arquivo.name, lista, saidas, voltas };
+  const voltasTodas = canc.filter(c => c.status !== 'Voltou' && novas.has(c.chave));
+  // sumiu do relatório há poucos dias e ninguém chamou: foi só falha do relatório, não cancelamento
+  const blips = voltasTodas.filter(c => c.status === 'A contatar' && !c.contatado_em && c.cancelado_em && (Date.now() - new Date(c.cancelado_em)) < 7 * 864e5);
+  const voltas = voltasTodas.filter(c => !blips.includes(c));
+  impClub = { arquivo: arquivo.name, lista, saidas, voltas, blips };
   const total = lista.reduce((s,a) => s + a.valor, 0), atr = lista.filter(a => /atras/i.test(a.status)).length;
   cliAtual = null; atual = null; cliMsg = null;
   $('#frm').innerHTML = `<h2>Importar <span style="color:var(--teal)">contratos</span></h2>
   <p style="margin:0;color:#cfcfcf">${esc(arquivo.name)}</p>
-  <div class="flow" style="margin:0"><div><strong>${lista.length}</strong><span>contratos</span></div><div><strong>${new Set(lista.map(chaveAssin)).size}</strong><span>assinantes</span></div><div><strong>${atr}</strong><span>atrasados</span></div></div>
+  <div class="flow" style="margin:0"><div><strong>${lista.length}</strong><span>contratos</span></div><div><strong>${new Set(lista.map(chaveAssin)).size}</strong><span>assinantes</span></div><div><strong>${atr}</strong><span>inadimplentes</span></div></div>
   ${assin.length ? `<div class="flow" style="margin:0"><div><strong>${saidas.length}</strong><span>saíram (vão para Cancelados)</span></div><div><strong>${voltas.length}</strong><span>cancelados que voltaram</span></div><div><strong>${lista.filter(a => !velhas.has(chaveAssin(a))).length}</strong><span>assinantes novos</span></div></div>` : ''}
   ${saidas.length && saidas.length > assin.length / 2 ? `<p style="margin:0;font-size:13px;color:var(--yel)">Atenção: mais da metade dos assinantes sumiu nesse relatório. Confira se é o relatório completo de contratos ativos antes de importar.</p>` : ''}
   ${!cancOk && saidas.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">A lista de cancelados ainda não existe no banco (rode schema-cancelados.sql). Sem ela, quem saiu não será guardado.</p>` : ''}
@@ -686,15 +707,22 @@ async function confirmaContratos(btn){
     const r = await sb.from('assinaturas').insert(lista.slice(i, i+500).map(a => ({...a, importado_em: agora})));
     if(r.error){ toast('Erro ao importar: '+r.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
   }
-  const { saidas = [], voltas = [] } = impClub;
+  const { saidas = [], voltas = [], blips = [] } = impClub;
+  if(cancOk && blips.length){ const r = await sb.from('cancelados').delete().in('id', blips.map(v => v.id)); if(r.error) await sb.from('cancelados').update({ status: 'Voltou', voltou_em: agora }).in('id', blips.map(v => v.id)); }
   if(cancOk && saidas.length){
     const reg = saidas.map(a => ({ chave: chaveAssin(a), nome: a.nome, email: a.email || '', telefone: a.telefone || '', plano: a.plano, valor: a.valor, cancelado_em: agora, status: 'A contatar', voltou_em: null, contatado_em: null }));
     for(let i = 0; i < reg.length; i += 500){ const r = await sb.from('cancelados').upsert(reg.slice(i, i+500), { onConflict: 'chave' }); if(r.error){ toast('Contratos importados, mas não consegui guardar os cancelados: '+r.error.message); break; } }
   }
-  { const novosN = assin.length ? lista.filter(a => !new Set(assin.map(chaveAssin)).has(chaveAssin(a))).length : 0, cnt = f => lista.filter(a => familia(a.plano) === f).length;
-    await sb.from('club_historico').insert({ dia: hoje(), ativos: lista.length, atrasados: lista.filter(a => /atras/i.test(a.status)).length, start: cnt('Start'), prime: cnt('Prime'), black: cnt('Black'), antigos: cnt('Planos antigos'), outros: cnt('Outros'), entraram: novosN, sairam: saidas.length, voltaram: voltas.length }); }
+  { const jaAssin = new Set([...assin.map(chaveAssin), ...blips.map(b => b.chave)]), novosN = assin.length ? lista.filter(a => !jaAssin.has(chaveAssin(a))).length : 0, cnt = f => lista.filter(a => familia(a.plano) === f).length;
+    const foto = { dia: hoje(), ativos: lista.length, atrasados: lista.filter(a => /atras/i.test(a.status)).length, start: cnt('Start'), prime: cnt('Prime'), black: cnt('Black'), antigos: cnt('Planos antigos'), outros: cnt('Outros') };
+    const mov = { entraram: novosN, sairam: saidas.length - blips.length, voltaram: voltas.length };
+    const ja = hist.filter(h => h.dia === hoje()).pop();
+    let rh = null;
+    if(ja) rh = await sb.from('club_historico').update({ ...foto, entraram: ja.entraram + mov.entraram, sairam: ja.sairam + mov.sairam, voltaram: ja.voltaram + mov.voltaram }).eq('id', ja.id).select();
+    if(!ja || rh?.error || !rh?.data?.length) rh = await sb.from('club_historico').insert({ ...foto, ...mov }).select();
+    if(rh && !rh.error && rh.data?.[0]){ hist = hist.filter(h => h.id !== rh.data[0].id).concat(rh.data[0]); } }
   if(cancOk && voltas.length){ await sb.from('cancelados').update({ status: 'Voltou', voltou_em: agora }).in('id', voltas.map(v => v.id)); }
-  $('#dlg').close(); impClub = null; toast(`${lista.length} contratos importados` + (saidas.length ? ` · ${saidas.length} foram para Cancelados` : '') + (voltas.length ? ` · ${voltas.length} voltaram` : '')); carregarAssin();
+  $('#dlg').close(); impClub = null; toast(`${lista.length} contratos importados` + (saidas.length ? ` · ${saidas.length} foram para Cancelados` : '') + (voltas.length ? ` · ${voltas.length} voltaram` : '') + (blips.length ? ` · ${blips.length} reapareceram (não eram cancelamento)` : '')); carregarAssin();
 }
 
 /* ================= ROTINA DA RECEPÇÃO ================= */
@@ -955,7 +983,7 @@ function checaIndic(a, tel, dia){
   if(!tel) prob.push('Informe um WhatsApp válido do convidado.');
   const f = familia(a.plano), mes = dia.slice(0,7), usadas = indic.filter(i => i.assinante_tel === a.telefone && i.dia.slice(0,7) === mes).length;
   if(usadas >= COTA[f]) prob.push(`${primeiro(a.nome)} já usou ${usadas} de ${COTA[f]} convidado${COTA[f]>1?'s':''} neste mês (${f}).`);
-  if(/atras/i.test(a.status)) prob.push(`${primeiro(a.nome)} está com a mensalidade atrasada.`);
+  if(/atras/i.test(a.status)) prob.push(`${primeiro(a.nome)} está inadimplente (mensalidade em aberto).`);
   if(tel){
     const ja = indic.find(i => i.convidado_tel === tel); if(ja) prob.push(`Esse convidado já veio antes, trazido por ${ja.assinante_nome} em ${fmtData(ja.dia)}.`);
     const cli = clientes.find(c => c.telefone === tel); if(cli) prob.push(`Esse telefone já é cliente da barbearia (${cli.nome}).`);
@@ -1059,7 +1087,7 @@ function painelDash(){
   const comp = compOk ? comprasAbertas().length : 0, urgC = compOk ? comprasAbertas().filter(c => c.urgencia === 'Urgente').length : 0, r = rotinaOk ? resumoDia(hoje()) : { total:0, feitas:0 }, fb = rotinaOk && fbDe(hoje());
   const pendA = items.filter(i => i.secao === 'pendencias' && i.status === 'Aberta').length;
   if(urgC) fazer.push(`<button class="todo urg" type="button" data-tab="comprar"><b>${urgC}</b><span>urgente${urgC>1?'s':''} para comprar ou consertar</span></button>`);
-  add(atr, 'assinantes atrasados', 'vmclub', 'data-dfclub="atrasados"');
+  add(atr, 'clientes inadimplentes', 'vmclub', 'data-dfclub="atrasados"');
   add(cancA, 'cancelados para chamar', 'vmclub', 'data-dfclub="cancelados"');
   add(indA, 'convidados para chamar', 'indicacoes');
   add(esp, 'aguardando horário', 'espera');
@@ -1068,6 +1096,9 @@ function painelDash(){
   if(rotinaOk && r.total && r.feitas < r.total) add(r.total - r.feitas, 'tarefas da recepção abertas', 'rotina');
   if(rotinaOk && !fb) fazer.push(`<button class="todo" type="button" data-tab="rotina"><b>!</b><span>feedback do dia pendente</span></button>`);
   add(pendA, 'pendências em aberto', 'pendencias');
+  const nSemB = novosOk ? novos.filter(n => !n.barbeiro).length : 0; add(nSemB, `cliente${nSemB>1?'s':''} novo${nSemB>1?'s':''} sem barbeiro`, 'novos', 'data-dfnovos="sembarbeiro"');
+  const nMes = novosOk ? novosDoMes() : [], nAss = nMes.filter(assinDeNovo).length, nConv = nMes.length ? Math.round(nAss / nMes.length * 100) : 0;
+  const nPorB = {}; for(const n of nMes){ const k = n.barbeiro || 'Sem barbeiro'; nPorB[k] = nPorB[k] || { n: 0, a: 0 }; nPorB[k].n++; if(assinDeNovo(n)) nPorB[k].a++; }
   const fam = FAM_ORDEM.map(f => ({ rotulo: f, v: assin.filter(a => familia(a.plano) === f).length })).filter(x => x.v);
   const mes = anoMes(), hm = hist.filter(h => h.dia.slice(0,7) === mes);
   const entr = hm.reduce((s,h) => s + h.entraram, 0), sai = hm.reduce((s,h) => s + h.sairam, 0), volt = hm.reduce((s,h) => s + h.voltaram, 0);
@@ -1082,13 +1113,14 @@ function painelDash(){
   <div class="todos">${fazer.length ? fazer.join('') : '<div class="empty" style="grid-column:1/-1">Tudo em dia por aqui.</div>'}</div>
   <h2 class="s">Números</h2>
   <div class="kpis">
-    ${kpi(assin.length, 'assinantes ativos', assin.length ? (atr ? `<span class="t-down">${atr} atrasado${atr===1?'':'s'}</span>` : 'nenhum atrasado') : 'importe os contratos')}
+    ${kpi(assin.length, 'assinantes ativos', assin.length ? (atr ? `<span class="t-down">${atr} inadimplente${atr===1?'':'s'}</span>` : 'nenhum inadimplente') : 'importe os contratos')}
     ${kpi(clientes.length.toLocaleString('pt-BR'), 'clientes cadastrados', `${clientes.filter(sumido).length.toLocaleString('pt-BR')} sumidos`)}
     ${kpi(entr ? `<span class="t-up">${entr}</span>` : entr, 'novos assinantes no mês', hm.length ? '' : 'conta a partir da próxima importação')}
     ${kpi(sai ? `<span class="t-down">${sai}</span>` : sai, 'cancelamentos no mês', volt ? `<span class="t-up">${volt} voltaram</span>` : '')}
     ${kpi(indMes.length, 'convidados no mês', `${convMes} fecharam plano`)}
     ${kpi(media, 'nota média do feedback', ult.length ? `últimos ${ult.length} dias` : 'sem feedbacks ainda')}
     ${kpi(t7 ? `<span class="${f7/t7 >= .9 ? 't-up' : f7/t7 >= .7 ? 't-mid' : 't-down'}">${Math.round(f7 / t7 * 100)}%</span>` : '-', 'tarefas feitas (7 dias)', t7 ? `${f7} de ${t7}` : '')}
+    ${novosOk ? kpi(nMes.length, 'clientes novos no mês', nMes.length ? `<span class="${nConv >= 20 ? 't-up' : nConv >= 10 ? 't-mid' : 't-down'}">${nAss} viraram assinante (${nConv}%)</span>` : 'aparecem ao importar clientes') : ''}
     ${kpi(pendA, 'pendências em aberto', '')}
   </div>
   <div class="charts">
@@ -1096,6 +1128,7 @@ function painelDash(){
     <div class="chart"><h3>Assinantes ativos por mês</h3>${pm.length ? barras(pm.map((x, k) => ({ c: k === 0 ? '' : x.ativos > pm[k-1].ativos ? 'up' : x.ativos < pm[k-1].ativos ? 'down' : 'mid', rotulo: x.rot, v: x.ativos, dica: `${x.rot}: ${x.ativos} ativos · ${x.entraram} entraram · ${x.sairam} saíram` })), 'Assinantes ativos por mês') : '<p class="vazio">O gráfico começa na próxima importação de contratos. Cada importação guarda uma foto do mês.</p>'}</div>
     <div class="chart"><h3>Entradas e saídas por mês</h3>${pm.length ? `<div class="io">${pm.map(x => `<div title="${esc(x.rot)}: ${x.entraram} entraram, ${x.sairam} saíram"><span>${esc(x.rot)}</span><b class="in">+${x.entraram}</b><b class="out">−${x.sairam}</b></div>`).join('')}</div>` : '<p class="vazio">Aparece a partir da próxima importação.</p>'}</div>
     <div class="chart"><h3>Funil das indicações</h3>${indic.length ? hbarras([{rotulo:'Vieram', v: indic.length}, {rotulo:'Contatados', v: indic.filter(i => i.status !== 'Veio').length, c:'mid'}, {rotulo:'Fecharam', v: indic.filter(i => i.status === 'Fechou plano').length, c:'up'}]) : '<p class="vazio">Registre os convidados em Indicações.</p>'}</div>
+    ${novosOk ? `<div class="chart"><h3>Clientes novos por barbeiro (mês)</h3>${nMes.length ? hbarras(Object.entries(nPorB).sort((a,b) => b[1].n - a[1].n).map(([k, v]) => ({ rotulo: k + (v.a ? ` · ${v.a} assinou` : ''), v: v.n, c: k === 'Sem barbeiro' ? 'mid' : '' }))) : '<p class="vazio">Aparece quando a planilha de clientes trouxer clientes novos.</p>'}</div>` : ''}
     <div class="chart"><h3>Nota do dia (14 dias)</h3>${feedbacks.length ? barras(notas, 'Nota do feedback por dia') : '<p class="vazio">Aparece quando a recepção enviar os feedbacks.</p>'}</div>
     <div class="chart"><h3>Ranking de indicações</h3>${rk.length ? `<div class="rank">${rk.map((x,k) => `<div class="rk"><span class="pos">${k+1}º</span><span class="nm">${esc(x.nome)}<small>${esc(familia(x.plano))}</small></span><span class="v"><b>${x.fechou}</b>/${x.total}</span></div>`).join('')}</div>` : '<p class="vazio">Aparece com os primeiros convidados.</p>'}</div>
   </div>`;
@@ -1145,11 +1178,11 @@ function analisaDia(S, per){
   const m = S.msgs.length;
   if(m >= 5){ pts += 5; bom.push(`${m} mensagens enviadas pelo app.`); } else if(m === 0) { pts -= 5; }
   const atr = assin.filter(a => /atras/i.test(a.status)).length, cobr = S.msgs.filter(x => x.origem === 'Assinante').length;
-  if(atr && !cobr) melhorar.push(`Há ${atr} assinante${atr>1?'s':''} com mensalidade atrasada e nenhuma cobrança foi enviada. Chame no mesmo dia.`);
+  if(atr && !cobr) melhorar.push(`Há ${atr} cliente${atr>1?'s':''} inadimplente${atr>1?'s':''} e nenhuma cobrança foi enviada. Chame no mesmo dia.`);
   const ca = canc.filter(c => c.status === 'A contatar').length; if(ca && !S.msgs.some(x => x.origem === 'Cancelado')) melhorar.push(`${ca} cancelado${ca>1?'s':''} do VM Club esperando contato para tentar recuperar.`);
   const iv = indic.filter(i => i.status === 'Veio' && diasEntre(i.dia, hoje()) >= 2).length; if(iv) melhorar.push(`${iv} convidado${iv>1?'s':''} de indicação sem contato há mais de 2 dias. Mande a oferta do VM Club.`);
   const esp = clientes.filter(c => c.aguardando).length; if(esp && !en) melhorar.push(`${esp} cliente${esp>1?'s':''} na lista de espera. Use os buracos da agenda para encaixar.`);
-  if(m === 0) melhorar.push('Nenhuma mensagem pronta enviada pelo app. Use-as para chamar sumidos, aniversariantes e atrasados.');
+  if(m === 0) melhorar.push('Nenhuma mensagem pronta enviada pelo app. Use-as para chamar sumidos, aniversariantes e inadimplentes.');
   pts = Math.max(0, Math.min(100, Math.round(pts)));
   const cls = pts >= 65 ? 'Positivo' : pts >= 40 ? 'Médio' : 'Negativo';
   return { pts, cls, bom: bom.slice(0, 6), melhorar: melhorar.slice(0, 7) };
@@ -1224,6 +1257,7 @@ function calcula(base, ini, fim, pessoa){
     recuperados: canc.filter(c => emTs(c.voltou_em)).length,
     indReg: indic.filter(i => em(i.dia) && dono(i.criado_por)), indFech: indic.filter(i => emTs(i.fechou_em) && (!pessoa || i.criado_por === pessoa)),
     esperaIn: cts.filter(x => x.origem === 'Lista de espera' && x.tipo === 'Entrou na espera'), agendados: cts.filter(x => x.origem === 'Lista de espera' && x.tipo === 'Agendado'),
+    novosCli: novos.filter(n => em(n.primeiro_atendimento || '')),
     compAnot: compras.filter(c => emTs(c.criado_em) && dono(c.criado_por)), compResol: compras.filter(c => emTs(c.resolvido_em)),
     itensCriados: items.filter(i => emTs(i.criado_em) && dono(i.criado_por) && (i.secao === 'pendencias' || i.secao === 'ideias')) };
 }
@@ -1332,13 +1366,19 @@ async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
   }
   // VM Club
   titulo('Assinantes', 'VM Club');
-  texto(`Assinantes ativos: ${S.ativos ?? '-'}${S.atrasados != null ? ` · atrasados: ${S.atrasados}` : ''}`, { s: 9.5 });
+  texto(`Assinantes ativos: ${S.ativos ?? '-'}${S.atrasados != null ? ` · clientes inadimplentes: ${S.atrasados}` : ''}`, { s: 9.5 });
   texto(`Novos: ${S.entraram} · cancelamentos: ${S.sairam} · cancelados que voltaram: ${Math.max(S.voltaram, S.recuperados)}`, { s: 9.5 });
   if(!hist.some(h => h.dia >= ini && h.dia <= fim)) texto('Os números de novos e cancelamentos vêm das importações de contratos feitas no período.', { s: 8.5, c: MUT });
   // Indicações
   titulo('Indicações', 'VM Club');
   texto(`${S.indReg.length} convidado${S.indReg.length===1?'':'s'} registrado${S.indReg.length===1?'':'s'} · ${S.indFech.length} fechou${S.indFech.length===1?'':'ram'} plano.`, { s: 9.5 });
   if(S.indReg.length && S.indReg.length <= 40) for(const i of S.indReg) texto(`${fmtData(i.dia).slice(0,5)}  ${i.convidado_nome}  ·  trazido por ${i.assinante_nome}  ·  ${i.status}`, { s: 9 });
+  // Clientes novos
+  if(novosOk){ titulo('Clientes', 'novos'); const nv = S.novosCli, na = nv.filter(assinDeNovo);
+    texto(`${nv.length} cliente${nv.length===1?'':'s'} novo${nv.length===1?'':'s'} · ${na.length} virou${na.length===1?'':'ram'} assinante${nv.length ? ` (${Math.round(na.length / nv.length * 100)}%)` : ''}.`, { s: 9.5 });
+    const pb = {}; for(const n of nv){ const k = n.barbeiro || 'Sem barbeiro'; pb[k] = (pb[k] || 0) + 1; } const l = Object.entries(pb).sort((a,b) => b[1] - a[1]);
+    if(l.length){ y += 1; const mx = l[0][1]; for(const [k, v] of l) hbar(k, v, mx, k === 'Sem barbeiro' ? YEL : null); }
+    if(per === 'Dia') for(const n of nv.slice(0, 40)) texto(`${n.nome}${n.barbeiro ? '  ·  com ' + n.barbeiro : ''}${assinDeNovo(n) ? '  ·  assinante' : ''}`, { s: 9 }); }
   // Lista de espera
   titulo('Lista de', 'espera');
   texto(`Entraram na lista: ${S.esperaIn.length} · agendados a partir da lista: ${S.agendados.length}`, { s: 9.5 });
@@ -1412,6 +1452,69 @@ async function lerArquivo(f){
   catch(x){ toast(x.message || 'Não consegui ler a planilha.'); }
 }
 
+/* ================= CLIENTES NOVOS ================= */
+let novos = [], novosOk = true, filtroNovos = 'mes', novoAtual = null;
+async function carregarNovos(){
+  if(!gestao()) return;
+  const r = await sb.from('clientes_novos').select('*').order('primeiro_atendimento', {ascending:false}).range(0, 4999);
+  if(r.error){ novosOk = false; novos = []; return; } novosOk = true; novos = r.data;
+}
+const assinDeNovo = n => n.telefone ? assin.find(a => a.telefone === n.telefone) : null;
+const novosDoMes = (m = anoMes()) => novos.filter(n => (n.primeiro_atendimento || '').slice(0,7) === m);
+const barbeirosLista = () => [...new Set([...perfis.filter(p => p.aprovado && p.papel !== 'recepcao').map(p => p.nome), ...novos.map(n => n.barbeiro)].filter(Boolean))].sort((a,b) => a.localeCompare(b));
+const MODELOS_NOVO = [
+  {id:'boasvindas', nome:'Boas-vindas', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Obrigado por vir cortar com a gente{com}! Esperamos que tenha curtido. Salva nosso número: por aqui você marca seu próximo horário rapidinho.'},
+  {id:'avaliacao', nome:'Pedir avaliação', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Como ficou o corte? Se puder, deixa sua avaliação no Google pra gente. Ajuda muito!'},
+  {id:'club', nome:'Oferta VM Club', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Que tal manter o visual sempre em dia? No VM Club você tem os planos Start, Prime e Black, com cortes no mês e benefícios como trazer amigos. Quer que eu te mostre qual combina com você?'}
+];
+const txtNovo = (m, n) => preenche(m.txt.replace('{com}', n.barbeiro ? ' com o ' + n.barbeiro.split(' ')[0] : ''), n);
+function viewNovos(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Primeira visita na barbearia</p><h1>Clientes <em>novos</em></h1></div></div>${brush}`;
+  if(!novosOk) return cab + `<div class="empty">Falta criar a tabela de clientes novos no banco.<br>Rode o arquivo <b>schema-importacao-diaria-novos.sql</b> no SQL Editor do Supabase.</div>`;
+  const mes = novosDoMes(), viraram = mes.filter(assinDeNovo), semB = novos.filter(n => !n.barbeiro);
+  const conv = mes.length ? Math.round(viraram.length / mes.length * 100) : 0;
+  let l = filtroNovos === 'mes' ? mes : filtroNovos === 'sembarbeiro' ? semB : filtroNovos === 'assinantes' ? novos.filter(assinDeNovo) : novos;
+  const porB = {}; for(const n of mes){ const k = n.barbeiro || 'Sem barbeiro'; porB[k] = porB[k] || { n: 0, a: 0 }; porB[k].n++; if(assinDeNovo(n)) porB[k].a++; }
+  const rk = Object.entries(porB).sort((a,b) => b[1].n - a[1].n);
+  return cab + `<p class="lead">Quem aparece pela primeira vez na planilha de clientes entra aqui, com o dia do 1º atendimento. Marque quem atendeu e mande as boas-vindas. Quando o telefone aparecer nos contratos do VM Club, ele vira assinante sozinho.</p>
+  <div class="flow"><div><strong>${mes.length}</strong><span>clientes novos no mês</span></div><div><strong>${viraram.length}</strong><span>viraram assinante (<span class="${conv >= 20 ? 't-up' : conv >= 10 ? 't-mid' : 't-down'}">${conv}%</span>)</span></div><div><strong>${semB.length}</strong><span>sem barbeiro marcado</span></div></div>
+  ${rk.length ? `<div class="chart"><h3>Clientes novos por barbeiro (mês)</h3>${hbarras(rk.map(([k, v]) => ({ rotulo: k + (v.a ? ` · ${v.a} assinou` : ''), v: v.n })))}</div>` : ''}
+  <div class="filt"><button data-fnovos="mes" aria-pressed="${filtroNovos==='mes'}">Este mês (${mes.length})</button><button data-fnovos="sembarbeiro" aria-pressed="${filtroNovos==='sembarbeiro'}">Sem barbeiro (${semB.length})</button><button data-fnovos="assinantes" aria-pressed="${filtroNovos==='assinantes'}">Viraram assinante (${novos.filter(assinDeNovo).length})</button><button data-fnovos="todos" aria-pressed="${filtroNovos==='todos'}">Todos (${novos.length})</button></div>
+  <div class="list">${l.length ? l.slice(0,200).map(n => { const a = assinDeNovo(n);
+    return `<div class="cli"><button class="cli-main" type="button" data-novo="${esc(n.id)}"><h3>${esc(n.nome || 'Sem nome')}</h3>
+    <div class="meta"><span>1º atendimento ${esc(fmtData(n.primeiro_atendimento))}</span><span>${n.barbeiro ? 'com ' + esc(n.barbeiro) : '<b class="t-down">marcar barbeiro</b>'}</span>${n.telefone ? `<span class="tel">${esc(fmtTel(n.telefone))}</span>` : ''}</div>
+    ${n.obs ? `<p class="obs">${esc(n.obs)}</p>` : ''}</button>
+    <div class="cli-acts">${a ? `<span class="chip s-ok">Assinante ${esc(familia(a.plano))}</span>` : `<span class="chip s-off">Não assinante</span>`}${n.telefone ? `<button class="btn wa" type="button" data-msgnovo="${esc(n.id)}">WhatsApp</button>` : ''}</div></div>`; }).join('')
+    : `<div class="empty">${filtroNovos === 'mes' ? 'Nenhum cliente novo este mês ainda. Eles aparecem quando a planilha de clientes é importada.' : 'Ninguém aqui.'}</div>`}</div>`;
+}
+function abrirNovo(id){
+  const n = novos.find(x => x.id === id); if(!n) return; novoAtual = n; cliMsg = null; cliAtual = null; atual = null;
+  const a = assinDeNovo(n);
+  $('#frm').innerHTML = `<h2>${esc(n.nome || 'Cliente novo')}</h2>
+  <p style="margin:0;color:var(--mut);font-size:13px">1º atendimento ${esc(fmtData(n.primeiro_atendimento))}${n.telefone ? ' · ' + esc(fmtTel(n.telefone)) : ''} · ${a ? 'assinante ' + esc(familia(a.plano)) : 'ainda não é assinante'}</p>
+  <div class="two"><label>Quem atendeu<input id="n-barb" list="barbs" maxlength="60" value="${esc(n.barbeiro)}" placeholder="Nome do barbeiro"></label><label>1º atendimento<input id="n-dia" type="date" value="${esc(n.primeiro_atendimento || '')}" max="${hoje()}"></label></div>
+  <datalist id="barbs">${barbeirosLista().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+  <label>Anotações<textarea id="n-obs" rows="3" placeholder="Ex.: gostou do degradê, quer voltar a cada 15 dias">${esc(n.obs)}</textarea></label>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="novo-ok">Salvar</button></div></div>`;
+  $('#dlg').showModal();
+}
+function abrirMsgNovo(id){
+  const n = novos.find(x => x.id === id); if(!n) return; cliMsg = null; cliAtual = null; atual = null;
+  const lista = assinDeNovo(n) ? MODELOS_NOVO.filter(m => m.id !== 'club') : MODELOS_NOVO;
+  $('#frm').innerHTML = `<h2>Mensagem para <span style="color:var(--teal)">${esc(primeiro(n.nome) || 'cliente')}</span></h2>
+  <p style="margin:0;color:var(--mut);font-size:13px">Toque numa mensagem para abrir o WhatsApp já com o texto.</p>
+  ${ultimoContatoTxt(n.telefone)}<div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(n, txtNovo(m, n)))}" target="_blank" rel="noopener" data-fecha="1" ${lg('Cliente novo', m.nome, n.nome, n.telefone)}><b>${esc(m.nome)}</b><span>${esc(txtNovo(m, n))}</span></a>`).join('')}</div>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function salvarNovo(b){
+  if(!novoAtual) return; b.disabled = true;
+  const up = { barbeiro: $('#n-barb').value.trim().slice(0,60), obs: $('#n-obs').value.trim().slice(0,2000) }; if($('#n-dia').value) up.primeiro_atendimento = $('#n-dia').value;
+  const r = await sb.from('clientes_novos').update(up).eq('id', novoAtual.id).select();
+  if(r.error || !r.data?.length){ toast('Não consegui salvar: ' + (r.error?.message || 'sem permissão')); b.disabled = false; return; }
+  Object.assign(novoAtual, r.data[0]); novoAtual = null; $('#dlg').close(); toast('Salvo'); render();
+}
+
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
@@ -1419,6 +1522,7 @@ document.addEventListener('click', async e => {
   if(b.id==='burger'){ menu(true); return; }
   if(b.id==='fechar'){ menu(false); return; }
   if(b.dataset.dfclub) filtroClub = b.dataset.dfclub;
+  if(b.dataset.dfnovos) filtroNovos = b.dataset.dfnovos;
   if(b.dataset.dfc) filtroCli = b.dataset.dfc;
   if(b.dataset.tab){ menu(false); tab = b.dataset.tab; filtro = 'abertos'; try{ history.replaceState(null,'','#'+tab); }catch(x){} render(); scrollTo(0,0); return; }
   if(b.dataset.f){ filtro = b.dataset.f; render(); return; }
@@ -1435,6 +1539,10 @@ document.addEventListener('click', async e => {
   if(b.id==='importarAuto'){ modoArquivo = 'auto'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.dataset.imptipo){ modoArquivo = b.dataset.imptipo; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.dataset.msgcanc){ abrirMsgCanc(b.dataset.msgcanc); return; }
+  if(b.dataset.fnovos){ filtroNovos = b.dataset.fnovos; render(); return; }
+  if(b.dataset.novo){ abrirNovo(b.dataset.novo); return; }
+  if(b.dataset.msgnovo){ abrirMsgNovo(b.dataset.msgnovo); return; }
+  if(b.id==='novo-ok'){ salvarNovo(b); return; }
   if(b.dataset.canc){ abrirCanc(b.dataset.canc); return; }
   if(b.id==='canc-ok' && cancAtual){ b.disabled = true; const st = $('#c-st').value, up = { status: st, obs: $('#c-obs').value.trim().slice(0,2000) };
     if(st === 'Voltou' && !cancAtual.voltou_em) up.voltou_em = new Date().toISOString();
@@ -1548,7 +1656,7 @@ document.addEventListener('dragleave', e => { if(!e.relatedTarget && $('.drop'))
 document.addEventListener('drop', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.remove('on'); const f = e.dataTransfer?.files?.[0]; if(f){ modoArquivo = 'auto'; lerArquivo(f); } });
 addEventListener('keydown', e => { if(e.key==='Escape') menu(false); });
 $('#dlg').addEventListener('click', e => { if(e.target === $('#dlg')) $('#dlg').close(); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||h==='comprar'||(gestao()&&(h==='vmclub'||h==='rotina'||h==='indicacoes'))||SEC[h]||((h==='equipe'||h==='importar')&&eu?.papel==='dono')){ tab = h; render(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||h==='comprar'||(gestao()&&(h==='vmclub'||h==='rotina'||h==='indicacoes'))||SEC[h]||((h==='importar'||h==='novos')&&gestao())||(h==='equipe'&&eu?.papel==='dono')){ tab = h; render(); } });
 
 /* ================= INÍCIO ================= */
 let iniciando = false;
@@ -1567,10 +1675,10 @@ async function iniciar(){
     if(!eu.aprovado){ telaAguardando(); return; }
     if(tab==='equipe' && eu.papel!=='dono') tab = 'painel';
     if((tab==='vmclub'||tab==='rotina'||tab==='indicacoes') && !gestao()) tab = 'painel';
-    if((tab==='importar'||tab==='equipe') && eu?.papel!=='dono') tab = 'painel';
+    if((tab==='equipe' && eu?.papel!=='dono') || ((tab==='importar'||tab==='novos') && !gestao())) tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
     $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
-    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarContatos(), gestao() ? carregarRelLista() : null]); render();
+    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarNovos(), carregarContatos(), gestao() ? carregarRelLista() : null]); render();
     if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
   } finally { iniciando = false; }
 }
