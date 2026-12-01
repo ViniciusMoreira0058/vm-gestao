@@ -1,5 +1,6 @@
 // VM Gestão · VM BARBEARIA · CNPJ 46.867.713/0001-58
 (() => {
+let recuperando = /type=recovery/.test(location.hash) || /type=recovery/.test(location.search);
 const sb = supabase.createClient(VM_CONFIG.url, VM_CONFIG.key);
 
 const SEC = {
@@ -41,8 +42,10 @@ function telaLogin(msg){
   </form>
   <div class="err" id="lerr">${esc(msg||'')}</div>
   <button class="link" id="trocar" type="button">${criar?'Já tenho conta: entrar':'Primeiro acesso? Criar conta'}</button>
+  ${criar?'':'<button class="link" id="esqueci" type="button">Esqueci minha senha</button>'}
   <p style="font-size:12px;color:var(--mut)">VM BARBEARIA · CNPJ 46.867.713/0001-58</p></div>`;
   $('#trocar').onclick = () => { modo = criar ? 'entrar' : 'criar'; telaLogin(); };
+  if($('#esqueci')) $('#esqueci').onclick = () => telaEsqueci($('#l-email').value.trim());
   $('#flogin').onsubmit = async e => {
     e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; $('#lerr').textContent = '';
     const email = $('#l-email').value.trim(), senha = $('#l-senha').value;
@@ -54,7 +57,43 @@ function telaLogin(msg){
     if(criar && !r.data.session){ modo='entrar'; telaLogin('Conta criada. Confirme pelo link no seu e-mail e depois entre.'); }
   };
 }
+function telaEsqueci(email){
+  $('#app').hidden = true; $('#auth').hidden = false;
+  $('#auth').innerHTML = `<div class="box"><img src="logo.png" alt="VM Barbearia">
+  <h1>Nova <em>senha</em></h1><p>Digite seu e-mail. Vamos mandar um link para você criar uma senha nova.</p>
+  <form class="f" id="fesq"><label>E-mail<input id="e-email" type="email" required autocomplete="email" value="${esc(email||'')}"></label>
+  <button class="btn t" type="submit">Enviar link</button></form>
+  <div class="err" id="lerr"></div><button class="link" id="voltar" type="button">Voltar para o login</button></div>`;
+  $('#voltar').onclick = () => { modo = 'entrar'; telaLogin(); };
+  $('#fesq').onsubmit = async e => {
+    e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true;
+    const r = await sb.auth.resetPasswordForEmail($('#e-email').value.trim(), { redirectTo: location.origin + '/' });
+    b.disabled = false;
+    if(r.error){ $('#lerr').textContent = traduz(r.error.message); return; }
+    $('#auth').querySelector('.box p').textContent = 'Pronto! Se esse e-mail tem conta, chega um link em alguns minutos. Abra o link neste aparelho. Confira também o spam.';
+    e.target.remove();
+  };
+}
+function telaNovaSenha(msg){
+  $('#app').hidden = true; $('#auth').hidden = false;
+  $('#auth').innerHTML = `<div class="box"><img src="logo.png" alt="VM Barbearia">
+  <h1>Nova <em>senha</em></h1><p>Escolha sua senha nova (pelo menos 6 caracteres).</p>
+  <form class="f" id="fnova"><label>Senha nova<input id="n1" type="password" required minlength="6" autocomplete="new-password"></label>
+  <label>Repita a senha<input id="n2" type="password" required minlength="6" autocomplete="new-password"></label>
+  <button class="btn t" type="submit">Salvar senha</button></form><div class="err" id="lerr">${esc(msg||'')}</div></div>`;
+  $('#fnova').onsubmit = async e => {
+    e.preventDefault(); if($('#n1').value !== $('#n2').value){ $('#lerr').textContent = 'As duas senhas não são iguais.'; return; }
+    const b = e.target.querySelector('button'); b.disabled = true;
+    const r = await sb.auth.updateUser({ password: $('#n1').value });
+    b.disabled = false;
+    if(r.error){ $('#lerr').textContent = traduz(r.error.message); return; }
+    recuperando = false; try{ history.replaceState(null,'',location.pathname); }catch(x){}
+    toast('Senha alterada!'); iniciar();
+  };
+}
 function traduz(m){
+  if(/expired|invalid.*(token|link)|otp/i.test(m)) return 'O link expirou ou já foi usado. Peça um novo em “Esqueci minha senha”.';
+  if(/should be different/i.test(m)) return 'A senha nova precisa ser diferente da antiga.';
   if(/Invalid login/i.test(m)) return 'E-mail ou senha incorretos.';
   if(/already registered/i.test(m)) return 'Este e-mail já tem conta. Use “entrar”.';
   if(/Email not confirmed/i.test(m)) return 'Confirme seu e-mail pelo link que enviamos e tente de novo.';
@@ -577,6 +616,19 @@ document.addEventListener('click', async e => {
   if(b.id==='cdel'){ if(!cliDel){ cliDel = true; b.textContent = 'Toque de novo para apagar'; return; } $('#dlg').close();
     const r = await sb.from('clientes').delete().eq('id', cliAtual.id).select(); if(r.error || !r.data?.length){ toast('Não foi possível apagar.'); return; }
     clientes = clientes.filter(c => c.id !== cliAtual.id); render(); toast('Cliente apagado'); return; }
+  if(b.id==='trocaSenha'){ menu(false); atual = null; cliAtual = null; cliMsg = null;
+    $('#frm').innerHTML = `<h2>Trocar <span style="color:var(--teal)">senha</span></h2>
+    <label>Senha nova<input id="s1" type="password" minlength="6" autocomplete="new-password"></label>
+    <label>Repita a senha nova<input id="s2" type="password" minlength="6" autocomplete="new-password"></label>
+    <div class="err" id="serr" style="text-align:left"></div>
+    <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="senha-ok">Salvar senha</button></div></div>`;
+    $('#dlg').showModal(); return; }
+  if(b.id==='senha-ok'){ const a = $('#s1').value, c = $('#s2').value;
+    if(a.length < 6){ $('#serr').textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+    if(a !== c){ $('#serr').textContent = 'As duas senhas não são iguais.'; return; }
+    b.disabled = true; const r = await sb.auth.updateUser({ password: a }); b.disabled = false;
+    if(r.error){ $('#serr').textContent = traduz(r.error.message); return; }
+    $('#dlg').close(); toast('Senha alterada!'); return; }
   if(b.id==='sair'){ sb.auth.signOut(); return; }
   if(b.id==='del'){ if(!confDel){ confDel = true; b.textContent = 'Toque de novo para apagar'; return; } $('#dlg').close(); await apagar(atual.id); return; }
   if(b.dataset.res){ try{ await salvar(b.dataset.res,{status:'Resolvida',levar:false}); b.closest('.pi').remove(); toast('Pendência resolvida'); }catch(x){} return; }
@@ -627,6 +679,8 @@ async function iniciar(){
   if(iniciando) return; iniciando = true;
   try{
     const { data:{ session } } = await sb.auth.getSession();
+    if(recuperando && session){ telaNovaSenha(); return; }
+    if(recuperando && !session && /error/.test(location.hash)){ recuperando = false; modo = 'entrar'; telaLogin('O link expirou ou já foi usado. Peça um novo em “Esqueci minha senha”.'); try{ history.replaceState(null,'',location.pathname); }catch(x){} return; }
     if(!session){ eu = null; if(canal){ sb.removeChannel(canal); canal = null; } telaLogin(); return; }
     const r = await sb.from('perfis').select('*').eq('id', session.user.id).maybeSingle();
     if(r.error){ telaLogin('Não foi possível carregar seu perfil. O banco já foi configurado? ('+r.error.message+')'); return; }
@@ -635,11 +689,11 @@ async function iniciar(){
     if(tab==='equipe' && eu.papel!=='dono') tab = 'painel';
     if(tab==='vmclub' && !gestao()) tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
-    $('#who').innerHTML = `<span>${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><button id="sair" type="button">Sair</button>`;
+    $('#who').innerHTML = `<span>${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><span class="foot-btns"><button id="trocaSenha" type="button">Trocar senha</button><button id="sair" type="button">Sair</button></span>`;
     await Promise.all([carregar(), carregarClientes(), carregarAssin()]);
     if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
   } finally { iniciando = false; }
 }
-sb.auth.onAuthStateChange(ev => { if(ev==='SIGNED_IN' || ev==='SIGNED_OUT') setTimeout(iniciar, 0); });
+sb.auth.onAuthStateChange(ev => { if(ev==='PASSWORD_RECOVERY'){ recuperando = true; telaNovaSenha(); return; } if(ev==='SIGNED_IN' || ev==='SIGNED_OUT') setTimeout(iniciar, 0); });
 iniciar();
 })();
