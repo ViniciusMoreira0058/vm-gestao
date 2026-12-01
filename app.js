@@ -261,7 +261,10 @@ function equipeAntiga(){
   <h2 class="s">Esperando aprovação</h2><div class="list">${esp.length ? esp.map(linha).join('') : '<div class="empty">Ninguém esperando.</div>'}</div>
   <h2 class="s" style="margin-top:22px">Com acesso</h2><div class="list">${ok.map(linha).join('')}</div>`;
 }
+let finCarr = false, cbCarr = false;
 function render(){
+  if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
+  if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
@@ -365,14 +368,25 @@ function waLink(c, tipo){
   return `https://wa.me/${soDig(c.telefone)}?text=${encodeURIComponent(txt)}`;
 }
 const CAMPOS_CLI = 'id,codigo,nome,telefone,email,nascimento,cadastro,ultima_visita,obs,aguardando,preferencia,aguardando_desde,ultimo_contato,corte,barbeiro,vm_club,convidado_em';
-async function carregarClientes(){
-  const todos = []; let de = 0;
+const CACHE_CLI = 'vm-cli-v1';
+function guardaCacheCli(max){ try{ const c = JSON.parse(localStorage.getItem(CACHE_CLI) || 'null'); localStorage.setItem(CACHE_CLI, JSON.stringify({ full: c && max !== null ? c.full : Date.now(), max: max ?? c?.max ?? null, l: clientes })); }catch(e){} }
+async function carregarClientes(){ // guarda a lista no aparelho e só baixa o que mudou (economiza tráfego do banco)
+  let c = null; try{ c = JSON.parse(localStorage.getItem(CACHE_CLI) || 'null'); }catch(e){}
+  const usar = c && Array.isArray(c.l) && c.max && Date.now() - c.full < 7 * 864e5;
+  const novosR = []; let de = 0;
   while(true){
-    const r = await sb.from('clientes').select(CAMPOS_CLI).order('nome').range(de, de + 999);
+    let q = sb.from('clientes').select(CAMPOS_CLI + ',atualizado_em');
+    q = usar ? q.gt('atualizado_em', c.max).order('atualizado_em') : q.order('id');
+    const r = await q.range(de, de + 999);
     if(r.error){ clientesOk = !/clientes|schema cache|does not exist/i.test(r.error.message); if(clientesOk) toast('Erro nos clientes: '+r.error.message); clientes = []; render(); return; }
-    todos.push(...r.data); if(r.data.length < 1000) break; de += 1000;
+    novosR.push(...r.data); if(r.data.length < 1000) break; de += 1000;
   }
-  clientesOk = true; clientes = todos; render();
+  const m = new Map((usar ? c.l : []).map(x => [x.id, x])); for(const x of novosR) m.set(x.id, x);
+  clientes = [...m.values()].sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+  const max = [usar ? c.max : '', ...novosR.map(x => x.atualizado_em || '')].reduce((a, b) => b > a ? b : a, '') || null;
+  clientesOk = true;
+  try{ localStorage.setItem(CACHE_CLI, JSON.stringify({ full: usar ? c.full : Date.now(), max, l: clientes })); }catch(e){}
+  render();
 }
 let recarCliT; function agendaClientes(){ clearTimeout(recarCliT); recarCliT = setTimeout(carregarClientes, 600); }
 async function salvarCliente(id, obj){
@@ -539,10 +553,12 @@ async function confirmaImportacao(btn){
   const { lista } = preparaImportacao(); btn.disabled = true;
   const ja = new Set(clientes.map(c => c.codigo)), primeiraVez = !clientes.length;
   const chegaram = primeiraVez ? [] : lista.filter(c => !ja.has(c.codigo));
-  const semB = ({ _barbeiro, ...c }) => c;
-  for(let i = 0; i < lista.length; i += 500){
-    btn.textContent = `Importando ${Math.min(i+500, lista.length)} de ${lista.length}…`;
-    const r = await sb.from('clientes').upsert(lista.slice(i, i+500).map(semB), { onConflict: 'codigo' });
+  const semB = ({ _barbeiro, ...c }) => c, porCodigo = new Map(clientes.map(c => [c.codigo, c]));
+  const CMP = ['nome','telefone','email','nascimento','cadastro','ultima_visita'];
+  const mudou = lista.filter(c => { const a = porCodigo.get(c.codigo); return !a || CMP.some(k => (c[k] ?? '') !== (a[k] ?? '')); }); // só manda o que é novo ou mudou
+  for(let i = 0; i < mudou.length; i += 500){
+    btn.textContent = `Importando ${Math.min(i+500, mudou.length)} de ${mudou.length}…`;
+    const r = await sb.from('clientes').upsert(mudou.slice(i, i+500).map(semB), { onConflict: 'codigo' });
     if(r.error){ toast('Erro ao importar: '+r.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
   }
   let nNovos = 0;
@@ -555,7 +571,7 @@ async function confirmaImportacao(btn){
     const porCod = new Map(lista.filter(c => c._barbeiro).map(c => [c.codigo, c._barbeiro]));
     for(const n of novos.filter(n => !n.barbeiro && porCod.has(n.codigo)).slice(0, 300)) await sb.from('clientes_novos').update({ barbeiro: porCod.get(n.codigo) }).eq('id', n.id);
   }
-  $('#dlg').close(); importacao = null; toast(`${lista.length} clientes importados` + (nNovos ? ` · ${nNovos} foram para Clientes novos` : '')); carregarClientes(); carregarNovos().then(render);
+  $('#dlg').close(); importacao = null; toast(`${lista.length} clientes conferidos · ${mudou.length} novos ou atualizados` + (nNovos ? ` · ${nNovos} foram para Clientes novos` : '')); carregarClientes(); carregarNovos().then(render);
 }
 
 /* ================= ASSINANTES VM CLUB ================= */
@@ -1434,8 +1450,8 @@ const TIPOS_PLANILHA = [
 function viewImportar(){
   const quandoClub = assin[0]?.importado_em ? new Date(assin[0].importado_em).toLocaleDateString('pt-BR') : '';
   const info = { clientes: clientesOk ? `${clientes.length.toLocaleString('pt-BR')} clientes no app` : 'Falta criar a tabela (schema-clientes.sql)',
-    financeiro: !finOk ? 'Falta criar a tabela ('+SQL_NOVO+')' : finTotal ? `${finTotal.toLocaleString('pt-BR')} lançamentos no app` : finAviso || 'Nada importado ainda',
-    cashbarber: !cbOk ? 'Falta criar a tabela (schema-cashbarber.sql)' : cb.length ? `${cb.length.toLocaleString('pt-BR')} linhas de relatórios no app` : 'Nada importado ainda',
+    financeiro: !finOk ? 'Falta criar a tabela ('+SQL_NOVO+')' : !finCarr ? 'Pronto para importar' : finTotal ? `${finTotal.toLocaleString('pt-BR')} lançamentos no app` : finAviso || 'Nada importado ainda',
+    cashbarber: !cbOk ? 'Falta criar a tabela (schema-cashbarber.sql)' : !cbCarr ? 'Pronto para importar' : cb.length ? `${cb.length.toLocaleString('pt-BR')} linhas de relatórios no app` : 'Nada importado ainda',
     club: !assinOk ? 'Falta criar a tabela (schema-vmclub.sql)' : assin.length ? `${assin.length} contratos · importado em ${esc(quandoClub)}` : 'Nenhum contrato importado ainda' };
   return `<div class="hd"><h1>Importar <em>planilhas</em></h1></div>${brush}
   <p class="lead">Escolha ou arraste a planilha (CSV ou Excel). O app reconhece sozinho se é de clientes ou de contratos e mostra um resumo antes de salvar.</p>
@@ -2110,7 +2126,8 @@ function linhasCB(tipo, linhas){
   }
   const u = new Map(); for(const r of out) u.set(r.chave, r); return [...u.values()];
 }
-function lerCashBarber(tipo, linhas, arquivo){
+async function lerCashBarber(tipo, linhas, arquivo){
+  if(!cbCarr){ cbCarr = true; await carregarCB(); }
   if(!gestao()) throw new Error('Só dono e recepção importam os relatórios do Cash Barber.');
   if(!cbOk) throw new Error('Falta criar a tabela do Cash Barber. Rode o arquivo schema-cashbarber.sql no Supabase.');
   const lista = linhasCB(tipo, linhas); if(!lista.length) throw new Error('Nenhuma linha válida nesse relatório.');
@@ -2279,7 +2296,7 @@ document.addEventListener('click', async e => {
   if(b.id==='importar'){ modoArquivo = 'clientes'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.id==='i-ok'){ await confirmaImportacao(b); return; }
   if(b.id==='cdel'){ if(!cliDel){ cliDel = true; b.textContent = 'Toque de novo para apagar'; return; } $('#dlg').close();
-    const r = await sb.from('clientes').delete().eq('id', cliAtual.id).select(); if(r.error || !r.data?.length){ toast('Não foi possível apagar.'); return; }
+    const r = await sb.from('clientes').delete().eq('id', cliAtual.id).select(); if(r.error || !r.data?.length){ toast('Não foi possível apagar.'); return; } clientes = clientes.filter(x => x.id !== cliAtual.id); guardaCacheCli(null);
     clientes = clientes.filter(c => c.id !== cliAtual.id); render(); toast('Cliente apagado'); return; }
   if(b.id==='trocaSenha'){ menu(false); atual = null; cliAtual = null; cliMsg = null;
     $('#frm').innerHTML = `<h2>Trocar <span style="color:var(--teal)">senha</span></h2>
@@ -2294,7 +2311,7 @@ document.addEventListener('click', async e => {
     b.disabled = true; const r = await sb.auth.updateUser({ password: a }); b.disabled = false;
     if(r.error){ $('#serr').textContent = traduz(r.error.message); return; }
     $('#dlg').close(); toast('Senha alterada!'); return; }
-  if(b.id==='sair'){ sb.auth.signOut(); return; }
+  if(b.id==='sair'){ try{ localStorage.removeItem(CACHE_CLI); }catch(x){} sb.auth.signOut(); return; }
   if(b.id==='del'){ if(!confDel){ confDel = true; b.textContent = 'Toque de novo para apagar'; return; } $('#dlg').close(); await apagar(atual.id); return; }
   if(b.dataset.res){ try{ await salvar(b.dataset.res,{status:'Resolvida',levar:false}); b.closest('.pi').remove(); toast('Pendência resolvida'); }catch(x){} return; }
   if(b.dataset.mv){
@@ -2364,8 +2381,8 @@ async function iniciar(){
     if(!pode(tab)) tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
     $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${' · ' + (PAPEIS[eu.papel] || 'Barbeiro').toLowerCase()}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
-    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarNovos(), carregarContatos(), carregarMetas(), carregarFin(), carregarCB(), gestao() ? carregarRelLista() : null]); render();
-    if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
+    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarNovos(), carregarContatos(), carregarMetas(), gestao() ? carregarRelLista() : null]); render();
+    if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).subscribe();
   } finally { iniciando = false; }
 }
 sb.auth.onAuthStateChange(ev => { if(ev==='PASSWORD_RECOVERY'){ recuperando = true; telaNovaSenha(); return; } if(ev==='SIGNED_IN' || ev==='SIGNED_OUT') setTimeout(iniciar, 0); });
