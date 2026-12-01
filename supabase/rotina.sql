@@ -1,6 +1,6 @@
--- VM Gestão · Rotina da recepção (tarefas + feedback do dia) e Estoque e recompra
+-- VM Gestão · Rotina da recepção (tarefas + feedback do dia)
 -- Cole TUDO no SQL Editor do projeto vm-barbearia e clique em Run. Pode rodar de novo.
--- Só o dono e a recepção veem e usam. Só o dono muda a lista de tarefas e apaga itens.
+-- Só o dono e a recepção veem e usam. Só o dono muda a lista de tarefas.
 
 -- 1) Tarefas da recepção (o dono edita a lista)
 create table if not exists public.tarefas (
@@ -43,29 +43,9 @@ create table if not exists public.feedbacks (
   enviado_em timestamptz not null default now(),
   lido_em timestamptz
 );
--- 4) Estoque e recompra
-create table if not exists public.estoque (
-  id uuid primary key default gen_random_uuid(),
-  nome text not null check (char_length(nome) between 1 and 120),
-  categoria text not null default 'Uso na barbearia',   -- Venda / Uso na barbearia
-  unidade text not null default 'un',
-  qtd numeric(10,2) not null default 0,       -- quantidade na última contagem
-  contado_em date not null default current_date,
-  consumo_semana numeric(10,2) not null default 0,
-  aviso_dias int not null default 7,           -- avisar quantos dias antes de acabar
-  pedido_qtd numeric(10,2),                    -- quanto costuma comprar
-  fornecedor text not null default '',
-  contato text not null default '',            -- WhatsApp ou link do fornecedor
-  preco numeric(10,2),
-  ultima_compra date,
-  obs text not null default '',
-  atualizado_em timestamptz not null default now()
-);
-
 alter table public.tarefas enable row level security;
 alter table public.tarefas_feitas enable row level security;
 alter table public.feedbacks enable row level security;
-alter table public.estoque enable row level security;
 
 drop policy if exists tar_ver on public.tarefas;      create policy tar_ver on public.tarefas for select using (public.eh_gestao());
 drop policy if exists tar_criar on public.tarefas;    create policy tar_criar on public.tarefas for insert with check (public.eh_dono());
@@ -82,10 +62,6 @@ drop policy if exists fb_criar on public.feedbacks;  create policy fb_criar on p
 drop policy if exists fb_editar on public.feedbacks; create policy fb_editar on public.feedbacks for update using (public.eh_gestao()) with check (public.eh_gestao());
 drop policy if exists fb_apagar on public.feedbacks; create policy fb_apagar on public.feedbacks for delete using (public.eh_dono());
 
-drop policy if exists est_ver on public.estoque;    create policy est_ver on public.estoque for select using (public.eh_gestao());
-drop policy if exists est_criar on public.estoque;  create policy est_criar on public.estoque for insert with check (public.eh_gestao());
-drop policy if exists est_editar on public.estoque; create policy est_editar on public.estoque for update using (public.eh_gestao()) with check (public.eh_gestao());
-drop policy if exists est_apagar on public.estoque; create policy est_apagar on public.estoque for delete using (public.eh_dono());
 
 -- Lista inicial de tarefas (do manual de gestão). Só entra se a lista estiver vazia.
 insert into public.tarefas (titulo, turno, dia_semana, ordem)
@@ -108,7 +84,7 @@ select t.titulo, t.turno, t.dia, t.ordem from (values
   ('Lançar as visitas de assinantes do dia', 'Fechamento', null, 22),
   ('Confirmar os clientes de amanhã', 'Fechamento', null, 23),
   ('Desligar equipamentos e trancar', 'Fechamento', null, 24),
-  ('Contar o estoque no app (Estoque e recompra)', 'Durante o dia', 4, 30),
+  ('Anotar em Comprar e consertar o que acabou, quebrou ou estragou', 'Fechamento', null, 30),
   ('Lançar a aba Semana da planilha', 'Fechamento', 4, 31)
 ) as t(titulo, turno, dia, ordem)
 where not exists (select 1 from public.tarefas);

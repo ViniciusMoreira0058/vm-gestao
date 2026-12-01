@@ -314,3 +314,16 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .aviso{background:#2a2200;border:1px solid var(--yel);color:#fff;border-radius:10px;padding:10px 12px;font-size:13.5px}
 .aviso ul{margin:4px 0;padding-left:18px}
 @media(min-width:1000px){.painel-dash{grid-column:1/-1}}
+/* ===== Comprar e consertar ===== */
+.s-urg{background:#E5484D;color:#fff}
+.todo.urg{background:#E5484D;color:#fff;order:-1}
+.tipos{display:flex;gap:8px;flex-wrap:wrap}
+.tipos .nota{width:auto;padding:0 16px;font-size:15px;font-weight:600}
+.ug.u-urg.on{background:#E5484D;border-color:#E5484D;color:#fff}
+.ug.u-novo.on{background:var(--yel);border-color:var(--yel);color:#000}
+.ug.u-ok.on{background:var(--grn);border-color:var(--grn);color:#fff}
+.comp{align-items:center}
+.comp .foto{flex:none;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.comp .foto img{width:100%;height:100%;object-fit:cover;display:block}
+.foto-g{max-width:100%;max-height:260px;border-radius:12px;object-fit:contain;justify-self:start}
+.comp .cli-acts .chip{align-self:center}

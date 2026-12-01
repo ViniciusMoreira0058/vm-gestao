@@ -28,7 +28,7 @@ const ICONES = {
   clientes:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-1.8-5.6-4.5-6.6"/>',
   vmclub:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
   rotina:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
-  estoque:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  comprar:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.6-.4-.4-2.6z"/>',
   indicacoes:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7 1.6 0 3 .5 4.2 1.4"/><path d="M19 14v6M16 17h6"/>',
   importar:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/>',
   equipe:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
@@ -45,7 +45,7 @@ const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
-try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='importar'||h==='rotina'||h==='estoque'||h==='indicacoes'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
+try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='importar'||h==='rotina'||h==='comprar'||h==='indicacoes'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
 
 let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2800); }
 
@@ -177,8 +177,8 @@ function tabs(){
   const t = [['painel','Painel',0], ...ORDER.map(k => [k, SEC[k].nome, items.filter(i => i.secao===k && aberto(i)).length])];
   t.push(['espera','Aguardando horário',clientes.filter(c => c.aguardando).length], ['clientes','Clientes',0]);
   if(gestao()){ const r = rotinaOk && tarefas.length ? resumoDia(hoje()) : null;
-    t.push(['rotina','Rotina da recepção', r ? r.total - r.feitas : 0], ['estoque','Estoque e recompra', estOk ? precisaComprar().length : 0]);
-    t[t.length-2].push('sep'); }
+    t.push(['rotina','Rotina da recepção', r ? r.total - r.feitas : 0]); t[t.length-1].push('sep'); }
+  t.push(['comprar','Comprar e consertar', compOk && eu?.papel === 'dono' ? comprasAbertas().length : 0]); if(!gestao()) t[t.length-1].push('sep');
   if(gestao()) t.push(['vmclub','Assinantes VM Club',assin.filter(a => /atras/i.test(a.status)).length], ['indicacoes','Indicações VM Club', indOk ? indic.filter(i => i.status === 'Veio').length : 0]);
   if(eu?.papel === 'dono') t.push(['importar','Importar planilhas',0], ['equipe','Equipe',pend]);
   $('#tabs').innerHTML = t.map(([k,n,c,sp]) => `<button class="mi${k==='equipe'||k==='espera'||sp?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
@@ -242,8 +242,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='estoque' ? viewEstoque() : secao(tab);
-  $('#fab').hidden = tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'estoque' || tab === 'indicacoes' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : secao(tab);
+  $('#fab').hidden = tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -708,7 +708,7 @@ async function carregarRotina(){
 const feitaDe = (t, d) => feitas.find(f => f.tarefa_id === t && f.dia === d && f.feito);
 const fbDe = d => feedbacks.find(f => f.dia === d);
 function resumoDia(d){ const l = tarefasDoDia(d); return { total: l.length, feitas: l.filter(t => feitaDe(t.id, d)).length }; }
-const semTabelaRotina = () => `<div class="empty">Falta criar as tabelas da rotina e do estoque no banco.<br>Rode o arquivo <b>schema-rotina-estoque.sql</b> no SQL Editor do Supabase.</div>`;
+const semTabelaRotina = () => `<div class="empty">Falta criar as tabelas da rotina no banco.<br>Rode o arquivo <b>schema-rotina.sql</b> no SQL Editor do Supabase.</div>`;
 function viewRotina(){
   const cab = `<div class="hd"><h1>Rotina da <em>recepção</em></h1></div>${brush}`;
   if(!rotinaOk) return cab + semTabelaRotina();
@@ -799,6 +799,7 @@ async function enviarFeedback(btn){
   const quem = primeiro(eu.nome), quando = fmtData(d), extra = [];
   try{
     if(o.precisa_dono && o.precisa_dono !== (antes?.precisa_dono || '')){ await salvar(null, { secao:'pendencias', titulo: o.precisa_dono.split('\n')[0].slice(0,150), detalhe: `Do feedback de ${quando} (${quem}):\n${o.precisa_dono}`, status:'Aberta', levar:false }); extra.push('pendência criada'); }
+    if(compOk && o.faltou && o.faltou !== (antes?.faltou || '')){ const r2 = await sb.from('compras').insert({ tipo:'Comprar', descricao: o.faltou.slice(0,500), urgencia:'Importante', criado_por: eu.id, criado_nome: quem }).select(); if(!r2.error && r2.data?.[0]){ compras.unshift(r2.data[0]); extra.push('anotado em Comprar e consertar'); } }
     if(o.ideia && o.ideia !== (antes?.ideia || '')){ await salvar(null, { secao:'ideias', titulo: o.ideia.split('\n')[0].slice(0,150), detalhe: `Do feedback de ${quando} (${quem}):\n${o.ideia}`, status:'Nova' }); extra.push('ideia criada'); }
   }catch(x){}
   $('#dlg').close(); fbDia = null; toast('Feedback enviado' + (extra.length ? ' · ' + extra.join(' e ') : '')); render();
@@ -813,110 +814,78 @@ function viewFeedbacks(){
     ${f.deu_errado ? `<p class="dt"><b>Deu errado:</b> ${esc(f.deu_errado)}</p>` : ''}${f.faltou ? `<p class="dt"><b>Faltou:</b> ${esc(f.faltou)}</p>` : ''}</button>`).join('')}</div>`;
 }
 
-/* ================= ESTOQUE E RECOMPRA ================= */
-let estoque = [], estOk = true, estAtual = null, filtroEst = 'comprar';
-const CAT_EST = ['Venda','Uso na barbearia'];
-const num = v => Number(String(v ?? '').replace(',', '.')) || 0;
-const fmtN = v => (Math.round(v * 10) / 10).toLocaleString('pt-BR');
-const diasEntre = (a, b) => Math.round((new Date(b+'T12:00') - new Date(a+'T12:00')) / 864e5);
-function prevEst(e){
-  const porDia = num(e.consumo_semana) / 7, passados = Math.max(0, diasEntre(e.contado_em || hoje(), hoje()));
-  const agora = Math.max(0, num(e.qtd) - porDia * passados);
-  const dias = porDia > 0 ? Math.floor(agora / porDia) : null;
-  const aviso = Number(e.aviso_dias ?? 7);
-  const st = agora <= 0 && porDia > 0 ? 'Acabou' : dias === null ? 'Sem consumo' : dias <= aviso ? 'Comprar agora' : dias <= aviso + 7 ? 'Atenção' : 'OK';
-  const sug = porDia > 0 ? Math.max(Math.ceil(porDia * 30 - agora), 0) : 0;
-  return { agora, dias, st, acaba: dias === null ? null : addDias(hoje(), dias), sug: e.pedido_qtd ? num(e.pedido_qtd) : sug };
+/* ================= COMPRAR E CONSERTAR ================= */
+let compras = [], compOk = true, compAtual = null, filtroComp = 'abertos', fotosUrl = {};
+const TIPOS_C = ['Comprar','Consertar','Estragado'], URG = ['Urgente','Importante','Pode esperar'];
+Object.assign(CLS, { Comprar:'off', Consertar:'off', Estragado:'off', Urgente:'urg', Importante:'novo', 'Pode esperar':'ok', Resolvido:'ok' });
+async function carregarCompras(){
+  const r = await sb.from('compras').select('*').order('criado_em', {ascending:false}).range(0, 999);
+  if(r.error){ compOk = false; compras = []; return; }
+  compOk = true; compras = r.data;
+  const sem = compras.filter(c => c.foto && !fotosUrl[c.foto]).map(c => c.foto);
+  if(sem.length){ try{ const s = await sb.storage.from('fotos').createSignedUrls(sem, 3600); for(const x of (s.data || [])) if(x.signedUrl) fotosUrl[x.path] = x.signedUrl; }catch(e){} }
 }
-Object.assign(CLS, { 'Comprar agora':'novo', Acabou:'novo', 'Atenção':'and', OK:'ok', 'Sem consumo':'off' });
-async function carregarEstoque(){
-  if(!gestao()) return;
-  const r = await sb.from('estoque').select('*').order('nome');
-  if(r.error){ estOk = false; estoque = []; return; }
-  estOk = true; estoque = r.data;
+const comprasAbertas = () => compras.filter(c => c.status !== 'Resolvido');
+const podeResolver = () => eu?.papel === 'dono';
+function viewCompras(){
+  const cab = `<div class="hd"><h1>Comprar e <em>consertar</em></h1></div>${brush}`;
+  if(!compOk) return cab + `<div class="empty">Falta criar a lista no banco.<br>Rode o arquivo <b>schema-comprar-consertar.sql</b> no SQL Editor do Supabase.</div>`;
+  const ab = comprasAbertas(), ord = c => URG.indexOf(c.urgencia);
+  const l = filtroComp === 'abertos' ? [...ab].sort((a,b) => ord(a) - ord(b) || (b.criado_em||'').localeCompare(a.criado_em||'')) : compras.filter(c => c.status === 'Resolvido');
+  return cab + `<p class="lead">Acabou alguma coisa, quebrou ou estragou? Anote aqui com uma foto. ${podeResolver() ? 'Quando resolver, toque em <b>Resolvido</b>.' : 'O Vinicius vê a lista e resolve.'}</p>
+  <div class="flow"><div><strong>${ab.filter(c => c.tipo === 'Comprar').length}</strong><span>para comprar</span></div><div><strong>${ab.filter(c => c.tipo !== 'Comprar').length}</strong><span>para consertar ou trocar</span></div><div><strong>${ab.filter(c => c.urgencia === 'Urgente').length}</strong><span>urgentes</span></div></div>
+  <div class="busca"><button class="btn y" type="button" id="compNovo">+ Anotar</button></div>
+  <div class="filt"><button data-fcomp="abertos" aria-pressed="${filtroComp==='abertos'}">Em aberto (${ab.length})</button><button data-fcomp="resolvidos" aria-pressed="${filtroComp==='resolvidos'}">Resolvidos (${compras.length - ab.length})</button></div>
+  <div class="list">${l.length ? l.slice(0,150).map(c => `<div class="cli comp">${c.foto && fotosUrl[c.foto] ? `<a class="foto" href="${esc(fotosUrl[c.foto])}" target="_blank" rel="noopener"><img src="${esc(fotosUrl[c.foto])}" alt="Foto" loading="lazy"></a>` : ''}
+    <button class="cli-main" type="button" data-comp="${esc(c.id)}"><h3>${esc(c.descricao)}</h3>
+    <div class="meta"><span>${esc(c.criado_nome || '')} · ${esc(new Date(c.criado_em).toLocaleDateString('pt-BR'))}</span>${c.status === 'Resolvido' && c.resolvido_em ? `<span>Resolvido em ${esc(new Date(c.resolvido_em).toLocaleDateString('pt-BR'))}</span>` : ''}</div>${c.obs_dono ? `<p class="dt"><b>Vinicius:</b> ${esc(c.obs_dono)}</p>` : ''}</button>
+    <div class="cli-acts">${chip(c.tipo)}${c.status === 'Resolvido' ? chip('Resolvido') : chip(c.urgencia)}${podeResolver() && c.status !== 'Resolvido' ? `<button class="btn t" type="button" data-compok="${esc(c.id)}">Resolvido</button>` : ''}</div></div>`).join('')
+    : `<div class="empty">${filtroComp === 'abertos' ? 'Nada pendente. Tudo certo por aqui.' : 'Nada resolvido ainda.'}</div>`}</div>`;
 }
-const precisaComprar = () => estoque.filter(e => ['Comprar agora','Acabou'].includes(prevEst(e).st));
-function viewEstoque(){
-  const cab = `<div class="hd"><h1>Estoque e <em>recompra</em></h1></div>${brush}`;
-  if(!estOk) return cab + semTabelaRotina();
-  if(!estoque.length) return cab + `<p class="lead">Cadastre os produtos que vendem e os itens de uso (lâminas, álcool, toalhas, café). Com a quantidade e quanto gasta por semana, o app avisa quando comprar.</p><div class="busca"><button class="btn y" type="button" id="estNovo">+ Novo item</button></div><div class="empty">Nenhum item cadastrado ainda.</div>`;
-  const P = estoque.map(e => ({ e, p: prevEst(e) })), comprar = P.filter(x => ['Comprar agora','Acabou'].includes(x.p.st)), aten = P.filter(x => x.p.st === 'Atenção');
-  let l = filtroEst === 'comprar' ? [...comprar, ...aten] : filtroEst === 'todos' ? P : P.filter(x => x.e.categoria === filtroEst);
-  l = l.sort((a,b) => (a.p.dias ?? 9999) - (b.p.dias ?? 9999) || a.e.nome.localeCompare(b.e.nome));
-  return cab + `<p class="lead">O app calcula quanto ainda tem pelo consumo da semana. Na <b>quinta</b>, conte o estoque e toque em <b>Contei</b>: o consumo se ajusta sozinho. Quando chegar compra, toque em <b>Repus</b>.</p>
-  <div class="flow"><div><strong>${comprar.length}</strong><span>comprar agora</span></div><div><strong>${aten.length}</strong><span>acabam em breve</span></div><div><strong>${estoque.length}</strong><span>itens cadastrados</span></div></div>
-  <div class="busca"><button class="btn y" type="button" id="estNovo">+ Novo item</button>${comprar.length ? `<button class="btn g" type="button" id="estLista">Copiar lista de compras</button>` : ''}</div>
-  <div class="filt"><button data-fest="comprar" aria-pressed="${filtroEst==='comprar'}">Comprar e atenção (${comprar.length + aten.length})</button><button data-fest="Venda" aria-pressed="${filtroEst==='Venda'}">Venda</button><button data-fest="Uso na barbearia" aria-pressed="${filtroEst==='Uso na barbearia'}">Uso na barbearia</button><button data-fest="todos" aria-pressed="${filtroEst==='todos'}">Todos (${estoque.length})</button></div>
-  <div class="list">${l.length ? l.map(({e,p}) => `<div class="cli est"><button class="cli-main" type="button" data-est="${esc(e.id)}"><h3>${esc(e.nome)}</h3>
-    <div class="meta"><span>~${fmtN(p.agora)} ${esc(e.unidade)} agora</span><span>${num(e.consumo_semana) ? `gasta ${fmtN(num(e.consumo_semana))}/semana` : 'consumo não informado'}</span>${p.acaba ? `<span>${p.dias <= 0 ? 'acabou' : `acaba ~${esc(fmtData(p.acaba).slice(0,5))} (${p.dias} dias)`}</span>` : ''}${e.fornecedor ? `<span>${esc(e.fornecedor)}</span>` : ''}</div>
-    ${['Comprar agora','Acabou'].includes(p.st) && p.sug ? `<p class="dt">Sugestão: comprar <b>${fmtN(p.sug)} ${esc(e.unidade)}</b></p>` : ''}</button>
-    <div class="cli-acts">${chip(p.st)}<button class="btn g" type="button" data-estcont="${esc(e.id)}">Contei</button><button class="btn t" type="button" data-estrep="${esc(e.id)}">Repus</button>${e.contato ? `<a class="btn wa" href="${esc(linkForn(e, p))}" target="_blank" rel="noopener">Pedir</a>` : ''}</div></div>`).join('') : `<div class="empty">${filtroEst==='comprar' ? 'Nada para comprar agora.' : 'Nenhum item aqui.'}</div>`}</div>`;
+function abrirCompra(id){
+  const c = id ? compras.find(x => x.id === id) : { tipo:'Comprar', descricao:'', urgencia:'Importante', obs_dono:'' };
+  if(!c) return; atual = null; cliAtual = null; cliMsg = null; compAtual = { ...c };
+  const meu = !id || c.criado_por === eu.id || eu.papel === 'dono';
+  $('#frm').innerHTML = `<h2>${id ? 'Anotação' : 'Anotar para o <span style="color:var(--teal)">Vinicius</span>'}</h2>
+  ${id ? `<p style="margin:0;color:var(--mut);font-size:13px">Anotado por ${esc(c.criado_nome)} em ${esc(new Date(c.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</p>` : ''}
+  <label>O que é?</label><div class="tipos">${TIPOS_C.map(t => `<button type="button" class="nota tp ${t===c.tipo?'on':''}" data-tipoc="${t}">${t}</button>`).join('')}</div>
+  <label>Descrição<textarea id="k-desc" rows="3" maxlength="500" placeholder="Ex.: secador da bancada 2 parou de esquentar">${esc(c.descricao)}</textarea></label>
+  <label>Urgência</label><div class="tipos urg">${URG.map(u => `<button type="button" class="nota ug u-${CLS[u]} ${u===c.urgencia?'on':''}" data-urgc="${u}">${u}</button>`).join('')}</div>
+  ${c.foto && fotosUrl[c.foto] ? `<img class="foto-g" src="${esc(fotosUrl[c.foto])}" alt="Foto">` : ''}
+  <label>${c.foto ? 'Trocar a foto' : 'Foto (opcional)'}<input id="k-foto" type="file" accept="image/*"></label>
+  ${eu.papel === 'dono' ? `<label>Resposta do Vinicius (opcional)<input id="k-obs" maxlength="300" value="${esc(c.obs_dono || '')}" placeholder="Ex.: já pedi, chega sexta"></label>` : ''}
+  <div class="acts"><div>${id && eu.papel === 'dono' ? '<button type="button" class="btn d" id="compDel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button>${meu ? `<button type="button" class="btn t" id="compOk">${id ? 'Salvar' : 'Anotar'}</button>` : ''}</div></div>`;
+  if(!meu) $('#frm').querySelectorAll('input,textarea,select,.tp,.ug').forEach(x => x.disabled = true);
+  $('#dlg').showModal(); if(!id) setTimeout(() => $('#k-desc').focus(), 50);
 }
-function linkForn(e, p){
-  const c = String(e.contato || '').trim();
-  if(/^https?:\/\//i.test(c)) return c;
-  const tel = normTel(c); if(!tel) return '#';
-  return `https://wa.me/${tel}?text=${encodeURIComponent(`Olá! Aqui é da VM BARBEARIA. Gostaria de pedir ${p.sug ? fmtN(p.sug)+' '+e.unidade+' de ' : ''}${e.nome}. Pode me passar valor e prazo?`)}`;
+async function reduzFoto(f){
+  const img = await createImageBitmap(f).catch(() => null); if(!img) return f;
+  const k = Math.min(1, 1280 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+  cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  return await new Promise(ok => cv.toBlob(b => ok(b || f), 'image/jpeg', 0.8));
 }
-function abrirEst(id){
-  const e = id ? estoque.find(x => x.id === id) : { nome:'', categoria:'Venda', unidade:'un', qtd:'', consumo_semana:'', aviso_dias:7, pedido_qtd:'', fornecedor:'', contato:'', preco:'', obs:'' };
-  if(!e) return; estAtual = { ...e }; atual = null; cliAtual = null; cliMsg = null;
-  const p = id ? prevEst(e) : null;
-  $('#frm').innerHTML = `<h2>${id ? esc(e.nome) : 'Novo <span style="color:var(--teal)">item</span>'}</h2>
-  ${p ? `<p style="margin:0;color:var(--mut);font-size:13px">Agora ~${fmtN(p.agora)} ${esc(e.unidade)} · contado em ${esc(fmtData(e.contado_em))}${e.ultima_compra ? ' · última compra '+esc(fmtData(e.ultima_compra)) : ''}</p>` : ''}
-  <label>Nome<input id="e-nome" maxlength="120" value="${esc(e.nome)}" placeholder="Ex.: Pomada matte 100g"></label>
-  <div class="two"><label>Tipo<select id="e-cat">${CAT_EST.map(x => `<option ${x===e.categoria?'selected':''}>${x}</option>`).join('')}</select></label><label>Unidade<input id="e-un" maxlength="20" value="${esc(e.unidade)}" placeholder="un, frasco, caixa, litro"></label>
-  ${id ? '' : `<label>Quantidade que tem hoje<input id="e-qtd" inputmode="decimal" value="${esc(e.qtd)}"></label>`}<label>Quanto gasta por semana<input id="e-cons" inputmode="decimal" value="${esc(e.consumo_semana)}" placeholder="Ex.: 3"></label>
-  <label>Avisar quantos dias antes de acabar<input id="e-aviso" type="number" min="0" value="${esc(e.aviso_dias)}"></label><label>Quanto costuma comprar (opcional)<input id="e-ped" inputmode="decimal" value="${esc(e.pedido_qtd ?? '')}"></label>
-  <label>Fornecedor<input id="e-forn" maxlength="120" value="${esc(e.fornecedor)}"></label><label>WhatsApp ou site do fornecedor<input id="e-cont" maxlength="300" value="${esc(e.contato)}" placeholder="(16) 99999-9999 ou https://..."></label></div>
-  <label>Observações<textarea id="e-obs" rows="2">${esc(e.obs)}</textarea></label>
-  <p style="margin:0;font-size:12.5px;color:var(--mut)">O “gasta por semana” é um chute no começo. A cada contagem (“Contei”), o app compara com o que realmente saiu e ajusta sozinho.</p>
-  <div class="acts"><div>${id && eu.papel==='dono' ? '<button type="button" class="btn d" id="estDel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="estOk">Salvar</button></div></div>`;
-  $('#dlg').showModal();
-}
-async function gravaEst(id, o){
-  o.atualizado_em = new Date().toISOString();
-  const r = id ? await sb.from('estoque').update(o).eq('id', id).select() : await sb.from('estoque').insert(o).select();
-  if(r.error || !r.data?.length){ toast('Não consegui salvar: '+(r.error?.message || 'sem permissão')); return false; }
-  estoque = estoque.filter(x => x.id !== r.data[0].id).concat(r.data).sort((a,b) => a.nome.localeCompare(b.nome)); return true;
-}
-async function salvarEst(btn){
-  const o = { nome: $('#e-nome').value.trim().slice(0,120), categoria: $('#e-cat').value, unidade: $('#e-un').value.trim().slice(0,20) || 'un',
-    consumo_semana: num($('#e-cons').value), aviso_dias: Math.max(0, Math.round(num($('#e-aviso').value))), pedido_qtd: $('#e-ped').value.trim() ? num($('#e-ped').value) : null,
-    fornecedor: $('#e-forn').value.trim().slice(0,120), contato: $('#e-cont').value.trim().slice(0,300), obs: $('#e-obs').value.trim().slice(0,1000) };
-  if(!o.nome){ $('#e-nome').focus(); return; }
-  if(!estAtual.id){ o.qtd = num($('#e-qtd').value); o.contado_em = hoje(); }
-  btn.disabled = true;
-  if(await gravaEst(estAtual.id, o)){ $('#dlg').close(); estAtual = null; toast('Item salvo'); render(); } else btn.disabled = false;
-}
-function abrirMov(id, tipo){
-  const e = estoque.find(x => x.id === id); if(!e) return; const p = prevEst(e); estAtual = { ...e, _tipo: tipo }; atual = null; cliAtual = null; cliMsg = null;
-  $('#frm').innerHTML = tipo === 'contar' ? `<h2>Contei <span style="color:var(--teal)">${esc(e.nome)}</span></h2>
-    <p style="margin:0;color:var(--mut);font-size:13px">O app estimava ~${fmtN(p.agora)} ${esc(e.unidade)}. Quanto tem de verdade?</p>
-    <label>Quantidade agora (${esc(e.unidade)})<input id="m-q" inputmode="decimal" autofocus></label>
-    <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="movOk">Salvar contagem</button></div></div>`
-  : `<h2>Repus <span style="color:var(--teal)">${esc(e.nome)}</span></h2>
-    <p style="margin:0;color:var(--mut);font-size:13px">Tinha ~${fmtN(p.agora)} ${esc(e.unidade)}. Quanto chegou?</p>
-    <label>Quantidade que chegou (${esc(e.unidade)})<input id="m-q" inputmode="decimal" value="${p.sug ? fmtN(p.sug) : ''}"></label>
-    <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="movOk">Salvar</button></div></div>`;
-  $('#dlg').showModal(); setTimeout(() => $('#m-q').focus(), 50);
-}
-async function salvarMov(btn){
-  const e = estAtual, v = $('#m-q').value.trim(); if(v === ''){ $('#m-q').focus(); return; }
-  const q = Math.max(0, num(v)), p = prevEst(e), o = {};
-  if(e._tipo === 'contar'){
-    const dias = diasEntre(e.contado_em || hoje(), hoje()), saiu = num(e.qtd) - q;
-    if(dias >= 3 && saiu >= 0){ const real = saiu / dias * 7, velho = num(e.consumo_semana); o.consumo_semana = Math.round((velho ? (velho + real) / 2 : real) * 10) / 10; }
-    o.qtd = q; o.contado_em = hoje();
-  } else {
-    o.qtd = Math.round((p.agora + q) * 100) / 100; o.contado_em = hoje(); o.ultima_compra = hoje();
+async function salvarCompra(btn){
+  const desc = $('#k-desc').value.trim().slice(0,500); if(!desc){ $('#k-desc').focus(); return; }
+  const o = { tipo: $('#frm .tp.on')?.dataset.tipoc || 'Comprar', descricao: desc, urgencia: $('#frm .ug.on')?.dataset.urgc || 'Importante' };
+  if($('#k-obs')) o.obs_dono = $('#k-obs').value.trim().slice(0,300);
+  btn.disabled = true; btn.textContent = 'Salvando…';
+  const f = $('#k-foto').files[0];
+  if(f){
+    const blob = await reduzFoto(f), path = 'compras/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.jpg';
+    const up = await sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg' });
+    if(up.error) toast('A foto não subiu (' + up.error.message + '). Salvando sem foto.'); else o.foto = path;
   }
-  btn.disabled = true;
-  if(await gravaEst(e.id, o)){ $('#dlg').close(); estAtual = null; toast(e._tipo === 'contar' ? 'Contagem salva' + (o.consumo_semana !== undefined ? ` · consumo ajustado para ${fmtN(o.consumo_semana)}/semana` : '') : 'Reposição salva'); render(); } else btn.disabled = false;
+  if(!compAtual.id){ o.criado_por = eu.id; o.criado_nome = primeiro(eu.nome); }
+  const r = compAtual.id ? await sb.from('compras').update(o).eq('id', compAtual.id).select() : await sb.from('compras').insert(o).select();
+  if(r.error || !r.data?.length){ toast('Não consegui salvar: '+(r.error?.message || 'sem permissão')); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
+  compras = compras.filter(x => x.id !== r.data[0].id); compras.unshift(r.data[0]);
+  if(o.foto){ try{ const s = await sb.storage.from('fotos').createSignedUrl(o.foto, 3600); if(s.data?.signedUrl) fotosUrl[o.foto] = s.data.signedUrl; }catch(e){} }
+  const eraNovo = !compAtual.id; $('#dlg').close(); compAtual = null; toast(eraNovo ? 'Anotado' : 'Salvo'); render();
 }
-function listaCompras(){
-  const l = precisaComprar().map(e => { const p = prevEst(e); return `- ${e.nome}: ${p.sug ? fmtN(p.sug)+' '+e.unidade : 'repor'}${e.fornecedor ? ' ('+e.fornecedor+')' : ''}`; });
-  return `Lista de compras VM BARBEARIA · ${fmtData(hoje())}\n` + l.join('\n');
+async function resolverCompra(id){
+  const r = await sb.from('compras').update({ status: 'Resolvido', resolvido_em: new Date().toISOString() }).eq('id', id).select();
+  if(r.error || !r.data?.length){ toast('Não consegui marcar: '+(r.error?.message || 'sem permissão')); return; }
+  Object.assign(compras.find(x => x.id === id) || {}, r.data[0]); toast('Marcado como resolvido'); render();
 }
 
 /* ================= INDICAÇÕES VM CLUB ================= */
@@ -1077,14 +1046,15 @@ function painelDash(){
   const add = (n, txt, tabK, extra) => { if(n) fazer.push(`<button class="todo" type="button" data-tab="${tabK}" ${extra||''}><b>${n}</b><span>${txt}</span></button>`); };
   const atr = assin.filter(a => /atras/i.test(a.status)).length, cancA = canc.filter(c => c.status === 'A contatar').length;
   const indA = indic.filter(i => i.status === 'Veio').length, esp = clientes.filter(c => c.aguardando).length, nh = clientes.filter(niverHoje).length;
-  const comp = estOk ? precisaComprar().length : 0, r = rotinaOk ? resumoDia(hoje()) : { total:0, feitas:0 }, fb = rotinaOk && fbDe(hoje());
+  const comp = compOk ? comprasAbertas().length : 0, urgC = compOk ? comprasAbertas().filter(c => c.urgencia === 'Urgente').length : 0, r = rotinaOk ? resumoDia(hoje()) : { total:0, feitas:0 }, fb = rotinaOk && fbDe(hoje());
   const pendA = items.filter(i => i.secao === 'pendencias' && i.status === 'Aberta').length;
+  if(urgC) fazer.push(`<button class="todo urg" type="button" data-tab="comprar"><b>${urgC}</b><span>urgente${urgC>1?'s':''} para comprar ou consertar</span></button>`);
   add(atr, 'assinantes atrasados', 'vmclub', 'data-dfclub="atrasados"');
   add(cancA, 'cancelados para chamar', 'vmclub', 'data-dfclub="cancelados"');
   add(indA, 'convidados para chamar', 'indicacoes');
   add(esp, 'aguardando horário', 'espera');
   add(nh, `aniversariante${nh>1?'s':''} hoje`, 'clientes', 'data-dfc="niver"');
-  add(comp, `ite${comp>1?'ns':'m'} para recomprar`, 'estoque');
+  add(comp - urgC, 'para comprar ou consertar', 'comprar');
   if(rotinaOk && r.total && r.feitas < r.total) add(r.total - r.feitas, 'tarefas da recepção abertas', 'rotina');
   if(rotinaOk && !fb) fazer.push(`<button class="todo" type="button" data-tab="rotina"><b>!</b><span>feedback do dia pendente</span></button>`);
   add(pendA, 'pendências em aberto', 'pendencias');
@@ -1200,15 +1170,6 @@ document.addEventListener('click', async e => {
   if(b.dataset.fbnovo || b.dataset.fbver){ abrirFeedback(b.dataset.fbnovo || b.dataset.fbver); return; }
   if(b.dataset.nota){ $('#frm').querySelectorAll('.nota').forEach(x => x.classList.toggle('on', x === b)); return; }
   if(b.id==='fbOk'){ await enviarFeedback(b); return; }
-  if(b.dataset.fest){ filtroEst = b.dataset.fest; render(); return; }
-  if(b.id==='estNovo'){ abrirEst(null); return; }
-  if(b.dataset.est){ abrirEst(b.dataset.est); return; }
-  if(b.id==='estOk'){ await salvarEst(b); return; }
-  if(b.dataset.estcont){ abrirMov(b.dataset.estcont, 'contar'); return; }
-  if(b.dataset.estrep){ abrirMov(b.dataset.estrep, 'repor'); return; }
-  if(b.id==='movOk'){ await salvarMov(b); return; }
-  if(b.id==='estLista'){ const t = listaCompras(); try{ await navigator.clipboard.writeText(t); toast('Lista copiada. Cole no WhatsApp.'); }catch(x){ toast('Não consegui copiar.'); } return; }
-  if(b.id==='estDel' && estAtual){ if(!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Toque de novo para apagar'; return; } const r = await sb.from('estoque').delete().eq('id', estAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } estoque = estoque.filter(x => x.id !== estAtual.id); estAtual = null; $('#dlg').close(); toast('Item apagado'); render(); return; }
   if(b.dataset.find){ filtroInd = b.dataset.find; render(); return; }
   if(b.id==='indNovo'){ abrirIndNovo(); return; }
   if(b.id==='indOk'){ await salvarIndNovo(b); return; }
@@ -1218,6 +1179,14 @@ document.addEventListener('click', async e => {
   if(b.id==='indCfg'){ abrirIndCfg(); return; }
   if(b.id==='cfgOk'){ await salvarCfg(b); return; }
   if(b.id==='indDel' && indAtual){ if(!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Toque de novo para apagar'; return; } const r = await sb.from('indicacoes').delete().eq('id', indAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } indic = indic.filter(x => x.id !== indAtual.id); indAtual = null; $('#dlg').close(); toast('Apagado'); render(); return; }
+  if(b.dataset.fcomp){ filtroComp = b.dataset.fcomp; render(); return; }
+  if(b.id==='compNovo'){ abrirCompra(null); return; }
+  if(b.dataset.comp){ abrirCompra(b.dataset.comp); return; }
+  if(b.dataset.urgc){ $('#frm').querySelectorAll('.ug').forEach(x => x.classList.toggle('on', x === b)); return; }
+  if(b.dataset.tipoc){ $('#frm').querySelectorAll('.tp').forEach(x => x.classList.toggle('on', x === b)); return; }
+  if(b.id==='compOk'){ await salvarCompra(b); return; }
+  if(b.dataset.compok){ b.disabled = true; await resolverCompra(b.dataset.compok); return; }
+  if(b.id==='compDel' && compAtual){ if(!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Toque de novo para apagar'; return; } const r = await sb.from('compras').delete().eq('id', compAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } compras = compras.filter(x => x.id !== compAtual.id); compAtual = null; $('#dlg').close(); toast('Apagado'); render(); return; }
   if(b.id==='club-ok'){ await confirmaContratos(b); return; }
   if(b.dataset.msgcli){ abrirMensagens(b.dataset.msgcli, b.dataset.sug); return; }
   if(b.dataset.cli){ abrirCliente(b.dataset.cli); return; }
@@ -1291,7 +1260,7 @@ document.addEventListener('dragleave', e => { if(!e.relatedTarget && $('.drop'))
 document.addEventListener('drop', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.remove('on'); const f = e.dataTransfer?.files?.[0]; if(f){ modoArquivo = 'auto'; lerArquivo(f); } });
 addEventListener('keydown', e => { if(e.key==='Escape') menu(false); });
 $('#dlg').addEventListener('click', e => { if(e.target === $('#dlg')) $('#dlg').close(); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||(gestao()&&(h==='vmclub'||h==='rotina'||h==='estoque'||h==='indicacoes'))||SEC[h]||((h==='equipe'||h==='importar')&&eu?.papel==='dono')){ tab = h; render(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||h==='comprar'||(gestao()&&(h==='vmclub'||h==='rotina'||h==='indicacoes'))||SEC[h]||((h==='equipe'||h==='importar')&&eu?.papel==='dono')){ tab = h; render(); } });
 
 /* ================= INÍCIO ================= */
 let iniciando = false;
@@ -1309,11 +1278,11 @@ async function iniciar(){
     eu = r.data || {id:session.user.id, nome:session.user.email, aprovado:false, papel:'equipe'};
     if(!eu.aprovado){ telaAguardando(); return; }
     if(tab==='equipe' && eu.papel!=='dono') tab = 'painel';
-    if((tab==='vmclub'||tab==='rotina'||tab==='estoque'||tab==='indicacoes') && !gestao()) tab = 'painel';
+    if((tab==='vmclub'||tab==='rotina'||tab==='indicacoes') && !gestao()) tab = 'painel';
     if((tab==='importar'||tab==='equipe') && eu?.papel!=='dono') tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
     $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
-    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarEstoque(), carregarIndic()]); render();
+    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic()]); render();
     if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
   } finally { iniciando = false; }
 }
