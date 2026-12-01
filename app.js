@@ -12,7 +12,7 @@ const SEC = {
 };
 const ORDER = ['ideias','estrategias','mensagens','pendencias','reunioes','melhorias'];
 const OPEN = {Nova:1,'A fazer':1,Testando:1,Rascunho:1,'Em teste':1,Aberta:1,Agendada:1,Avaliando:1};
-const CLS = {Nova:'novo','A fazer':'novo',Rascunho:'novo',Aberta:'novo',Agendada:'novo',Testando:'and','Em teste':'and',Avaliando:'and','Na prática':'ok','Deu certo':'ok',Resolvida:'ok',Realizada:'ok','Virou ação':'ok',Dono:'ok',Liberado:'and',Aguardando:'novo'};
+const CLS = {Nova:'novo','A fazer':'novo',Rascunho:'novo',Aberta:'novo',Agendada:'novo',Testando:'and','Em teste':'and',Avaliando:'and','Na prática':'ok','Deu certo':'ok',Resolvida:'ok',Realizada:'ok','Virou ação':'ok',Dono:'ok',Liberado:'and',Aguardando:'novo',Recepção:'and',Regular:'ok',Atrasado:'novo'};
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,7 +22,7 @@ const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
-try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='espera'||h==='clientes'||SEC[h]) tab = h; } catch(e){}
+try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
 
 let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2800); }
 
@@ -115,6 +115,7 @@ function tabs(){
   const pend = perfis.filter(p => !p.aprovado).length;
   const t = [['painel','Painel',0], ...ORDER.map(k => [k, SEC[k].nome, items.filter(i => i.secao===k && aberto(i)).length])];
   t.push(['espera','Aguardando horário',clientes.filter(c => c.aguardando).length], ['clientes','Clientes',0]);
+  if(gestao()) t.push(['vmclub','Assinantes VM Club',assin.filter(a => /atras/i.test(a.status)).length]);
   if(eu?.papel === 'dono') t.push(['equipe','Equipe',pend]);
   $('#tabs').innerHTML = t.map(([k,n,c]) => `<button class="mi${k==='equipe'||k==='espera'?' sep':''}" type="button" data-tab="${k}" ${tab===k?'aria-current="page"':''}><span>${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
   $('#here').textContent = (t.find(x => x[0]===tab)||t[0])[1];
@@ -153,21 +154,22 @@ function secao(k){
   <div class="list">${l.length ? l.map(card).join('') : `<div class="empty">${filtro==='abertos'?'Nada em aberto aqui.':'Nada registrado ainda.'}<br>Toque em <b>+ Novo</b> para adicionar.</div>`}</div>`;
 }
 function equipe(){
-  const linha = p => `<div class="pessoa"><span><b>${esc(p.nome)}</b> ${p.papel==='dono'?chip('Dono'):p.aprovado?chip('Liberado'):chip('Aguardando')}</span>
+  const linha = p => `<div class="pessoa"><span><b>${esc(p.nome)}</b> ${p.papel==='dono'?chip('Dono'):!p.aprovado?chip('Aguardando'):p.papel==='recepcao'?chip('Recepção'):chip('Liberado')}</span>
     ${p.id===eu.id ? '<span style="color:var(--mut);font-size:13px">você</span>' : `<div>${p.aprovado
-      ? `${p.papel!=='dono'?`<button class="btn g" data-bloq="${esc(p.id)}">Bloquear</button>`:''}`
+      ? `${p.papel!=='dono'?`<select class="papel" data-papel="${esc(p.id)}" aria-label="Função de ${esc(p.nome)}"><option value="equipe" ${p.papel==='equipe'?'selected':''}>Barbeiro</option><option value="recepcao" ${p.papel==='recepcao'?'selected':''}>Recepção</option></select><button class="btn g" data-bloq="${esc(p.id)}">Bloquear</button>`:''}`
       : `<button class="btn t" data-aprov="${esc(p.id)}">Liberar acesso</button><button class="btn d" data-recusa="${esc(p.id)}">Recusar</button>`}</div>`}</div>`;
   const esp = perfis.filter(p => !p.aprovado), ok = perfis.filter(p => p.aprovado);
   return `<div class="hd"><h1>Sua <em>equipe</em></h1></div>${brush}
-  <p class="lead">Cada pessoa cria a própria conta no app. Ela só vê os dados depois que você liberar aqui.</p>
+  <p class="lead">Cada pessoa cria a própria conta no app e só vê os dados depois que você liberar. Marque quem é da <b>Recepção</b>: só você e a recepção veem os Assinantes VM Club.</p>
   <h2 class="s">Esperando aprovação</h2><div class="list">${esp.length ? esp.map(linha).join('') : '<div class="empty">Ninguém esperando.</div>'}</div>
   <h2 class="s" style="margin-top:22px">Com acesso</h2><div class="list">${ok.map(linha).join('')}</div>`;
 }
 function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
-  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : secao(tab);
-  $('#fab').hidden = tab === 'equipe' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
+  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : secao(tab);
+  $('#fab').hidden = tab === 'equipe' || tab === 'vmclub' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -256,7 +258,7 @@ function abrirMensagens(id, sugerido){
   if(!$('#dlg').open) $('#dlg').showModal();
 }
 const frequente = c => c.ultima_visita && diasAte(c.ultima_visita) <= 30 && c.cadastro && diasAte(c.cadastro) >= 90;
-const convidavel = c => frequente(c) && !c.vm_club;
+const convidavel = c => frequente(c) && !c.vm_club && !assinDe(c);
 function waLink(c, tipo){
   const oi = primeiro(c.nome) ? `Olá, ${primeiro(c.nome)}!` : 'Olá!';
   const txt = tipo==='espera' ? `${oi} Aqui é da VM BARBEARIA. Abriu um horário pra você. Quer que a gente reserve?`
@@ -293,7 +295,8 @@ function cardCli(c, tipo){
   else {
     if(c.aguardando) m.push('<span class="flag">Na lista de espera</span>');
     if(c.ultima_visita) m.push((sumido(c) ? '<span class="flag">Sumido</span> · ' : '') + 'Última visita '+esc(fmtData(c.ultima_visita)));
-    if(c.vm_club==='assinante') m.push('<span class="flag">VM Club</span>'); else if(c.vm_club==='convidado') m.push('Convidado pro VM Club');
+    const as = assinDe(c); if(as) m.push(`<span class="flag">${esc(familia(as.plano)==='Planos antigos' ? 'VM Club antigo' : 'VM Club '+familia(as.plano))}${/atras/i.test(as.status)?' · atrasado':''}</span>`);
+    else if(c.vm_club==='assinante') m.push('<span class="flag">VM Club</span>'); else if(c.vm_club==='convidado') m.push('Convidado pro VM Club');
     if(c.corte) m.push('Corte: '+esc(c.corte));
     if(aniversariante(c)) m.push('<span class="flag">Aniversário '+esc(fmtData(c.nascimento).slice(0,5))+'</span>');
   }
@@ -443,6 +446,110 @@ async function confirmaImportacao(btn){
   $('#dlg').close(); importacao = null; toast(`${lista.length} clientes importados`); carregarClientes();
 }
 
+/* ================= ASSINANTES VM CLUB ================= */
+let assin = [], assinOk = true, filtroClub = 'atrasados', buscaClub = '', modoArquivo = 'clientes', impClub = null;
+const gestao = () => eu && (eu.papel === 'dono' || eu.papel === 'recepcao');
+const moeda0 = v => 'R$ ' + Math.round(Number(v||0)).toLocaleString('pt-BR');
+const moeda = v => Number(v||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const familia = p => /antigo/i.test(p) ? 'Planos antigos' : /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outros';
+const FAM_ORDEM = ['Start','Prime','Black','Planos antigos','Outros'];
+const assinPorTel = () => { const m = new Map(); for(const a of assin) if(a.telefone) m.set(a.telefone, a); return m; };
+let _mapa = null, _mapaRef = null;
+function assinDe(c){ if(!c.telefone || !assin.length) return null; if(_mapaRef !== assin){ _mapa = assinPorTel(); _mapaRef = assin; } return _mapa.get(c.telefone) || null; }
+async function carregarAssin(){
+  if(!gestao()) return;
+  const todos = []; let de = 0;
+  while(true){
+    const r = await sb.from('assinaturas').select('*').order('nome').range(de, de + 999);
+    if(r.error){ assinOk = !/assinaturas|schema cache|does not exist/i.test(r.error.message); if(assinOk) toast('Erro nos assinantes: '+r.error.message); assin = []; render(); return; }
+    todos.push(...r.data); if(r.data.length < 1000) break; de += 1000;
+  }
+  assinOk = true; assin = todos; render();
+}
+const MODELOS_CLUB = [
+  {id:'cobranca', nome:'Cobrança gentil (atrasado)', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que a mensalidade do seu {plano} com vencimento em {vencimento} ainda não aparece como paga. Pode ter sido só um problema no cartão. Se precisar de ajuda pra regularizar, é só chamar aqui. Obrigado!'},
+  {id:'migrar', nome:'Migrar do plano antigo', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Você está no {plano}, da versão antiga do VM Club. Agora temos os planos Start, Prime e Black, com mais benefícios, como trazer amigos e descontos em produtos. Quer que eu te explique qual combina mais com você?'},
+  {id:'geral', nome:'Só abrir a conversa', txt:'Olá, {nome}! Aqui é da VM BARBEARIA.'}
+];
+function viewClub(){
+  const cab = `<div class="hd"><h1>Assinantes <em>VM Club</em></h1></div>${brush}`;
+  if(!assinOk) return cab + `<div class="empty">Falta criar a tabela de assinantes no banco.<br>Rode o arquivo <b>schema-vmclub.sql</b> no SQL Editor do Supabase.</div>`;
+  const imp = eu.papel==='dono' ? `<button class="btn y" type="button" id="importarClub">Importar contratos</button>` : '';
+  if(!assin.length) return cab + `<p class="lead">Importe o relatório de contratos ativos do Cel Cash para ver assinantes, atrasados e receita.</p><div class="busca">${imp}</div><div class="empty">Nenhum contrato importado ainda.</div>`;
+  const total = assin.reduce((s,a) => s + Number(a.valor||0), 0), atr = assin.filter(a => /atras/i.test(a.status));
+  const fam = FAM_ORDEM.map(f => { const l = assin.filter(a => familia(a.plano) === f); return {f, n:l.length, v:l.reduce((s,a) => s + Number(a.valor||0), 0)}; }).filter(x => x.n);
+  const maxV = Math.max(...fam.map(x => x.v), 1);
+  const quando = assin[0]?.importado_em ? new Date(assin[0].importado_em).toLocaleDateString('pt-BR') : '';
+  const ant = assin.filter(a => familia(a.plano) === 'Planos antigos').length;
+  return cab + `<p class="lead">Contratos ativos importados do Cel Cash${quando?` em ${esc(quando)}`:''}. Para atualizar, importe o relatório novo: ele substitui a lista inteira.</p>
+  <div class="flow"><div><strong>${assin.length}</strong><span>contratos ativos</span></div><div><strong class="money">${esc(moeda0(total))}</strong><span>por mês</span></div><div><strong>${atr.length}</strong><span>atrasados (${esc(moeda(atr.reduce((s,a)=>s+Number(a.valor||0),0)))})</span></div></div>
+  <div class="planos">${fam.map(x => `<div class="pl"><span class="pl-n">${esc(x.f)}</span><span class="pl-bar"><i style="width:${(x.v/maxV*100).toFixed(1)}%"></i></span><span class="pl-v">${x.n} · ${esc(moeda(x.v))}</span></div>`).join('')}</div>
+  <div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off">${imp}</div>
+  <div class="filt"><button data-fclub="atrasados" aria-pressed="${filtroClub==='atrasados'}">Atrasados (${atr.length})</button><button data-fclub="antigos" aria-pressed="${filtroClub==='antigos'}">Planos antigos (${ant})</button><button data-fclub="todos" aria-pressed="${filtroClub==='todos'}">Todos (${assin.length})</button></div>
+  <div class="list" id="clublist">${listaClub()}</div>`;
+}
+function listaClub(){
+  let l = assin;
+  if(filtroClub === 'atrasados') l = l.filter(a => /atras/i.test(a.status));
+  if(filtroClub === 'antigos') l = l.filter(a => familia(a.plano) === 'Planos antigos');
+  const q = buscaClub.trim().toLowerCase(), qd = soDig(q);
+  if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano||'').toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
+  l = [...l].sort((a,b) => (a.vencimento||'').localeCompare(b.vencimento||''));
+  if(!l.length) return `<div class="empty">${filtroClub==='atrasados' && !q ? 'Nenhum atrasado.' : 'Nenhum contrato encontrado.'}</div>`;
+  return l.slice(0,120).map(a => {
+    const atrasado = /atras/i.test(a.status), sug = atrasado ? 'cobranca' : familia(a.plano)==='Planos antigos' ? 'migrar' : 'geral';
+    return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(a.nome || 'Sem nome')}</h3>
+      <div class="meta"><span>${esc(a.plano)}</span><span>${esc(moeda(a.valor))}</span><span>Vence ${esc(fmtData(a.vencimento))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div></div>
+      <div class="cli-acts">${chip(atrasado ? 'Atrasado' : 'Regular')}${a.telefone ? `<button class="btn wa" type="button" data-msgassin="${esc(a.id)}" data-sug="${sug}">WhatsApp</button>` : ''}</div></div>`;
+  }).join('') + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
+}
+function abrirMsgAssin(id, sug){
+  const a = assin.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null;
+  const lista = [...MODELOS_CLUB].sort((x,y) => (y.id===sug) - (x.id===sug));
+  const fill = t => preenche(t.replace(/\{plano\}/gi, a.plano.replace(/\s*\(ANTIGO\)/i,'')).replace(/\{vencimento\}/gi, fmtData(a.vencimento)), a);
+  $('#frm').innerHTML = `<h2>Mensagem para <span style="color:var(--teal)">${esc(primeiro(a.nome) || 'assinante')}</span></h2>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · ${esc(moeda(a.valor))} · vence ${esc(fmtData(a.vencimento))}</p>
+  <div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(a, fill(m.txt)))}" target="_blank" rel="noopener" data-fecha="1"><b>${esc(m.nome)}</b><span>${esc(fill(m.txt))}</span></a>`).join('')}</div>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  $('#dlg').showModal();
+}
+const reaisNum = v => { const s = String(v ?? '').replace(/[^\d,.-]/g,''); return Number(s.replace(/\./g,'').replace(',', '.')) || 0; };
+async function lerContratos(arquivo){
+  await carregaSheetJS();
+  const wb = XLSX.read(await arquivo.arrayBuffer(), {type:'array', raw:true});
+  const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:'', raw:false});
+  if(!linhas.length) throw new Error('A planilha está vazia.');
+  const cabs = Object.keys(linhas[0]);
+  const col = { nome: acha(cabs, h => h.includes('cliente') || h.includes('nome')), email: acha(cabs, h => h.includes('email')),
+    telefone: acha(cabs, h => ['telefone','celular','whats','fone'].some(p => h.includes(p))), plano: acha(cabs, h => h.includes('plano')),
+    cobranca: acha(cabs, h => h.includes('cobranca')), vencimento: acha(cabs, h => h.includes('venc')), valor: acha(cabs, h => h.includes('valor')), status: acha(cabs, h => h.includes('status')) };
+  if(!col.plano || !col.nome) throw new Error('Não achei as colunas Cliente e Plano. É o relatório de contratos ativos?');
+  const lista = linhas.filter(l => String(l[col.nome]).trim() && String(l[col.plano]).trim() && !/totalizado/i.test(l[col.plano]) && (!col.status || String(l[col.status]).trim()))
+    .map(l => ({ nome: String(l[col.nome]).trim().slice(0,120), email: String(l[col.email] ?? '').trim().toLowerCase().slice(0,120), telefone: normTel(l[col.telefone]),
+      plano: String(l[col.plano]).trim().slice(0,120), cobranca: String(l[col.cobranca] ?? '').trim().slice(0,60), vencimento: dataBR(l[col.vencimento]),
+      valor: reaisNum(l[col.valor]), status: String(l[col.status] ?? '').trim().slice(0,30) }));
+  impClub = { arquivo: arquivo.name, lista };
+  const total = lista.reduce((s,a) => s + a.valor, 0), atr = lista.filter(a => /atras/i.test(a.status)).length;
+  cliAtual = null; atual = null; cliMsg = null;
+  $('#frm').innerHTML = `<h2>Importar <span style="color:var(--teal)">contratos</span></h2>
+  <p style="margin:0;color:#cfcfcf">${esc(arquivo.name)}</p>
+  <div class="flow" style="margin:0"><div><strong>${lista.length}</strong><span>contratos</span></div><div><strong class="money">${esc(moeda0(total))}</strong><span>por mês</span></div><div><strong>${atr}</strong><span>atrasados</span></div></div>
+  <p style="margin:0;font-size:13px;color:var(--mut)">Isso <b>substitui</b> a lista atual de assinantes (${assin.length}) por esta. Linhas de total são ignoradas.</p>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="club-ok" ${lista.length?'':'disabled'}>Importar ${lista.length}</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function confirmaContratos(btn){
+  const { lista } = impClub; btn.disabled = true; btn.textContent = 'Importando…';
+  const d = await sb.from('assinaturas').delete().not('id', 'is', null);
+  if(d.error){ toast('Erro ao limpar a lista antiga: '+d.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
+  const agora = new Date().toISOString();
+  for(let i = 0; i < lista.length; i += 500){
+    const r = await sb.from('assinaturas').insert(lista.slice(i, i+500).map(a => ({...a, importado_em: agora})));
+    if(r.error){ toast('Erro ao importar: '+r.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
+  }
+  $('#dlg').close(); impClub = null; toast(`${lista.length} contratos importados`); carregarAssin();
+}
+
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
@@ -457,11 +564,15 @@ document.addEventListener('click', async e => {
   if(b.id==='fab'){ abrir(null, tab==='painel'?'ideias':tab, tab==='reunioes'?{titulo:'Reunião mensal',data:primeiraQuinta(),hora:'09:00'}:null); return; }
   if(b.id==='agendar'){ abrir(null,'reunioes',{titulo:'Reunião mensal',data:primeiraQuinta(),hora:'09:00'}); return; }
   if(b.id==='cancel'){ $('#dlg').close(); importacao = null; return; }
+  if(b.dataset.fclub){ filtroClub = b.dataset.fclub; render(); return; }
+  if(b.dataset.msgassin){ abrirMsgAssin(b.dataset.msgassin, b.dataset.sug); return; }
+  if(b.id==='importarClub'){ modoArquivo = 'club'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.id==='club-ok'){ await confirmaContratos(b); return; }
   if(b.dataset.msgcli){ abrirMensagens(b.dataset.msgcli, b.dataset.sug); return; }
   if(b.dataset.cli){ abrirCliente(b.dataset.cli); return; }
   if(b.dataset.espera){ try{ await salvarCliente(b.dataset.espera, {aguardando:true, aguardando_desde:new Date().toISOString()}); toast('Colocado na lista de espera'); }catch(x){} return; }
   if(b.dataset.agendado){ try{ await salvarCliente(b.dataset.agendado, {aguardando:false, aguardando_desde:null}); toast('Saiu da lista de espera'); }catch(x){} return; }
-  if(b.id==='importar'){ $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.id==='importar'){ modoArquivo = 'clientes'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.id==='i-ok'){ await confirmaImportacao(b); return; }
   if(b.id==='cdel'){ if(!cliDel){ cliDel = true; b.textContent = 'Toque de novo para apagar'; return; } $('#dlg').close();
     const r = await sb.from('clientes').delete().eq('id', cliAtual.id).select(); if(r.error || !r.data?.length){ toast('Não foi possível apagar.'); return; }
@@ -493,16 +604,22 @@ $('#frm').addEventListener('submit', async e => {
   try{ await salvar(atual.id, o); $('#dlg').close(); toast('Salvo'); }catch(x){ $('#ok').disabled = false; }
 });
 $('#scrim').addEventListener('click', () => menu(false));
+document.addEventListener('change', async e => { const sel = e.target.closest('select[data-papel]'); if(!sel) return;
+  const r = await sb.from('perfis').update({papel: sel.value}).eq('id', sel.dataset.papel).select();
+  if(r.error || !r.data?.length){ toast('Não foi possível mudar a função. O arquivo schema-vmclub.sql já foi rodado?'); carregar(); return; }
+  toast('Função atualizada'); carregar(); });
+document.addEventListener('click', e => { if(e.target.closest('a[data-fecha]')) setTimeout(() => $('#dlg').close(), 300); });
 document.addEventListener('click', e => { const a = e.target.closest('a[data-wa]'); if(!a) return; const id = a.dataset.wa;
   const agora = new Date().toISOString(), up = {ultimo_contato: agora}, c = clientes.find(x => x.id === id);
   if(a.dataset.modelo === 'club' && c && !c.vm_club){ up.vm_club = 'convidado'; up.convidado_em = agora; }
   sb.from('clientes').update(up).eq('id', id).then(r => { if(!r.error && c){ Object.assign(c, up); } });
   if($('#dlg').open && cliMsg) setTimeout(() => { $('#dlg').close(); cliMsg = null; render(); }, 300); });
-document.addEventListener('input', e => { if(e.target.id === 'busca'){ busca = e.target.value; $('#clist').innerHTML = listaClientes(); } });
-$('#arquivo').addEventListener('change', async e => { const f = e.target.files[0]; if(!f) return; try{ await lerPlanilha(f); }catch(x){ toast(x.message || 'Não consegui ler a planilha.'); } });
+document.addEventListener('input', e => { if(e.target.id === 'busca'){ busca = e.target.value; $('#clist').innerHTML = listaClientes(); }
+  if(e.target.id === 'buscaClub'){ buscaClub = e.target.value; $('#clublist').innerHTML = listaClub(); } });
+$('#arquivo').addEventListener('change', async e => { const f = e.target.files[0]; if(!f) return; try{ if(modoArquivo === 'club') await lerContratos(f); else await lerPlanilha(f); }catch(x){ toast(x.message || 'Não consegui ler a planilha.'); } });
 addEventListener('keydown', e => { if(e.key==='Escape') menu(false); });
 $('#dlg').addEventListener('click', e => { if(e.target === $('#dlg')) $('#dlg').close(); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||SEC[h]||(h==='equipe'&&eu?.papel==='dono')){ tab = h; render(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]||(h==='equipe'&&eu?.papel==='dono')){ tab = h; render(); } });
 
 /* ================= INÍCIO ================= */
 let iniciando = false;
@@ -516,9 +633,10 @@ async function iniciar(){
     eu = r.data || {id:session.user.id, nome:session.user.email, aprovado:false, papel:'equipe'};
     if(!eu.aprovado){ telaAguardando(); return; }
     if(tab==='equipe' && eu.papel!=='dono') tab = 'painel';
+    if(tab==='vmclub' && !gestao()) tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
-    $('#who').innerHTML = `<span>${esc(eu.nome)}${eu.papel==='dono'?' · dono':''}</span><button id="sair" type="button">Sair</button>`;
-    await Promise.all([carregar(), carregarClientes()]);
+    $('#who').innerHTML = `<span>${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><button id="sair" type="button">Sair</button>`;
+    await Promise.all([carregar(), carregarClientes(), carregarAssin()]);
     if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
   } finally { iniciando = false; }
 }
