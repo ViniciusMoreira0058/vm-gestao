@@ -1709,22 +1709,22 @@ function viewFin(){
   return cab + `<div class="filt">${PER.map(([k, n]) => `<button type="button" data-finper="${k}" aria-pressed="${finPer === k}">${n}</button>`).join('')}<button type="button" data-imptipo="financeiro" class="fin-imp">${IC(ICONES.importar)} Importar</button></div>
   <div class="kpis">
     ${kpi(brl(s.total, 0), 'faturamento', dlt(s.total, p?.total))}
-    ${kpi(brl(s.comR, 0), 'comandas', [`${s.pagas} paga${s.pagas === 1 ? '' : 's'}`, dlt(s.comR, p?.comR)].filter(Boolean).join(' · '))}
+    ${kpi(brl(s.comR, 0), 'comandas', [`${s.pagas} atendimento${s.pagas === 1 ? '' : 's'} avulso${s.pagas === 1 ? '' : 's'}`, dlt(s.comR, p?.comR)].filter(Boolean).join(' · '))}
     ${kpi(brl(s.assR, 0), 'assinaturas VM Club', [`${s.assN} cobrança${s.assN === 1 ? '' : 's'}`, dlt(s.assR, p?.assR)].filter(Boolean).join(' · '))}
-    ${kpi(brl(s.ticket), 'ticket médio da comanda', dlt(s.ticket, p?.ticket))}
-    ${kpi(s.zero, 'atendimentos de assinante', 'comandas de R$ 0,00 (usou o plano)')}
+    ${kpi(brl(s.ticket), 'ticket médio do avulso', dlt(s.ticket, p?.ticket))}
+    ${kpi(s.zero, 'atendimentos de assinante', s.comN ? `${Math.round(s.zero / s.comN * 100)}% dos atendimentos (comanda R$ 0,00 / convênio)` : 'comanda R$ 0,00 / convênio')}
     ${kpi(s.extN, 'pagamentos externos', s.extN ? brl(s.extR) : 'nenhum')}
     ${mesAtual ? kpi(brl(proj, 0), 'projeção do mês', `no ritmo de ${brl(s.total / (diaN || 1), 0)} por dia`) : ''}
   </div>
   <div class="charts">
     <div class="chart chart-w"><h3>${finPer === 'mes' || finPer === 'ant' ? 'Faturamento por dia' : 'Faturamento por mês'}</h3>${serie.length ? barras(serie, 'Faturamento') : '<p class="vazio">Sem lançamentos no período.</p>'}</div>
-    <div class="chart"><h3>Comandas por barbeiro</h3>${porP.length ? hbarras(porP.map(([k, v]) => ({ rotulo: `${k} · ${v.n} atend.`, v: Math.round(v.r), t: brl(v.r, 0) }))) : '<p class="vazio">Sem comandas no período.</p>'}</div>
+    <div class="chart"><h3>Por barbeiro (valor dos avulsos)</h3>${porP.length ? hbarras(porP.map(([k, v]) => ({ rotulo: `${k} · ${v.n - v.zero} avulso${v.n - v.zero === 1 ? '' : 's'} · ${v.zero} assinante${v.zero === 1 ? '' : 's'}`, v: Math.round(v.r), t: brl(v.r, 0) }))) : '<p class="vazio">Sem comandas no período.</p>'}</div>
     <div class="chart"><h3>De onde vem o dinheiro</h3>${s.total ? hbarras([{ rotulo: 'Comandas', v: Math.round(s.comR), t: brl(s.comR, 0) }, { rotulo: 'Assinaturas', v: Math.round(s.assR), t: brl(s.assR, 0), c: 'up' }]) : '<p class="vazio">Sem valores no período.</p>'}
       ${s.total ? `<p class="vazio">Assinaturas são ${Math.round(s.assR / s.total * 100)}% do faturamento.</p>` : ''}</div>
   </div>
   <h2 class="s">Balanço por mês</h2>
-  <div class="tabela"><table><thead><tr><th>Mês</th><th>Comandas</th><th>Assinaturas</th><th>Total</th><th>Atend.</th><th>Ticket médio</th></tr></thead><tbody>
-  ${mesesT.map(m => { const x = todos.porMes[m], t = x.com + x.ass; return `<tr><td>${esc(nomeMes(m, 1))}${m === anoMes() ? ' <small>(parcial)</small>' : ''}</td><td>${brl(x.com, 0)}</td><td>${brl(x.ass, 0)}</td><td><b>${brl(t, 0)}</b></td><td>${x.n}</td><td>${brl(x.pagas ? x.com / x.pagas : 0)}</td></tr>`; }).join('')}
+  <div class="tabela"><table><thead><tr><th>Mês</th><th>Comandas</th><th>Assinaturas</th><th>Total</th><th>Avulsos</th><th>Assinantes</th><th>Ticket avulso</th></tr></thead><tbody>
+  ${mesesT.map(m => { const x = todos.porMes[m], t = x.com + x.ass; return `<tr><td>${esc(nomeMes(m, 1))}${m === anoMes() ? ' <small>(parcial)</small>' : ''}</td><td>${brl(x.com, 0)}</td><td>${brl(x.ass, 0)}</td><td><b>${brl(t, 0)}</b></td><td>${x.pagas}</td><td>${x.n - x.pagas}</td><td>${brl(x.pagas ? x.com / x.pagas : 0)}</td></tr>`; }).join('')}
   </tbody></table></div>
   <h2 class="s">Últimas importações</h2>
   <div class="list">${Object.entries(imps).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 5).map(([d, n]) => `<div class="pessoa"><span>${esc(fmtData(d))}</span><span>${n} linha${n > 1 ? 's' : ''}</span></div>`).join('')}</div>
