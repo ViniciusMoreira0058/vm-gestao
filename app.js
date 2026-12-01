@@ -29,6 +29,7 @@ const ICONES = {
   vmclub:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
   rotina:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   estoque:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  indicacoes:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7 1.6 0 3 .5 4.2 1.4"/><path d="M19 14v6M16 17h6"/>',
   importar:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/>',
   equipe:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   senha:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -44,7 +45,7 @@ const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
-try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='importar'||h==='rotina'||h==='estoque'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
+try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='importar'||h==='rotina'||h==='estoque'||h==='indicacoes'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
 
 let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2800); }
 
@@ -178,7 +179,7 @@ function tabs(){
   if(gestao()){ const r = rotinaOk && tarefas.length ? resumoDia(hoje()) : null;
     t.push(['rotina','Rotina da recepção', r ? r.total - r.feitas : 0], ['estoque','Estoque e recompra', estOk ? precisaComprar().length : 0]);
     t[t.length-2].push('sep'); }
-  if(gestao()) t.push(['vmclub','Assinantes VM Club',assin.filter(a => /atras/i.test(a.status)).length]);
+  if(gestao()) t.push(['vmclub','Assinantes VM Club',assin.filter(a => /atras/i.test(a.status)).length], ['indicacoes','Indicações VM Club', indOk ? indic.filter(i => i.status === 'Veio').length : 0]);
   if(eu?.papel === 'dono') t.push(['importar','Importar planilhas',0], ['equipe','Equipe',pend]);
   $('#tabs').innerHTML = t.map(([k,n,c,sp]) => `<button class="mi${k==='equipe'||k==='espera'||sp?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
   $('#here').textContent = (t.find(x => x[0]===tab)||t[0])[1];
@@ -194,14 +195,6 @@ function mini(on){
   b.title = on ? 'Expandir menu' : 'Encolher menu'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!on));
   try { localStorage.setItem('vm-menu-mini', on ? '1' : '0'); } catch(e){}
 }
-function painelGestao(){
-  const r = resumoDia(hoje()), fb = fbDe(hoje()), ontem = addDias(hoje(), -1), wOntem = new Date(ontem+'T12:00').getDay();
-  const semOntem = eu.papel === 'dono' && wOntem !== 0 && wOntem !== 1 && !fbDe(ontem) && feedbacks.length;
-  const novos = eu.papel === 'dono' ? feedbacks.filter(f => !f.lido_em).length : 0, comp = precisaComprar().length;
-  return `<div class="grid2 gest">
-  <button class="sec" data-tab="rotina"><h3>Rotina de hoje</h3><span class="n">${r.total ? `<b>${r.feitas} de ${r.total}</b> tarefas feitas` : 'Sem tarefas cadastradas'} · ${fb ? 'feedback enviado' : '<b>feedback pendente</b>'}${novos ? ` · ${novos} feedback${novos>1?'s':''} para ler` : ''}${semOntem ? ' · <b>ontem ficou sem feedback</b>' : ''}</span></button>
-  <button class="sec" data-tab="estoque"><h3>Recompra</h3><span class="n">${estoque.length ? comp ? `<b>${comp} ite${comp>1?'ns':'m'} para comprar agora</b>` : 'Nada para comprar agora' : 'Cadastre os itens do estoque'}</span></button></div>`;
-}
 function painel(){
   const by = k => items.filter(i => i.secao === k);
   const prox = by('reunioes').filter(i => i.status==='Agendada').sort((a,b) => (a.data||'').localeCompare(b.data||''))[0];
@@ -212,7 +205,7 @@ function painel(){
   return `<div class="hd"><h1>Olá, <em>${esc((eu?.nome||'').split(' ')[0])}</em></h1></div>${brush}
   <p class="lead">O caminho de cada assunto: anote a ideia, transforme em estratégia, coloque em prática e avalie se deu certo.</p>
   ${eu?.papel==='dono' && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
-  ${gestao() && rotinaOk && estOk ? painelGestao() : ''}
+  ${gestao() ? painelDash() : ''}
   <div class="painel"><div class="pa">
   <div class="flow"><div><strong>${nIde}</strong><span>ideias novas</span></div><div><strong>${nEst}</strong><span>estratégias em andamento</span></div><div><strong>${nMel}</strong><span>melhorias em avaliação</span></div></div>
   <div class="next">${prox ? `<span class="chip s-novo" style="justify-self:start">Próxima reunião</span><div class="big">${esc(fmt(prox.data))}${prox.hora?' · '+esc(prox.hora):''}</div><h2>${esc(prox.titulo)}</h2>` : `<span class="chip s-novo" style="justify-self:start">Reunião mensal</span><h2>Nenhuma reunião agendada</h2><div>A próxima 1ª quinta é <b>${esc(fmt(pq))}</b>.</div>`}
@@ -249,8 +242,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='rotina' ? viewRotina() : tab==='estoque' ? viewEstoque() : secao(tab);
-  $('#fab').hidden = tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'estoque' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='estoque' ? viewEstoque() : secao(tab);
+  $('#fab').hidden = tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'estoque' || tab === 'indicacoes' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -564,7 +557,7 @@ function listaCanc(){
   if(!cancOk) return `<div class="empty">Falta criar a tabela de cancelados no banco.<br>Rode o arquivo <b>schema-cancelados.sql</b> no SQL Editor do Supabase.</div>`;
   if(!l.length) return `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém cancelou ainda. Quando você importar um relatório novo, quem sumiu da lista entra aqui.'}</div>`;
   return l.slice(0,120).map(a => `<div class="cli"><button class="cli-main" type="button" data-canc="${esc(a.id)}"><h3>${esc(a.nome || 'Sem nome')}</h3>
-    <div class="meta"><span>${esc(a.plano)}</span><span>${esc(moeda(a.valor))}</span><span>Saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div>
+    <div class="meta"><span>${esc(a.plano)}</span><span>Saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div>
     ${a.obs ? `<p class="obs">${esc(a.obs)}</p>` : ''}</button>
     <div class="cli-acts">${chip(a.status)}${a.telefone && a.status !== 'Voltou' ? `<button class="btn wa" type="button" data-msgcanc="${esc(a.id)}">WhatsApp</button>` : ''}</div></div>`).join('')
     + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
@@ -577,7 +570,7 @@ const MODELOS_CANC = [
 function abrirMsgCanc(id){
   const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
   $('#frm').innerHTML = `<h2>Recuperar <span style="color:var(--teal)">${esc(primeiro(a.nome) || 'cliente')}</span></h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · ${esc(moeda(a.valor))} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</p>
   <div class="msgs">${MODELOS_CANC.map(m => `<a class="msg" href="${esc(waTxt(a, preenche(m.txt, a)))}" target="_blank" rel="noopener" data-fecha="1" data-canccont="${esc(a.id)}"><b>${esc(m.nome)}</b><span>${esc(preenche(m.txt, a))}</span></a>`).join('')}</div>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
@@ -585,7 +578,7 @@ function abrirMsgCanc(id){
 function abrirCanc(id){
   const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
   $('#frm').innerHTML = `<h2>${esc(a.nome || 'Cancelado')}</h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · ${esc(moeda(a.valor))} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}${a.telefone?' · '+esc(fmtTel(a.telefone)):''}${a.voltou_em?' · voltou em '+esc(new Date(a.voltou_em).toLocaleDateString('pt-BR')):''}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}${a.telefone?' · '+esc(fmtTel(a.telefone)):''}${a.voltou_em?' · voltou em '+esc(new Date(a.voltou_em).toLocaleDateString('pt-BR')):''}</p>
   <label>Situação<select id="c-st">${ST_CANC.map(x => `<option ${x===a.status?'selected':''}>${x}</option>`).join('')}</select></label>
   <label>Anotações<textarea id="c-obs" rows="4" placeholder="Ex.: saiu porque mudou de bairro; ligar em março">${esc(a.obs)}</textarea></label>
   <div class="acts"><div>${eu.papel==='dono'?'<button type="button" class="btn g" id="canc-del">Apagar</button>':''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="canc-ok">Salvar</button></div></div>`;
@@ -608,12 +601,12 @@ function viewClub(){
   if(!assin.length) return cab + `<p class="lead">Importe o relatório de contratos ativos do Cel Cash para ver assinantes, atrasados e receita.</p><div class="busca">${imp}</div><div class="empty">Nenhum contrato importado ainda.</div>`;
   const total = assin.reduce((s,a) => s + Number(a.valor||0), 0), atr = assin.filter(a => /atras/i.test(a.status));
   const fam = FAM_ORDEM.map(f => { const l = assin.filter(a => familia(a.plano) === f); return {f, n:l.length, v:l.reduce((s,a) => s + Number(a.valor||0), 0)}; }).filter(x => x.n);
-  const maxV = Math.max(...fam.map(x => x.v), 1);
+  const maxV = Math.max(...fam.map(x => x.n), 1);
   const quando = assin[0]?.importado_em ? new Date(assin[0].importado_em).toLocaleDateString('pt-BR') : '';
   const ant = assin.filter(a => familia(a.plano) === 'Planos antigos').length;
   return cab + `<p class="lead">Contratos ativos importados do Cel Cash${quando?` em ${esc(quando)}`:''}. Para atualizar, importe o relatório novo: ele substitui a lista inteira.</p>
-  <div class="flow"><div><strong>${assin.length}</strong><span>contratos ativos</span></div><div><strong class="money">${esc(moeda0(total))}</strong><span>por mês</span></div><div><strong>${atr.length}</strong><span>atrasados (${esc(moeda(atr.reduce((s,a)=>s+Number(a.valor||0),0)))})</span></div></div>
-  <div class="planos">${fam.map(x => `<div class="pl"><span class="pl-n">${esc(x.f)}</span><span class="pl-bar"><i style="width:${(x.v/maxV*100).toFixed(1)}%"></i></span><span class="pl-v">${x.n} · ${esc(moeda(x.v))}</span></div>`).join('')}</div>
+  <div class="flow"><div><strong>${assin.length}</strong><span>assinantes ativos</span></div><div><strong>${atr.length}</strong><span>atrasados</span></div><div><strong>${cancOk ? canc.filter(c => c.status === 'A contatar').length : 0}</strong><span>cancelados para chamar</span></div></div>
+  <div class="planos">${fam.map(x => `<div class="pl"><span class="pl-n">${esc(x.f)}</span><span class="pl-bar"><i style="width:${(x.n/maxV*100).toFixed(1)}%"></i></span><span class="pl-v">${x.n}</span></div>`).join('')}</div>
   <div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off">${imp}</div>
   <div class="filt"><button data-fclub="atrasados" aria-pressed="${filtroClub==='atrasados'}">Atrasados (${atr.length})</button><button data-fclub="antigos" aria-pressed="${filtroClub==='antigos'}">Planos antigos (${ant})</button><button data-fclub="todos" aria-pressed="${filtroClub==='todos'}">Todos (${assin.length})</button><button data-fclub="cancelados" aria-pressed="${filtroClub==='cancelados'}">Cancelados (${cancOk ? canceladosAbertos().length : '!'})</button></div>
   ${filtroClub==='cancelados' ? `<p class="count">Quem estava num relatório e não apareceu no seguinte. Chame no WhatsApp e marque a situação. Se a pessoa voltar a assinar, ela é marcada como “Voltou” sozinha na próxima importação.</p>` : ''}
@@ -630,7 +623,7 @@ function listaClub(){
   return l.slice(0,120).map(a => {
     const atrasado = /atras/i.test(a.status), sug = atrasado ? 'cobranca' : familia(a.plano)==='Planos antigos' ? 'migrar' : 'geral';
     return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(a.nome || 'Sem nome')}</h3>
-      <div class="meta"><span>${esc(a.plano)}</span><span>${esc(moeda(a.valor))}</span><span>Vence ${esc(fmtData(a.vencimento))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div></div>
+      <div class="meta"><span>${esc(a.plano)}</span><span>Vence ${esc(fmtData(a.vencimento))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div></div>
       <div class="cli-acts">${chip(atrasado ? 'Atrasado' : 'Regular')}${a.telefone ? `<button class="btn wa" type="button" data-msgassin="${esc(a.id)}" data-sug="${sug}">WhatsApp</button>` : ''}</div></div>`;
   }).join('') + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
 }
@@ -639,7 +632,7 @@ function abrirMsgAssin(id, sug){
   const lista = [...MODELOS_CLUB].sort((x,y) => (y.id===sug) - (x.id===sug));
   const fill = t => preenche(t.replace(/\{plano\}/gi, a.plano.replace(/\s*\(ANTIGO\)/i,'')).replace(/\{vencimento\}/gi, fmtData(a.vencimento)), a);
   $('#frm').innerHTML = `<h2>Mensagem para <span style="color:var(--teal)">${esc(primeiro(a.nome) || 'assinante')}</span></h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · ${esc(moeda(a.valor))} · vence ${esc(fmtData(a.vencimento))}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · vence ${esc(fmtData(a.vencimento))}</p>
   <div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(a, fill(m.txt)))}" target="_blank" rel="noopener" data-fecha="1"><b>${esc(m.nome)}</b><span>${esc(fill(m.txt))}</span></a>`).join('')}</div>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
@@ -667,7 +660,7 @@ async function lerContratos(arquivo){
   cliAtual = null; atual = null; cliMsg = null;
   $('#frm').innerHTML = `<h2>Importar <span style="color:var(--teal)">contratos</span></h2>
   <p style="margin:0;color:#cfcfcf">${esc(arquivo.name)}</p>
-  <div class="flow" style="margin:0"><div><strong>${lista.length}</strong><span>contratos</span></div><div><strong class="money">${esc(moeda0(total))}</strong><span>por mês</span></div><div><strong>${atr}</strong><span>atrasados</span></div></div>
+  <div class="flow" style="margin:0"><div><strong>${lista.length}</strong><span>contratos</span></div><div><strong>${new Set(lista.map(chaveAssin)).size}</strong><span>assinantes</span></div><div><strong>${atr}</strong><span>atrasados</span></div></div>
   ${assin.length ? `<div class="flow" style="margin:0"><div><strong>${saidas.length}</strong><span>saíram (vão para Cancelados)</span></div><div><strong>${voltas.length}</strong><span>cancelados que voltaram</span></div><div><strong>${lista.filter(a => !velhas.has(chaveAssin(a))).length}</strong><span>assinantes novos</span></div></div>` : ''}
   ${saidas.length && saidas.length > assin.length / 2 ? `<p style="margin:0;font-size:13px;color:var(--yel)">Atenção: mais da metade dos assinantes sumiu nesse relatório. Confira se é o relatório completo de contratos ativos antes de importar.</p>` : ''}
   ${!cancOk && saidas.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">A lista de cancelados ainda não existe no banco (rode schema-cancelados.sql). Sem ela, quem saiu não será guardado.</p>` : ''}
@@ -689,6 +682,8 @@ async function confirmaContratos(btn){
     const reg = saidas.map(a => ({ chave: chaveAssin(a), nome: a.nome, email: a.email || '', telefone: a.telefone || '', plano: a.plano, valor: a.valor, cancelado_em: agora, status: 'A contatar', voltou_em: null, contatado_em: null }));
     for(let i = 0; i < reg.length; i += 500){ const r = await sb.from('cancelados').upsert(reg.slice(i, i+500), { onConflict: 'chave' }); if(r.error){ toast('Contratos importados, mas não consegui guardar os cancelados: '+r.error.message); break; } }
   }
+  { const novosN = assin.length ? lista.filter(a => !new Set(assin.map(chaveAssin)).has(chaveAssin(a))).length : 0, cnt = f => lista.filter(a => familia(a.plano) === f).length;
+    await sb.from('club_historico').insert({ dia: hoje(), ativos: lista.length, atrasados: lista.filter(a => /atras/i.test(a.status)).length, start: cnt('Start'), prime: cnt('Prime'), black: cnt('Black'), antigos: cnt('Planos antigos'), outros: cnt('Outros'), entraram: novosN, sairam: saidas.length, voltaram: voltas.length }); }
   if(cancOk && voltas.length){ await sb.from('cancelados').update({ status: 'Voltou', voltou_em: agora }).in('id', voltas.map(v => v.id)); }
   $('#dlg').close(); impClub = null; toast(`${lista.length} contratos importados` + (saidas.length ? ` · ${saidas.length} foram para Cancelados` : '') + (voltas.length ? ` · ${voltas.length} voltaram` : '')); carregarAssin();
 }
@@ -846,16 +841,15 @@ function viewEstoque(){
   if(!estOk) return cab + semTabelaRotina();
   if(!estoque.length) return cab + `<p class="lead">Cadastre os produtos que vendem e os itens de uso (lâminas, álcool, toalhas, café). Com a quantidade e quanto gasta por semana, o app avisa quando comprar.</p><div class="busca"><button class="btn y" type="button" id="estNovo">+ Novo item</button></div><div class="empty">Nenhum item cadastrado ainda.</div>`;
   const P = estoque.map(e => ({ e, p: prevEst(e) })), comprar = P.filter(x => ['Comprar agora','Acabou'].includes(x.p.st)), aten = P.filter(x => x.p.st === 'Atenção');
-  const custo = comprar.reduce((s,x) => s + (x.e.preco ? num(x.e.preco) * x.p.sug : 0), 0);
   let l = filtroEst === 'comprar' ? [...comprar, ...aten] : filtroEst === 'todos' ? P : P.filter(x => x.e.categoria === filtroEst);
   l = l.sort((a,b) => (a.p.dias ?? 9999) - (b.p.dias ?? 9999) || a.e.nome.localeCompare(b.e.nome));
   return cab + `<p class="lead">O app calcula quanto ainda tem pelo consumo da semana. Na <b>quinta</b>, conte o estoque e toque em <b>Contei</b>: o consumo se ajusta sozinho. Quando chegar compra, toque em <b>Repus</b>.</p>
-  <div class="flow"><div><strong>${comprar.length}</strong><span>comprar agora</span></div><div><strong>${aten.length}</strong><span>acabam em breve</span></div><div><strong class="money">${custo ? esc(moeda0(custo)) : '-'}</strong><span>custo estimado da compra</span></div></div>
+  <div class="flow"><div><strong>${comprar.length}</strong><span>comprar agora</span></div><div><strong>${aten.length}</strong><span>acabam em breve</span></div><div><strong>${estoque.length}</strong><span>itens cadastrados</span></div></div>
   <div class="busca"><button class="btn y" type="button" id="estNovo">+ Novo item</button>${comprar.length ? `<button class="btn g" type="button" id="estLista">Copiar lista de compras</button>` : ''}</div>
   <div class="filt"><button data-fest="comprar" aria-pressed="${filtroEst==='comprar'}">Comprar e atenção (${comprar.length + aten.length})</button><button data-fest="Venda" aria-pressed="${filtroEst==='Venda'}">Venda</button><button data-fest="Uso na barbearia" aria-pressed="${filtroEst==='Uso na barbearia'}">Uso na barbearia</button><button data-fest="todos" aria-pressed="${filtroEst==='todos'}">Todos (${estoque.length})</button></div>
   <div class="list">${l.length ? l.map(({e,p}) => `<div class="cli est"><button class="cli-main" type="button" data-est="${esc(e.id)}"><h3>${esc(e.nome)}</h3>
     <div class="meta"><span>~${fmtN(p.agora)} ${esc(e.unidade)} agora</span><span>${num(e.consumo_semana) ? `gasta ${fmtN(num(e.consumo_semana))}/semana` : 'consumo não informado'}</span>${p.acaba ? `<span>${p.dias <= 0 ? 'acabou' : `acaba ~${esc(fmtData(p.acaba).slice(0,5))} (${p.dias} dias)`}</span>` : ''}${e.fornecedor ? `<span>${esc(e.fornecedor)}</span>` : ''}</div>
-    ${['Comprar agora','Acabou'].includes(p.st) && p.sug ? `<p class="dt">Sugestão: comprar <b>${fmtN(p.sug)} ${esc(e.unidade)}</b>${e.preco ? ` (≈ ${esc(moeda(num(e.preco) * p.sug))})` : ''}</p>` : ''}</button>
+    ${['Comprar agora','Acabou'].includes(p.st) && p.sug ? `<p class="dt">Sugestão: comprar <b>${fmtN(p.sug)} ${esc(e.unidade)}</b></p>` : ''}</button>
     <div class="cli-acts">${chip(p.st)}<button class="btn g" type="button" data-estcont="${esc(e.id)}">Contei</button><button class="btn t" type="button" data-estrep="${esc(e.id)}">Repus</button>${e.contato ? `<a class="btn wa" href="${esc(linkForn(e, p))}" target="_blank" rel="noopener">Pedir</a>` : ''}</div></div>`).join('') : `<div class="empty">${filtroEst==='comprar' ? 'Nada para comprar agora.' : 'Nenhum item aqui.'}</div>`}</div>`;
 }
 function linkForn(e, p){
@@ -874,8 +868,7 @@ function abrirEst(id){
   <div class="two"><label>Tipo<select id="e-cat">${CAT_EST.map(x => `<option ${x===e.categoria?'selected':''}>${x}</option>`).join('')}</select></label><label>Unidade<input id="e-un" maxlength="20" value="${esc(e.unidade)}" placeholder="un, frasco, caixa, litro"></label>
   ${id ? '' : `<label>Quantidade que tem hoje<input id="e-qtd" inputmode="decimal" value="${esc(e.qtd)}"></label>`}<label>Quanto gasta por semana<input id="e-cons" inputmode="decimal" value="${esc(e.consumo_semana)}" placeholder="Ex.: 3"></label>
   <label>Avisar quantos dias antes de acabar<input id="e-aviso" type="number" min="0" value="${esc(e.aviso_dias)}"></label><label>Quanto costuma comprar (opcional)<input id="e-ped" inputmode="decimal" value="${esc(e.pedido_qtd ?? '')}"></label>
-  <label>Fornecedor<input id="e-forn" maxlength="120" value="${esc(e.fornecedor)}"></label><label>WhatsApp ou site do fornecedor<input id="e-cont" maxlength="300" value="${esc(e.contato)}" placeholder="(16) 99999-9999 ou https://..."></label>
-  <label>Preço por unidade (R$)<input id="e-preco" inputmode="decimal" value="${esc(e.preco ?? '')}"></label></div>
+  <label>Fornecedor<input id="e-forn" maxlength="120" value="${esc(e.fornecedor)}"></label><label>WhatsApp ou site do fornecedor<input id="e-cont" maxlength="300" value="${esc(e.contato)}" placeholder="(16) 99999-9999 ou https://..."></label></div>
   <label>Observações<textarea id="e-obs" rows="2">${esc(e.obs)}</textarea></label>
   <p style="margin:0;font-size:12.5px;color:var(--mut)">O “gasta por semana” é um chute no começo. A cada contagem (“Contei”), o app compara com o que realmente saiu e ajusta sozinho.</p>
   <div class="acts"><div>${id && eu.papel==='dono' ? '<button type="button" class="btn d" id="estDel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="estOk">Salvar</button></div></div>`;
@@ -890,7 +883,7 @@ async function gravaEst(id, o){
 async function salvarEst(btn){
   const o = { nome: $('#e-nome').value.trim().slice(0,120), categoria: $('#e-cat').value, unidade: $('#e-un').value.trim().slice(0,20) || 'un',
     consumo_semana: num($('#e-cons').value), aviso_dias: Math.max(0, Math.round(num($('#e-aviso').value))), pedido_qtd: $('#e-ped').value.trim() ? num($('#e-ped').value) : null,
-    fornecedor: $('#e-forn').value.trim().slice(0,120), contato: $('#e-cont').value.trim().slice(0,300), preco: $('#e-preco').value.trim() ? num($('#e-preco').value) : null, obs: $('#e-obs').value.trim().slice(0,1000) };
+    fornecedor: $('#e-forn').value.trim().slice(0,120), contato: $('#e-cont').value.trim().slice(0,300), obs: $('#e-obs').value.trim().slice(0,1000) };
   if(!o.nome){ $('#e-nome').focus(); return; }
   if(!estAtual.id){ o.qtd = num($('#e-qtd').value); o.contado_em = hoje(); }
   btn.disabled = true;
@@ -905,7 +898,6 @@ function abrirMov(id, tipo){
   : `<h2>Repus <span style="color:var(--teal)">${esc(e.nome)}</span></h2>
     <p style="margin:0;color:var(--mut);font-size:13px">Tinha ~${fmtN(p.agora)} ${esc(e.unidade)}. Quanto chegou?</p>
     <label>Quantidade que chegou (${esc(e.unidade)})<input id="m-q" inputmode="decimal" value="${p.sug ? fmtN(p.sug) : ''}"></label>
-    <label>Preço por unidade (opcional)<input id="m-p" inputmode="decimal" value="${esc(e.preco ?? '')}"></label>
     <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="movOk">Salvar</button></div></div>`;
   $('#dlg').showModal(); setTimeout(() => $('#m-q').focus(), 50);
 }
@@ -918,7 +910,6 @@ async function salvarMov(btn){
     o.qtd = q; o.contado_em = hoje();
   } else {
     o.qtd = Math.round((p.agora + q) * 100) / 100; o.contado_em = hoje(); o.ultima_compra = hoje();
-    if($('#m-p').value.trim()) o.preco = num($('#m-p').value);
   }
   btn.disabled = true;
   if(await gravaEst(e.id, o)){ $('#dlg').close(); estAtual = null; toast(e._tipo === 'contar' ? 'Contagem salva' + (o.consumo_semana !== undefined ? ` · consumo ajustado para ${fmtN(o.consumo_semana)}/semana` : '') : 'Reposição salva'); render(); } else btn.disabled = false;
@@ -926,6 +917,208 @@ async function salvarMov(btn){
 function listaCompras(){
   const l = precisaComprar().map(e => { const p = prevEst(e); return `- ${e.nome}: ${p.sug ? fmtN(p.sug)+' '+e.unidade : 'repor'}${e.fornecedor ? ' ('+e.fornecedor+')' : ''}`; });
   return `Lista de compras VM BARBEARIA · ${fmtData(hoje())}\n` + l.join('\n');
+}
+
+/* ================= INDICAÇÕES VM CLUB ================= */
+let indic = [], indOk = true, indAtual = null, filtroInd = 'contatar', cfg = {}, hist = [];
+const COTA = { Prime: 1, Black: 2 };
+const ST_IND = ['Veio','Contatado','Fechou plano','Não quis'];
+Object.assign(CLS, { Veio:'novo', 'Fechou plano':'ok', 'Não quis':'off' });
+const anoMes = () => hoje().slice(0,7);
+async function carregarIndic(){
+  if(!gestao()) return;
+  const [a, b, c] = await Promise.all([sb.from('indicacoes').select('*').order('dia', {ascending:false}).range(0, 1999), sb.from('config').select('*'), sb.from('club_historico').select('*').order('criado_em')]);
+  if(a.error){ indOk = false; indic = []; } else { indOk = true; indic = a.data; }
+  cfg = {}; if(!b.error) for(const r of b.data) cfg[r.chave] = r.valor;
+  hist = c.error ? [] : c.data;
+}
+const usadasNoMes = tel => indic.filter(i => i.assinante_tel === tel && i.dia.slice(0,7) === anoMes()).length;
+const indicaveis = () => assin.filter(a => COTA[familia(a.plano)] && a.telefone);
+function ranking(){
+  const m = new Map();
+  for(const i of indic){ const k = i.assinante_tel || i.assinante_nome; const r = m.get(k) || { nome: i.assinante_nome, plano: i.assinante_plano, total: 0, fechou: 0 }; r.total++; if(i.status === 'Fechou plano') r.fechou++; m.set(k, r); }
+  return [...m.values()].sort((a,b) => b.fechou - a.fechou || b.total - a.total);
+}
+function viewIndic(){
+  const cab = `<div class="hd"><h1>Indicações <em>VM Club</em></h1></div>${brush}`;
+  if(!indOk) return cab + `<div class="empty">Falta criar a tabela de indicações no banco.<br>Rode o arquivo <b>schema-indicacoes-painel.sql</b> no SQL Editor do Supabase.</div>`;
+  const doMes = indic.filter(i => i.dia.slice(0,7) === anoMes()), fech = indic.filter(i => i.status === 'Fechou plano');
+  const aContatar = indic.filter(i => i.status === 'Veio'), cont = indic.filter(i => i.status === 'Contatado');
+  const conv = indic.length ? Math.round(fech.length / indic.length * 100) : 0, rk = ranking().slice(0, 10);
+  let l = filtroInd === 'contatar' ? aContatar : filtroInd === 'contatados' ? cont : filtroInd === 'fechou' ? fech : filtroInd === 'naoquis' ? indic.filter(i => i.status === 'Não quis') : indic;
+  return cab + `<p class="lead">Prime traz <b>1 convidado por mês</b> e Black traz <b>2</b>. O convidado não pode ser cliente da casa nem ter vindo antes. Depois do serviço, a recepção chama para fechar o plano.</p>
+  <div class="flow"><div><strong>${doMes.length}</strong><span>convidados este mês</span></div><div><strong>${aContatar.length}</strong><span>esperando contato</span></div><div><strong>${fech.length}</strong><span>fecharam plano (${conv}%)</span></div></div>
+  <div class="regras"><div><b>Recompensa de quem indica</b><span>${esc(cfg.indic_recompensa || 'Ainda não definida')}</span></div><div><b>Oferta para o convidado fechar</b><span>${esc(cfg.indic_oferta || 'Ainda não definida')}</span></div>${eu.papel==='dono' ? '<button class="btn g" type="button" id="indCfg">Definir</button>' : ''}</div>
+  <div class="busca"><button class="btn y" type="button" id="indNovo">+ Registrar convidado</button></div>
+  <div class="filt"><button data-find="contatar" aria-pressed="${filtroInd==='contatar'}">A contatar (${aContatar.length})</button><button data-find="contatados" aria-pressed="${filtroInd==='contatados'}">Contatados (${cont.length})</button><button data-find="fechou" aria-pressed="${filtroInd==='fechou'}">Fecharam (${fech.length})</button><button data-find="naoquis" aria-pressed="${filtroInd==='naoquis'}">Não quiseram</button><button data-find="todos" aria-pressed="${filtroInd==='todos'}">Todos (${indic.length})</button></div>
+  <div class="list">${l.length ? l.slice(0,150).map(i => { const d = diasEntre(i.dia, hoje());
+    return `<div class="cli"><button class="cli-main" type="button" data-ind="${esc(i.id)}"><h3>${esc(i.convidado_nome)}</h3>
+    <div class="meta"><span>Trazido por ${esc(i.assinante_nome)} (${esc(familia(i.assinante_plano))})</span><span>Veio ${d === 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`}</span>${i.convidado_tel ? `<span class="tel">${esc(fmtTel(i.convidado_tel))}</span>` : ''}${i.status==='Fechou plano' && i.plano_fechado ? `<span>Fechou ${esc(i.plano_fechado)}</span>` : ''}${i.status==='Fechou plano' && !i.recompensa_paga ? '<span style="color:var(--yel)">recompensa pendente</span>' : ''}</div>${i.obs ? `<p class="dt">${esc(i.obs)}</p>` : ''}</button>
+    <div class="cli-acts">${chip(i.status)}${i.status !== 'Fechou plano' && i.status !== 'Não quis' ? `<button class="btn wa" type="button" data-msgind="${esc(i.id)}">WhatsApp</button>` : ''}</div></div>`; }).join('') : `<div class="empty">${filtroInd==='contatar' ? 'Ninguém esperando contato.' : 'Nenhum convidado aqui.'}</div>`}</div>
+  <h2 class="s">Ranking de quem mais indica</h2>
+  ${rk.length ? `<div class="rank">${rk.map((r,k) => `<div class="rk"><span class="pos">${k+1}º</span><span class="nm">${esc(r.nome)}<small>${esc(familia(r.plano))}</small></span><span class="v"><b>${r.fechou}</b> fecharam · ${r.total} trouxe${r.total>1?'ram':''}</span></div>`).join('')}</div>` : '<div class="empty">O ranking aparece quando os primeiros convidados forem registrados.</div>'}`;
+}
+function abrirIndNovo(){
+  atual = null; cliAtual = null; cliMsg = null; indAtual = { novo: true };
+  const l = indicaveis().sort((a,b) => a.nome.localeCompare(b.nome));
+  if(!l.length){ toast(assin.length ? 'Nenhum assinante Prime ou Black com telefone.' : 'Importe os contratos do VM Club primeiro.'); return; }
+  $('#frm').innerHTML = `<h2>Registrar <span style="color:var(--teal)">convidado</span></h2>
+  <label>Assinante que trouxe<select id="i-ass"><option value="">Escolha…</option>${l.map(a => { const f = familia(a.plano), u = usadasNoMes(a.telefone); return `<option value="${esc(a.id)}">${esc(a.nome)} · ${f} · ${u}/${COTA[f]} no mês${/atras/i.test(a.status) ? ' · ATRASADO' : ''}</option>`; }).join('')}</select></label>
+  <div class="two"><label>Nome do convidado<input id="i-nome" maxlength="120"></label><label>WhatsApp do convidado<input id="i-tel" inputmode="tel" placeholder="(16) 99999-9999"></label>
+  <label>Dia que veio<input id="i-dia" type="date" value="${hoje()}" max="${hoje()}"></label><label>Serviço feito<input id="i-serv" maxlength="80" placeholder="Ex.: corte"></label></div>
+  <div id="i-aviso" class="aviso" hidden></div>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="indOk">Registrar</button></div></div>`;
+  $('#dlg').showModal();
+}
+function checaIndic(a, tel, dia){
+  const prob = [];
+  if(!a) return ['Escolha o assinante.'];
+  if(!tel) prob.push('Informe um WhatsApp válido do convidado.');
+  const f = familia(a.plano), mes = dia.slice(0,7), usadas = indic.filter(i => i.assinante_tel === a.telefone && i.dia.slice(0,7) === mes).length;
+  if(usadas >= COTA[f]) prob.push(`${primeiro(a.nome)} já usou ${usadas} de ${COTA[f]} convidado${COTA[f]>1?'s':''} neste mês (${f}).`);
+  if(/atras/i.test(a.status)) prob.push(`${primeiro(a.nome)} está com a mensalidade atrasada.`);
+  if(tel){
+    const ja = indic.find(i => i.convidado_tel === tel); if(ja) prob.push(`Esse convidado já veio antes, trazido por ${ja.assinante_nome} em ${fmtData(ja.dia)}.`);
+    const cli = clientes.find(c => c.telefone === tel); if(cli) prob.push(`Esse telefone já é cliente da barbearia (${cli.nome}).`);
+    const as = assin.find(x => x.telefone === tel); if(as) prob.push(`Esse telefone já é assinante (${as.nome}).`);
+    if(tel === a.telefone) prob.push('O convidado não pode ser o próprio assinante.');
+  }
+  return prob;
+}
+async function salvarIndNovo(btn){
+  const a = assin.find(x => x.id === $('#i-ass').value), tel = normTel($('#i-tel').value), nome = $('#i-nome').value.trim().replace(/\s+/g,' ').slice(0,120), dia = $('#i-dia').value || hoje();
+  if(!nome){ $('#i-nome').focus(); return; }
+  const prob = checaIndic(a, tel, dia), av = $('#i-aviso');
+  const duro = !a || !tel || indic.some(i => i.convidado_tel === tel);
+  if(prob.length && !btn.dataset.forca){
+    av.hidden = false; av.innerHTML = `<b>Não pode pela regra:</b><ul>${prob.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${!duro && eu.papel === 'dono' ? 'Como dono, você pode liberar mesmo assim.' : ''}`;
+    if(!duro && eu.papel === 'dono'){ btn.dataset.forca = 1; btn.textContent = 'Liberar mesmo assim'; }
+    return;
+  }
+  btn.disabled = true;
+  const o = { assinante_nome: a.nome, assinante_tel: a.telefone, assinante_plano: a.plano, convidado_nome: nome, convidado_tel: tel, dia, servico: $('#i-serv').value.trim().slice(0,80), status: 'Veio', liberado_por_dono: !!btn.dataset.forca };
+  const r = await sb.from('indicacoes').insert(o).select();
+  if(r.error || !r.data?.length){ toast('Não consegui registrar: '+(r.error?.message || '')); btn.disabled = false; return; }
+  indic.unshift(r.data[0]); $('#dlg').close(); indAtual = null; filtroInd = 'contatar'; toast('Convidado registrado'); render();
+}
+function abrirInd(id){
+  const i = indic.find(x => x.id === id); if(!i) return; indAtual = { ...i }; atual = null; cliAtual = null; cliMsg = null;
+  $('#frm').innerHTML = `<h2>${esc(i.convidado_nome)}</h2>
+  <p style="margin:0;color:var(--mut);font-size:13px">Trazido por ${esc(i.assinante_nome)} (${esc(i.assinante_plano)}) · veio em ${esc(fmtData(i.dia))}${i.servico ? ' · '+esc(i.servico) : ''}${i.convidado_tel ? ' · '+esc(fmtTel(i.convidado_tel)) : ''}${i.liberado_por_dono ? ' · liberado pelo dono' : ''}</p>
+  <div class="two"><label>Situação<select id="i-st">${ST_IND.map(x => `<option ${x===i.status?'selected':''}>${x}</option>`).join('')}</select></label>
+  <label>Plano que fechou<select id="i-pl"><option value="">-</option>${['Start','Prime','Black'].map(x => `<option ${x===i.plano_fechado?'selected':''}>${x}</option>`).join('')}</select></label></div>
+  <label class="chk"><input type="checkbox" id="i-rec" ${i.recompensa_paga ? 'checked' : ''}> Recompensa entregue para ${esc(primeiro(i.assinante_nome))}</label>
+  <label>Anotações<textarea id="i-obs" rows="3" placeholder="Ex.: gostou do corte, pediu para chamar no dia 10">${esc(i.obs)}</textarea></label>
+  <div class="acts"><div>${eu.papel==='dono' ? '<button type="button" class="btn d" id="indDel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="indSalva">Salvar</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function gravaInd(id, up){
+  const r = await sb.from('indicacoes').update(up).eq('id', id).select();
+  if(r.error || !r.data?.length){ toast('Não consegui salvar: '+(r.error?.message || 'sem permissão')); return false; }
+  Object.assign(indic.find(x => x.id === id) || {}, r.data[0]); return true;
+}
+async function salvarInd(btn){
+  const i = indAtual, up = { status: $('#i-st').value, plano_fechado: $('#i-pl').value, recompensa_paga: $('#i-rec').checked, obs: $('#i-obs').value.trim().slice(0,2000) };
+  if(up.status === 'Fechou plano' && !i.fechou_em) up.fechou_em = new Date().toISOString();
+  btn.disabled = true;
+  if(await gravaInd(i.id, up)){ $('#dlg').close(); indAtual = null; toast('Salvo'); render(); } else btn.disabled = false;
+}
+const MODELOS_IND = [
+  {id:'obrigado', nome:'Agradecer no dia', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Obrigado por vir hoje a convite do {assinante}. Esperamos que tenha curtido! Qualquer coisa, é só chamar aqui.'},
+  {id:'oferta', nome:'Oferta do VM Club (3 dias depois)', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Que tal ter o mesmo atendimento todo mês? Com o VM Club você corta quando quiser e tem horário garantido.{oferta} Quer que eu te mande os planos?'},
+  {id:'lembrete', nome:'Lembrete (15 dias depois)', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Já está na hora do próximo corte? Se quiser, já deixo seu horário marcado e te explico como funciona o VM Club.'}
+];
+function abrirMsgInd(id){
+  const i = indic.find(x => x.id === id); if(!i) return; atual = null; cliAtual = null; cliMsg = null; indAtual = i;
+  const d = diasEntre(i.dia, hoje()), sug = d >= 12 ? 'lembrete' : d >= 2 ? 'oferta' : 'obrigado';
+  const lista = [...MODELOS_IND].sort((x,y) => (y.id===sug) - (x.id===sug));
+  const c = { nome: i.convidado_nome, telefone: i.convidado_tel };
+  const fill = t => preenche(t.replace(/\{assinante\}/gi, primeiro(i.assinante_nome)).replace(/\{oferta\}/gi, cfg.indic_oferta ? ' Para quem veio como convidado: ' + cfg.indic_oferta + '.' : ''), c);
+  $('#frm').innerHTML = `<h2>Mensagem para <span style="color:var(--teal)">${esc(primeiro(i.convidado_nome))}</span></h2>
+  <p style="margin:0;color:var(--mut);font-size:13px">Veio há ${d} dia${d===1?'':'s'}, a convite de ${esc(i.assinante_nome)}.</p>
+  <div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(c, fill(m.txt)))}" target="_blank" rel="noopener" data-fecha="1" data-indcont="${esc(i.id)}"><b>${esc(m.nome)}</b><span>${esc(fill(m.txt))}</span></a>`).join('')}</div>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  $('#dlg').showModal();
+}
+function abrirIndCfg(){
+  atual = null; cliAtual = null; cliMsg = null; indAtual = null;
+  $('#frm').innerHTML = `<h2>Regras das <span style="color:var(--teal)">indicações</span></h2>
+  <label>Recompensa para o assinante quando o convidado fecha<input id="c-rec" maxlength="200" value="${esc(cfg.indic_recompensa || '')}" placeholder="Ex.: 1 barba grátis ou desconto na próxima mensalidade"></label>
+  <label>Oferta para o convidado fechar o plano<input id="c-of" maxlength="200" value="${esc(cfg.indic_oferta || '')}" placeholder="Ex.: primeiro mês com desconto"></label>
+  <p style="margin:0;font-size:12.5px;color:var(--mut)">A oferta entra sozinha na mensagem de WhatsApp para o convidado.</p>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="cfgOk">Salvar</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function salvarCfg(btn){
+  btn.disabled = true;
+  const rows = [{ chave:'indic_recompensa', valor: $('#c-rec').value.trim().slice(0,200) }, { chave:'indic_oferta', valor: $('#c-of').value.trim().slice(0,200) }];
+  const r = await sb.from('config').upsert(rows, { onConflict: 'chave' });
+  if(r.error){ toast('Não consegui salvar: '+r.error.message); btn.disabled = false; return; }
+  for(const x of rows) cfg[x.chave] = x.valor; $('#dlg').close(); toast('Regras salvas'); render();
+}
+
+/* ================= DASHBOARD (Painel de gestão) ================= */
+const niverHoje = c => c.nascimento && c.nascimento.slice(5) === hoje().slice(5);
+function barras(dados, rot){ // dados: [{rotulo, v, dica}] — barras verticais simples, uma série
+  if(!dados.length) return '';
+  const max = Math.max(...dados.map(d => d.v), 1);
+  return `<div class="vbars" role="img" aria-label="${esc(rot)}">${dados.map(d => `<div class="vb" title="${esc(d.dica || (d.rotulo + ': ' + d.v))}"><span class="vv">${d.v === null ? '' : d.v}</span><i style="height:${d.v ? Math.max(4, d.v / max * 100) : 0}%"></i><span class="vl">${esc(d.rotulo)}</span></div>`).join('')}</div>`;
+}
+function hbarras(dados){
+  const max = Math.max(...dados.map(d => d.v), 1);
+  return `<div class="planos">${dados.map(d => `<div class="pl" title="${esc(d.rotulo)}: ${d.v}"><span class="pl-n">${esc(d.rotulo)}</span><span class="pl-bar"><i style="width:${(d.v/max*100).toFixed(1)}%"></i></span><span class="pl-v">${d.v}</span></div>`).join('')}</div>`;
+}
+function porMes(){
+  const m = new Map(); for(const h of hist){ const k = h.dia.slice(0,7); const x = m.get(k) || { ativos: 0, entraram: 0, sairam: 0, voltaram: 0 }; x.ativos = h.ativos; x.entraram += h.entraram; x.sairam += h.sairam; x.voltaram += h.voltaram; m.set(k, x); }
+  return [...m.entries()].slice(-6).map(([k, x]) => ({ k, ...x, rot: new Date(k+'-15T12:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','') }));
+}
+function painelDash(){
+  const fazer = [];
+  const add = (n, txt, tabK, extra) => { if(n) fazer.push(`<button class="todo" type="button" data-tab="${tabK}" ${extra||''}><b>${n}</b><span>${txt}</span></button>`); };
+  const atr = assin.filter(a => /atras/i.test(a.status)).length, cancA = canc.filter(c => c.status === 'A contatar').length;
+  const indA = indic.filter(i => i.status === 'Veio').length, esp = clientes.filter(c => c.aguardando).length, nh = clientes.filter(niverHoje).length;
+  const comp = estOk ? precisaComprar().length : 0, r = rotinaOk ? resumoDia(hoje()) : { total:0, feitas:0 }, fb = rotinaOk && fbDe(hoje());
+  const pendA = items.filter(i => i.secao === 'pendencias' && i.status === 'Aberta').length;
+  add(atr, 'assinantes atrasados', 'vmclub', 'data-dfclub="atrasados"');
+  add(cancA, 'cancelados para chamar', 'vmclub', 'data-dfclub="cancelados"');
+  add(indA, 'convidados para chamar', 'indicacoes');
+  add(esp, 'aguardando horário', 'espera');
+  add(nh, `aniversariante${nh>1?'s':''} hoje`, 'clientes', 'data-dfc="niver"');
+  add(comp, `ite${comp>1?'ns':'m'} para recomprar`, 'estoque');
+  if(rotinaOk && r.total && r.feitas < r.total) add(r.total - r.feitas, 'tarefas da recepção abertas', 'rotina');
+  if(rotinaOk && !fb) fazer.push(`<button class="todo" type="button" data-tab="rotina"><b>!</b><span>feedback do dia pendente</span></button>`);
+  add(pendA, 'pendências em aberto', 'pendencias');
+  const fam = FAM_ORDEM.map(f => ({ rotulo: f, v: assin.filter(a => familia(a.plano) === f).length })).filter(x => x.v);
+  const mes = anoMes(), hm = hist.filter(h => h.dia.slice(0,7) === mes);
+  const entr = hm.reduce((s,h) => s + h.entraram, 0), sai = hm.reduce((s,h) => s + h.sairam, 0), volt = hm.reduce((s,h) => s + h.voltaram, 0);
+  const indMes = indic.filter(i => i.dia.slice(0,7) === mes), convMes = indMes.filter(i => i.status === 'Fechou plano').length;
+  const ult = feedbacks.slice(0, 30), media = ult.length ? (ult.reduce((s,f) => s + (f.nota||0), 0) / ult.length).toFixed(1).replace('.', ',') : '-';
+  const dias7 = []; for(let k = 6; k >= 0; k--){ const d = addDias(hoje(), -k); const x = resumoDia(d); dias7.push({ d, ...x }); }
+  const t7 = dias7.reduce((s,x) => s + x.total, 0), f7 = dias7.reduce((s,x) => s + x.feitas, 0);
+  const pm = porMes(), rk = ranking().slice(0,5);
+  const notas = []; for(let k = 13; k >= 0; k--){ const d = addDias(hoje(), -k), f = fbDe(d); notas.push({ rotulo: d.slice(8,10), v: f ? f.nota : null, dica: f ? `${fmtData(d)}: nota ${f.nota}` : `${fmtData(d)}: sem feedback` }); }
+  const kpi = (v, l, s) => `<div class="kpi"><strong>${v}</strong><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+  return `<h2 class="s">O que fazer hoje</h2>
+  <div class="todos">${fazer.length ? fazer.join('') : '<div class="empty" style="grid-column:1/-1">Tudo em dia por aqui.</div>'}</div>
+  <h2 class="s">Números</h2>
+  <div class="kpis">
+    ${kpi(assin.length, 'assinantes ativos', assin.length ? `${atr} atrasado${atr===1?'':'s'}` : 'importe os contratos')}
+    ${kpi(clientes.length.toLocaleString('pt-BR'), 'clientes cadastrados', `${clientes.filter(sumido).length.toLocaleString('pt-BR')} sumidos`)}
+    ${kpi(entr, 'novos assinantes no mês', hm.length ? '' : 'conta a partir da próxima importação')}
+    ${kpi(sai, 'cancelamentos no mês', volt ? `${volt} voltaram` : '')}
+    ${kpi(indMes.length, 'convidados no mês', `${convMes} fecharam plano`)}
+    ${kpi(media, 'nota média do feedback', ult.length ? `últimos ${ult.length} dias` : 'sem feedbacks ainda')}
+    ${kpi(t7 ? Math.round(f7 / t7 * 100) + '%' : '-', 'tarefas feitas (7 dias)', t7 ? `${f7} de ${t7}` : '')}
+    ${kpi(pendA, 'pendências em aberto', '')}
+  </div>
+  <div class="charts">
+    <div class="chart"><h3>Assinantes por plano</h3>${fam.length ? hbarras(fam) : '<p class="vazio">Importe os contratos para ver.</p>'}</div>
+    <div class="chart"><h3>Assinantes ativos por mês</h3>${pm.length ? barras(pm.map(x => ({ rotulo: x.rot, v: x.ativos, dica: `${x.rot}: ${x.ativos} ativos · ${x.entraram} entraram · ${x.sairam} saíram` })), 'Assinantes ativos por mês') : '<p class="vazio">O gráfico começa na próxima importação de contratos. Cada importação guarda uma foto do mês.</p>'}</div>
+    <div class="chart"><h3>Entradas e saídas por mês</h3>${pm.length ? `<div class="io">${pm.map(x => `<div title="${esc(x.rot)}: ${x.entraram} entraram, ${x.sairam} saíram"><span>${esc(x.rot)}</span><b class="in">+${x.entraram}</b><b class="out">−${x.sairam}</b></div>`).join('')}</div>` : '<p class="vazio">Aparece a partir da próxima importação.</p>'}</div>
+    <div class="chart"><h3>Funil das indicações</h3>${indic.length ? hbarras([{rotulo:'Vieram', v: indic.length}, {rotulo:'Contatados', v: indic.filter(i => i.status !== 'Veio').length}, {rotulo:'Fecharam', v: indic.filter(i => i.status === 'Fechou plano').length}]) : '<p class="vazio">Registre os convidados em Indicações.</p>'}</div>
+    <div class="chart"><h3>Nota do dia (14 dias)</h3>${feedbacks.length ? barras(notas, 'Nota do feedback por dia') : '<p class="vazio">Aparece quando a recepção enviar os feedbacks.</p>'}</div>
+    <div class="chart"><h3>Ranking de indicações</h3>${rk.length ? `<div class="rank">${rk.map((x,k) => `<div class="rk"><span class="pos">${k+1}º</span><span class="nm">${esc(x.nome)}<small>${esc(familia(x.plano))}</small></span><span class="v"><b>${x.fechou}</b>/${x.total}</span></div>`).join('')}</div>` : '<p class="vazio">Aparece com os primeiros convidados.</p>'}</div>
+  </div>`;
 }
 
 /* ================= IMPORTAR PLANILHAS (central) ================= */
@@ -975,6 +1168,8 @@ document.addEventListener('click', async e => {
   if(b.id==='encolher'){ mini(!document.body.classList.contains('mini')); return; }
   if(b.id==='burger'){ menu(true); return; }
   if(b.id==='fechar'){ menu(false); return; }
+  if(b.dataset.dfclub) filtroClub = b.dataset.dfclub;
+  if(b.dataset.dfc) filtroCli = b.dataset.dfc;
   if(b.dataset.tab){ menu(false); tab = b.dataset.tab; filtro = 'abertos'; try{ history.replaceState(null,'','#'+tab); }catch(x){} render(); scrollTo(0,0); return; }
   if(b.dataset.f){ filtro = b.dataset.f; render(); return; }
   if(b.dataset.fc){ filtroCli = b.dataset.fc; render(); return; }
@@ -1014,6 +1209,15 @@ document.addEventListener('click', async e => {
   if(b.id==='movOk'){ await salvarMov(b); return; }
   if(b.id==='estLista'){ const t = listaCompras(); try{ await navigator.clipboard.writeText(t); toast('Lista copiada. Cole no WhatsApp.'); }catch(x){ toast('Não consegui copiar.'); } return; }
   if(b.id==='estDel' && estAtual){ if(!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Toque de novo para apagar'; return; } const r = await sb.from('estoque').delete().eq('id', estAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } estoque = estoque.filter(x => x.id !== estAtual.id); estAtual = null; $('#dlg').close(); toast('Item apagado'); render(); return; }
+  if(b.dataset.find){ filtroInd = b.dataset.find; render(); return; }
+  if(b.id==='indNovo'){ abrirIndNovo(); return; }
+  if(b.id==='indOk'){ await salvarIndNovo(b); return; }
+  if(b.dataset.ind){ abrirInd(b.dataset.ind); return; }
+  if(b.id==='indSalva'){ await salvarInd(b); return; }
+  if(b.dataset.msgind){ abrirMsgInd(b.dataset.msgind); return; }
+  if(b.id==='indCfg'){ abrirIndCfg(); return; }
+  if(b.id==='cfgOk'){ await salvarCfg(b); return; }
+  if(b.id==='indDel' && indAtual){ if(!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Toque de novo para apagar'; return; } const r = await sb.from('indicacoes').delete().eq('id', indAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } indic = indic.filter(x => x.id !== indAtual.id); indAtual = null; $('#dlg').close(); toast('Apagado'); render(); return; }
   if(b.id==='club-ok'){ await confirmaContratos(b); return; }
   if(b.dataset.msgcli){ abrirMensagens(b.dataset.msgcli, b.dataset.sug); return; }
   if(b.dataset.cli){ abrirCliente(b.dataset.cli); return; }
@@ -1069,6 +1273,8 @@ document.addEventListener('change', async e => { const sel = e.target.closest('s
   if(r.error || !r.data?.length){ toast('Não foi possível mudar a função. O arquivo schema-vmclub.sql já foi rodado?'); carregar(); return; }
   toast('Função atualizada'); carregar(); });
 document.addEventListener('click', e => { if(e.target.closest('a[data-fecha]')) setTimeout(() => $('#dlg').close(), 300); });
+document.addEventListener('click', e => { const a = e.target.closest('a[data-indcont]'); if(!a) return; const i = indic.find(x => x.id === a.dataset.indcont); if(!i) return;
+  const up = { contatado_em: new Date().toISOString() }; if(i.status === 'Veio') up.status = 'Contatado'; gravaInd(i.id, up).then(ok => { if(ok) setTimeout(render, 350); }); });
 document.addEventListener('click', e => { const a = e.target.closest('a[data-canccont]'); if(!a) return; const c = canc.find(x => x.id === a.dataset.canccont); if(!c) return;
   const up = { contatado_em: new Date().toISOString() }; if(c.status === 'A contatar') up.status = 'Contatado';
   salvarCanc(c.id, up).then(ok => { if(ok) setTimeout(render, 350); }); });
@@ -1085,7 +1291,7 @@ document.addEventListener('dragleave', e => { if(!e.relatedTarget && $('.drop'))
 document.addEventListener('drop', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.remove('on'); const f = e.dataTransfer?.files?.[0]; if(f){ modoArquivo = 'auto'; lerArquivo(f); } });
 addEventListener('keydown', e => { if(e.key==='Escape') menu(false); });
 $('#dlg').addEventListener('click', e => { if(e.target === $('#dlg')) $('#dlg').close(); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||(gestao()&&(h==='vmclub'||h==='rotina'||h==='estoque'))||SEC[h]||((h==='equipe'||h==='importar')&&eu?.papel==='dono')){ tab = h; render(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||(gestao()&&(h==='vmclub'||h==='rotina'||h==='estoque'||h==='indicacoes'))||SEC[h]||((h==='equipe'||h==='importar')&&eu?.papel==='dono')){ tab = h; render(); } });
 
 /* ================= INÍCIO ================= */
 let iniciando = false;
@@ -1103,11 +1309,11 @@ async function iniciar(){
     eu = r.data || {id:session.user.id, nome:session.user.email, aprovado:false, papel:'equipe'};
     if(!eu.aprovado){ telaAguardando(); return; }
     if(tab==='equipe' && eu.papel!=='dono') tab = 'painel';
-    if((tab==='vmclub'||tab==='rotina'||tab==='estoque') && !gestao()) tab = 'painel';
+    if((tab==='vmclub'||tab==='rotina'||tab==='estoque'||tab==='indicacoes') && !gestao()) tab = 'painel';
     if((tab==='importar'||tab==='equipe') && eu?.papel!=='dono') tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
     $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
-    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarEstoque()]); render();
+    await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarEstoque(), carregarIndic()]); render();
     if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).on('postgres_changes', {event:'*', schema:'public', table:'clientes'}, agendaClientes).subscribe();
   } finally { iniciando = false; }
 }
