@@ -27,6 +27,7 @@ const ICONES = {
   espera:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
   clientes:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-1.8-5.6-4.5-6.6"/>',
   vmclub:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+  importar:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/>',
   equipe:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   senha:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   sair:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>',
@@ -41,7 +42,7 @@ const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
-try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
+try { const h = location.hash.slice(1); if(h==='painel'||h==='equipe'||h==='importar'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]) tab = h; } catch(e){}
 
 let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2800); }
 
@@ -173,7 +174,7 @@ function tabs(){
   const t = [['painel','Painel',0], ...ORDER.map(k => [k, SEC[k].nome, items.filter(i => i.secao===k && aberto(i)).length])];
   t.push(['espera','Aguardando horário',clientes.filter(c => c.aguardando).length], ['clientes','Clientes',0]);
   if(gestao()) t.push(['vmclub','Assinantes VM Club',assin.filter(a => /atras/i.test(a.status)).length]);
-  if(eu?.papel === 'dono') t.push(['equipe','Equipe',pend]);
+  if(eu?.papel === 'dono') t.push(['importar','Importar planilhas',0], ['equipe','Equipe',pend]);
   $('#tabs').innerHTML = t.map(([k,n,c]) => `<button class="mi${k==='equipe'||k==='espera'?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
   $('#here').textContent = (t.find(x => x[0]===tab)||t[0])[1];
 }
@@ -234,8 +235,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : secao(tab);
-  $('#fab').hidden = tab === 'equipe' || tab === 'vmclub' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : secao(tab);
+  $('#fab').hidden = tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -616,6 +617,47 @@ async function confirmaContratos(btn){
   $('#dlg').close(); impClub = null; toast(`${lista.length} contratos importados`); carregarAssin();
 }
 
+/* ================= IMPORTAR PLANILHAS (central) ================= */
+const TIPOS_PLANILHA = [
+  {id:'clientes', nome:'Clientes', ic:'clientes', desc:'Cadastro de clientes do sistema da barbearia (nome, WhatsApp, nascimento, última visita). Importar de novo só atualiza e acrescenta os novos.'},
+  {id:'club', nome:'Contratos VM Club', ic:'vmclub', desc:'Relatório de contratos ativos do Cel Cash. Substitui a lista de assinantes inteira pela nova.'}
+];
+function viewImportar(){
+  const quandoClub = assin[0]?.importado_em ? new Date(assin[0].importado_em).toLocaleDateString('pt-BR') : '';
+  const info = { clientes: clientesOk ? `${clientes.length.toLocaleString('pt-BR')} clientes no app` : 'Falta criar a tabela (schema-clientes.sql)',
+    club: !assinOk ? 'Falta criar a tabela (schema-vmclub.sql)' : assin.length ? `${assin.length} contratos · importado em ${esc(quandoClub)}` : 'Nenhum contrato importado ainda' };
+  return `<div class="hd"><h1>Importar <em>planilhas</em></h1></div>${brush}
+  <p class="lead">Escolha ou arraste a planilha (CSV ou Excel). O app reconhece sozinho se é de clientes ou de contratos e mostra um resumo antes de salvar.</p>
+  <button type="button" class="drop" id="importarAuto">${IC(ICONES.importar)}<b>Escolher planilha</b><span>ou arraste o arquivo para cá</span></button>
+  <h2 class="s">Tipos de planilha</h2>
+  <div class="list">${TIPOS_PLANILHA.map(t => `<div class="cli imp"><div class="cli-main" style="cursor:default"><h3>${IC(ICONES[t.ic])} ${esc(t.nome)}</h3>
+    <p>${esc(t.desc)}</p><div class="meta"><span>${info[t.id]}</span></div></div>
+    <div class="cli-acts"><button class="btn g" type="button" data-imptipo="${t.id}">Importar</button></div></div>`).join('')}
+    <div class="cli imp"><div class="cli-main" style="cursor:default"><h3>${IC('<path d="M12 5v14M5 12h14"/>')} Outra planilha</h3><p>Tem outro relatório que quer ver aqui (agenda, caixa, produtos)? Me manda o arquivo que eu preparo a importação dele também.</p></div></div>
+  </div>`;
+}
+async function lerAuto(arquivo){
+  await carregaSheetJS();
+  const wb = XLSX.read(await arquivo.arrayBuffer(), {type:'array', raw:true});
+  const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:'', raw:false});
+  if(!linhas.length) throw new Error('A planilha está vazia.');
+  const cabs = Object.keys(linhas[0]).map(normCab);
+  const tem = f => cabs.some(f);
+  if(tem(h => h.includes('plano')) && tem(h => h.includes('venc') || h.includes('valor') || h.includes('status'))){
+    if(!gestao() || !assinOk) throw new Error('A tabela de assinantes ainda não existe no banco.');
+    return lerContratos(arquivo);
+  }
+  if(tem(h => h.includes('nome') || h === 'cliente') && tem(h => ['whats','celular','telefone','fone','contato'].some(p => h.includes(p)))){
+    if(!clientesOk) throw new Error('A tabela de clientes ainda não existe no banco.');
+    return lerPlanilha(arquivo);
+  }
+  throw new Error('Não reconheci essa planilha. Ela precisa ter colunas de nome e telefone (clientes) ou de plano e vencimento (contratos).');
+}
+async function lerArquivo(f){
+  try{ if(modoArquivo === 'club') await lerContratos(f); else if(modoArquivo === 'auto') await lerAuto(f); else await lerPlanilha(f); }
+  catch(x){ toast(x.message || 'Não consegui ler a planilha.'); }
+}
+
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
@@ -634,6 +676,8 @@ document.addEventListener('click', async e => {
   if(b.dataset.fclub){ filtroClub = b.dataset.fclub; render(); return; }
   if(b.dataset.msgassin){ abrirMsgAssin(b.dataset.msgassin, b.dataset.sug); return; }
   if(b.id==='importarClub'){ modoArquivo = 'club'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.id==='importarAuto'){ modoArquivo = 'auto'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.dataset.imptipo){ modoArquivo = b.dataset.imptipo; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.id==='club-ok'){ await confirmaContratos(b); return; }
   if(b.dataset.msgcli){ abrirMensagens(b.dataset.msgcli, b.dataset.sug); return; }
   if(b.dataset.cli){ abrirCliente(b.dataset.cli); return; }
@@ -696,10 +740,13 @@ document.addEventListener('click', e => { const a = e.target.closest('a[data-wa]
   if($('#dlg').open && cliMsg) setTimeout(() => { $('#dlg').close(); cliMsg = null; render(); }, 300); });
 document.addEventListener('input', e => { if(e.target.id === 'busca'){ busca = e.target.value; $('#clist').innerHTML = listaClientes(); }
   if(e.target.id === 'buscaClub'){ buscaClub = e.target.value; $('#clublist').innerHTML = listaClub(); } });
-$('#arquivo').addEventListener('change', async e => { const f = e.target.files[0]; if(!f) return; try{ if(modoArquivo === 'club') await lerContratos(f); else await lerPlanilha(f); }catch(x){ toast(x.message || 'Não consegui ler a planilha.'); } });
+$('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; if(f) lerArquivo(f); });
+document.addEventListener('dragover', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.add('on'); });
+document.addEventListener('dragleave', e => { if(!e.relatedTarget && $('.drop')) $('.drop').classList.remove('on'); });
+document.addEventListener('drop', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.remove('on'); const f = e.dataTransfer?.files?.[0]; if(f){ modoArquivo = 'auto'; lerArquivo(f); } });
 addEventListener('keydown', e => { if(e.key==='Escape') menu(false); });
 $('#dlg').addEventListener('click', e => { if(e.target === $('#dlg')) $('#dlg').close(); });
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]||(h==='equipe'&&eu?.papel==='dono')){ tab = h; render(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h==='painel'||h==='espera'||h==='clientes'||h==='vmclub'||SEC[h]||((h==='equipe'||h==='importar')&&eu?.papel==='dono')){ tab = h; render(); } });
 
 /* ================= INÍCIO ================= */
 let iniciando = false;
@@ -718,6 +765,7 @@ async function iniciar(){
     if(!eu.aprovado){ telaAguardando(); return; }
     if(tab==='equipe' && eu.papel!=='dono') tab = 'painel';
     if(tab==='vmclub' && !gestao()) tab = 'painel';
+    if((tab==='importar'||tab==='equipe') && eu?.papel!=='dono') tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
     $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${eu.papel==='dono'?' · dono':eu.papel==='recepcao'?' · recepção':''}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
     await Promise.all([carregar(), carregarClientes(), carregarAssin()]);
