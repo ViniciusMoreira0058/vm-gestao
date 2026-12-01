@@ -2063,13 +2063,14 @@ function dataLivre(v){ // dd/mm/aaaa [hh:mm], aaaa-m-d, aaaa-mm-dd -> {dia, dh}
 }
 function tipoCB(cabs){ // cabs normalizados
   const t = h => cabs.includes(h), tem = f => cabs.some(f);
+  if(t('cpf') || (t('nome') && (t('id') || t('data de cadastro')))) return null; // planilha de clientes do sistema
   if(t('status do cliente') && t('origem agendamento')) return 'agendamentos';
-  if(t('data ultima visita')) return 'ausentes';
+  if(t('data ultima visita') && cabs.length <= 5) return 'ausentes';
   if(t('data de cancelamento') && t('motivo')) return 'cancmotivo';
   if(t('nome do plano') && t('data de assinatura')) return 'vendas';
   if(tem(h => h.startsWith('quem indicou'))) return 'vendasorigem';
   if(t('id') && t('data cancelamento') && t('status')) return 'precancel';
-  if(t('data de nascimento') && t('nome')) return 'aniversariantes';
+  if(t('data de nascimento') && t('nome') && cabs.length <= 5) return 'aniversariantes';
   if(t('status do agendamento') && t('origem do agendamento')) return 'sempref';
   if(t('como conheceu')) return 'captacao';
   if(t('item para recompra')) return 'recompras';
