@@ -752,3 +752,5 @@ h2.s .lnk{font-size:12px;text-transform:none;letter-spacing:0;font-weight:500}
 .uso-n{font-size:13px;color:var(--L-mut);white-space:nowrap}.uso-n b{font-size:18px;color:var(--L-tx)}
 .selo-up{background:#FFDE59;color:#000!important;font-weight:600;padding:1px 7px}.uso-pq{font-size:12px;color:var(--L-mut)}
 .fin-per{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:-4px 0 16px}.fin-per label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;color:var(--L-tx)}.fin-per input{padding:7px 9px;border:1px solid var(--L-bd);font:inherit;font-weight:400;background:#fff}.fin-per small{font-size:12.5px;color:var(--L-mut)}
+.push-box{display:flex!important;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;border-left:5px solid #FFDE59!important}.push-box b{font-size:15px;color:var(--L-tx)}.push-box p{margin:2px 0 0;font-size:13px;color:var(--L-mut)}.push-box small{display:block;margin-top:4px;font-size:12px;color:var(--L-mut)}
+.push-ok{color:var(--c-up)!important;font-weight:600}

@@ -1937,7 +1937,7 @@ function viewDono(){
 }
 
 /* ================= ADMINISTRAÇÃO ================= */
-const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos'];
+const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes'];
 const SQLS = [
   ['schema-supabase.sql','Base do app (equipe e 6 seções)','perfis'], ['schema-clientes.sql','Clientes e lista de espera','clientes'], ['schema-vmclub.sql','Assinantes VM Club','assinaturas'],
   ['schema-cancelados.sql','Cancelados do VM Club','cancelados'], ['schema-rotina.sql','Rotina da recepção e feedback','feedbacks'], ['schema-comprar-consertar.sql','Comprar e consertar','compras'],
@@ -2245,8 +2245,10 @@ window.vmBoldRegistrar = async o => {
     const row = { inicio: o?.inicio || new Date().toISOString(), fim: o?.fim || new Date().toISOString(), turno: String(o?.turno ?? '').slice(0, 20), status: st, resumo: String(o?.resumo ?? '').slice(0, 1000), itens, maquina: String(o?.maquina ?? '').slice(0, 60) };
     const r = await sb.from('bold_execucoes').insert(row);
     if(r.error) return { ok: false, erro: r.error.message };
+    const nOk = itens.filter(i => i.ok).length;
+    const push = await enviarPush(st === 'ok' ? 'Planilhas atualizadas' : nOk ? 'Planilhas atualizadas com erro. Toque para ver' : 'Planilhas não atualizadas. Toque para ver');
     if(boldCarr){ await carregarBold(); if(tab === 'bold') render(); }
-    return { ok: true };
+    return { ok: true, push };
   } catch(x){ return { ok: false, erro: String(x?.message || x) }; }
 };
 function viewBold(){
@@ -2265,6 +2267,7 @@ function viewBold(){
   ${ult ? `<div class="chart bold-ult bold-${COR[ult.status]}"><div class="bold-top"><span class="bold-st"><i class="b-${COR[ult.status]}"></i>${TXT[ult.status]}</span><small>Última rodada: ${esc(diaLongo(iso(new Date(ult.inicio))))}, ${hora(ult.inicio)}${ult.turno ? ' · ' + esc(ult.turno) : ''}${dur(ult) ? ' · ' + dur(ult) : ''}</small></div>${ult.resumo ? `<p class="bold-res">${esc(ult.resumo)}</p>` : ''}${itensH(ult)}</div>` : '<div class="empty">O Bold ainda não registrou nenhuma rodada.</div>'}
   <div class="kpis"><div class="kpi"><strong>${esc(proxTxt.replace(/^./, c => c.toUpperCase()))}</strong><span>próxima rodada prevista</span><small>rodadas às 7h e às 13h</small></div>
   <div class="kpi"><strong>${boldL.filter(x => new Date(x.inicio) > new Date(Date.now() - 7 * 864e5)).length}</strong><span>rodadas em 7 dias</span><small>${boldL.filter(x => x.status !== 'ok' && new Date(x.inicio) > new Date(Date.now() - 7 * 864e5)).length} com problema</small></div></div>
+  ${blocoPush()}
   ${dicasBold()}
   <h2 class="s">Últimos 14 dias</h2><div class="bold-dias">${sem.join('')}</div>
   <h2 class="s">Dia a dia</h2>
@@ -2357,6 +2360,41 @@ async function escolheDica(id, esc_){
   await carregarPedidos(); render();
 }
 
+/* ================= NOTIFICAÇÃO NO CELULAR ("Planilhas atualizadas") ================= */
+const VAPID_PUB = 'BGYHr9QxWWxsbC39kttn7PHtOAJOl-FGe87J0hOiSVxE6M9lVRcxZtH6uoPmHxrP2YkBDOj47mjndY_BO3tAPs4';
+const pushSuporta = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const ehIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const naTelaInicio = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let pushAtivo = false;
+if('serviceWorker' in navigator && !window.VM_DEMO) navigator.serviceWorker.register('/sw.js').then(r => r.pushManager && r.pushManager.getSubscription()).then(s => { pushAtivo = !!s; }).catch(() => {});
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function ativarPush(){
+  if(window.VM_DEMO) return toast('No modo demonstração a notificação não é ativada.');
+  if(!pushSuporta()) return toast(ehIOS() && !naTelaInicio() ? 'No iPhone: abra o app pelo ícone da Tela de Início para ativar.' : 'Este navegador não aceita notificações.');
+  try{
+    const perm = await Notification.requestPermission(); if(perm !== 'granted') return toast('Você não permitiu as notificações. Dá para liberar nos Ajustes do celular.');
+    const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB) });
+    const j = sub.toJSON();
+    const r = await sb.from('push_inscricoes').upsert({ endpoint: j.endpoint, dados: j, aparelho: (ehIOS() ? 'iPhone' : /android/i.test(navigator.userAgent) ? 'Android' : 'Computador') });
+    if(r.error) return toast('Erro: ' + r.error.message);
+    pushAtivo = true; toast('Pronto! Você vai receber “Planilhas atualizadas” neste aparelho.'); render();
+  } catch(x){ toast('Não deu para ativar: ' + (x.message || x)); }
+}
+async function enviarPush(texto){
+  if(window.VM_DEMO){ window.__ultimoPush = texto; return { ok: true, demo: true }; }
+  try{
+    const { data: { session } } = await sb.auth.getSession(); if(!session) return { ok: false };
+    const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: VM_CONFIG.key, Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ titulo: 'VM Gestão', texto }) });
+    return await r.json();
+  } catch(x){ return { ok: false, erro: String(x.message || x) }; }
+}
+function blocoPush(){
+  if(pushAtivo) return '<p class="count push-ok">Notificação ativada neste aparelho: quando o Bold terminar, chega “Planilhas atualizadas”.</p>';
+  const dica = ehIOS() && !naTelaInicio() ? '<small>No iPhone, primeiro toque em Compartilhar e “Adicionar à Tela de Início”, e abra o app pelo ícone.</small>' : '';
+  return `<div class="chart push-box"><div><b>Receber aviso no celular</b><p>Quando o Bold terminar, chega a notificação “Planilhas atualizadas”.</p>${dica}</div><button type="button" class="btn y" id="ativarPush">Ativar notificações</button></div>`;
+}
+
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
@@ -2378,6 +2416,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.fclub){ filtroClub = b.dataset.fclub; render(); return; }
   if(b.dataset.usomes){ usoMes = b.dataset.usomes; render(); return; }
   if(b.dataset.usosub){ usoSub = b.dataset.usosub; render(); return; }
+  if(b.id === 'ativarPush'){ ativarPush(); return; }
   if(b.dataset.dica){ escolheDica(b.dataset.dica, b.dataset.esc); return; }
   if(b.dataset.msgassin){ abrirMsgAssin(b.dataset.msgassin, b.dataset.sug); return; }
   if(b.id==='importarClub'){ modoArquivo = 'club'; $('#arquivo').value = ''; $('#arquivo').click(); return; }

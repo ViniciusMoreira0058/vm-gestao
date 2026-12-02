@@ -31,3 +31,17 @@ alter table public.bold_pedidos enable row level security;
 drop policy if exists bped_ver on public.bold_pedidos;    create policy bped_ver on public.bold_pedidos for select using (public.eh_dono());
 drop policy if exists bped_criar on public.bold_pedidos;  create policy bped_criar on public.bold_pedidos for insert with check (public.eh_dono());
 drop policy if exists bped_editar on public.bold_pedidos; create policy bped_editar on public.bold_pedidos for update using (public.eh_dono()) with check (public.eh_dono());
+
+-- Notificação no celular quando o Bold termina ("Planilhas atualizadas")
+create table if not exists public.push_inscricoes (
+  endpoint text primary key,
+  dados jsonb not null,
+  usuario uuid default auth.uid(),
+  aparelho text not null default '',
+  criado_em timestamptz not null default now()
+);
+alter table public.push_inscricoes enable row level security;
+drop policy if exists push_ver on public.push_inscricoes;    create policy push_ver on public.push_inscricoes for select using (public.eh_dono());
+drop policy if exists push_criar on public.push_inscricoes;  create policy push_criar on public.push_inscricoes for insert with check (public.eh_dono());
+drop policy if exists push_editar on public.push_inscricoes; create policy push_editar on public.push_inscricoes for update using (public.eh_dono()) with check (public.eh_dono());
+drop policy if exists push_apagar on public.push_inscricoes; create policy push_apagar on public.push_inscricoes for delete using (public.eh_dono());
