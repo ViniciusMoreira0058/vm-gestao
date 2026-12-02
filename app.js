@@ -368,7 +368,7 @@ function waLink(c, tipo){
   return `https://wa.me/${soDig(c.telefone)}?text=${encodeURIComponent(txt)}`;
 }
 const CAMPOS_CLI = 'id,codigo,nome,telefone,email,nascimento,cadastro,ultima_visita,obs,aguardando,preferencia,aguardando_desde,ultimo_contato,corte,barbeiro,vm_club,convidado_em';
-const CACHE_CLI = 'vm-cli-v1';
+const CACHE_CLI = window.VM_DEMO ? 'vm-demo-cli' : 'vm-cli-v1';
 function guardaCacheCli(max){ try{ const c = JSON.parse(localStorage.getItem(CACHE_CLI) || 'null'); localStorage.setItem(CACHE_CLI, JSON.stringify({ full: c && max !== null ? c.full : Date.now(), max: max ?? c?.max ?? null, l: clientes })); }catch(e){} }
 async function carregarClientes(){ // guarda a lista no aparelho e só baixa o que mudou (economiza tráfego do banco)
   let c = null; try{ c = JSON.parse(localStorage.getItem(CACHE_CLI) || 'null'); }catch(e){}
