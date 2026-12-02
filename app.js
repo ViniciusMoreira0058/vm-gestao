@@ -40,6 +40,7 @@ const ICONES = {
   expandir:'<path d="M9 6l6 6-6 6"/>',
   metas:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M4 4l3 3M20 4l-3 3"/>',
   financeiro:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  hoje:'<path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/>',
   bold:'<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"/>',
   cashbarber:'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
@@ -53,8 +54,8 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['painel','equipe','importar','novos','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold'];
-let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
+const ABAS = ['hoje','painel','equipe','importar','novos','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold'];
+let items = [], perfis = [], eu = null, tab = 'hoje', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
 let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2800); }
@@ -190,20 +191,31 @@ function card(i){
 }
 function tabs(){
   const pend = perfis.filter(p => !p.aprovado).length, t = [];
-  const add = (k, n, c, sep) => { if(pode(k)) t.push([k, n, c, sep]); };
-  add('painel', 'Dashboard', 0); add('gestaodono', 'Gestão do dono', 0); add('metas', 'Metas do mês', 0);
-  ORDER.forEach((k, i) => add(k, SEC[k].nome, items.filter(x => x.secao===k && aberto(x)).length, i === 0));
-  add('espera', 'Aguardando horário', clientes.filter(c => c.aguardando).length, true); add('clientes', 'Clientes', 0);
-  add('novos', 'Clientes novos', novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0);
+  let grupo = '';
+  const add = (ks, n, c, ic) => { ks = [].concat(ks); const k = ks.find(x => pode(x)); if(!k) return; t.push({ k, n, c, g: grupo, on: ks.includes(tab), ic: ic || k }); };
+  const G = g => { grupo = g; };
+  let nHoje = 0; try{ if(hojeCarr){ const F = feitosHoje(); nHoje = acoesHoje().filter(a => !F[a.k]).length; } }catch(x){}
+  add('hoje', 'Hoje', nHoje);
+  G('Clientes');
+  add(['clientes','espera','novos'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
+  add(['vmclub','indicacoes'], 'VM Club', assin.filter(a => /atras/i.test(a.status)).length + (indOk ? indic.filter(i => i.status === 'Veio').length : 0));
+  G('Dia a dia');
   const r = gestao() && rotinaOk && tarefas.length ? resumoDia(hoje()) : null; add('rotina', 'Rotina da recepção', r ? r.total - r.feitas : 0);
-  add('comprar', 'Comprar e consertar', compOk && admin() ? comprasAbertas().length : 0, true);
-  add('vmclub', 'Assinantes VM Club', assin.filter(a => /atras/i.test(a.status)).length, true); add('indicacoes', 'Indicações VM Club', indOk ? indic.filter(i => i.status === 'Veio').length : 0);
-  add('cashbarber', 'Cash Barber', cbOk && gestao() ? cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).length : 0);
-  add('financeiro', 'Financeiro', 0, true); add('importar', 'Importar planilhas', 0);
-  add('bold', 'Robô Bold', boldCarr && boldL[0] && boldL[0].status !== 'ok' ? 1 : 0, true);
-  add('equipe', 'Equipe', pend); add('admin', 'Administração', admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? 1 : 0);
-  $('#tabs').innerHTML = t.map(([k,n,c,sp]) => `<button class="mi${sp?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
-  $('#here').textContent = (t.find(x => x[0]===tab)||t[0])[1];
+  add('comprar', 'Comprar e consertar', compOk && admin() ? comprasAbertas().length : 0);
+  add(ORDER, 'Ideias e reuniões', items.filter(x => ORDER.includes(x.secao) && pode(x.secao) && x.secao !== 'mensagens' && aberto(x)).length, 'ideias');
+  G('Gestão');
+  add(admin() ? ['painel','gestaodono','metas'] : ['painel','metas'], admin() ? 'Painel do dono' : 'Painel', 0, 'painel');
+  add('financeiro', 'Financeiro', 0);
+  add('cashbarber', 'Relatórios Cash Barber', cbOk && gestao() ? cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).length : 0);
+  G('Configurações');
+  add('equipe', 'Equipe', pend);
+  add(['importar','bold','admin'], 'Importar planilhas', (boldCarr && boldL[0] && boldL[0].status !== 'ok' ? 1 : 0) + (admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? 1 : 0), 'importar');
+  let ult = '';
+  $('#tabs').innerHTML = t.map(x => { const h = x.g && x.g !== ult ? `<p class="mg">${esc(x.g)}</p>` : ''; ult = x.g;
+    return `${h}<button class="mi" type="button" data-tab="${x.k}" title="${esc(x.n)}${x.c ? ' (' + x.c + ')' : ''}" ${x.on ? 'aria-current="page"' : ''}>${IC(ICONES[x.ic] || '')}<span class="tx">${x.n}</span>${x.c ? `<b>${x.c}</b>` : ''}</button>`; }).join('');
+  const nomeAqui = tab === 'hoje' ? 'Hoje' : NOME_SUB[tab] || SEC[tab]?.nome || (SECOES.find(s => s[0] === tab) || [])[1] || (t.find(x => x.on) || t[0] || {}).n || '';
+  $('#here').textContent = nomeAqui;
+  const bc = $('#barraCel'); if(bc) bc.innerHTML = barraCel();
 }
 function menu(abrir){
   $('#menu').classList.toggle('open', abrir); $('#scrim').hidden = !abrir;
@@ -266,6 +278,7 @@ function equipeAntiga(){
 let finCarr = false, cbCarr = false;
 function render(){
   if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
+  if(!hojeCarr && tab === 'hoje' && eu){ hojeCarr = true; carregarHoje().then(render); }
   if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
   if(!cbCarr && tab === 'vmclub' && filtroClub === 'uso' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!barbsCarr && tab === 'equipe' && admin()){ barbsCarr = true; Promise.all([carregarBarbs(), finCarr || !pode('financeiro') ? 0 : (finCarr = true, carregarFin()), cbCarr || !gestao() ? 0 : (cbCarr = true, carregarCB())]).then(render); }
@@ -273,8 +286,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : secao(tab);
-  $('#fab').hidden = tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : secao(tab));
+  $('#fab').hidden = tab === 'hoje' || tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -1567,7 +1580,7 @@ const PADRAO_ACESSO = {
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
 function pode(k){
   if(!eu) return false; if(admin()) return true;
-  if(k === 'equipe' || k === 'admin') return false; if(k === 'painel') return true;
+  if(k === 'equipe' || k === 'admin') return false; if(k === 'painel' || k === 'hoje') return true;
   return acessosDe(eu).includes(k);
 }
 const SQL_LINK = 'https://supabase.com/dashboard/project/ivdehgxtwsewgapkieac/sql/new';
@@ -2440,6 +2453,124 @@ async function mudaBarb(nome, campos){
   await carregarBarbs(); render();
 }
 
+/* ================= HOJE (tela inicial: o que fazer no dia, por perfil) ================= */
+let hojeCarr = false, hojeVerFeitos = false, hojeTudo = false, perguntaZap = null, buscaG = '';
+const ontem = () => addDias(hoje(), -1);
+async function carregarHoje(){
+  const tarefasL = [];
+  if(gestao() && !cbCarr){ // leve: só o que a tela Hoje usa (pré-cancelados, aniversariantes e agendamentos do mês)
+    const desde = [anoMes() + '-01', ontem()].sort()[0];
+    tarefasL.push((async () => { const r = await sb.from('cb_registros').select('tipo,chave,dia,dados,importado_em').or(`tipo.in.(precancel,aniversariantes),and(tipo.eq.agendamentos,dia.gte.${desde})`).range(0, 4999);
+      if(!r.error && !cbCarr) cb = r.data; })());
+  }
+  if(pode('bold') && !boldCarr) tarefasL.push((async () => { const r = await sb.from('bold_execucoes').select('*').order('inicio', { ascending: false }).range(0, 0); if(!r.error && !boldCarr) boldL = r.data; })());
+  await Promise.all(tarefasL);
+}
+const feitoKey = () => 'vm-feito-' + hoje();
+function feitosHoje(){ try{ return JSON.parse(localStorage.getItem(feitoKey()) || '{}'); }catch(e){ return {}; } }
+function marcaFeito(k, como){ const f = feitosHoje(); f[k] = como || 'feito'; try{ localStorage.setItem(feitoKey(), JSON.stringify(f)); }catch(e){} }
+function acoesHoje(){
+  const A = [], add = o => A.push(o);
+  const telDe = nome => { const n = normCab(nome || ''); const a = assin.find(x => normCab(x.nome) === n); if(a?.telefone) return a.telefone; const c = clientes.find(x => normCab(x.nome || '') === n); return c?.telefone || ''; };
+  if(gestao()){
+    for(const x of cbDe('precancel').filter(x => /aguard/i.test(x.dados.status || '')).slice(0, 5)){ const tel = telDe(x.dados.nome);
+      add({ k: 'pc|' + x.chave, cor: 'down', t: `${primeiro(x.dados.nome)} quer cancelar o VM Club`, s: `${x.dados.nome} · pediu o cancelamento${x.dia ? ' em ' + fmtData(x.dia) : ''}`, nome: x.dados.nome, tel, msg: `Olá, ${primeiro(x.dados.nome)}! Aqui é da VM Barbearia. Vi que você pediu para cancelar o VM Club. Aconteceu alguma coisa? Quero entender e, se der, resolver para você continuar com a gente.`, ver: ['vmclub', 'Ver'] }); }
+    const falt = cbDe('agendamentos').filter(x => x.dia === ontem() && /faltou/i.test(x.dados.scli || ''));
+    if(falt.length) add({ k: 'faltas|' + ontem(), cor: 'down', t: `${falt.length} cliente${falt.length > 1 ? 's' : ''} faltaram ontem`, s: 'Remarcar: ' + falt.slice(0, 4).map(x => primeiro(x.dados.cliente)).join(', ') + (falt.length > 4 ? '…' : ''), ver: ['cashbarber', 'Ver'] });
+    if(compOk && admin()){ const urg = comprasAbertas().filter(c => /urgente/i.test(c.urgencia || '')); for(const c of urg.slice(0, 3)) add({ k: 'cp|' + c.id, cor: 'down', t: c.descricao, s: `${c.tipo} · urgente${c.criado_nome ? ' · ' + c.criado_nome : ''}`, ver: ['comprar', 'Resolver'] }); }
+    const atr = assin.filter(a => /atras/i.test(a.status)).length;
+    if(atr) add({ k: 'inad|' + atr, cor: 'mid', t: `${atr} assinante${atr > 1 ? 's' : ''} com pagamento atrasado`, s: 'Mensagem de cobrança pronta no VM Club', ver: ['vmclub', 'Ver'], filtro: 'atrasados' });
+    if(assin.length){ const U = usosClub()[anoMes()] || {};
+      const up = assin.map(a => { const u = U[normCab(a.nome)]; const r = u && regraUp(a.plano, u.n); return r ? { a, n: u.n, r } : null; }).filter(Boolean).sort((x, y) => y.n - x.n);
+      for(const x of up.slice(0, 3)) add({ k: 'up|' + anoMes() + '|' + normCab(x.a.nome), cor: 'mid', t: `${primeiro(x.a.nome)}: oferecer upgrade para ${x.r.para}`, s: `${nivelPlano(x.a.plano)} · usou ${x.n} vez${x.n > 1 ? 'es' : ''} este mês`, selo: 'Oferecer upgrade', nome: x.a.nome, tel: x.a.telefone, msg: `Olá, ${primeiro(x.a.nome)}! Aqui é da VM Barbearia. Vimos que você está aproveitando muito o seu plano ${nivelPlano(x.a.plano)}, que bom! Tenho uma condição especial para você passar para o ${x.r.para}, com mais vantagens. Posso te explicar?` });
+      if(up.length > 3) add({ k: 'upmais|' + anoMes() + up.length, cor: 'mid', t: `Mais ${up.length - 3} para oferecer upgrade`, s: 'Lista completa no VM Club', ver: ['vmclub', 'Ver todos'], filtro: 'uso' });
+    }
+    const esp = clientes.filter(c => c.aguardando).length;
+    if(esp) add({ k: 'esp|' + esp, cor: 'mid', t: `${esp} cliente${esp > 1 ? 's' : ''} aguardando horário`, s: 'Avise quando abrir uma vaga', ver: ['espera', 'Ver'] });
+    if(novosOk){ const sb_ = novos.filter(n => !n.barbeiro).length; if(sb_) add({ k: 'novos|' + sb_, cor: 'mid', t: `${sb_} cliente${sb_ > 1 ? 's' : ''} novo${sb_ > 1 ? 's' : ''} sem barbeiro marcado`, s: 'Marque quem atendeu e mande a mensagem de boas-vindas', ver: ['novos', 'Ver'] }); }
+    for(const c of clientes.filter(niverHoje).slice(0, 5)) add({ k: 'niver|' + c.id, cor: 'up', t: `Aniversário de ${primeiro(c.nome)}`, s: c.nome, nome: c.nome, tel: c.telefone, msg: `Feliz aniversário, ${primeiro(c.nome)}! A VM Barbearia deseja um dia incrível. Passa aqui para ficar no estilo para comemorar!` });
+    if(rotinaOk && tarefas.length){ const r = resumoDia(hoje()); if(r.total - r.feitas) add({ k: 'rot|' + (r.total - r.feitas), cor: 'up', t: `${r.total - r.feitas} tarefa${r.total - r.feitas > 1 ? 's' : ''} da rotina para fazer`, s: `${r.feitas} de ${r.total} feitas hoje`, ver: ['rotina', 'Abrir'] }); }
+  }
+  if(admin()){
+    const pend = perfis.filter(p => !p.aprovado).length;
+    if(pend) add({ k: 'aprov|' + pend, cor: 'mid', t: `${pend} pessoa${pend > 1 ? 's' : ''} esperando liberar acesso`, s: 'Equipe', ver: ['equipe', 'Liberar'] });
+    if(cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7)) add({ k: 'bk|' + hoje().slice(0, 8), cor: 'mid', t: 'Fazer o backup da semana', s: 'Um toque em Administração', ver: ['admin', 'Fazer'] });
+    if(compOk){ const n = comprasAbertas().filter(c => !/urgente/i.test(c.urgencia || '')).length; if(n) add({ k: 'cpn|' + n, cor: 'up', t: `${n} pedido${n > 1 ? 's' : ''} de compra ou conserto`, s: 'Sem urgência', ver: ['comprar', 'Ver'] }); }
+  }
+  if(pode('bold') && boldL[0]){ const b = boldL[0], ok = b.status === 'ok', velho = (Date.now() - new Date(b.inicio)) > 864e5 * 1.2;
+    add({ k: 'bold|' + b.id, cor: velho || b.status === 'erro' ? 'down' : ok ? 'up' : 'mid', t: velho ? 'O Bold não rodou desde ' + fmtData(iso(new Date(b.inicio))) : ok ? 'Bold: planilhas atualizadas às ' + new Date(b.inicio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'Bold: planilhas atualizadas com erro', s: b.resumo || '', ver: ['bold', 'Ver'] }); }
+  if(!gestao()){ // barbeiro: o que é dele
+    const prox = items.filter(i => i.secao === 'reunioes' && i.status === 'Agendada').sort((a, b) => (a.data || '').localeCompare(b.data || ''))[0];
+    if(prox) add({ k: 'reu|' + prox.id, cor: 'up', t: 'Próxima reunião: ' + prox.titulo, s: prox.data ? fmtData(prox.data) : '', ver: ['reunioes', 'Ver'] });
+    if(pode('comprar') && compOk){ const m = comprasAbertas().filter(c => c.criado_por === eu.id).length; if(m) add({ k: 'mcp|' + m, cor: 'mid', t: `${m} pedido${m > 1 ? 's' : ''} seu${m > 1 ? 's' : ''} em aberto`, s: 'Comprar e consertar', ver: ['comprar', 'Ver'] }); }
+  }
+  const ord = { down: 0, mid: 1, up: 2 }; return A.sort((a, b) => ord[a.cor] - ord[b.cor]);
+}
+function viewHoje(){
+  const saud = new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite';
+  const A = acoesHoje(), F = feitosHoje(), abertas = A.filter(a => !F[a.k]), feitas = A.filter(a => F[a.k]);
+  const kpis = [];
+  if(gestao()){
+    const falt = cbDe('agendamentos').filter(x => x.dia === ontem() && /faltou/i.test(x.dados.scli || '')).length, pc = cbDe('precancel').filter(x => /aguard/i.test(x.dados.status || '')).length, agH = cbDe('agendamentos').filter(x => x.dia === hoje() && !/cancel/i.test(x.dados.status || '')).length;
+    kpis.push(['down', falt, 'faltaram ontem', 'cashbarber'], ['mid', pc, 'querem cancelar o Club', 'vmclub'], ['up', agH || '–', 'agendados hoje', 'cashbarber']);
+    if(rotinaOk && tarefas.length){ const r = resumoDia(hoje()); kpis.push(['', `${r.feitas}/${r.total}`, 'tarefas da rotina', 'rotina']); }
+  }
+  const btnZap = a => a.tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: a.tel }, a.msg))}" target="_blank" rel="noopener" data-hojezap="${esc(a.k)}" data-hojenome="${esc(primeiro(a.nome))}" ${lg('Hoje', a.t.slice(0, 40), a.nome, a.tel)}>WhatsApp</a>` : '';
+  const card = (a, feita) => `<div class="hj hj-${a.cor}${feita ? ' hj-ok' : ''}"><i class="hj-dot"></i><div class="hj-t"><b>${esc(a.t)}</b><span>${a.selo ? `<em class="selo-up">${esc(a.selo)}</em> ` : ''}${esc(a.s || '')}</span></div><div class="hj-acts">${feita ? `<small>${F[a.k] === 'amanha' ? 'Lembrar amanhã' : 'Feito'}</small><button type="button" class="btn g" data-hojedesfaz="${esc(a.k)}">Desfazer</button>` : `${btnZap(a)}${a.ver ? `<button type="button" class="btn ${a.tel ? 'g' : 'pr'}" data-tab="${a.ver[0]}"${a.filtro ? ` data-dfclub="${a.filtro}"` : ''}>${esc(a.ver[1])}</button>` : ''}${a.tel || !a.ver ? `<button type="button" class="btn g" data-hojefeito="${esc(a.k)}">Feito</button>` : ''}`}</div></div>`;
+  const atalhos = [['clientes', 'Clientes'], ['espera', 'Na espera'], ['comprar', 'Pedir compra'], ['ideias', 'Nova ideia'], ['importar', 'Importar'], ['painel', 'Painel']].filter(([k]) => pode(k));
+  return `<div class="bg-busca"><input id="buscaG" type="search" placeholder="Buscar cliente, assinante ou anotação" value="${esc(buscaG)}" autocomplete="off" aria-label="Busca"><div id="buscaRes">${resultadosBusca()}</div></div>
+  <div class="hd hj-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>${saud}, <em>${esc(primeiro(eu?.nome || ''))}</em></h1></div></div>
+  <p class="lead">${!hojeCarr ? 'Carregando o seu dia…' : abertas.length ? `Você tem <b>${abertas.length}</b> coisa${abertas.length > 1 ? 's' : ''} para hoje.${abertas.some(a => a.cor === 'down') ? ' Comece pelas vermelhas.' : ''}` : 'Tudo em dia por aqui. Bom trabalho!'}</p>
+  ${kpis.length ? `<div class="hj-kpis">${kpis.map(([c, v, t, k]) => `<button type="button" class="hj-k ${c ? 'hj-k-' + c : ''}" data-tab="${k}"><strong>${v}</strong><span>${t}</span></button>`).join('')}</div>` : ''}
+  <div class="hj-duas"><div><h2 class="s">Fazer hoje</h2><div class="hj-l">${(hojeTudo ? abertas : abertas.slice(0, 7)).map(a => card(a)).join('') || '<div class="empty">Nada pendente. 👏</div>'}</div>
+  ${abertas.length > 7 ? `<button type="button" class="btn g hj-mais" id="hojeTudo">${hojeTudo ? 'Mostrar menos' : `Ver mais ${abertas.length - 7}`}</button>` : ''}
+  ${feitas.length ? `<button type="button" class="lnk hj-mostra" id="hojeVer">${hojeVerFeitos ? 'Esconder' : 'Mostrar'} ${feitas.length} feita${feitas.length > 1 ? 's' : ''} hoje</button>${hojeVerFeitos ? `<div class="hj-l">${feitas.map(a => card(a, true)).join('')}</div>` : ''}` : ''}</div>
+  <div>${pode('metas') && metasOk && metaDe(anoMes()) ? `<h2 class="s">Metas do mês</h2>${barrasMetas(anoMes(), true)}` : ''}
+  <h2 class="s">Atalhos</h2><div class="hj-at">${atalhos.map(([k, n]) => `<button type="button" data-tab="${k}">${IC(ICONES[k] || '')}<span>${n}</span></button>`).join('')}</div></div></div>`;
+}
+function resultadosBusca(){
+  const q = normCab(buscaG.trim()), qd = soDig(buscaG); if(q.length < 2) return '';
+  const tem = (n, t) => normCab(n || '').includes(q) || (qd.length >= 4 && soDig(t).includes(qd));
+  const grupos = [];
+  if(pode('clientes')){ const l = clientes.filter(c => tem(c.nome, c.telefone)).slice(0, 6); if(l.length) grupos.push(['Clientes', l.map(c => [`${c.nome}`, [c.ultima_visita ? 'última visita ' + fmtData(c.ultima_visita) : '', c.aguardando ? 'aguardando horário' : ''].filter(Boolean).join(' · '), `data-bgcli="${esc(c.nome)}"`])]); }
+  if(pode('vmclub')){ const l = assin.filter(a => tem(a.nome, a.telefone)).slice(0, 5); if(l.length) grupos.push(['VM Club', l.map(a => [a.nome, `${a.plano}${/atras/i.test(a.status) ? ' · atrasado' : ''}`, `data-bgclub="${esc(a.nome)}"`])]); }
+  const it = items.filter(i => pode(i.secao) && normCab(i.titulo || '').includes(q)).slice(0, 5); if(it.length) grupos.push(['Anotações', it.map(i => [i.titulo, SEC[i.secao]?.nome || '', `data-tab="${i.secao}"`])]);
+  if(!grupos.length) return '<div class="bg-res"><div class="bg-v">Nada encontrado.</div></div>';
+  return `<div class="bg-res">${grupos.map(([g, l]) => `<div class="bg-g">${esc(g)}</div>${l.map(([n, s, at]) => `<button type="button" class="bg-i" ${at}><b>${esc(n)}</b>${s ? `<small>${esc(s)}</small>` : ''}</button>`).join('')}`).join('')}</div>`;
+}
+function perguntaFeito(){
+  if(!perguntaZap) return; const { k, nome } = perguntaZap; perguntaZap = null;
+  $('#frm').innerHTML = `<h2>Mandou a mensagem${nome ? ' para <span style="color:var(--teal)">' + esc(nome) + '</span>' : ''}?</h2><p style="margin:0;color:var(--mut);font-size:14px">Marque como ficou e o app tira da lista de hoje.</p>
+  <div class="hj-perg"><button type="button" class="btn wa" data-hojeresp="feito" data-k="${esc(k)}">Sim, falei</button><button type="button" class="btn g" data-hojeresp="amanha" data-k="${esc(k)}">Não respondeu, lembrar amanhã</button><button type="button" class="btn g" data-hojeresp="nao" data-k="${esc(k)}">Ainda não mandei</button></div>`;
+  $('#dlg').showModal();
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && perguntaZap) setTimeout(perguntaFeito, 400); });
+document.addEventListener('click', e => { const a = e.target.closest('a[data-hojezap]'); if(a) perguntaZap = { k: a.dataset.hojezap, nome: a.dataset.hojenome }; });
+document.addEventListener('input', e => { if(e.target.id === 'buscaG'){ buscaG = e.target.value; $('#buscaRes').innerHTML = resultadosBusca(); } });
+// sub-abas: páginas que ficaram juntas num item só do menu
+const GRUPOS_SUB = [
+  ['clientes', 'espera', 'novos'],
+  ['vmclub', 'indicacoes'],
+  ['painel', 'gestaodono', 'metas'],
+  ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
+  ['importar', 'bold', 'admin']
+];
+const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Painel', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', admin: 'Backup e administração' };
+function subAbas(){
+  const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
+  const l = g.filter(k => pode(k)); if(l.length < 2) return '';
+  const cont = k => k === 'espera' ? clientes.filter(c => c.aguardando).length : k === 'novos' && novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : SEC[k] ? items.filter(x => x.secao === k && aberto(x)).length : 0;
+  return `<div class="subabas">${l.map(k => { const n = cont(k); return `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(NOME_SUB[k] || SEC[k]?.nome || k)}${n ? ` <b>${n}</b>` : ''}</button>`; }).join('')}</div>`;
+}
+function barraCel(){
+  const l = [['hoje', 'Hoje']];
+  if(pode('clientes')) l.push(['clientes', 'Clientes']);
+  if(pode('rotina')) l.push(['rotina', 'Rotina']); else if(pode('comprar')) l.push(['comprar', 'Compras']);
+  if(admin()) l.push(['painel', 'Números']); else if(pode('vmclub')) l.push(['vmclub', 'VM Club']); else l.push(['ideias', 'Anotações']);
+  const grupoDe = k => (GRUPOS_SUB.find(g => g.includes(k)) || [k])[0];
+  return l.map(([k, n]) => `<button type="button" data-tab="${k}" ${grupoDe(tab) === grupoDe(k) || tab === k ? 'aria-current="page"' : ''}>${IC(ICONES[k] || ICONES.painel || '')}<span>${n}</span></button>`).join('') + `<button type="button" id="barraMais">${IC('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')}<span>Mais</span></button>`;
+}
+
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
@@ -2449,7 +2580,15 @@ document.addEventListener('click', async e => {
   if(b.dataset.dfclub) filtroClub = b.dataset.dfclub;
   if(b.dataset.dfnovos) filtroNovos = b.dataset.dfnovos;
   if(b.dataset.dfc) filtroCli = b.dataset.dfc;
-  if(b.dataset.tab){ menu(false); tab = b.dataset.tab; filtro = 'abertos'; try{ history.replaceState(null,'','#'+tab); }catch(x){} render(); scrollTo(0,0); return; }
+  if(b.dataset.hojefeito){ marcaFeito(b.dataset.hojefeito); toast('Feito!'); render(); return; }
+  if(b.dataset.hojedesfaz){ const f = feitosHoje(); delete f[b.dataset.hojedesfaz]; try{ localStorage.setItem(feitoKey(), JSON.stringify(f)); }catch(x){} render(); return; }
+  if(b.id === 'hojeTudo'){ hojeTudo = !hojeTudo; render(); return; }
+  if(b.id === 'hojeVer'){ hojeVerFeitos = !hojeVerFeitos; render(); return; }
+  if(b.dataset.hojeresp){ if(b.dataset.hojeresp !== 'nao') marcaFeito(b.dataset.k, b.dataset.hojeresp); $('#dlg').close(); render(); return; }
+  if(b.id === 'barraMais'){ menu(true); return; }
+  if(b.dataset.bgcli !== undefined){ busca = b.dataset.bgcli; filtroCli = 'todos'; buscaG = ''; tab = 'clientes'; try{ history.replaceState(null,'','#clientes'); }catch(x){} render(); scrollTo(0,0); return; }
+  if(b.dataset.bgclub !== undefined){ buscaClub = b.dataset.bgclub; filtroClub = 'todos'; buscaG = ''; tab = 'vmclub'; try{ history.replaceState(null,'','#vmclub'); }catch(x){} render(); scrollTo(0,0); return; }
+  if(b.dataset.tab){ buscaG = ''; menu(false); tab = b.dataset.tab; filtro = 'abertos'; try{ history.replaceState(null,'','#'+tab); }catch(x){} render(); scrollTo(0,0); return; }
   if(b.dataset.f){ filtro = b.dataset.f; render(); return; }
   if(b.dataset.fc){ filtroCli = b.dataset.fc; render(); return; }
   if(b.dataset.id || b.dataset.open){ abrir(b.dataset.id || b.dataset.open); return; }
@@ -2604,7 +2743,7 @@ async function iniciar(){
     if(r.error){ telaLogin('Não foi possível carregar seu perfil. O banco já foi configurado? ('+r.error.message+')'); return; }
     eu = r.data || {id:session.user.id, nome:session.user.email, aprovado:false, papel:'equipe'};
     if(!eu.aprovado){ telaAguardando(); return; }
-    if(!pode(tab)) tab = 'painel';
+    if(!pode(tab)) tab = 'hoje';
     $('#auth').hidden = true; $('#app').hidden = false;
     $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${' · ' + (PAPEIS[eu.papel] || 'Barbeiro').toLowerCase()}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
     await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarNovos(), carregarContatos(), carregarMetas(), gestao() ? carregarRelLista() : null]); render();
