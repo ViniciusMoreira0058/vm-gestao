@@ -72,3 +72,29 @@ alter table public.bold_perf_mes alter column produtos_qtd drop not null, alter 
 
 -- O dono (Vinícius) não aparece no Bold Performance
 update public.barbeiros set perf_aparece = false where nome ~* 'vin[ií]cius';
+
+-- 4) Números por dia (para ver qualquer período: semana, datas escolhidas). O robô Bold grava todo dia.
+create table if not exists public.bold_perf_dia (
+  dia date not null,
+  barbeiro text not null,                          -- nome oficial (igual a barbeiros.nome)
+  fat_avulso numeric(12,2) not null default 0,
+  fat_produtos numeric(12,2) not null default 0,
+  atendimentos int not null default 0,             -- finalizados
+  extras int,                                      -- serviços que não são corte nem barba
+  produtos_qtd int,
+  faltas int not null default 0,
+  agendados int not null default 0,
+  aval_qtd int not null default 0,
+  aval_soma numeric(8,2) not null default 0,       -- soma das notas (média = aval_soma / aval_qtd)
+  club_vendas int not null default 0,
+  com_servicos numeric(12,2),
+  com_produtos numeric(12,2),
+  maior_comanda numeric(12,2),
+  atualizado_em timestamptz not null default now(),
+  primary key (dia, barbeiro)
+);
+alter table public.bold_perf_dia enable row level security;
+drop policy if exists pdia_ver on public.bold_perf_dia;    create policy pdia_ver on public.bold_perf_dia for select using (public.eh_dono() or barbeiro = public.meu_barbeiro());
+drop policy if exists pdia_criar on public.bold_perf_dia;  create policy pdia_criar on public.bold_perf_dia for insert with check (public.eh_gestao());
+drop policy if exists pdia_editar on public.bold_perf_dia; create policy pdia_editar on public.bold_perf_dia for update using (public.eh_gestao()) with check (public.eh_gestao());
+drop policy if exists pdia_apagar on public.bold_perf_dia; create policy pdia_apagar on public.bold_perf_dia for delete using (public.eh_dono());
