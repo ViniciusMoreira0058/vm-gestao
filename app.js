@@ -522,10 +522,19 @@ function carregaSheetJS(){
   return new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = () => erro(new Error('Não consegui carregar o leitor de planilhas.')); document.head.appendChild(s); });
 }
 const normCab = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+// texto UTF-8 que foi lido como latin1 ("MagalhÃ£es" → "Magalhães")
+const consertaAcento = t => { t = String(t ?? ''); if(!/[ÃÂ][\u0080-\u00ff]/.test(t)) return t; try{ return decodeURIComponent(escape(t)); }catch(x){ return t; } };
+// lê planilha detectando a codificação dos CSV/HTML (UTF-8 ou Windows-1252)
+async function abrePlanilha(arquivo){
+  const buf = await arquivo.arrayBuffer(), u = new Uint8Array(buf);
+  if((u[0] === 0x50 && u[1] === 0x4B) || (u[0] === 0xD0 && u[1] === 0xCF)) return XLSX.read(buf, {type:'array', raw:true});
+  let t; try{ t = new TextDecoder('utf-8', { fatal: true }).decode(u); }catch(x){ t = new TextDecoder('windows-1252').decode(u); }
+  return XLSX.read(t.replace(/^\uFEFF/, ''), {type:'string', raw:true});
+}
 const acha = (cabs, teste) => cabs.find(h => teste(normCab(h))) || '';
 async function lerPlanilha(arquivo){
   await carregaSheetJS();
-  const wb = XLSX.read(await arquivo.arrayBuffer(), {type:'array', raw:true});
+  const wb = await abrePlanilha(arquivo);
   const ws = wb.Sheets[wb.SheetNames[0]];
   const linhas = XLSX.utils.sheet_to_json(ws, {defval:'', raw:false});
   if(!linhas.length) throw new Error('A planilha está vazia.');
@@ -723,7 +732,7 @@ function abrirMsgAssin(id, sug){
 const reaisNum = v => { const s = String(v ?? '').replace(/[^\d,.-]/g,''); return Number(s.replace(/\./g,'').replace(',', '.')) || 0; };
 async function lerContratos(arquivo){
   await carregaSheetJS();
-  const wb = XLSX.read(await arquivo.arrayBuffer(), {type:'array', raw:true});
+  const wb = await abrePlanilha(arquivo);
   const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:'', raw:false});
   if(!linhas.length) throw new Error('A planilha está vazia.');
   const cabs = Object.keys(linhas[0]);
@@ -1493,7 +1502,7 @@ function viewImportar(){
 }
 async function lerAuto(arquivo){
   await carregaSheetJS();
-  const wb = XLSX.read(await arquivo.arrayBuffer(), {type:'array', raw:true});
+  const wb = await abrePlanilha(arquivo);
   const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:'', raw:false});
   if(!linhas.length) throw new Error('A planilha está vazia.');
   const cabs = Object.keys(linhas[0]).map(normCab);
@@ -2430,8 +2439,14 @@ async function carregarBarbs(){
   const r = await sb.from('barbeiros').select('*').order('nome');
   if(r.error){ barbsOk = !/does not exist|relation|schema cache/i.test(r.error.message); barbs = []; return; } barbsOk = true; barbs = r.data;
 }
+// nome oficial do barbeiro: o cadastro em Barbeiros da casa cujo nome começa o nome do relatório ("Natan da Silva Lino" → "Natan")
+function canonBarb(n){
+  n = consertaAcento(String(n || '').trim()); const k = normCab(n); if(!k) return n;
+  let melhor = null; for(const b of barbs){ const c = normCab(b.nome); if((k === c || k.startsWith(c + ' ')) && (!melhor || c.length < normCab(melhor).length)) melhor = b.nome; }
+  return melhor || n;
+}
 function nomesDosRelatorios(){
-  const m = {}, soma = (n, k) => { n = String(n || '').trim(); if(!n || /^(\?|-|n\/?a)$/i.test(n)) return; (m[n] = m[n] || { nome: n, at: 0, ult: '' }); m[n].at += k.n; if(k.dia > m[n].ult) m[n].ult = k.dia; };
+  const m = {}, soma = (n, k) => { n = canonBarb(n); if(!n || /^(\?|-|n\/?a)$/i.test(n)) return; (m[n] = m[n] || { nome: n, at: 0, ult: '' }); m[n].at += k.n; if(k.dia > m[n].ult) m[n].ult = k.dia; };
   for(const f of fin) if(f.tipo === 'Comanda' || f.n) soma(f.profissional, { n: f.n ?? 1, dia: f.dia || '' });
   for(const x of cbDe('agendamentos')) soma(x.dados.prof, { n: 1, dia: x.dia || '' });
   return Object.values(m).sort((a, b) => b.at - a.at);
@@ -2735,6 +2750,8 @@ async function carregarPerf(){
   perfDest = b.error ? [] : b.data;
   try{ const r = await sb.rpc('recorde_casa'); recordeCasa = r.error ? null : r.data; }catch(x){ recordeCasa = null; }
   if(!barbsCarr){ barbsCarr = true; await carregarBarbs(); }
+  const un = {}; for(const r of perf){ r.barbeiro = canonBarb(r.barbeiro); const k = r.mes + '|' + r.barbeiro; if(!un[k] || (r.atualizado_em || '') > (un[k].atualizado_em || '')) un[k] = r; } perf = Object.values(un);
+  const ud = {}; for(const d of perfDest){ d.barbeiro = canonBarb(d.barbeiro); const k = d.tipo + '|' + d.barbeiro + '|' + d.dia; if(!ud[k] || d.valor > ud[k].valor) ud[k] = d; } perfDest = Object.values(ud);
 }
 const fmtNum = (v, dec) => v === null || v === undefined || isNaN(v) ? '–' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 });
 const fatDe = r => r ? Number(r.fat_avulso || 0) + Number(r.fat_produtos || 0) + Number(r.pote || 0) : 0;
@@ -2891,7 +2908,7 @@ function viewPerf(){
     <div class="chart"><h3>Regras</h3><ul class="pf-reg"><li>Faturamento do mês = serviços avulsos + produtos + parte das assinaturas do VM Club.</li><li>Sobe ou cai de nível depois de <b>2 meses seguidos</b> no nível novo.</li><li>Retorno abaixo de 60% ou faltas acima de 5% no mês seguram a subida.</li><li>A comissão é a maior entre a do nível e o % mínimo do barbeiro.</li><li>Quando o nível muda, o app avisa para atualizar a % no Cash Barber.</li></ul></div>`;
   }
   if(perfSub === 'equipe'){
-    const dono = eu.papel === 'dono', l = [...new Set([...barbs.map(b => b.nome), ...perf.map(r => r.barbeiro)])].filter(n => !ehDonoNome(n)).sort();
+    const dono = eu.papel === 'dono', l = [...new Set([...barbs.map(b => b.nome), ...perf.map(r => r.barbeiro)].map(canonBarb))].filter(n => !ehDonoNome(n)).sort();
     corpo = `<p class="count">Escolha quem aparece no Bold Performance e o % mínimo de comissão de cada um (só você muda o %). A conta do barbeiro é ligada em Equipe > Barbeiros da casa.</p>
     <div class="list">${l.map(n => { const b = barbs.find(x => x.nome === n); const ap = b ? b.perf_aparece !== false : !/vin[ií]cius/i.test(n);
       return `<div class="pessoa"><span><b>${esc(n)}</b> ${b ? '' : '<small class="count">sem cadastro em Barbeiros da casa</small>'}</span><div class="pf-eq">${b ? `<label class="chk"><input type="checkbox" data-pfaparece="${esc(n)}" ${ap ? 'checked' : ''}> Aparece</label><label>% mínimo <input type="number" min="30" max="60" step="1" value="${esc(String(b.comissao_min ?? 35))}" data-pfmin="${esc(n)}" ${dono ? '' : 'disabled'}></label><label>Conta <select data-pfconta="${esc(n)}"><option value="">sem conta</option>${perfis.filter(p => p.aprovado && p.papel === 'equipe').map(p => `<option value="${esc(p.id)}" ${b.perfil_id === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>` : ''}</div></div>`; }).join('')}</div>`;
