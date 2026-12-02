@@ -268,6 +268,7 @@ function render(){
   if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
   if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
   if(!cbCarr && tab === 'vmclub' && filtroClub === 'uso' && gestao()){ cbCarr = true; carregarCB().then(render); }
+  if(!barbsCarr && tab === 'equipe' && admin()){ barbsCarr = true; Promise.all([carregarBarbs(), finCarr || !pode('financeiro') ? 0 : (finCarr = true, carregarFin()), cbCarr || !gestao() ? 0 : (cbCarr = true, carregarCB())]).then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
@@ -1604,7 +1605,8 @@ function equipe(){
     <div><b>Barbeiro</b><span>${PADRAO_ACESSO.equipe.filter(k => k !== 'painel' && !ORDER.includes(k)).map(nomeSec).join(', ')} e as 6 seções. Metas por barbeiro chegam depois.</span></div>
   </div>
   <h2 class="s">Esperando aprovação</h2><div class="list">${esp.length ? esp.map(espera).join('') : '<div class="empty">Ninguém esperando.</div>'}</div>
-  <h2 class="s" style="margin-top:22px">Com acesso</h2><div class="pcs">${ok.map(cartao).join('')}</div>`;
+  <h2 class="s" style="margin-top:22px">Com acesso</h2><div class="pcs">${ok.map(cartao).join('')}</div>
+  ${admin() ? blocoBarbs() : ''}`;
 }
 async function mudaPerfil(id, campos, msg){
   let r = await sb.from('perfis').update(campos).eq('id', id).select();
@@ -1937,7 +1939,7 @@ function viewDono(){
 }
 
 /* ================= ADMINISTRAÇÃO ================= */
-const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes'];
+const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes','barbeiros'];
 const SQLS = [
   ['schema-supabase.sql','Base do app (equipe e 6 seções)','perfis'], ['schema-clientes.sql','Clientes e lista de espera','clientes'], ['schema-vmclub.sql','Assinantes VM Club','assinaturas'],
   ['schema-cancelados.sql','Cancelados do VM Club','cancelados'], ['schema-rotina.sql','Rotina da recepção e feedback','feedbacks'], ['schema-comprar-consertar.sql','Comprar e consertar','compras'],
@@ -2395,6 +2397,49 @@ function blocoPush(){
   return `<div class="chart push-box"><div><b>Receber aviso no celular</b><p>Quando o Bold terminar, chega a notificação “Planilhas atualizadas”.</p>${dica}</div><button type="button" class="btn y" id="ativarPush">Ativar notificações</button></div>`;
 }
 
+/* ================= BARBEIROS DA CASA (cadastro a partir dos relatórios) ================= */
+let barbs = [], barbsOk = true, barbsCarr = false;
+async function carregarBarbs(){
+  const r = await sb.from('barbeiros').select('*').order('nome');
+  if(r.error){ barbsOk = !/does not exist|relation|schema cache/i.test(r.error.message); barbs = []; return; } barbsOk = true; barbs = r.data;
+}
+function nomesDosRelatorios(){
+  const m = {}, soma = (n, k) => { n = String(n || '').trim(); if(!n || /^(\?|-|n\/?a)$/i.test(n)) return; (m[n] = m[n] || { nome: n, at: 0, ult: '' }); m[n].at += k.n; if(k.dia > m[n].ult) m[n].ult = k.dia; };
+  for(const f of fin) if(f.tipo === 'Comanda' || f.n) soma(f.profissional, { n: f.n ?? 1, dia: f.dia || '' });
+  for(const x of cbDe('agendamentos')) soma(x.dados.prof, { n: 1, dia: x.dia || '' });
+  return Object.values(m).sort((a, b) => b.at - a.at);
+}
+function blocoBarbs(){
+  if(!barbsOk) return `<h2 class="s" style="margin-top:22px">Barbeiros da casa</h2><div class="empty">Para criar o cadastro dos barbeiros, rode o arquivo <b>schema-bold.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor</a>.</div>`;
+  const vistos = nomesDosRelatorios(), info = Object.fromEntries(vistos.map(v => [v.nome, v]));
+  const novos_ = vistos.filter(v => !barbs.some(b => normCab(b.nome) === normCab(v.nome)));
+  const pn = x => normCab(primeiro(x.nome));
+  const perfilDe = b => { const f = perfis.find(p => p.id === b.perfil_id); if(f) return f; const ps = perfis.filter(p => pn(p) === pn(b)), bs = barbs.filter(o => o.ativo !== false && pn(o) === pn(b)); return ps.length === 1 && bs.length === 1 ? ps[0] : null; };
+  const link = location.origin + '/';
+  const convite = b => `Olá, ${primeiro(b.nome)}! Aqui é o Vinicius. Crie sua conta no app da VM Barbearia: ${link} (toque em "Criar conta" e use seu nome). Depois eu libero seu acesso.`;
+  const card = b => { const p = perfilDe(b), i = info[b.nome];
+    return `<div class="pessoa barb ${b.ativo ? '' : 'barb-off'}"><span><b>${esc(b.nome)}</b> ${b.ativo ? (p ? chip(p.aprovado ? 'Com login' : 'Aguardando') : '<span class="chip barb-sem">Sem login ainda</span>') : chip('Inativo')}
+      <small>${i ? `${i.at.toLocaleString('pt-BR')} atendimento${i.at === 1 ? '' : 's'} nos relatórios · último em ${esc(fmtData(i.ult))}` : 'não aparece nos relatórios recentes'}${p ? ` · conta: ${esc(p.nome)}` : ''}</small></span>
+      <div>${b.ativo && !p ? `<input class="barb-tel" type="tel" inputmode="tel" placeholder="WhatsApp" value="${esc(b.telefone ? fmtTel(b.telefone) : '')}" data-barbtel="${esc(b.nome)}" aria-label="WhatsApp de ${esc(b.nome)}">${b.telefone ? `<a class="btn wa" href="${esc(waTxt(b, convite(b)))}" target="_blank" rel="noopener">Convidar</a>` : ''}` : ''}
+      <button type="button" class="btn g" data-barbativo="${esc(b.nome)}">${b.ativo ? 'Não atende mais' : 'Voltou a atender'}</button></div></div>`; };
+  return `<h2 class="s" style="margin-top:22px">Barbeiros da casa</h2>
+  <p class="count">Criados com os nomes da coluna Profissional dos relatórios. O login de cada um é feito por ele mesmo: coloque o WhatsApp e toque em Convidar. Quando a conta aparecer em “Esperando aprovação”, libere como Barbeiro.</p>
+  ${novos_.length ? `<div class="chart barb-novos"><div><b>${novos_.length} nome${novos_.length > 1 ? 's' : ''} nos relatórios ainda sem cadastro</b><p>${novos_.map(v => esc(v.nome)).join(', ')}</p></div><button type="button" class="btn y" id="barbCriar">Criar cadastros</button></div>` : ''}
+  <div class="list">${barbs.length ? barbs.slice().sort((a, b) => (b.ativo - a.ativo) || a.nome.localeCompare(b.nome)).map(card).join('') : `<div class="empty">${vistos.length ? 'Toque em “Criar cadastros” para criar os barbeiros.' : 'Importe o Financeiro ou o Relatório 03 do Cash Barber para o app achar os nomes dos barbeiros.'}</div>`}</div>`;
+}
+async function criarBarbs(){
+  const novos_ = nomesDosRelatorios().filter(v => !barbs.some(b => normCab(b.nome) === normCab(v.nome)));
+  if(!novos_.length) return;
+  const r = await sb.from('barbeiros').insert(novos_.map(v => ({ nome: v.nome.slice(0, 60), ativo: true, telefone: '' })));
+  if(r.error) return toast('Erro: ' + r.error.message);
+  toast(`${novos_.length} barbeiro${novos_.length > 1 ? 's' : ''} cadastrado${novos_.length > 1 ? 's' : ''}.`); await carregarBarbs(); render();
+}
+async function mudaBarb(nome, campos){
+  const r = await sb.from('barbeiros').update(campos).eq('nome', nome);
+  if(r.error) return toast('Erro: ' + r.error.message);
+  await carregarBarbs(); render();
+}
+
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
@@ -2417,6 +2462,8 @@ document.addEventListener('click', async e => {
   if(b.dataset.usomes){ usoMes = b.dataset.usomes; render(); return; }
   if(b.dataset.usosub){ usoSub = b.dataset.usosub; render(); return; }
   if(b.id === 'ativarPush'){ ativarPush(); return; }
+  if(b.id === 'barbCriar'){ criarBarbs(); return; }
+  if(b.dataset.barbativo){ const x = barbs.find(y => y.nome === b.dataset.barbativo); if(x) mudaBarb(x.nome, { ativo: !x.ativo }); return; }
   if(b.dataset.dica){ escolheDica(b.dataset.dica, b.dataset.esc); return; }
   if(b.dataset.msgassin){ abrirMsgAssin(b.dataset.msgassin, b.dataset.sug); return; }
   if(b.id==='importarClub'){ modoArquivo = 'club'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
@@ -2515,6 +2562,7 @@ $('#frm').addEventListener('submit', async e => {
   try{ await salvar(atual.id, o); $('#dlg').close(); toast('Salvo'); }catch(x){ $('#ok').disabled = false; }
 });
 $('#scrim').addEventListener('click', () => menu(false));
+document.addEventListener('change', e => { if(e.target.dataset && e.target.dataset.barbtel !== undefined){ const t = normTel(e.target.value); mudaBarb(e.target.dataset.barbtel, { telefone: t || '' }); } });
 document.addEventListener('change', e => { if(e.target.id === 'finDe' || e.target.id === 'finAte'){ if(e.target.id === 'finDe') finDe = e.target.value; else finAte = e.target.value; render(); } });
 document.addEventListener('change', e => { if(e.target.id === 'relData'){ relData = e.target.value || hoje(); render(); } if(e.target.id === 'relPessoa'){ relPessoa = e.target.value; } });
 document.addEventListener('change', e => { const sel = e.target.closest('select[data-papel]'); if(!sel) return;

@@ -45,3 +45,17 @@ drop policy if exists push_ver on public.push_inscricoes;    create policy push_
 drop policy if exists push_criar on public.push_inscricoes;  create policy push_criar on public.push_inscricoes for insert with check (public.eh_dono());
 drop policy if exists push_editar on public.push_inscricoes; create policy push_editar on public.push_inscricoes for update using (public.eh_dono()) with check (public.eh_dono());
 drop policy if exists push_apagar on public.push_inscricoes; create policy push_apagar on public.push_inscricoes for delete using (public.eh_dono());
+
+-- Cadastro dos barbeiros da casa (criado a partir dos relatórios; o login de cada um vem depois)
+create table if not exists public.barbeiros (
+  nome text primary key,
+  ativo boolean not null default true,
+  telefone text not null default '',
+  perfil_id uuid,
+  criado_em timestamptz not null default now()
+);
+alter table public.barbeiros enable row level security;
+drop policy if exists barb_ver on public.barbeiros;    create policy barb_ver on public.barbeiros for select using (public.eh_membro());
+drop policy if exists barb_criar on public.barbeiros;  create policy barb_criar on public.barbeiros for insert with check (public.eh_dono());
+drop policy if exists barb_editar on public.barbeiros; create policy barb_editar on public.barbeiros for update using (public.eh_dono()) with check (public.eh_dono());
+drop policy if exists barb_apagar on public.barbeiros; create policy barb_apagar on public.barbeiros for delete using (public.eh_dono());
