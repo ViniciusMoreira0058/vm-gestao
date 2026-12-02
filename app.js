@@ -484,6 +484,7 @@ function abrirCliente(id, pre){
   <label>Anotações<textarea id="c-obs" placeholder="Gostos, conversa, alergias, o que for útil" maxlength="2000">${esc(c.obs)}</textarea></label>
   ${info.length ? `<div class="pauta">${info.map(([k,v]) => `<div class="pi"><span style="color:var(--mut)">${k}</span><span>${esc(v)}</span></div>`).join('')}</div>` : ''}
   <div class="acts"><div>${id && admin() ? '<button type="button" class="btn d" id="cdel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="submit" class="btn t" id="ok">Salvar</button></div></div>
+  ${id && gestao() ? `<button type="button" class="btn g fc-abre" data-fichabtn="${esc(c.nome)}" data-fichatel="${esc(c.telefone || '')}">Ver ficha completa</button>` : ''}
   ${id && c.telefone ? `<button type="button" class="btn wa" data-msgcli="${esc(c.id)}" data-sug="geral">Mandar mensagem no WhatsApp</button>` : ''}`;
   $('#dlg').showModal();
 }
@@ -695,7 +696,7 @@ function listaClub(){
   if(!l.length) return `<div class="empty">${filtroClub==='atrasados' && !q ? 'Nenhum cliente inadimplente.' : 'Nenhum contrato encontrado.'}</div>`;
   return l.slice(0,120).map(a => {
     const atrasado = /atras/i.test(a.status), sug = atrasado ? 'cobranca' : familia(a.plano)==='Planos antigos' ? 'migrar' : 'geral';
-    return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(a.nome || 'Sem nome')}</h3>
+    return `<div class="cli"><div class="cli-main" style="cursor:default"><h3><span class="fc-link" data-ficha="${esc(a.nome || '')}" data-fichatel="${esc(a.telefone || '')}">${esc(a.nome || 'Sem nome')}</span></h3>
       <div class="meta"><span>${esc(a.plano)}</span><span>Vence ${esc(fmtData(a.vencimento))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div></div>
       <div class="cli-acts">${chip(atrasado ? 'Inadimplente' : 'Regular')}${a.telefone ? `<button class="btn wa" type="button" data-msgassin="${esc(a.id)}" data-sug="${sug}">WhatsApp</button>` : ''}</div></div>`;
   }).join('') + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
@@ -2292,6 +2293,7 @@ function viewBold(){
 /* ================= VM CLUB: ASSINANTES QUE MAIS USAM (ranking + upgrade) ================= */
 // Regras de upgrade (fácil de mudar): plano atual, mínimo de usos no mês, plano sugerido
 const UPGRADE = [
+  { de: /\(antigo\)|\bvip\b/i, min: 5, para: 'Prime ou Black', porque: 'plano antigo e usa muito (prioridade 1)' },
   { de: /start/i, min: 4, para: 'Prime', porque: 'chegou ao limite de 4 serviços do Start' },
   { de: /prime/i, min: 5, para: 'Black', porque: 'usa muito o Prime' }
 ];
@@ -2328,7 +2330,7 @@ function listaUso(){
   const lista = sub === 'upgrade' ? up.sort((x, y) => y.n - x.n) : sub === 'zero' ? zero : usaram;
   const msgUp = l => `Olá, ${primeiro(l.a.nome)}! Aqui é da VM Barbearia. Vimos que você está aproveitando muito o seu plano ${nivelPlano(l.a.plano)}, que bom! Tenho uma condição especial para você passar para o ${l.up.para}, com mais vantagens. Posso te explicar?`;
   const msgZero = l => `Olá, ${primeiro(l.a.nome)}! Aqui é da VM Barbearia. Sentimos sua falta este mês! Seu plano VM Club está ativo, quer que eu já reserve um horário para você?`;
-  const item = (l, i) => `<div class="cli uso"><div class="cli-main" style="cursor:default"><h3>${sub === 'ranking' ? `<span class="uso-pos">${i + 1}º</span>` : ''}${esc(l.a.nome || 'Sem nome')}</h3>
+  const item = (l, i) => `<div class="cli uso"><div class="cli-main" style="cursor:default"><h3>${sub === 'ranking' ? `<span class="uso-pos">${i + 1}º</span>` : ''}<span class="fc-link" data-ficha="${esc(l.a.nome || '')}" data-fichatel="${esc(l.a.telefone || '')}">${esc(l.a.nome || 'Sem nome')}</span></h3>
     <div class="meta"><span>${esc(l.a.plano)}</span>${l.prof ? `<span>mais com ${esc(l.prof)}</span>` : ''}${l.up ? `<span class="selo-up">Oferecer upgrade: ${esc(l.up.para)}</span>${l.seg > 1 ? `<span>${l.seg} meses seguidos</span>` : ''}` : ''}</div>
     ${l.up ? `<small class="uso-pq">${esc(l.up.porque)}</small>` : ''}</div>
     <div class="cli-acts"><span class="uso-n"><b>${l.n}</b> uso${l.n === 1 ? '' : 's'}</span>${l.a.telefone && (l.up || !l.n) ? `<a class="btn wa" href="${esc(waTxt(l.a, l.up ? msgUp(l) : msgZero(l)))}" target="_blank" rel="noopener" ${lg('VM Club uso', l.up ? 'Upgrade' : 'Não usou', l.a.nome, l.a.telefone)}>WhatsApp</a>` : ''}</div></div>`;
@@ -2516,7 +2518,7 @@ function viewHoje(){
     if(rotinaOk && tarefas.length){ const r = resumoDia(hoje()); kpis.push(['', `${r.feitas}/${r.total}`, 'tarefas da rotina', 'rotina']); }
   }
   const btnZap = a => a.tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: a.tel }, a.msg))}" target="_blank" rel="noopener" data-hojezap="${esc(a.k)}" data-hojenome="${esc(primeiro(a.nome))}" ${lg('Hoje', a.t.slice(0, 40), a.nome, a.tel)}>WhatsApp</a>` : '';
-  const card = (a, feita) => `<div class="hj hj-${a.cor}${feita ? ' hj-ok' : ''}"><i class="hj-dot"></i><div class="hj-t"><b>${esc(a.t)}</b><span>${a.selo ? `<em class="selo-up">${esc(a.selo)}</em> ` : ''}${esc(a.s || '')}</span></div><div class="hj-acts">${feita ? `<small>${F[a.k] === 'amanha' ? 'Lembrar amanhã' : 'Feito'}</small><button type="button" class="btn g" data-hojedesfaz="${esc(a.k)}">Desfazer</button>` : `${btnZap(a)}${a.ver ? `<button type="button" class="btn ${a.tel ? 'g' : 'pr'}" data-tab="${a.ver[0]}"${a.filtro ? ` data-dfclub="${a.filtro}"` : ''}>${esc(a.ver[1])}</button>` : ''}${a.tel || !a.ver ? `<button type="button" class="btn g" data-hojefeito="${esc(a.k)}">Feito</button>` : ''}`}</div></div>`;
+  const card = (a, feita) => `<div class="hj hj-${a.cor}${feita ? ' hj-ok' : ''}"><i class="hj-dot"></i><div class="hj-t"${a.nome ? ` data-ficha="${esc(a.nome)}" data-fichatel="${esc(a.tel || '')}" style="cursor:pointer"` : ''}><b>${esc(a.t)}</b><span>${a.selo ? `<em class="selo-up">${esc(a.selo)}</em> ` : ''}${esc(a.s || '')}</span></div><div class="hj-acts">${feita ? `<small>${F[a.k] === 'amanha' ? 'Lembrar amanhã' : 'Feito'}</small><button type="button" class="btn g" data-hojedesfaz="${esc(a.k)}">Desfazer</button>` : `${btnZap(a)}${a.ver ? `<button type="button" class="btn ${a.tel ? 'g' : 'pr'}" data-tab="${a.ver[0]}"${a.filtro ? ` data-dfclub="${a.filtro}"` : ''}>${esc(a.ver[1])}</button>` : ''}${a.tel || !a.ver ? `<button type="button" class="btn g" data-hojefeito="${esc(a.k)}">Feito</button>` : ''}`}</div></div>`;
   const atalhos = [['clientes', 'Clientes'], ['espera', 'Na espera'], ['comprar', 'Pedir compra'], ['ideias', 'Nova ideia'], ['importar', 'Importar'], ['painel', 'Painel']].filter(([k]) => pode(k));
   return `<div class="bg-busca"><input id="buscaG" type="search" placeholder="Buscar cliente, assinante ou anotação" value="${esc(buscaG)}" autocomplete="off" aria-label="Busca"><div id="buscaRes">${resultadosBusca()}</div></div>
   <div class="hd hj-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>${saud}, <em>${esc(primeiro(eu?.nome || ''))}</em></h1></div></div>
@@ -2532,8 +2534,8 @@ function resultadosBusca(){
   const q = normCab(buscaG.trim()), qd = soDig(buscaG); if(q.length < 2) return '';
   const tem = (n, t) => normCab(n || '').includes(q) || (qd.length >= 4 && soDig(t).includes(qd));
   const grupos = [];
-  if(pode('clientes')){ const l = clientes.filter(c => tem(c.nome, c.telefone)).slice(0, 6); if(l.length) grupos.push(['Clientes', l.map(c => [`${c.nome}`, [c.ultima_visita ? 'última visita ' + fmtData(c.ultima_visita) : '', c.aguardando ? 'aguardando horário' : ''].filter(Boolean).join(' · '), `data-bgcli="${esc(c.nome)}"`])]); }
-  if(pode('vmclub')){ const l = assin.filter(a => tem(a.nome, a.telefone)).slice(0, 5); if(l.length) grupos.push(['VM Club', l.map(a => [a.nome, `${a.plano}${/atras/i.test(a.status) ? ' · atrasado' : ''}`, `data-bgclub="${esc(a.nome)}"`])]); }
+  if(pode('clientes')){ const l = clientes.filter(c => tem(c.nome, c.telefone)).slice(0, 6); if(l.length) grupos.push(['Clientes', l.map(c => [`${c.nome}`, [c.ultima_visita ? 'última visita ' + fmtData(c.ultima_visita) : '', c.aguardando ? 'aguardando horário' : ''].filter(Boolean).join(' · '), `data-ficha="${esc(c.nome)}" data-fichatel="${esc(c.telefone || '')}"`])]); }
+  if(pode('vmclub')){ const l = assin.filter(a => tem(a.nome, a.telefone)).slice(0, 5); if(l.length) grupos.push(['VM Club', l.map(a => [a.nome, `${a.plano}${/atras/i.test(a.status) ? ' · atrasado' : ''}`, `data-ficha="${esc(a.nome)}" data-fichatel="${esc(a.telefone || '')}"`])]); }
   const it = items.filter(i => pode(i.secao) && normCab(i.titulo || '').includes(q)).slice(0, 5); if(it.length) grupos.push(['Anotações', it.map(i => [i.titulo, SEC[i.secao]?.nome || '', `data-tab="${i.secao}"`])]);
   if(!grupos.length) return '<div class="bg-res"><div class="bg-v">Nada encontrado.</div></div>';
   return `<div class="bg-res">${grupos.map(([g, l]) => `<div class="bg-g">${esc(g)}</div>${l.map(([n, s, at]) => `<button type="button" class="bg-i" ${at}><b>${esc(n)}</b>${s ? `<small>${esc(s)}</small>` : ''}</button>`).join('')}`).join('')}</div>`;
@@ -2571,6 +2573,55 @@ function barraCel(){
   return l.map(([k, n]) => `<button type="button" data-tab="${k}" ${grupoDe(tab) === grupoDe(k) || tab === k ? 'aria-current="page"' : ''}>${IC(ICONES[k] || ICONES.painel || '')}<span>${n}</span></button>`).join('') + `<button type="button" id="barraMais">${IC('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')}<span>Mais</span></button>`;
 }
 
+/* ================= FICHA COMPLETA DO CLIENTE (tudo de uma pessoa num lugar só, sem R$) ================= */
+let fichaAtual = null;
+async function abrirFicha(nome, tel){
+  fichaAtual = { nome, tel: normTel(tel) || '' };
+  $('#frm').innerHTML = `<h2>${esc(nome || 'Cliente')}</h2><p class="count">Carregando a ficha…</p>`; if(!$('#dlg').open) $('#dlg').showModal();
+  if(gestao() && !cbCarr){ cbCarr = true; await carregarCB(); }
+  if(gestao() && contOk && !contatosRec.length) await carregarContatos();
+  if(fichaAtual && fichaAtual.nome === nome) $('#frm').innerHTML = fichaHTML(nome, fichaAtual.tel);
+}
+function fichaHTML(nome, tel){
+  const n = normCab(nome || ''), mesmo = (nm, t) => (tel && t && normTel(t) === tel) || (nm && normCab(nm) === n);
+  const c = clientes.find(x => mesmo(x.nome, x.telefone));
+  const a = assin.find(x => mesmo(x.nome, x.telefone));
+  tel = tel || c?.telefone || a?.telefone || '';
+  const ag = cbDe('agendamentos').filter(x => normCab(x.dados.cliente || '') === n);
+  const fin_ = ag.filter(x => /finaliz/i.test(x.dados.status || '')), falt = ag.filter(x => /faltou/i.test(x.dados.scli || '')), canc_ = ag.filter(x => /cancel/i.test(x.dados.status || '') && !/faltou/i.test(x.dados.scli || ''));
+  const porMes = {}; for(const x of fin_) porMes[x.dia.slice(0, 7)] = (porMes[x.dia.slice(0, 7)] || 0) + 1;
+  const prof = {}; for(const x of fin_) prof[x.dados.prof] = (prof[x.dados.prof] || 0) + 1;
+  const profTop = Object.entries(prof).sort((x, y) => y[1] - x[1])[0];
+  const ultAg = ag.slice().sort((x, y) => (y.dados.dh || '').localeCompare(x.dados.dh || ''))[0];
+  const pc = cbDe('precancel').find(x => normCab(x.dados.nome || '') === n);
+  const cm = cbDe('cancmotivo').filter(x => mesmo(x.dados.nome, x.dados.tel)).sort((x, y) => (y.dia || '').localeCompare(x.dia || ''))[0];
+  const cc = canc.find(x => mesmo(x.nome, x.telefone));
+  const rec = cbDe('recompras').filter(x => mesmo(x.dados.nome, x.dados.tel));
+  const ind = indic.filter(i => mesmo(i.assinante_nome, i.assinante_tel)), indPor = indic.find(i => mesmo(i.convidado_nome, i.convidado_tel));
+  const cont = contatosRec.filter(x => mesmo(x.alvo_nome, x.alvo_tel)).slice(0, 8);
+  const meses = []; for(let k = 5; k >= 0; k--) meses.push(addMes(anoMes(), -k));
+  const maxM = Math.max(1, ...meses.map(m => porMes[m] || 0));
+  const statusClub = a ? (pc && /aguard/i.test(pc.dados.status || '') ? ['down', 'Quer cancelar'] : /atras/i.test(a.status) ? ['mid', 'Pagamento atrasado'] : ['up', 'Em dia']) : cc ? ['down', 'Cancelou'] : null;
+  const usoMes = a ? (porMes[anoMes()] || 0) : 0, up = a ? regraUp(a.plano, usoMes) : null;
+  const pessoal = [c?.nascimento, c?.corte, c?.preferencia, c?.aguardando, c?.obs].some(Boolean) || rec.length;
+  const linha = (k, v) => v ? `<div class="fc-pi"><span>${k}</span><span>${v}</span></div>` : '';
+  const zap = tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: tel }, `Olá, ${primeiro(nome)}! Aqui é da VM Barbearia.`))}" target="_blank" rel="noopener" ${lg('Ficha', 'Conversa', nome, tel)}>WhatsApp</a>` : '';
+  return `<div class="fc-top"><div><h2>${esc(nome)}</h2><p class="count">${tel ? esc(fmtTel(tel)) : 'sem telefone'}${c?.cadastro ? ' · cliente desde ' + esc(fmtData(c.cadastro)) : ''}</p></div>${zap}</div>
+  ${statusClub || up ? `<div class="fc-selos">${statusClub ? `<span class="fc-s fc-${statusClub[0]}">VM Club: ${esc(statusClub[1])}</span>` : ''}${up ? `<span class="selo-up">Oferecer upgrade para ${esc(up.para)}</span>` : ''}${c && niverHoje(c) ? '<span class="fc-s fc-up">Aniversário hoje</span>' : ''}</div>` : ''}
+  <div class="fc-grid">
+    <div class="fc-b"><h3>Visitas</h3><div class="fc-meses">${meses.map(m => `<div><i style="height:${Math.round((porMes[m] || 0) / maxM * 100)}%"></i><b>${porMes[m] || 0}</b><span>${esc(nomeMes(m))}</span></div>`).join('')}</div>
+      <div class="fc-p">${linha('Última visita', esc(fmtData(c?.ultima_visita || ultAg?.dia || '')))}${linha('Barbeiro que mais atende', profTop ? esc(profTop[0]) + ` (${profTop[1]}x)` : (c?.barbeiro ? esc(c.barbeiro) : ''))}${linha('Faltas', falt.length ? `<b class="t-down">${falt.length}</b>` : '0')}${linha('Cancelou agendamento', canc_.length || '0')}</div>
+      ${!ag.length ? '<p class="count">Sem agendamentos nos relatórios dos últimos meses.</p>' : ''}</div>
+    <div class="fc-b"><h3>VM Club</h3><div class="fc-p">${a ? linha('Plano', esc(a.plano)) + linha('Vencimento', esc(fmtData(a.vencimento))) + linha('Usou este mês', usoMes + (/start/i.test(a.plano) ? ' de 4' : '')) : linha('Plano', cc ? esc(cc.plano) + ' (cancelado)' : 'Não é assinante')}
+      ${cm ? linha('Motivo do cancelamento', esc(cm.dados.motivo)) : cc?.obs ? linha('Anotação', esc(cc.obs)) : ''}${ind.length ? linha('Indicou', ind.map(i => esc(primeiro(i.convidado_nome)) + (/fechou/i.test(i.status) ? ' ✓' : '')).join(', ')) : ''}${indPor ? linha('Veio indicado por', esc(indPor.assinante_nome)) : ''}</div></div>
+    ${pessoal ? `<div class="fc-b"><h3>Pessoal</h3><div class="fc-p">${linha('Aniversário', c?.nascimento ? esc(fmtData(c.nascimento).slice(0, 5)) : '')}${linha('Corte preferido', esc(c?.corte || ''))}${linha('Horário preferido', esc(c?.preferencia || ''))}${linha('Recompra', rec.map(r => esc(r.dados.item)).join(', '))}${linha('Aguardando horário', c?.aguardando ? 'Sim' : '')}</div>
+      ${c?.obs ? `<p class="fc-obs">${esc(c.obs)}</p>` : ''}</div>` : ''}
+    <div class="fc-b"><h3>Últimos contatos</h3>${cont.length ? `<div class="fc-p">${cont.map(x => linha(esc(fmtData(x.dia)) + ' · ' + esc(x.por_nome || ''), esc(x.tipo || x.origem || ''))).join('')}</div>` : '<p class="count">Nenhuma mensagem registrada nos últimos 45 dias.</p>'}</div>
+  </div>
+  <div class="acts"><div>${c ? `<button type="button" class="btn g" data-fichaedita="${esc(c.id)}">Editar cadastro</button>` : ''}</div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+}
+document.addEventListener('click', e => { const el = e.target.closest('[data-ficha]'); if(!el || e.target.closest('a.btn,button.btn')) return; e.preventDefault(); abrirFicha(el.dataset.ficha, el.dataset.fichatel || ''); });
+
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
@@ -2582,6 +2633,8 @@ document.addEventListener('click', async e => {
   if(b.dataset.dfc) filtroCli = b.dataset.dfc;
   if(b.dataset.hojefeito){ marcaFeito(b.dataset.hojefeito); toast('Feito!'); render(); return; }
   if(b.dataset.hojedesfaz){ const f = feitosHoje(); delete f[b.dataset.hojedesfaz]; try{ localStorage.setItem(feitoKey(), JSON.stringify(f)); }catch(x){} render(); return; }
+  if(b.dataset.fichabtn !== undefined){ abrirFicha(b.dataset.fichabtn, b.dataset.fichatel || ''); return; }
+  if(b.dataset.fichaedita){ abrirCliente(b.dataset.fichaedita); return; }
   if(b.id === 'hojeTudo'){ hojeTudo = !hojeTudo; render(); return; }
   if(b.id === 'hojeVer'){ hojeVerFeitos = !hojeVerFeitos; render(); return; }
   if(b.dataset.hojeresp){ if(b.dataset.hojeresp !== 'nao') marcaFeito(b.dataset.k, b.dataset.hojeresp); $('#dlg').close(); render(); return; }
