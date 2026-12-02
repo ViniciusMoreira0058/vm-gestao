@@ -2791,9 +2791,10 @@ function infoBarb(nome, mes){
   const ant = historicoNivel(nome).porMes[addMes(anoMes(), -2)];
   return { b, r, nivel, prox, pct, fat, dp, resta, proj, comissao, comReal, comProx, nota: notaBold(r), ritmoNivel, h, mudou: ant && ant !== h.atual };
 }
+const ehDonoNome = n => /vin[ií]cius/i.test(n || ''); // o dono nunca entra no Bold Performance (pedido dele, 02/12)
 function barbsPerf(){
   const nomes = [...new Set(perf.map(r => r.barbeiro))];
-  return nomes.filter(n => { const b = barbs.find(x => x.nome === n); return b ? b.perf_aparece !== false && b.ativo !== false : !/vin[ií]cius/i.test(n); });
+  return nomes.filter(n => { if(ehDonoNome(n)) return false; const b = barbs.find(x => x.nome === n); return b ? b.perf_aparece !== false && b.ativo !== false : true; });
 }
 function dicasPerf(I){
   const r = I.r; if(!r) return [];
@@ -2811,14 +2812,14 @@ const chipNivel = (n, pct) => `<span class="pf-nivel pf-${n.k}">${esc(n.nome)}${
 function barraNivel(I){
   if(!I.prox) return `<p class="pf-sub">Nível máximo. ${I.nivel.k === 'lider' ? 'Parabéns!' : ''}</p>`;
   const de = I.nivel.min, ate = I.prox.min, p = Math.max(0, Math.min(100, (I.fat - 0) / ate * 100)), falta = Math.max(0, ate - I.fat);
-  return `<div class="pf-barra"><i style="width:${p.toFixed(1)}%"></i></div><p class="pf-sub">${falta ? `Faltam <b>${brl(falta, 0)}</b> para o ${esc(I.prox.nome)}${I.r && I.r.mes === anoMes() ? ` · <b>${brl(falta / I.resta, 0)} por dia</b> nos ${I.resta} dias que faltam` : ''}` : `Bateu o faturamento do ${esc(I.prox.nome)}${I.prox.extra ? ' (o Líder também pede ' + esc(I.prox.extra) + ')' : ''}`}</p>`;
+  return `<div class="pf-barra"><i style="width:${p.toFixed(1)}%"></i></div><p class="pf-sub">${falta ? `Faltam <b>${brl(falta, 0)}</b> para o ${esc(I.prox.nome)}${I.r && I.r.mes === anoMes() ? ` · <b>${brl(falta / I.resta, 0)} por dia</b> nos ${I.resta} dias que faltam` : ''}` : `Bateu o faturamento do ${esc(I.prox.nome)}${I.prox.extra ? ' (o Líder também pede ' + esc(I.prox.extra) + ')' : ''}. Sobe de nível depois de 2 meses seguidos.`}</p>`;
 }
 function indicadoresHTML(r){
   return `<div class="pf-ind">${INDIC.map(x => { const a = avaliaInd(x, r), w = a.v === null ? 0 : x.inv ? Math.min(100, a.v / 6 * 100) : Math.min(100, a.v / (a.meta * 1.25) * 100), mk = x.inv ? x.meta / 6 * 100 : 80;
     return `<div class="pf-i"><span>${esc(x.nome)}</span><div class="pf-ib"><i class="${a.c}" style="width:${w.toFixed(1)}%"></i><s style="left:${mk}%"></s></div><b>${a.v === null ? '–' : fmtNum(a.v, x.dec) + (x.suf || '')} <small>/ ${x.inv ? 'até ' : ''}${fmtNum(x.meta)}${x.suf || ''}${x.ritmo ? ' no mês' : ''}</small></b></div>`; }).join('')}
     <p class="pf-nota-leg">Traço preto = meta${r && r.mes === anoMes() ? ' até hoje (vendas, avaliações e atendimentos contam pelo ritmo do mês)' : ''}.</p></div>`;
 }
-const dtDest = (d, ano) => d.detalhe === 'sem data' ? 'em ' + esc(nomeMes(d.dia.slice(0, 7), 1)) : esc(ano ? fmtData(d.dia) : fmtData(d.dia).slice(0, 5));
+const dtDest = (d, ano) => d.detalhe === 'sem data' ? 'em ' + esc(nomeMes(d.dia.slice(0, 7))) : esc(ano ? fmtData(d.dia) : fmtData(d.dia).slice(0, 5));
 function destaquesDe(nome, mes){
   const l = perfDest.filter(d => d.barbeiro === nome), doMes = l.filter(d => d.dia.slice(0, 7) === mes), ano = l.filter(d => d.dia.slice(0, 4) === mes.slice(0, 4));
   const max = (arr, t) => arr.filter(d => d.tipo === t).sort((a, b) => b.valor - a.valor)[0];
@@ -2830,18 +2831,24 @@ function viewPerf(){
   if(!perfOk) return cab + `<div class="empty">Falta preparar o banco: rode o arquivo <b>schema-bold-performance.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor</a>.</div>`;
   if(perfVerComo) return `<div class="pf-prev"><span>Prévia: assim o <b>${esc(primeiro(perfVerComo))}</b> vê no celular dele</span><button type="button" class="btn g" id="pfSaiPrev">Voltar</button></div><div class="pf-fone">${viewMeu(perfVerComo, perfMes)}</div>`;
   if(!perf.length) return cab + '<div class="empty">Ainda não há números dos barbeiros. O robô Bold vai importar os relatórios do mês do Cash Barber.</div>';
-  const meses = [...new Set(perf.map(r => r.mes))].sort().reverse(); if(!meses.includes(perfMes)) perfMes = meses[0];
+  const meses = [...new Set(perf.map(r => r.mes))].sort().reverse(); if(!perfMes) perfMes = meses.includes(anoMes()) ? anoMes() : meses[0];
+  const ano = perfMes.slice(0, 4), anos = [...new Set([...meses.map(m => m.slice(0, 4)), anoMes().slice(0, 4)])].sort().reverse();
+  const opMes = anos.flatMap(a => Array.from({ length: 12 }, (_, i) => a + '-' + String(12 - i).padStart(2, '0')).filter(m => m <= anoMes())).map(m => `<option value="${m}" ${m === perfMes ? 'selected' : ''}>${esc(nomeMes(m, true))}${m === anoMes() ? ' (parcial)' : ''}${meses.includes(m) ? '' : ' · sem números'}</option>`).join('');
   const nomes = barbsPerf(); if(!nomes.includes(perfBarb)) perfBarb = nomes[0] || '';
   const SUB = [['geral', 'Visão geral'], ['ranking', 'Ranking'], ['barbeiro', 'Por barbeiro'], ['carreira', 'Plano de carreira'], ['equipe', 'Quem aparece e % mínimo']];
-  const topo = `<div class="filt">${SUB.map(([k, n]) => `<button type="button" data-pfsub="${k}" aria-pressed="${perfSub === k}">${n}</button>`).join('')}</div>
-    ${perfSub !== 'carreira' && perfSub !== 'equipe' ? `<div class="pf-meses">${meses.slice(0, 6).map(m => `<button type="button" data-pfmes="${m}" aria-pressed="${m === perfMes}">${esc(nomeMes(m, true))}${m === anoMes() ? ' (até hoje)' : ''}</button>`).join('')}</div>` : ''}`;
+  const topo = `<div class="pf-abas" role="tablist">${SUB.map(([k, n]) => `<button type="button" role="tab" data-pfsub="${k}" aria-pressed="${perfSub === k}">${n}</button>`).join('')}</div>
+    ${perfSub !== 'carreira' && perfSub !== 'equipe' ? `<label class="pf-mes">Mês <select id="pfMesSel">${opMes}</select></label>` : ''}`;
   const Is = nomes.map(n => ({ n, ...infoBarb(n, perfMes) })).filter(I => I.r);
   let corpo = '';
+  if(!Is.length && perfSub !== 'carreira' && perfSub !== 'equipe') return cab + topo + `<div class="empty">Ainda não há números de ${esc(nomeMes(perfMes, true))}.${perfMes === anoMes() ? ' O robô Bold importa os relatórios do mês todo dia.' : ''}${meses[0] && meses[0] !== perfMes ? ` <button type="button" class="btn g" data-pfmes="${meses[0]}">Ver ${esc(nomeMes(meses[0], true))}</button>` : ''}</div>`;
   if(perfSub === 'geral'){
     const tot = Is.reduce((s, I) => s + I.fat, 0), proj = Is.reduce((s, I) => s + I.proj, 0), notaM = Is.length ? Math.round(Is.reduce((s, I) => s + I.nota, 0) / Is.length) : 0;
     const dest = perfDest.filter(d => d.dia.slice(0, 7) === perfMes && nomes.includes(d.barbeiro));
     const mDia = dest.filter(d => d.tipo === 'melhor_dia').sort((a, b) => b.valor - a.valor)[0], mCom = dest.filter(d => d.tipo === 'maior_comanda').sort((a, b) => b.valor - a.valor)[0];
-    const rec = perfDest.filter(d => d.tipo === 'maior_comanda').sort((a, b) => b.valor - a.valor)[0];
+    const comandas = perfDest.filter(d => d.tipo === 'maior_comanda').sort((a, b) => b.valor - a.valor), rec = comandas.find(d => nomes.includes(d.barbeiro));
+    const ant = addMes(perfMes, -1), totAnt = nomes.reduce((s, n) => s + fatDe(perf.find(r => r.barbeiro === n && r.mes === ant)), 0);
+    const base = perfMes === anoMes() ? proj : tot, varP = totAnt ? Math.round((base / totAnt - 1) * 100) : null;
+    const porNivel = NIVEIS.map(nv => [nv, Is.filter(I => I.nivel === nv).length]).filter(x => x[1]);
     const alertas = [];
     for(const I of Is){
       if(I.r.mes === anoMes() && I.prox){ const ok = I.proj >= I.prox.min; alertas.push([ok ? 'up' : 'mid', `${I.n}: ${ok ? 'no ritmo do ' + I.prox.nome : 'abaixo do ritmo do ' + I.prox.nome}`, `Projeção ${brl(I.proj, 0)} · precisa de ${brl(I.prox.min, 0)}`]); }
@@ -2850,11 +2857,12 @@ function viewPerf(){
       if(I.mudou) alertas.push(['mid', `${I.n} mudou para ${I.h.atual.nome}`, `Atualize a comissão no Cash Barber para ${Math.max(I.h.atual.pct, Number(I.b.comissao_min || 0))}%.`]);
     }
     const ord = { down: 0, mid: 1, up: 2 }; alertas.sort((a, b) => ord[a[0]] - ord[b[0]]);
-    corpo = `<div class="kpis">${[[brl(tot, 0), 'faturamento da equipe', perfMes === anoMes() ? `${Is[0] ? Is[0].dp : 0} de ${DIAS_TRAB_MES} dias` : ''], [brl(proj, 0), perfMes === anoMes() ? 'projeção do mês' : 'fechou o mês', ''], [notaM, 'Nota Bold média', 'de 0 a 100'], [Is.reduce((s, I) => s + I.comissao, 0) ? brl(Is.reduce((s, I) => s + I.comissao, 0), 0) : '–', 'comissões do mês', Is.some(I => !I.comReal) ? 'estimada' : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
+    corpo = `<div class="kpis">${[[brl(tot, 0), 'faturamento da equipe', perfMes === anoMes() ? `${Is[0] ? Is[0].dp : 0} de ${DIAS_TRAB_MES} dias` : ''], (perfMes === anoMes() ? [brl(proj, 0), 'projeção do mês', varP === null ? '' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}% sobre ${nomeMes(ant)}`] : [varP === null ? '–' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}%`, `sobre ${nomeMes(ant, true)}`, totAnt ? `${nomeMes(ant)}: ${brl(totAnt, 0)}` : '']), [notaM, 'Nota Bold média', 'de 0 a 100'], [Is.reduce((s, I) => s + I.comissao, 0) ? brl(Is.reduce((s, I) => s + I.comissao, 0), 0) : '–', 'comissões do mês', Is.some(I => !I.comReal) ? 'estimada' : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
+    ${porNivel.length ? `<p class="pf-niveis"><span>Barbeiros por nível:</span> ${porNivel.map(([nv, q]) => `${chipNivel(nv)} <b>${q}</b>`).join(' ')}</p>` : ''}
     <div class="pf-duas"><div><h2 class="s">Destaques</h2><div class="pf-dest">
       ${mDia ? `<div><small>Melhor dia do mês</small><b>${brl(mDia.valor, 0)}</b><span>${esc(mDia.barbeiro)} · ${dtDest(mDia)}${mDia.atend ? ' · ' + mDia.atend + ' atendimentos' : ''}</span></div>` : ''}
       ${mCom ? `<div><small>Maior comanda do mês</small><b>${brl(mCom.valor, 0)}</b><span>${esc(mCom.barbeiro)} · ${dtDest(mCom)}</span></div>` : ''}
-      ${rec ? `<div class="pf-rec"><small>🏆 Recorde da casa</small><b>${brl(rec.valor, 0)}</b><span>${esc(rec.barbeiro)} · ${dtDest(rec, 1)}</span></div>` : ''}
+      ${rec ? `<div class="pf-rec"><small>🏆 Recorde entre os barbeiros</small><b>${brl(rec.valor, 0)}</b><span>${esc(rec.barbeiro)} · ${dtDest(rec, 1)}</span></div>` : ''}
       ${!mDia && !mCom && !rec ? '<p class="vazio">Sem destaques importados neste mês.</p>' : ''}</div></div>
     <div><h2 class="s">Alertas</h2>${alertas.length ? alertas.map(([c, t, s]) => `<div class="hj hj-${c}"><i class="hj-dot"></i><div class="hj-t"><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`).join('') : '<p class="vazio">Nenhum alerta.</p>'}</div></div>`;
   }
@@ -2883,7 +2891,7 @@ function viewPerf(){
     <div class="chart"><h3>Regras</h3><ul class="pf-reg"><li>Faturamento do mês = serviços avulsos + produtos + parte das assinaturas do VM Club.</li><li>Sobe ou cai de nível depois de <b>2 meses seguidos</b> no nível novo.</li><li>Retorno abaixo de 60% ou faltas acima de 5% no mês seguram a subida.</li><li>A comissão é a maior entre a do nível e o % mínimo do barbeiro.</li><li>Quando o nível muda, o app avisa para atualizar a % no Cash Barber.</li></ul></div>`;
   }
   if(perfSub === 'equipe'){
-    const dono = eu.papel === 'dono', l = [...new Set([...barbs.map(b => b.nome), ...perf.map(r => r.barbeiro)])].sort();
+    const dono = eu.papel === 'dono', l = [...new Set([...barbs.map(b => b.nome), ...perf.map(r => r.barbeiro)])].filter(n => !ehDonoNome(n)).sort();
     corpo = `<p class="count">Escolha quem aparece no Bold Performance e o % mínimo de comissão de cada um (só você muda o %). A conta do barbeiro é ligada em Equipe > Barbeiros da casa.</p>
     <div class="list">${l.map(n => { const b = barbs.find(x => x.nome === n); const ap = b ? b.perf_aparece !== false : !/vin[ií]cius/i.test(n);
       return `<div class="pessoa"><span><b>${esc(n)}</b> ${b ? '' : '<small class="count">sem cadastro em Barbeiros da casa</small>'}</span><div class="pf-eq">${b ? `<label class="chk"><input type="checkbox" data-pfaparece="${esc(n)}" ${ap ? 'checked' : ''}> Aparece</label><label>% mínimo <input type="number" min="30" max="60" step="1" value="${esc(String(b.comissao_min ?? 35))}" data-pfmin="${esc(n)}" ${dono ? '' : 'disabled'}></label><label>Conta <select data-pfconta="${esc(n)}"><option value="">sem conta</option>${perfis.filter(p => p.aprovado && p.papel === 'equipe').map(p => `<option value="${esc(p.id)}" ${b.perfil_id === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>` : ''}</div></div>`; }).join('')}</div>`;
@@ -2959,7 +2967,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const d = e.target.dataset;
-  if(d.pfaparece) mudaBarbPerf(d.pfaparece, { perf_aparece: e.target.checked });
+  if(e.target.id === 'pfMesSel'){ perfMes = e.target.value; render(); }
+  else if(d.pfaparece) mudaBarbPerf(d.pfaparece, { perf_aparece: e.target.checked });
   else if(d.pfmin){ const v = Number(e.target.value); if(v >= 30 && v <= 60) mudaBarbPerf(d.pfmin, { comissao_min: v }); else toast('Use um número entre 30 e 60.'); }
   else if(d.pfconta) mudaBarbPerf(d.pfconta, { perfil_id: e.target.value || null });
 });

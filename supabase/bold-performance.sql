@@ -60,10 +60,15 @@ drop policy if exists pdest_apagar on public.bold_perf_destaques; create policy 
 -- Recorde da casa (maior comanda): o barbeiro vê só o valor, sem saber de quem é
 create or replace function public.recorde_casa() returns numeric
 language sql stable security definer set search_path = public as $$
-  select case when public.eh_membro() then (select max(valor) from public.bold_perf_destaques where tipo = 'maior_comanda') else null end;
+  select case when public.eh_membro() then (
+    select max(d.valor) from public.bold_perf_destaques d join public.barbeiros b on b.nome = d.barbeiro
+    where d.tipo = 'maior_comanda' and b.perf_aparece and b.ativo is not false and b.nome !~* 'vin[ií]cius') else null end;
 $$;
 revoke execute on function public.recorde_casa() from public, anon;
 grant execute on function public.recorde_casa() to authenticated;
 -- Se a tabela já existia com extras/produtos obrigatórios, deixa em branco quando o mês não tiver esse dado
 alter table public.bold_perf_mes alter column extras drop not null, alter column extras drop default;
 alter table public.bold_perf_mes alter column produtos_qtd drop not null, alter column produtos_qtd drop default;
+
+-- O dono (Vinícius) não aparece no Bold Performance
+update public.barbeiros set perf_aparece = false where nome ~* 'vin[ií]cius';
