@@ -802,3 +802,12 @@ body.mini .mg{visibility:hidden;height:6px;margin:6px 0}
 .fc-abre{width:100%;margin-top:8px}
 dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .fc-p{display:grid}.fc-pi{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:13.5px;color:var(--L-tx,#0A0A0A)}.fc-pi:last-child{border-bottom:0}.fc-pi span:first-child{color:var(--L-mut,#737373)}.fc-pi span:last-child{text-align:right;font-weight:500}
+/* Atualizar planilhas agora */
+.cmd{margin-bottom:18px;border-left:5px solid #0A0A0A!important;display:grid;gap:10px}
+.cmd-top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.cmd-top b{font-size:16px;color:var(--L-tx)}.cmd-top p{margin:3px 0 0;font-size:13px;color:var(--L-mut);max-width:620px}
+.cmd-top .btn:disabled{opacity:.45}
+.cmd-bar{height:12px;background:var(--L-soft);overflow:hidden}.cmd-bar i{display:block;height:100%;transition:width .8s ease}
+.cmd-up{background:#11A765}.cmd-mid{background:#FFDE59}.cmd-down{background:#E5484D}
+.cmd-anda{background-image:linear-gradient(45deg,rgba(255,255,255,.25) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.25) 50%,rgba(255,255,255,.25) 75%,transparent 75%);background-size:20px 20px;animation:cmdAnda 1s linear infinite}
+@keyframes cmdAnda{to{background-position:20px 0}}
+.cmd-info{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--L-mut)}.cmd-info b{color:var(--L-tx);font-size:15px}

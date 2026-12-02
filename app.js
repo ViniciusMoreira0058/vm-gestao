@@ -239,6 +239,7 @@ function painel(){
   return `<div class="hd dash-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>${admin() ? 'Painel do <em>dono</em>' : 'Pai<em>nel</em>'}</h1></div><div class="dash-acts"><p class="saud">${saud}, <b>${esc((eu?.nome||'').split(' ')[0])}</b></p>${gestao() && rotinaOk ? `<button class="btn y dash-fb" type="button" data-fbnovo="${esc(hoje())}">${IC(ICONES.relatorio)}${fbDe(hoje()) ? 'Gerar feedback de novo' : 'Gerar feedback'}</button>` : ''}</div></div>${brush}
   ${admin() && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
   ${admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? `<button class="btn g bk-aviso" type="button" data-tab="admin">${IC(ICONES.admin)}${diasDesdeBackup() === null ? 'Faça o primeiro backup do app' : 'Faça o backup da semana: o último foi há ' + diasDesdeBackup() + ' dias'}</button>` : ''}
+  ${blocoAtualizar()}
   ${blocoFatDono()}
   ${pode('metas') && metasOk ? (metaDe(anoMes()) ? `<h2 class="s">Metas de ${esc(nomeMes(anoMes(), 1))} <button class="lnk" type="button" data-tab="metas">ver tudo</button></h2>${barrasMetas(anoMes(), true)}` : admin() ? `<button class="todo meta-def" type="button" data-tab="metas"><b>!</b><span>Defina as metas de ${esc(nomeMes(anoMes(), 1))}</span></button>` : '') : ''}
   ${gestao() ? painelDash() + relBloco() : ''}
@@ -279,6 +280,7 @@ function equipeAntiga(){
 let finCarr = false, cbCarr = false;
 function render(){
   if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono' || tab === 'painel') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
+  if(!bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar') && admin()){ bCmdCarr = true; carregarCmd().then(render); } else if(bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar')) vigiaCmd();
   if(!hojeCarr && tab === 'hoje' && eu){ hojeCarr = true; carregarHoje().then(render); }
   if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
   if(!cbCarr && tab === 'vmclub' && filtroClub === 'uso' && gestao()){ cbCarr = true; carregarCB().then(render); }
@@ -1473,7 +1475,7 @@ function viewImportar(){
     financeiro: !finOk ? 'Falta criar a tabela ('+SQL_NOVO+')' : !finCarr ? 'Pronto para importar' : finTotal ? `${finTotal.toLocaleString('pt-BR')} lançamentos no app` : finAviso || 'Nada importado ainda',
     cashbarber: !cbOk ? 'Falta criar a tabela (schema-cashbarber.sql)' : !cbCarr ? 'Pronto para importar' : cb.length ? `${cb.length.toLocaleString('pt-BR')} linhas de relatórios no app` : 'Nada importado ainda',
     club: !assinOk ? 'Falta criar a tabela (schema-vmclub.sql)' : assin.length ? `${assin.length} contratos · importado em ${esc(quandoClub)}` : 'Nenhum contrato importado ainda' };
-  return `<div class="hd"><h1>Importar <em>planilhas</em></h1></div>${brush}
+  return `<div class="hd"><h1>Importar <em>planilhas</em></h1></div>${brush}${blocoAtualizar()}
   <p class="lead">Escolha ou arraste a planilha (CSV ou Excel). O app reconhece sozinho se é de clientes ou de contratos e mostra um resumo antes de salvar.</p>
   <button type="button" class="drop" id="importarAuto">${IC(ICONES.importar)}<b>Escolher planilha</b><span>ou arraste o arquivo para cá</span></button>
   <h2 class="s">Tipos de planilha</h2>
@@ -1954,12 +1956,12 @@ function viewDono(){
 }
 
 /* ================= ADMINISTRAÇÃO ================= */
-const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes','barbeiros'];
+const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes','barbeiros','bold_comandos'];
 const SQLS = [
   ['schema-supabase.sql','Base do app (equipe e 6 seções)','perfis'], ['schema-clientes.sql','Clientes e lista de espera','clientes'], ['schema-vmclub.sql','Assinantes VM Club','assinaturas'],
   ['schema-cancelados.sql','Cancelados do VM Club','cancelados'], ['schema-rotina.sql','Rotina da recepção e feedback','feedbacks'], ['schema-comprar-consertar.sql','Comprar e consertar','compras'],
   ['schema-indicacoes-painel.sql','Indicações e gráficos','indicacoes'], ['schema-relatorios.sql','Relatórios em PDF e histórico de mensagens','relatorios'],
-  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros'], ['schema-bold.sql','Diário do robô Bold','bold_execucoes']
+  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros'], ['schema-bold.sql','Diário do robô Bold','bold_execucoes'], ['schema-bold-atualizar.sql','Botão Atualizar planilhas agora','bold_comandos']
 ];
 let adm = null, admCarregando = false, restaura = null;
 async function carregarAdmin(){
@@ -2262,6 +2264,7 @@ window.vmBoldRegistrar = async o => {
     const row = { inicio: o?.inicio || new Date().toISOString(), fim: o?.fim || new Date().toISOString(), turno: String(o?.turno ?? '').slice(0, 20), status: st, resumo: String(o?.resumo ?? '').slice(0, 1000), itens, maquina: String(o?.maquina ?? '').slice(0, 60) };
     const r = await sb.from('bold_execucoes').insert(row);
     if(r.error) return { ok: false, erro: r.error.message };
+    if(o?.pedido) await fechaPedido(o.pedido, st, o?.resumo || '');
     const nOk = itens.filter(i => i.ok).length;
     const push = await enviarPush(st === 'ok' ? 'Planilhas atualizadas' : nOk ? 'Planilhas atualizadas com erro. Toque para ver' : 'Planilhas não atualizadas. Toque para ver');
     if(boldCarr){ await carregarBold(); if(tab === 'bold') render(); }
@@ -2284,6 +2287,7 @@ function viewBold(){
   ${ult ? `<div class="chart bold-ult bold-${COR[ult.status]}"><div class="bold-top"><span class="bold-st"><i class="b-${COR[ult.status]}"></i>${TXT[ult.status]}</span><small>Última rodada: ${esc(diaLongo(iso(new Date(ult.inicio))))}, ${hora(ult.inicio)}${ult.turno ? ' · ' + esc(ult.turno) : ''}${dur(ult) ? ' · ' + dur(ult) : ''}</small></div>${ult.resumo ? `<p class="bold-res">${esc(ult.resumo)}</p>` : ''}${itensH(ult)}</div>` : '<div class="empty">O Bold ainda não registrou nenhuma rodada.</div>'}
   <div class="kpis"><div class="kpi"><strong>${esc(proxTxt.replace(/^./, c => c.toUpperCase()))}</strong><span>próxima rodada prevista</span><small>rodadas às 7h e às 13h</small></div>
   <div class="kpi"><strong>${boldL.filter(x => new Date(x.inicio) > new Date(Date.now() - 7 * 864e5)).length}</strong><span>rodadas em 7 dias</span><small>${boldL.filter(x => x.status !== 'ok' && new Date(x.inicio) > new Date(Date.now() - 7 * 864e5)).length} com problema</small></div></div>
+  ${blocoAtualizar()}
   ${blocoPush()}
   ${dicasBold()}
   <h2 class="s">Últimos 14 dias</h2><div class="bold-dias">${sem.join('')}</div>
@@ -2641,6 +2645,61 @@ function blocoFatDono(){
   ${ultImp && ultImp < addDias(hoje(), -2) ? `<p class="count">Dados até ${esc(fmtData(ultImp))}. Importe o relatório financeiro para atualizar.</p>` : ''}`;
 }
 
+/* ================= ATUALIZAR PLANILHAS AGORA (Painel do dono → Bold no Mac) ================= */
+const LIMITE_MANUAL_DIA = 2;
+let bCmd = null, bCmdHoje = 0, bCmdOk = true, bCmdCarr = false, bCmdTimer = null;
+const cmdAtivo = c => c && (c.status === 'pendente' || c.status === 'rodando');
+async function carregarCmd(){
+  const r = await sb.from('bold_comandos').select('*').order('pedido_em', { ascending: false }).range(0, 4);
+  if(r.error){ bCmdOk = !/does not exist|relation|schema cache/i.test(r.error.message); bCmd = null; return; }
+  bCmdOk = true; const ant = bCmd; bCmd = r.data[0] || null;
+  const ini = new Date(hoje() + 'T00:00').getTime(); bCmdHoje = r.data.filter(x => new Date(x.pedido_em).getTime() >= ini && x.status !== 'cancelado').length;
+  if(ant && cmdAtivo(ant) && bCmd && bCmd.id === ant.id && !cmdAtivo(bCmd)) toast(bCmd.status === 'ok' ? 'Planilhas atualizadas!' : bCmd.status === 'erro' ? 'Planilhas não atualizadas. Veja no Robô Bold.' : 'Planilhas atualizadas com erro. Veja no Robô Bold.');
+  vigiaCmd();
+}
+function vigiaCmd(){
+  clearTimeout(bCmdTimer);
+  if(cmdAtivo(bCmd) && document.visibilityState === 'visible' && (tab === 'painel' || tab === 'bold' || tab === 'importar')) bCmdTimer = setTimeout(async () => { await carregarCmd(); if(tab === 'painel' || tab === 'bold' || tab === 'importar'){ const el = $('#cmdBox'); if(el) el.outerHTML = blocoAtualizar(); else render(); } }, 4000);
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && bCmdCarr && cmdAtivo(bCmd)) vigiaCmd(); });
+function blocoAtualizar(){
+  if(!admin() || !bCmdCarr) return '';
+  if(!bCmdOk) return `<div class="chart cmd" id="cmdBox"><div class="cmd-top"><div><b>Atualizar planilhas agora</b><p>Falta preparar o banco: rode o arquivo <b>schema-bold-atualizar.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor</a>.</p></div></div></div>`;
+  const c = bCmd, ativo = cmdAtivo(c), resta = Math.max(0, LIMITE_MANUAL_DIA - bCmdHoje);
+  const parado = ativo && c.status === 'pendente' && Date.now() - new Date(c.pedido_em) > 15 * 60000;
+  const pct = ativo ? (c.status === 'pendente' ? 0 : c.progresso) : c && !cmdAtivo(c) && new Date(c.fim || c.pedido_em).getTime() > Date.now() - 3 * 36e5 ? 100 : null;
+  const cor = c && !ativo ? (c.status === 'ok' ? 'up' : c.status === 'erro' ? 'down' : 'mid') : 'up';
+  const txt = !c ? '' : ativo ? (c.status === 'pendente' ? (parado ? 'O Bold ainda não pegou o pedido. Confira se o Mac está ligado e com o app do Bold aberto.' : 'Pedido enviado. O Bold confere a cada 10 minutos (das 7h às 19h), então pode levar até 10 minutos para começar.') : (c.etapa || 'Atualizando…'))
+    : pct === 100 ? (c.status === 'ok' ? 'Planilhas atualizadas às ' + new Date(c.fim || c.pedido_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : c.status === 'erro' ? 'Deu erro: ' + (c.etapa || 'veja no Robô Bold') : 'Atualizadas com erro em alguma planilha. ' + (c.etapa || '')) : '';
+  return `<div class="chart cmd" id="cmdBox"><div class="cmd-top"><div><b>Atualizar planilhas agora</b><p>O Bold abre o Cash Barber no seu Mac, baixa tudo e avisa no celular quando terminar. ${resta ? `Você ainda pode pedir ${resta} vez${resta > 1 ? 'es' : ''} hoje.` : 'Você já usou as 2 atualizações de hoje.'}</p></div>
+    ${ativo ? (parado ? '<button type="button" class="btn g" id="cmdCancela">Cancelar pedido</button>' : '') : `<button type="button" class="btn y" id="cmdPedir" ${resta ? '' : 'disabled'}>Atualizar agora</button>`}</div>
+    ${pct !== null ? `<div class="cmd-bar"><i class="cmd-${cor}${ativo ? ' cmd-anda' : ''}" style="width:${Math.max(pct, ativo ? 3 : 0)}%"></i></div><div class="cmd-info"><span>${esc(txt)}</span><b>${pct}%</b></div>` : ''}</div>`;
+}
+async function pedirAtualizacao(){
+  if(bCmdHoje >= LIMITE_MANUAL_DIA) return toast('Você já usou as 2 atualizações de hoje.');
+  const r = await sb.from('bold_comandos').insert({ status: 'pendente', progresso: 0, etapa: '', pedido_em: new Date().toISOString() });
+  if(r.error) return toast('Erro: ' + r.error.message);
+  toast('Pedido enviado para o Bold.'); await carregarCmd(); render();
+}
+// ---- para o Bold (no Mac, dentro da página do app logada) ----
+// 1) const p = await window.vmBoldPedido()  → {id} do pedido pendente mais antigo, ou null
+// 2) await window.vmBoldProgresso(p.id, 40, 'Baixando Agendamentos (3 de 11)')  → marca "rodando" e o %
+// 3) no fim: await window.vmBoldRegistrar({...rodada, pedido: p.id}) → fecha o pedido (100%) e manda a notificação
+window.vmBoldPedido = async () => {
+  try{ const r = await sb.from('bold_comandos').select('id,pedido_em,status').eq('status', 'pendente').order('pedido_em', { ascending: true }).range(0, 0);
+    if(r.error) return null; const c = r.data[0]; if(!c) return null;
+    if(Date.now() - new Date(c.pedido_em) > 6 * 36e5){ await sb.from('bold_comandos').update({ status: 'cancelado', etapa: 'Pedido expirou' }).eq('id', c.id); return null; }
+    return { id: c.id, pedido_em: c.pedido_em }; } catch(x){ return null; }
+};
+window.vmBoldProgresso = async (id, pct, etapa) => {
+  try{ const o = { status: 'rodando', progresso: Math.max(0, Math.min(99, Math.round(Number(pct) || 0))), etapa: String(etapa || '').slice(0, 140) };
+    if(o.progresso <= 1) o.iniciado_em = new Date().toISOString();
+    const r = await sb.from('bold_comandos').update(o).eq('id', id); return r.error ? { ok: false, erro: r.error.message } : { ok: true }; } catch(x){ return { ok: false, erro: String(x.message || x) }; }
+};
+async function fechaPedido(id, st, resumo){
+  try{ await sb.from('bold_comandos').update({ status: st, progresso: 100, etapa: String(resumo || '').slice(0, 140), fim: new Date().toISOString() }).eq('id', id); }catch(x){}
+}
+
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
@@ -2654,6 +2713,8 @@ document.addEventListener('click', async e => {
   if(b.dataset.hojedesfaz){ const f = feitosHoje(); delete f[b.dataset.hojedesfaz]; try{ localStorage.setItem(feitoKey(), JSON.stringify(f)); }catch(x){} render(); return; }
   if(b.dataset.fichabtn !== undefined){ abrirFicha(b.dataset.fichabtn, b.dataset.fichatel || ''); return; }
   if(b.dataset.fichaedita){ abrirCliente(b.dataset.fichaedita); return; }
+  if(b.id === 'cmdPedir'){ b.disabled = true; pedirAtualizacao(); return; }
+  if(b.id === 'cmdCancela'){ if(bCmd) sb.from('bold_comandos').update({ status: 'cancelado', etapa: 'Cancelado por você' }).eq('id', bCmd.id).then(() => carregarCmd().then(render)); return; }
   if(b.id === 'hojeTudo'){ hojeTudo = !hojeTudo; render(); return; }
   if(b.id === 'hojeVer'){ hojeVerFeitos = !hojeVerFeitos; render(); return; }
   if(b.dataset.hojeresp){ if(b.dataset.hojeresp !== 'nao') marcaFeito(b.dataset.k, b.dataset.hojeresp); $('#dlg').close(); render(); return; }
