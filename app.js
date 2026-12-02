@@ -236,9 +236,10 @@ function painel(){
   const nIde = by('ideias').filter(aberto).length, nEst = by('estrategias').filter(aberto).length, nMel = by('melhorias').filter(aberto).length;
   const pend = perfis.filter(p => !p.aprovado).length;
   const saud = new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite';
-  return `<div class="hd dash-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>Dash<em>board</em></h1></div><div class="dash-acts"><p class="saud">${saud}, <b>${esc((eu?.nome||'').split(' ')[0])}</b></p>${gestao() && rotinaOk ? `<button class="btn y dash-fb" type="button" data-fbnovo="${esc(hoje())}">${IC(ICONES.relatorio)}${fbDe(hoje()) ? 'Gerar feedback de novo' : 'Gerar feedback'}</button>` : ''}</div></div>${brush}
+  return `<div class="hd dash-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>${admin() ? 'Painel do <em>dono</em>' : 'Pai<em>nel</em>'}</h1></div><div class="dash-acts"><p class="saud">${saud}, <b>${esc((eu?.nome||'').split(' ')[0])}</b></p>${gestao() && rotinaOk ? `<button class="btn y dash-fb" type="button" data-fbnovo="${esc(hoje())}">${IC(ICONES.relatorio)}${fbDe(hoje()) ? 'Gerar feedback de novo' : 'Gerar feedback'}</button>` : ''}</div></div>${brush}
   ${admin() && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
   ${admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? `<button class="btn g bk-aviso" type="button" data-tab="admin">${IC(ICONES.admin)}${diasDesdeBackup() === null ? 'Faça o primeiro backup do app' : 'Faça o backup da semana: o último foi há ' + diasDesdeBackup() + ' dias'}</button>` : ''}
+  ${blocoFatDono()}
   ${pode('metas') && metasOk ? (metaDe(anoMes()) ? `<h2 class="s">Metas de ${esc(nomeMes(anoMes(), 1))} <button class="lnk" type="button" data-tab="metas">ver tudo</button></h2>${barrasMetas(anoMes(), true)}` : admin() ? `<button class="todo meta-def" type="button" data-tab="metas"><b>!</b><span>Defina as metas de ${esc(nomeMes(anoMes(), 1))}</span></button>` : '') : ''}
   ${gestao() ? painelDash() + relBloco() : ''}
   <h2 class="s">Gestão da equipe</h2>
@@ -277,7 +278,7 @@ function equipeAntiga(){
 }
 let finCarr = false, cbCarr = false;
 function render(){
-  if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
+  if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono' || tab === 'painel') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
   if(!hojeCarr && tab === 'hoje' && eu){ hojeCarr = true; carregarHoje().then(render); }
   if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
   if(!cbCarr && tab === 'vmclub' && filtroClub === 'uso' && gestao()){ cbCarr = true; carregarCB().then(render); }
@@ -1921,7 +1922,7 @@ function viewDono(){
   const cores = l => l.map((x, i) => ({ ...x, c: i === 0 ? '' : x.v > l[i - 1].v ? 'up' : x.v < l[i - 1].v ? 'down' : 'mid' }));
   const pos = fb30.filter(f => f.nota >= 4).length, med = fb30.filter(f => f.nota === 3).length, neg = fb30.filter(f => f.nota <= 2).length;
   const R = 52, C = 2 * Math.PI * R;
-  return `<div class="hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>Gestão do <em>dono</em></h1></div><button type="button" class="btn y" data-pdfmes="1">${IC(ICONES.relatorio)}PDF do mês</button></div>${brush}
+  return `<div class="hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>Gestão do <em>dono</em></h1></div><button type="button" class="btn y" data-pdfmes="1">${IC(ICONES.relatorio)}PDF do mês</button></div>${brush}${blocoFatDono()}
   <div class="dono-top">
     <div class="chart saude"><h3>Saúde da barbearia</h3>
       <div class="saude-in"><svg viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Nota ${score ?? '-'} de 100"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#ececec" stroke-width="10"/>${score !== null ? `<circle cx="60" cy="60" r="${R}" fill="none" class="ring-${cor}" stroke-width="10" stroke-dasharray="${(C * score / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/>` : ''}<text x="60" y="66" text-anchor="middle" font-size="30" font-weight="700" fill="#0a0a0a">${score ?? '-'}</text></svg>
@@ -2621,6 +2622,24 @@ function fichaHTML(nome, tel){
   <div class="acts"><div>${c ? `<button type="button" class="btn g" data-fichaedita="${esc(c.id)}">Editar cadastro</button>` : ''}</div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
 }
 document.addEventListener('click', e => { const el = e.target.closest('[data-ficha]'); if(!el || e.target.closest('a.btn,button.btn')) return; e.preventDefault(); abrirFicha(el.dataset.ficha, el.dataset.fichatel || ''); });
+
+/* ================= FATURAMENTO NO PAINEL DO DONO (R$ só para quem vê o Financeiro) ================= */
+function blocoFatDono(){
+  if(!pode('financeiro')) return '';
+  if(!finCarr || !finOk) return '';
+  if(!fin.length) return `<div class="chart fat-dono"><h3>Faturamento</h3><p class="vazio">Importe o relatório financeiro para ver o faturamento aqui. <button type="button" class="lnk" data-tab="importar">Importar</button></p></div>`;
+  const m = anoMes(), ma = addMes(m, -1), dia = +hoje().slice(8, 10), diasMes = +ultDia(m).slice(8, 10);
+  const S = finStats(fin.filter(f => f.dia >= m + '-01' && f.dia <= hoje()));
+  const P = finStats(fin.filter(f => f.dia >= ma + '-01' && f.dia <= ma + '-' + String(Math.min(dia, +ultDia(ma).slice(8, 10))).padStart(2, '0')));
+  const PT = finStats(fin.filter(f => f.dia.slice(0, 7) === ma));
+  const ultImp = fin.reduce((x, f) => f.dia > x ? f.dia : x, '');
+  const proj = dia ? S.total / dia * diasMes : 0;
+  const dl = (a, b) => { if(!b) return ''; const d = Math.round((a - b) / b * 100); return d ? `<span class="${d > 0 ? 't-up' : 't-down'}">${d > 0 ? '+' : ''}${d}%</span> vs mesmo dia de ${esc(nomeMes(ma))}` : `igual a ${esc(nomeMes(ma))}`; };
+  const k = (v, t, s) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+  return `<h2 class="s">Faturamento <button class="lnk" type="button" data-tab="financeiro">ver Financeiro</button></h2>
+  <div class="kpis fat-dono">${k(brl(S.total, 0), `faturamento de ${esc(nomeMes(m, 1))}`, dl(S.total, P.total))}${k(brl(proj, 0), 'projeção do mês', `${esc(nomeMes(ma))} fechou em ${brl(PT.total, 0)}`)}${k(brl(S.comR, 0), 'comandas', `${S.pagas} avulsos · ${dl(S.comR, P.comR)}`)}${k(brl(S.assR, 0), 'assinaturas VM Club', dl(S.assR, P.assR))}${k(brl(S.ticket, 2), 'ticket médio do avulso', `${esc(nomeMes(ma))}: ${brl(PT.ticket, 2)}`)}</div>
+  ${ultImp && ultImp < addDias(hoje(), -2) ? `<p class="count">Dados até ${esc(fmtData(ultImp))}. Importe o relatório financeiro para atualizar.</p>` : ''}`;
+}
 
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
