@@ -19,6 +19,8 @@ const IC = (d) => `<svg class="ic" viewBox="0 0 24 24" width="22" height="22" fi
 const ICONES = {
   novos:'<circle cx="10" cy="8" r="4"/><path d="M3 21v-1a7 7 0 0 1 11-5.7"/><path d="M19 14v6M16 17h6"/>',
   relatorio:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  performance:'<path d="M3 20h18"/><path d="M6 16v-4"/><path d="M11 16V8"/><path d="M16 16v-6"/><path d="M4 9l5-4 4 3 7-5"/>',
+  meudesempenho:'<path d="M3 20h18"/><path d="M6 16v-4"/><path d="M11 16V8"/><path d="M16 16v-6"/><path d="M4 9l5-4 4 3 7-5"/>',
   painel:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
   ideias:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   estrategias:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
@@ -206,6 +208,8 @@ function tabs(){
   G('Gestão');
   add(admin() ? ['painel','gestaodono','metas'] : ['painel','metas'], admin() ? 'Painel do dono' : 'Painel', 0, 'painel');
   add('financeiro', 'Financeiro', 0);
+  if(admin()) add('performance', 'Bold Performance', 0);
+  else if(meuBarb()) add('meudesempenho', 'Meu desempenho', 0);
   add('cashbarber', 'Relatórios Cash Barber', cbOk && gestao() ? cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).length : 0);
   G('Configurações');
   add('equipe', 'Equipe', pend);
@@ -285,12 +289,14 @@ function render(){
   if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
   if(!cbCarr && tab === 'vmclub' && filtroClub === 'uso' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!barbsCarr && tab === 'equipe' && admin()){ barbsCarr = true; Promise.all([carregarBarbs(), finCarr || !pode('financeiro') ? 0 : (finCarr = true, carregarFin()), cbCarr || !gestao() ? 0 : (cbCarr = true, carregarCB())]).then(render); }
+  if(!perfCarr && (tab === 'performance' || tab === 'meudesempenho')){ perfCarr = true; carregarPerf().then(render); }
+  if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : secao(tab));
-  $('#fab').hidden = tab === 'hoje' || tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'hoje' || tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -1584,7 +1590,8 @@ const PADRAO_ACESSO = {
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
 function pode(k){
   if(!eu) return false; if(admin()) return true;
-  if(k === 'equipe' || k === 'admin') return false; if(k === 'painel' || k === 'hoje') return true;
+  if(k === 'equipe' || k === 'admin' || k === 'performance') return false; if(k === 'painel' || k === 'hoje') return true;
+  if(k === 'meudesempenho') return !!meuBarb();
   return acessosDe(eu).includes(k);
 }
 const SQL_LINK = 'https://supabase.com/dashboard/project/ivdehgxtwsewgapkieac/sql/new';
@@ -2562,7 +2569,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Painel', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', admin: 'Backup e administração' };
+const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Painel', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
@@ -2699,6 +2706,263 @@ window.vmBoldProgresso = async (id, pct, etapa) => {
 async function fechaPedido(id, st, resumo){
   try{ await sb.from('bold_comandos').update({ status: st, progresso: 100, etapa: String(resumo || '').slice(0, 140), fim: new Date().toISOString() }).eq('id', id); }catch(x){}
 }
+
+/* ================= BOLD PERFORMANCE (níveis, comissão e Nota Bold dos barbeiros) ================= */
+// Regras (fácil de mudar)
+const NIVEIS = [
+  { k: 'base', nome: 'Base', min: 0, pct: 35, c: '' },
+  { k: 'n1', nome: 'Nível 1', min: 8000, pct: 37, c: 'mid' },
+  { k: 'n2', nome: 'Nível 2', min: 12000, pct: 38, c: 'mid' },
+  { k: 'n3', nome: 'Nível 3', min: 15000, pct: 40, c: 'up' },
+  { k: 'lider', nome: 'Líder', min: 17000, pct: 45, c: 'up', extra: 'retorno acima de 75% e nota das avaliações 4,9' }
+];
+const DIAS_TRAB_MES = 26;
+const INDIC = [
+  { k: 'retorno', nome: 'Retorno de clientes', meta: 70, peso: 25, suf: '%' },
+  { k: 'extras', nome: 'Serviços extras a cada 100 atendimentos', meta: 30, peso: 20 },
+  { k: 'prod', nome: 'Produtos a cada 100 atendimentos', meta: 5, peso: 15, dec: 1 },
+  { k: 'club', nome: 'Vendas do VM Club', meta: 3, peso: 15, ritmo: true },
+  { k: 'faltas', nome: 'Faltas (menos é melhor)', meta: 3, peso: 10, suf: '%', inv: true, dec: 1 },
+  { k: 'aval', nome: 'Avaliações (5 no mês, média 4,9)', meta: 5, peso: 10, ritmo: true },
+  { k: 'atend', nome: 'Atendimentos finalizados', meta: 250, peso: 5, ritmo: true }
+];
+const PRECOS_EXTRAS = [['sobrancelha', 20], ['pezinho', 20], ['hidratação', 35], ['limpeza facial', 48], ['pigmentação da barba', 30]];
+const PRODUTO_DICA = ['pomada All Ways', 75];
+let perf = [], perfDest = [], perfOk = true, perfCarr = false, perfSub = 'geral', perfMes = '', perfBarb = '', perfVerComo = '', recordeCasa = null;
+async function carregarPerf(){
+  const [a, b] = await Promise.all([sb.from('bold_perf_mes').select('*').order('mes').range(0, 1999), sb.from('bold_perf_destaques').select('*').order('dia', { ascending: false }).range(0, 999)]);
+  if(a.error){ perfOk = !/does not exist|relation|schema cache/i.test(a.error.message); perf = []; } else { perfOk = true; perf = a.data; }
+  perfDest = b.error ? [] : b.data;
+  try{ const r = await sb.rpc('recorde_casa'); recordeCasa = r.error ? null : r.data; }catch(x){ recordeCasa = null; }
+  if(!barbsCarr){ barbsCarr = true; await carregarBarbs(); }
+}
+const fmtNum = (v, dec) => v === null || v === undefined || isNaN(v) ? '–' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 });
+const fatDe = r => r ? Number(r.fat_avulso || 0) + Number(r.fat_produtos || 0) + Number(r.pote || 0) : 0;
+function diasPassados(mes){
+  const fim = mes === anoMes() ? hoje() : ultDia(mes); let n = 0;
+  for(let d = mes + '-01'; d <= fim; d = addDias(d, 1)) if(new Date(d + 'T12:00').getDay() !== 0) n++;
+  return Math.min(DIAS_TRAB_MES, n);
+}
+const fracMes = mes => mes === anoMes() ? Math.max(1, diasPassados(mes)) / DIAS_TRAB_MES : 1;
+function valorInd(r, k){
+  if(!r) return null; const at = Number(r.atendimentos || 0);
+  return k === 'retorno' ? (r.retorno_pct ?? null) : k === 'extras' ? (at && r.extras !== null && r.extras !== undefined ? r.extras / at * 100 : null) : k === 'prod' ? (at && r.produtos_qtd !== null && r.produtos_qtd !== undefined ? r.produtos_qtd / at * 100 : null)
+    : k === 'club' ? r.club_vendas : k === 'faltas' ? (r.faltas_pct ?? null) : k === 'aval' ? r.aval_qtd : k === 'atend' ? at : null;
+}
+function avaliaInd(x, r){
+  const v = valorInd(r, x.k), meta = x.ritmo ? x.meta * fracMes(r.mes) : x.meta;
+  if(v === null) return { v, meta, pts: 0, c: '', ratio: 0 };
+  let ratio, c;
+  if(x.inv){ ratio = v <= x.meta ? 1 : v >= 6 ? 0 : (6 - v) / (6 - x.meta); c = v <= x.meta ? 'up' : v <= 5 ? 'mid' : 'down'; }
+  else if(x.k === 'aval'){ const q = Math.min(1, v / meta), m = r.aval_media ? Math.min(1, r.aval_media / 4.9) : (v ? 1 : 0); ratio = q * m; c = ratio >= 1 ? 'up' : ratio >= 0.8 ? 'mid' : 'down'; }
+  else { ratio = Math.min(1, v / meta); c = ratio >= 1 ? 'up' : ratio >= 0.8 ? 'mid' : 'down'; }
+  return { v, meta, pts: ratio * x.peso, c, ratio };
+}
+const notaBold = r => r ? Math.round(INDIC.reduce((s, x) => s + avaliaInd(x, r).pts, 0)) : 0;
+function nivelBruto(r){
+  const f = fatDe(r); let n = NIVEIS[0];
+  for(const x of NIVEIS){ if(f < x.min) continue; if(x.k === 'lider' && !((r.retorno_pct || 0) > 75 && (r.aval_media || 0) >= 4.9)) continue; n = x; }
+  return n;
+}
+const travaSubida = r => (r.retorno_pct !== null && r.retorno_pct < 60) || (r.faltas_pct || 0) > 5;
+function historicoNivel(nome){ // nível que vale em cada mês: sobe ou cai depois de 2 meses seguidos no nível novo
+  const meses = perf.filter(r => r.barbeiro === nome && r.mes < anoMes()).sort((a, b) => a.mes.localeCompare(b.mes));
+  let cur = null, pend = null; const out = {};
+  for(const r of meses){
+    const raw = nivelBruto(r), iR = NIVEIS.indexOf(raw);
+    if(!cur){ cur = raw; out[r.mes] = cur; continue; }
+    const iC = NIVEIS.indexOf(cur);
+    if(iR === iC || (iR > iC && travaSubida(r))) pend = null;
+    else if(pend === raw){ cur = raw; pend = null; } else pend = raw;
+    out[r.mes] = cur;
+  }
+  return { porMes: out, atual: cur || NIVEIS[0], pendente: pend };
+}
+function infoBarb(nome, mes){
+  const b = barbs.find(x => x.nome === nome) || { nome, comissao_min: 35 };
+  const r = perf.find(x => x.barbeiro === nome && x.mes === mes) || null;
+  const h = historicoNivel(nome), nivel = mes < anoMes() ? (h.porMes[mes] || h.atual) : h.atual, iN = NIVEIS.indexOf(nivel);
+  const prox = NIVEIS[iN + 1] || null, pct = Math.max(nivel.pct, Number(b.comissao_min || 0));
+  const fat = fatDe(r), dp = diasPassados(mes), resta = Math.max(1, DIAS_TRAB_MES - dp), proj = mes === anoMes() ? fat / Math.max(1, dp) * DIAS_TRAB_MES : fat;
+  const comReal = r && (r.com_servicos !== null && r.com_servicos !== undefined);
+  const comissao = r ? (comReal ? Number(r.com_servicos || 0) + Number(r.com_produtos || 0) : (Number(r.fat_avulso || 0) + Number(r.pote || 0)) * pct / 100 + Number(r.fat_produtos || 0) * 0.10) : 0;
+  const comProx = prox && r ? (Number(r.fat_avulso || 0) + Number(r.pote || 0)) * Math.max(prox.pct, pct) / 100 + Number(r.fat_produtos || 0) * 0.10 : null;
+  const ritmoNivel = nivelBruto({ ...(r || {}), fat_avulso: proj, fat_produtos: 0, pote: 0 });
+  const ant = historicoNivel(nome).porMes[addMes(anoMes(), -2)];
+  return { b, r, nivel, prox, pct, fat, dp, resta, proj, comissao, comReal, comProx, nota: notaBold(r), ritmoNivel, h, mudou: ant && ant !== h.atual };
+}
+function barbsPerf(){
+  const nomes = [...new Set(perf.map(r => r.barbeiro))];
+  return nomes.filter(n => { const b = barbs.find(x => x.nome === n); return b ? b.perf_aparece !== false && b.ativo !== false : !/vin[ií]cius/i.test(n); });
+}
+function dicasPerf(I){
+  const r = I.r; if(!r) return [];
+  const out = [], av = Object.fromEntries(INDIC.map(x => [x.k, avaliaInd(x, r)]));
+  if(av.retorno.c !== 'up' && av.retorno.v !== null) out.push(['down', `Clientes não estão voltando (${fmtNum(av.retorno.v, 1)}%)`, 'No fim de cada corte, já deixar o próximo horário marcado em 15 a 20 dias. Mandar mensagem no 20º dia para quem não marcou.']);
+  if(av.extras.c !== 'up' && av.extras.v !== null){ const falta = Math.max(1, Math.ceil(r.atendimentos / Math.max(1, I.dp) * 0.3 - r.extras / Math.max(1, I.dp))); out.push(['mid', `Poucos serviços extras (${fmtNum(av.extras.v)} a cada 100)`, `Oferecer sobrancelha ou pezinho (R$ 20) a ${falta} cliente${falta > 1 ? 's' : ''} por dia. Hidratação (R$ 35) para quem tem cabelo seco.`]); }
+  if(av.prod.c !== 'up' && av.prod.v !== null) out.push(['mid', `Vende poucos produtos (${fmtNum(av.prod.v, 1)} a cada 100)`, `Finalizar o cabelo com a ${PRODUTO_DICA[0]} (R$ ${PRODUTO_DICA[1]}) e dizer como usar em casa. 1 produto por dia já bate a meta.`]);
+  if(av.club.c !== 'up') out.push(['mid', `Vendas do VM Club abaixo da meta (${r.club_vendas})`, 'Oferecer o Prime para quem vem toda semana ou a cada 15 dias. A recepção pode lembrar na hora do pagamento.']);
+  if(av.faltas.c === 'down') out.push(['down', `Faltas altas (${fmtNum(r.faltas_pct, 1)}%)`, 'Confirmar os horários do dia seguinte pelo WhatsApp até as 18h.']);
+  const forte = INDIC.map(x => [x, av[x.k]]).filter(([, a]) => a.v !== null).sort((a, b) => b[1].ratio - a[1].ratio)[0];
+  if(forte && forte[1].c === 'up') out.push(['up', `Ponto forte: ${forte[0].nome.toLowerCase()}`, 'Continue assim e ensine a técnica na reunião de equipe.']);
+  return out.slice(0, 4);
+}
+const chipNivel = (n, pct) => `<span class="pf-nivel pf-${n.k}">${esc(n.nome)}${pct ? ' · ' + pct + '%' : ''}</span>`;
+function barraNivel(I){
+  if(!I.prox) return `<p class="pf-sub">Nível máximo. ${I.nivel.k === 'lider' ? 'Parabéns!' : ''}</p>`;
+  const de = I.nivel.min, ate = I.prox.min, p = Math.max(0, Math.min(100, (I.fat - 0) / ate * 100)), falta = Math.max(0, ate - I.fat);
+  return `<div class="pf-barra"><i style="width:${p.toFixed(1)}%"></i></div><p class="pf-sub">${falta ? `Faltam <b>${brl(falta, 0)}</b> para o ${esc(I.prox.nome)}${I.r && I.r.mes === anoMes() ? ` · <b>${brl(falta / I.resta, 0)} por dia</b> nos ${I.resta} dias que faltam` : ''}` : `Bateu o faturamento do ${esc(I.prox.nome)}${I.prox.extra ? ' (o Líder também pede ' + esc(I.prox.extra) + ')' : ''}`}</p>`;
+}
+function indicadoresHTML(r){
+  return `<div class="pf-ind">${INDIC.map(x => { const a = avaliaInd(x, r), w = a.v === null ? 0 : x.inv ? Math.min(100, a.v / 6 * 100) : Math.min(100, a.v / (a.meta * 1.25) * 100), mk = x.inv ? x.meta / 6 * 100 : 80;
+    return `<div class="pf-i"><span>${esc(x.nome)}</span><div class="pf-ib"><i class="${a.c}" style="width:${w.toFixed(1)}%"></i><s style="left:${mk}%"></s></div><b>${a.v === null ? '–' : fmtNum(a.v, x.dec) + (x.suf || '')} <small>/ ${x.inv ? 'até ' : ''}${fmtNum(x.meta)}${x.suf || ''}${x.ritmo ? ' no mês' : ''}</small></b></div>`; }).join('')}
+    <p class="pf-nota-leg">Traço preto = meta${r && r.mes === anoMes() ? ' até hoje (vendas, avaliações e atendimentos contam pelo ritmo do mês)' : ''}.</p></div>`;
+}
+const dtDest = (d, ano) => d.detalhe === 'sem data' ? 'em ' + esc(nomeMes(d.dia.slice(0, 7), 1)) : esc(ano ? fmtData(d.dia) : fmtData(d.dia).slice(0, 5));
+function destaquesDe(nome, mes){
+  const l = perfDest.filter(d => d.barbeiro === nome), doMes = l.filter(d => d.dia.slice(0, 7) === mes), ano = l.filter(d => d.dia.slice(0, 4) === mes.slice(0, 4));
+  const max = (arr, t) => arr.filter(d => d.tipo === t).sort((a, b) => b.valor - a.valor)[0];
+  return { diaMes: max(doMes, 'melhor_dia'), diaAno: max(ano, 'melhor_dia'), comMes: max(doMes, 'maior_comanda'), comAno: max(ano, 'maior_comanda') };
+}
+function viewPerf(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Níveis, comissão e Nota Bold da equipe · só você vê</p><h1>Bold <em>Performance</em></h1></div></div>${brush}`;
+  if(!perfCarr) return cab + '<p class="lead">Carregando…</p>';
+  if(!perfOk) return cab + `<div class="empty">Falta preparar o banco: rode o arquivo <b>schema-bold-performance.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor</a>.</div>`;
+  if(perfVerComo) return `<div class="pf-prev"><span>Prévia: assim o <b>${esc(primeiro(perfVerComo))}</b> vê no celular dele</span><button type="button" class="btn g" id="pfSaiPrev">Voltar</button></div><div class="pf-fone">${viewMeu(perfVerComo, perfMes)}</div>`;
+  if(!perf.length) return cab + '<div class="empty">Ainda não há números dos barbeiros. O robô Bold vai importar os relatórios do mês do Cash Barber.</div>';
+  const meses = [...new Set(perf.map(r => r.mes))].sort().reverse(); if(!meses.includes(perfMes)) perfMes = meses[0];
+  const nomes = barbsPerf(); if(!nomes.includes(perfBarb)) perfBarb = nomes[0] || '';
+  const SUB = [['geral', 'Visão geral'], ['ranking', 'Ranking'], ['barbeiro', 'Por barbeiro'], ['carreira', 'Plano de carreira'], ['equipe', 'Quem aparece e % mínimo']];
+  const topo = `<div class="filt">${SUB.map(([k, n]) => `<button type="button" data-pfsub="${k}" aria-pressed="${perfSub === k}">${n}</button>`).join('')}</div>
+    ${perfSub !== 'carreira' && perfSub !== 'equipe' ? `<div class="pf-meses">${meses.slice(0, 6).map(m => `<button type="button" data-pfmes="${m}" aria-pressed="${m === perfMes}">${esc(nomeMes(m, true))}${m === anoMes() ? ' (até hoje)' : ''}</button>`).join('')}</div>` : ''}`;
+  const Is = nomes.map(n => ({ n, ...infoBarb(n, perfMes) })).filter(I => I.r);
+  let corpo = '';
+  if(perfSub === 'geral'){
+    const tot = Is.reduce((s, I) => s + I.fat, 0), proj = Is.reduce((s, I) => s + I.proj, 0), notaM = Is.length ? Math.round(Is.reduce((s, I) => s + I.nota, 0) / Is.length) : 0;
+    const dest = perfDest.filter(d => d.dia.slice(0, 7) === perfMes && nomes.includes(d.barbeiro));
+    const mDia = dest.filter(d => d.tipo === 'melhor_dia').sort((a, b) => b.valor - a.valor)[0], mCom = dest.filter(d => d.tipo === 'maior_comanda').sort((a, b) => b.valor - a.valor)[0];
+    const rec = perfDest.filter(d => d.tipo === 'maior_comanda').sort((a, b) => b.valor - a.valor)[0];
+    const alertas = [];
+    for(const I of Is){
+      if(I.r.mes === anoMes() && I.prox){ const ok = I.proj >= I.prox.min; alertas.push([ok ? 'up' : 'mid', `${I.n}: ${ok ? 'no ritmo do ' + I.prox.nome : 'abaixo do ritmo do ' + I.prox.nome}`, `Projeção ${brl(I.proj, 0)} · precisa de ${brl(I.prox.min, 0)}`]); }
+      if(I.r.retorno_pct !== null && I.r.retorno_pct < 60) alertas.push(['down', `${I.n}: retorno baixo (${fmtNum(I.r.retorno_pct, 1)}%)`, 'Segura a subida de nível.']);
+      if((I.r.faltas_pct || 0) > 5) alertas.push(['down', `${I.n}: faltas acima de 5% (${fmtNum(I.r.faltas_pct, 1)}%)`, 'Segura a subida de nível.']);
+      if(I.mudou) alertas.push(['mid', `${I.n} mudou para ${I.h.atual.nome}`, `Atualize a comissão no Cash Barber para ${Math.max(I.h.atual.pct, Number(I.b.comissao_min || 0))}%.`]);
+    }
+    const ord = { down: 0, mid: 1, up: 2 }; alertas.sort((a, b) => ord[a[0]] - ord[b[0]]);
+    corpo = `<div class="kpis">${[[brl(tot, 0), 'faturamento da equipe', perfMes === anoMes() ? `${Is[0] ? Is[0].dp : 0} de ${DIAS_TRAB_MES} dias` : ''], [brl(proj, 0), perfMes === anoMes() ? 'projeção do mês' : 'fechou o mês', ''], [notaM, 'Nota Bold média', 'de 0 a 100'], [Is.reduce((s, I) => s + I.comissao, 0) ? brl(Is.reduce((s, I) => s + I.comissao, 0), 0) : '–', 'comissões do mês', Is.some(I => !I.comReal) ? 'estimada' : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
+    <div class="pf-duas"><div><h2 class="s">Destaques</h2><div class="pf-dest">
+      ${mDia ? `<div><small>Melhor dia do mês</small><b>${brl(mDia.valor, 0)}</b><span>${esc(mDia.barbeiro)} · ${dtDest(mDia)}${mDia.atend ? ' · ' + mDia.atend + ' atendimentos' : ''}</span></div>` : ''}
+      ${mCom ? `<div><small>Maior comanda do mês</small><b>${brl(mCom.valor, 0)}</b><span>${esc(mCom.barbeiro)} · ${dtDest(mCom)}</span></div>` : ''}
+      ${rec ? `<div class="pf-rec"><small>🏆 Recorde da casa</small><b>${brl(rec.valor, 0)}</b><span>${esc(rec.barbeiro)} · ${dtDest(rec, 1)}</span></div>` : ''}
+      ${!mDia && !mCom && !rec ? '<p class="vazio">Sem destaques importados neste mês.</p>' : ''}</div></div>
+    <div><h2 class="s">Alertas</h2>${alertas.length ? alertas.map(([c, t, s]) => `<div class="hj hj-${c}"><i class="hj-dot"></i><div class="hj-t"><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`).join('') : '<p class="vazio">Nenhum alerta.</p>'}</div></div>`;
+  }
+  if(perfSub === 'ranking'){
+    corpo = `<div class="pf-rank">${Is.sort((a, b) => b.nota - a.nota).map((I, i) => `<button type="button" class="pf-rk" data-pfver="${esc(I.n)}"><span class="pf-pos">${i + 1}º</span><span class="pf-rk-n"><b>${esc(I.n)}</b>${chipNivel(I.nivel, I.pct)}<small>${brl(I.fat, 0)}${I.r.mes === anoMes() ? ' · projeção ' + brl(I.proj, 0) : ''}</small>${barraNivel(I)}</span><span class="pf-nota pf-n-${I.nota >= 80 ? 'up' : I.nota >= 60 ? 'mid' : 'down'}">${I.nota}</span></button>`).join('')}</div>
+    <p class="count">Nota Bold de 0 a 100: retorno 25, serviços extras 20, produtos 15, VM Club 15, faltas 10, avaliações 10, atendimentos 5. Toque num barbeiro para ver tudo dele.</p>`;
+  }
+  if(perfSub === 'barbeiro'){
+    const I = infoBarb(perfBarb, perfMes), d = destaquesDe(perfBarb, perfMes), dc = dicasPerf(I);
+    const hist = perf.filter(r => r.barbeiro === perfBarb).sort((a, b) => a.mes.localeCompare(b.mes)).slice(-12);
+    const serie = hist.map(r => { const n = r.mes < anoMes() ? (I.h.porMes[r.mes] || nivelBruto(r)) : nivelBruto({ ...r, fat_avulso: infoBarb(perfBarb, r.mes).proj, fat_produtos: 0, pote: 0 }); return { rotulo: nomeMes(r.mes), v: Math.round(fatDe(r)), t: (fatDe(r) / 1000).toFixed(1).replace('.', ',') + 'k', c: n.c, dica: `${nomeMes(r.mes, 1)}: ${brl(fatDe(r), 0)} · ${n.nome} · nota ${notaBold(r)}` }; });
+    corpo = `<div class="pf-chips">${nomes.map(n => `<button type="button" data-pfbarb="${esc(n)}" aria-pressed="${n === perfBarb}">${esc(n)}</button>`).join('')}</div>
+    ${!I.r ? '<div class="empty">Sem números deste barbeiro no mês.</div>' : `
+    <div class="pf-cab"><div><h2>${esc(perfBarb)}</h2>${chipNivel(I.nivel, I.pct)} <span class="pf-sub">${I.r.atendimentos} atendimentos${I.b.desde ? ' · na casa desde ' + esc(fmtData(I.b.desde)) : ''}</span></div><span class="pf-nota pf-n-${I.nota >= 80 ? 'up' : I.nota >= 60 ? 'mid' : 'down'} pf-nota-g">${I.nota}</span></div>
+    <div class="kpis">${[[brl(I.fat, 0), 'faturamento', `avulso ${brl(I.r.fat_avulso, 0)} · produtos ${brl(I.r.fat_produtos, 0)} · assinaturas ${brl(I.r.pote, 0)}`], [brl(I.comissao, 0), `comissão (${I.pct}%)`, (I.comReal ? 'do Cash Barber' : 'estimada') + (I.comProx ? ` · no ${I.prox.nome} seria ${brl(I.comProx, 0)}` : '')], [I.r.mes === anoMes() ? brl(I.proj, 0) : I.nivel.nome, I.r.mes === anoMes() ? 'projeção do mês' : 'nível no mês', I.r.mes === anoMes() ? 'ritmo do ' + I.ritmoNivel.nome : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
+    <div class="chart">${barraNivel(I)}</div>
+    <div class="pf-duas"><div><div class="chart"><h3>Indicadores do mês × meta</h3>${indicadoresHTML(I.r)}</div>
+      <div class="chart"><h3>Evolução em 2026 (cor = nível)</h3>${barras(serie, 'Faturamento por mês')}</div></div>
+    <div><div class="chart"><h3>Dicas do Bold para o ${esc(primeiro(perfBarb))}</h3>${dc.map(([c, t, s]) => `<div class="pf-dica pf-d-${c}"><b>${esc(t)}</b><span>${esc(s)}</span></div>`).join('') || '<p class="vazio">Tudo dentro da meta.</p>'}</div>
+      <div class="chart"><h3>Recordes</h3><div class="fc-p">${[['Melhor dia do mês', d.diaMes], ['Melhor dia do ano', d.diaAno], ['Maior comanda do mês', d.comMes], ['Maior comanda do ano', d.comAno]].map(([k, x]) => `<div class="fc-pi"><span>${k}</span><span>${x ? brl(x.valor, 0) + ' · ' + dtDest(x) : '–'}</span></div>`).join('')}</div></div>
+      <div class="pf-acts"><button type="button" class="btn pr" data-pfpdf="${esc(perfBarb)}">PDF da reunião individual</button>${I.b.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt({ telefone: I.b.telefone }, `Fala, ${primeiro(perfBarb)}! Seu resumo de ${nomeMes(perfMes, 1)}: ${brl(I.fat, 0)} de faturamento, ${I.nivel.nome} (${I.pct}%), Nota Bold ${I.nota}. ${I.prox ? `Faltam ${brl(Math.max(0, I.prox.min - I.fat), 0)} para o ${I.prox.nome}.` : ''} Veja tudo no app, em Meu desempenho.`))}">Enviar no WhatsApp</a>` : ''}<button type="button" class="btn g" data-pfprev="${esc(perfBarb)}">Ver como ele vê</button></div></div></div>`}`;
+  }
+  if(perfSub === 'carreira'){
+    const atual = nomes.map(n => ({ n, ...infoBarb(n, anoMes()) }));
+    corpo = `<div class="pf-carr">${NIVEIS.slice().reverse().map(nv => `<div class="pf-cn"><div class="pf-cn-t">${chipNivel(nv)}<b>${nv.min ? 'a partir de ' + brl(nv.min, 0) : 'até ' + brl(NIVEIS[1].min - 1, 0)}</b><span>${nv.pct}% de comissão${nv.extra ? ' · ' + esc(nv.extra) : ''}</span></div><div class="pf-cn-p">${atual.filter(I => I.nivel === nv).map(I => `<span>${esc(I.n)}</span>`).join('') || '<small>ninguém ainda</small>'}</div></div>`).join('')}</div>
+    <div class="chart"><h3>Regras</h3><ul class="pf-reg"><li>Faturamento do mês = serviços avulsos + produtos + parte das assinaturas do VM Club.</li><li>Sobe ou cai de nível depois de <b>2 meses seguidos</b> no nível novo.</li><li>Retorno abaixo de 60% ou faltas acima de 5% no mês seguram a subida.</li><li>A comissão é a maior entre a do nível e o % mínimo do barbeiro.</li><li>Quando o nível muda, o app avisa para atualizar a % no Cash Barber.</li></ul></div>`;
+  }
+  if(perfSub === 'equipe'){
+    const dono = eu.papel === 'dono', l = [...new Set([...barbs.map(b => b.nome), ...perf.map(r => r.barbeiro)])].sort();
+    corpo = `<p class="count">Escolha quem aparece no Bold Performance e o % mínimo de comissão de cada um (só você muda o %). A conta do barbeiro é ligada em Equipe > Barbeiros da casa.</p>
+    <div class="list">${l.map(n => { const b = barbs.find(x => x.nome === n); const ap = b ? b.perf_aparece !== false : !/vin[ií]cius/i.test(n);
+      return `<div class="pessoa"><span><b>${esc(n)}</b> ${b ? '' : '<small class="count">sem cadastro em Barbeiros da casa</small>'}</span><div class="pf-eq">${b ? `<label class="chk"><input type="checkbox" data-pfaparece="${esc(n)}" ${ap ? 'checked' : ''}> Aparece</label><label>% mínimo <input type="number" min="30" max="60" step="1" value="${esc(String(b.comissao_min ?? 35))}" data-pfmin="${esc(n)}" ${dono ? '' : 'disabled'}></label><label>Conta <select data-pfconta="${esc(n)}"><option value="">sem conta</option>${perfis.filter(p => p.aprovado && p.papel === 'equipe').map(p => `<option value="${esc(p.id)}" ${b.perfil_id === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>` : ''}</div></div>`; }).join('')}</div>`;
+  }
+  return cab + topo + corpo;
+}
+// ---- Celular do barbeiro: só os dados dele ----
+const meuBarb = () => (barbs.find(b => b.perfil_id === eu?.id) || {}).nome || '';
+function viewMeu(nomeForcado, mesF){
+  const nome = nomeForcado || meuBarb();
+  if(!nome) return '<div class="empty">Sua conta ainda não está ligada ao seu nome de barbeiro. Peça ao Vinicius para ligar em Equipe.</div>';
+  if(!perfCarr) return '<p class="lead">Carregando…</p>';
+  if(!perfOk) return '<div class="empty">Em breve.</div>';
+  const ms = perf.filter(x => x.barbeiro === nome).map(x => x.mes).sort(), mes = mesF || (ms.includes(anoMes()) ? anoMes() : ms[ms.length - 1] || anoMes()), agora = mes === anoMes(), I = infoBarb(nome, mes), r = I.r, d = destaquesDe(nome, mes), dc = dicasPerf(I);
+  if(!r) return `<div class="hd"><h1>Olá, <em>${esc(primeiro(nome))}</em></h1></div><div class="empty">Os números de ${esc(nomeMes(mes, 1))} ainda não chegaram. O robô Bold atualiza todo dia.</div>`;
+  const porDiaAt = r.atendimentos / Math.max(1, I.dp), ticket = r.atendimentos ? (Number(r.fat_avulso) + Number(r.pote)) / r.atendimentos : 0;
+  const extrasDia = Math.max(1, Math.round(porDiaAt * 0.3 - r.extras / Math.max(1, I.dp))), feitoK = 'vm-meu-' + hoje();
+  let F = {}; try{ F = JSON.parse(localStorage.getItem(feitoK) || '{}'); }catch(x){}
+  const tarefas = [['ag', `${Math.round(porDiaAt)} atendimentos na agenda`, brl(porDiaAt * ticket, 0)], ['ex', `Oferecer sobrancelha ou pezinho a ${extrasDia} cliente${extrasDia > 1 ? 's' : ''}`, '+ ' + brl(extrasDia * 20, 0)], ['pr', `Vender 1 ${PRODUTO_DICA[0]} (R$ ${PRODUTO_DICA[1]})`, '+ ' + brl(PRODUTO_DICA[1], 0)], ['cl', 'Oferecer o VM Club a 2 clientes avulsos', '+ Club']];
+  const selos = []; if((r.retorno_pct || 0) >= 75) selos.push(['up', 'Rei do retorno']); if(r.club_vendas >= 3) selos.push(['mid', `${r.club_vendas} vendas do Club`]); if((r.faltas_pct ?? 9) <= 1) selos.push(['', 'Agenda limpa']); if(I.nota >= 80) selos.push(['up', `Nota Bold ${I.nota}`]);
+  return `<div class="hd"><div><p class="eyebrow">${esc(nomeMes(mes, 1))}${agora ? ` · dia ${I.dp} de ${DIAS_TRAB_MES}` : ' · mês fechado'}</p><h1>Olá, <em>${esc(primeiro(nome))}</em></h1></div></div>
+  <div class="pf-meu">${chipNivel(I.nivel, I.pct)}</div>
+  <div class="chart pf-meta"><p class="pf-big"><b>${brl(I.fat, 0)}</b>${I.prox ? ` de ${brl(I.prox.min, 0)} (${esc(I.prox.nome)}) · <b>${Math.round(I.fat / I.prox.min * 100)}%</b>` : ''}</p>${barraNivel(I)}</div>
+  <div class="chart pf-com"><h3>Minha comissão em ${esc(nomeMes(mes, 1))}</h3><p class="pf-big"><b>${brl(I.comissao, 0)}</b>${agora ? ' até hoje' : ''} · ${I.pct}%</p><p class="pf-sub">${I.comReal ? 'Valor do Cash Barber.' : 'Valor estimado.'}${I.comProx ? ` No ${esc(I.prox.nome)} (${Math.max(I.prox.pct, I.pct)}%), com o mesmo faturamento, seria <b>${brl(I.comProx, 0)}</b>.` : ''}</p></div>
+  ${agora ? `<h2 class="s">Para bater a meta hoje</h2><div class="pf-tar">${tarefas.map(([k, t, v]) => `<button type="button" class="pf-t${F[k] ? ' ok' : ''}" data-meut="${k}"><i></i><span>${esc(t)}</span><b>${esc(v)}</b></button>`).join('')}</div>` : `<p class="count">Os números de ${esc(nomeMes(anoMes(), 1))} aparecem aqui assim que o robô Bold importar.</p>`}
+  ${dc[0] ? `<div class="pf-dica pf-d-${dc[0][0]}"><b>Dica do Bold: ${esc(dc[0][1])}</b><span>${esc(dc[0][2])}</span></div>` : ''}
+  <h2 class="s">Minha Nota Bold: ${I.nota}</h2><div class="chart">${indicadoresHTML(r)}</div>
+  <h2 class="s">Minhas conquistas</h2><div class="pf-dest">
+    ${d.diaMes ? `<div><small>Meu melhor dia</small><b>${brl(d.diaMes.valor, 0)} · ${dtDest(d.diaMes)}</b><span>${d.diaMes.atend ? d.diaMes.atend + ' atendimentos · ' : ''}média ${brl(I.fat / Math.max(1, I.dp), 0)} por dia</span></div>` : ''}
+    ${d.comMes ? `<div><small>Minha maior comanda</small><b>${brl(d.comMes.valor, 0)} · ${dtDest(d.comMes)}</b></div>` : ''}
+    ${recordeCasa ? `<div class="pf-rec"><small>🏆 Recorde da casa</small><b>${brl(recordeCasa, 0)}</b><span>quem vai bater?</span></div>` : ''}
+    ${selos.length ? `<div><small>Selos do mês</small><p class="pf-selos">${selos.map(([c, t]) => `<span class="fc-s ${c ? 'fc-' + c : ''}">${esc(t)}</span>`).join('')}</p></div>` : ''}</div>`;
+}
+async function mudaBarbPerf(nome, campos){
+  const r = await sb.from('barbeiros').update(campos).eq('nome', nome);
+  if(r.error) return toast(/column|schema cache/i.test(r.error.message) ? 'Rode o arquivo schema-bold-performance.sql no Supabase.' : 'Erro: ' + r.error.message);
+  await carregarBarbs(); render();
+}
+async function pdfPerf(nome){
+  toast('Gerando o PDF…');
+  const A = await pdfAssets(), I = infoBarb(nome, perfMes), dc = dicasPerf(I);
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.addFileToVFS('B.ttf', A.ls); doc.addFont('B.ttf', 'X', 'bold'); doc.addFileToVFS('R.ttf', A.p4); doc.addFont('R.ttf', 'X', 'normal');
+  const W = 210, M = 16; doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240);
+  if(A.logo) doc.addImage(A.logo, 'PNG', M, 12, 34, 34 / 2.066, 'logoVM', 'FAST');
+  doc.setFont('X', 'bold'); doc.setFontSize(22); doc.setTextColor(10, 10, 10); doc.text('Reunião individual · ' + nome, M, 40);
+  doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${nomeMes(perfMes, 1)} · ${I.nivel.nome} (${I.pct}%) · Nota Bold ${I.nota}`, M, 47);
+  let y = 58; const linha = (k, v, cor) => { doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(k, M, y); doc.setFont('X', 'bold'); if(cor) doc.setTextColor(...cor); doc.text(v, W - M, y, { align: 'right' }); doc.setDrawColor(235, 235, 235); doc.line(M, y + 2.5, W - M, y + 2.5); y += 8; };
+  const COR = { up: [17, 167, 101], mid: [161, 118, 0], down: [229, 72, 77], '': [10, 10, 10] };
+  doc.setFont('X', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 10, 10); doc.text('NÚMEROS DO MÊS', M, y); y += 7;
+  linha('Faturamento', brl(I.fat, 0)); linha('Comissão (' + I.pct + '%)', brl(I.comissao, 0)); if(I.prox) linha('Falta para o ' + I.prox.nome, brl(Math.max(0, I.prox.min - I.fat), 0));
+  y += 4; doc.setFont('X', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 10, 10); doc.text('INDICADORES × META', M, y); y += 7;
+  for(const x of INDIC){ const a = avaliaInd(x, I.r || {}); linha(x.nome, a.v === null ? '–' : `${fmtNum(a.v, x.dec)}${x.suf || ''} / ${fmtNum(a.meta, x.ritmo && a.meta < 10 ? 1 : 0)}${x.suf || ''}`, COR[a.c]); }
+  y += 4; doc.setFont('X', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 10, 10); doc.text('O QUE CONVERSAR', M, y); y += 7;
+  for(const [c, t, s] of dc){ doc.setFillColor(...COR[c]); doc.circle(M + 1.5, y - 1.2, 1.3, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(10.5); doc.setTextColor(10, 10, 10); doc.text(t, M + 5, y); y += 5; doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(70, 70, 70); const ls = doc.splitTextToSize(s, W - 2 * M - 5); doc.text(ls, M + 5, y); y += ls.length * 4.5 + 3; }
+  y += 3; doc.setFont('X', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 10, 10); doc.text('COMBINADOS PARA O PRÓXIMO MÊS', M, y); y += 8;
+  for(let i = 0; i < 3; i++){ doc.setDrawColor(180, 180, 180); doc.rect(M, y - 3.5, 4, 4); doc.line(M + 7, y, W - M, y); y += 9; }
+  doc.setFont('X', 'normal'); doc.setFontSize(8); doc.setTextColor(115, 115, 115); doc.text('VM BARBEARIA · CNPJ 46.867.713/0001-58 · uso interno', M, 290);
+  baixarBlob(doc.output('blob'), `reuniao-${normCab(nome).replace(/\s+/g, '-')}-${perfMes}.pdf`);
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-pfsub],[data-pfmes],[data-pfbarb],[data-pfver],[data-pfprev],#pfSaiPrev,[data-pfpdf],[data-meut]'); if(!t) return;
+  const d = t.dataset;
+  if(d.pfsub){ perfSub = d.pfsub; render(); }
+  else if(d.pfmes){ perfMes = d.pfmes; render(); }
+  else if(d.pfbarb){ perfBarb = d.pfbarb; render(); }
+  else if(d.pfver){ perfBarb = d.pfver; perfSub = 'barbeiro'; render(); scrollTo(0, 0); }
+  else if(d.pfprev){ perfVerComo = d.pfprev; render(); scrollTo(0, 0); }
+  else if(t.id === 'pfSaiPrev'){ perfVerComo = ''; render(); }
+  else if(d.pfpdf) pdfPerf(d.pfpdf).catch(x => toast('Erro no PDF: ' + x.message));
+  else if(d.meut){ const k = 'vm-meu-' + hoje(); let F = {}; try{ F = JSON.parse(localStorage.getItem(k) || '{}'); }catch(x){} F[d.meut] = !F[d.meut]; try{ localStorage.setItem(k, JSON.stringify(F)); }catch(x){} t.classList.toggle('ok', !!F[d.meut]); }
+});
+document.addEventListener('change', e => {
+  const d = e.target.dataset;
+  if(d.pfaparece) mudaBarbPerf(d.pfaparece, { perf_aparece: e.target.checked });
+  else if(d.pfmin){ const v = Number(e.target.value); if(v >= 30 && v <= 60) mudaBarbPerf(d.pfmin, { comissao_min: v }); else toast('Use um número entre 30 e 60.'); }
+  else if(d.pfconta) mudaBarbPerf(d.pfconta, { perfil_id: e.target.value || null });
+});
 
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
