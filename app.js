@@ -40,6 +40,7 @@ const ICONES = {
   expandir:'<path d="M9 6l6 6-6 6"/>',
   metas:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M4 4l3 3M20 4l-3 3"/>',
   financeiro:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  bold:'<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"/>',
   cashbarber:'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
   admin:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
@@ -52,7 +53,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['painel','equipe','importar','novos','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber'];
+const ABAS = ['painel','equipe','importar','novos','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold'];
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -199,7 +200,8 @@ function tabs(){
   add('vmclub', 'Assinantes VM Club', assin.filter(a => /atras/i.test(a.status)).length, true); add('indicacoes', 'Indicações VM Club', indOk ? indic.filter(i => i.status === 'Veio').length : 0);
   add('cashbarber', 'Cash Barber', cbOk && gestao() ? cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).length : 0);
   add('financeiro', 'Financeiro', 0, true); add('importar', 'Importar planilhas', 0);
-  add('equipe', 'Equipe', pend, true); add('admin', 'Administração', admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? 1 : 0);
+  add('bold', 'Robô Bold', boldCarr && boldL[0] && boldL[0].status !== 'ok' ? 1 : 0, true);
+  add('equipe', 'Equipe', pend); add('admin', 'Administração', admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? 1 : 0);
   $('#tabs').innerHTML = t.map(([k,n,c,sp]) => `<button class="mi${sp?' sep':''}" type="button" data-tab="${k}" title="${esc(n)}${c?' ('+c+')':''}" ${tab===k?'aria-current="page"':''}>${IC(ICONES[k]||'')}<span class="tx">${n}</span>${c?`<b>${c}</b>`:''}</button>`).join('');
   $('#here').textContent = (t.find(x => x[0]===tab)||t[0])[1];
 }
@@ -264,12 +266,14 @@ function equipeAntiga(){
 let finCarr = false, cbCarr = false;
 function render(){
   if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
+  if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
+  if(!cbCarr && tab === 'vmclub' && filtroClub === 'uso' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
-  if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : secao(tab);
-  $('#fab').hidden = tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
+  $('#view').innerHTML = tab==='painel' ? painel() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : secao(tab);
+  $('#fab').hidden = tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -663,9 +667,9 @@ function viewClub(){
   <div class="flow"><div><strong>${assin.length}</strong><span>assinantes ativos</span></div><div><strong>${atr.length}</strong><span>clientes inadimplentes</span></div><div><strong>${cancOk ? canc.filter(c => c.status === 'A contatar').length : 0}</strong><span>cancelados para chamar</span></div></div>
   <div class="planos">${fam.map(x => `<div class="pl"><span class="pl-n">${esc(x.f)}</span><span class="pl-bar"><i style="width:${(x.n/maxV*100).toFixed(1)}%"></i></span><span class="pl-v">${x.n}</span></div>`).join('')}</div>
   <div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off">${imp}</div>
-  <div class="filt"><button data-fclub="atrasados" aria-pressed="${filtroClub==='atrasados'}">Clientes inadimplentes (${atr.length})</button><button data-fclub="antigos" aria-pressed="${filtroClub==='antigos'}">Planos antigos (${ant})</button><button data-fclub="todos" aria-pressed="${filtroClub==='todos'}">Todos (${assin.length})</button><button data-fclub="cancelados" aria-pressed="${filtroClub==='cancelados'}">Cancelados (${cancOk ? canceladosAbertos().length : '!'})</button></div>
+  <div class="filt"><button data-fclub="atrasados" aria-pressed="${filtroClub==='atrasados'}">Clientes inadimplentes (${atr.length})</button><button data-fclub="antigos" aria-pressed="${filtroClub==='antigos'}">Planos antigos (${ant})</button><button data-fclub="uso" aria-pressed="${filtroClub==='uso'}">Mais usam o plano</button><button data-fclub="todos" aria-pressed="${filtroClub==='todos'}">Todos (${assin.length})</button><button data-fclub="cancelados" aria-pressed="${filtroClub==='cancelados'}">Cancelados (${cancOk ? canceladosAbertos().length : '!'})</button></div>
   ${filtroClub==='cancelados' ? `<p class="count">Quem estava num relatório e não apareceu no seguinte. Chame no WhatsApp e marque a situação. Se a pessoa voltar a assinar, ela é marcada como “Voltou” sozinha na próxima importação.</p>` : ''}
-  <div class="list" id="clublist">${filtroClub==='cancelados' ? listaCanc() : listaClub()}</div>`;
+  ${filtroClub==='uso' ? `<div id="clublist">${listaUso()}</div>` : `<div class="list" id="clublist">${filtroClub==='cancelados' ? listaCanc() : listaClub()}</div>`}`;
 }
 function listaClub(){
   let l = assin;
@@ -1554,7 +1558,7 @@ async function salvarNovo(b){
 const PAPEIS = { dono:'Dono', admin:'Admin', recepcao:'Recepção', equipe:'Barbeiro' };
 const SECOES = [['painel','Dashboard'],['gestaodono','Gestão do dono'],['metas','Metas do mês'], ...ORDER.map(k => [k, SEC[k].nome]),
   ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
-  ['vmclub','Assinantes VM Club'],['indicacoes','Indicações VM Club'],['cashbarber','Cash Barber'],['financeiro','Financeiro'],['importar','Importar planilhas']];
+  ['vmclub','Assinantes VM Club'],['indicacoes','Indicações VM Club'],['cashbarber','Cash Barber'],['bold','Robô Bold'],['financeiro','Financeiro'],['importar','Importar planilhas']];
 const PADRAO_ACESSO = {
   recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
   equipe: ['painel',...ORDER,'espera','clientes','comprar']
@@ -1616,6 +1620,7 @@ document.addEventListener('change', e => {
 });
 
 /* ================= FINANCEIRO ================= */
+let finDe = '', finAte = '';
 let fin = [], finOk = true, finPer = 'mes', impFin = null, finImps = [], finTotal = 0, finAviso = '';
 const brl = (v, dec = 2) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: dec, maximumFractionDigits: dec });
 const brlK = v => v >= 1000 ? 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : brl(v, 0);
@@ -1728,6 +1733,7 @@ function finIntervalo(per){
   const m = anoMes();
   if(per === 'mes') return [m + '-01', hoje(), [addMes(m, -1) + '-01', addMes(m, -1) + '-' + hoje().slice(8, 10)]];
   if(per === 'ant'){ const a = addMes(m, -1); return [a + '-01', ultDia(a), [addMes(a, -1) + '-01', ultDia(addMes(a, -1))]]; }
+  if(per === 'per'){ const a = finDe || anoMes() + '-01', b = finAte && finAte >= a ? finAte : hoje(), dd = diasEntre(a, b) + 1; return [a, b, [addDias(a, -dd), addDias(a, -1)]]; }
   const n = per === '3m' ? 3 : per === '6m' ? 6 : per === '12m' ? 12 : 0;
   if(n){ const a = addMes(m, -(n - 1)); return [a + '-01', hoje(), [addMes(a, -n) + '-01', ultDia(addMes(m, -n))]]; }
   return ['0000-01-01', '9999-12-31', null];
@@ -1744,12 +1750,14 @@ function viewFin(){
   const kpi = (v, t, sub) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const mesAtual = finPer === 'mes', diaN = +hoje().slice(8, 10), diasMes = +ultDia(anoMes()).slice(8, 10), proj = mesAtual && diaN ? s.total / diaN * diasMes : 0;
   const mesesL = Object.keys(s.porMes).sort(), diasL = Object.keys(s.porDia).sort();
-  const serie = (finPer === 'mes' || finPer === 'ant') ? diasL.map(d => ({ rotulo: d.slice(8, 10), v: Math.round(s.porDia[d]), t: '', dica: `${fmtData(d)}: ${brl(s.porDia[d])}` }))
+  const porDiaG = finPer === 'mes' || finPer === 'ant' || (finPer === 'per' && diasEntre(ini, fim) <= 62);
+  const serie = porDiaG ? diasL.map(d => ({ rotulo: d.slice(8, 10), v: Math.round(s.porDia[d]), t: '', dica: `${fmtData(d)}: ${brl(s.porDia[d])}` }))
     : mesesL.map(m => ({ rotulo: nomeMes(m), v: Math.round(s.porMes[m].com + s.porMes[m].ass), t: brlK(s.porMes[m].com + s.porMes[m].ass), dica: `${nomeMes(m, 1)}: ${brl(s.porMes[m].com + s.porMes[m].ass)}` }));
   const porP = Object.entries(s.porProf).sort((a, b) => b[1].r - a[1].r);
   const todos = finStats(fin), mesesT = Object.keys(todos.porMes).sort().reverse().slice(0, 12);
-  const PER = [['mes','Este mês'],['ant','Mês passado'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses'],['tudo','Tudo']];
+  const PER = [['mes','Este mês'],['ant','Mês passado'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses'],['tudo','Tudo'],['per','Escolher período']];
   return cab + `<div class="filt">${PER.map(([k, n]) => `<button type="button" data-finper="${k}" aria-pressed="${finPer === k}">${n}</button>`).join('')}<button type="button" data-imptipo="financeiro" class="fin-imp">${IC(ICONES.importar)} Importar</button></div>
+  ${finPer === 'per' ? `<div class="fin-per"><label>De <input type="date" id="finDe" value="${esc(ini)}"></label><label>Até <input type="date" id="finAte" value="${esc(fim)}"></label><small>${esc(fmtData(ini))} a ${esc(fmtData(fim))} · comparado com os ${diasEntre(ini, fim) + 1} dias antes</small></div>` : ''}
   <div class="kpis">
     ${kpi(brl(s.total, 0), 'faturamento', dlt(s.total, p?.total))}
     ${kpi(brl(s.comR, 0), 'comandas', [`${s.pagas} atendimento${s.pagas === 1 ? '' : 's'} avulso${s.pagas === 1 ? '' : 's'}`, dlt(s.comR, p?.comR)].filter(Boolean).join(' · '))}
@@ -1760,7 +1768,7 @@ function viewFin(){
     ${mesAtual ? kpi(brl(proj, 0), 'projeção do mês', `no ritmo de ${brl(s.total / (diaN || 1), 0)} por dia`) : ''}
   </div>
   <div class="charts">
-    <div class="chart chart-w"><h3>${finPer === 'mes' || finPer === 'ant' ? 'Faturamento por dia' : 'Faturamento por mês'}</h3>${serie.length ? barras(serie, 'Faturamento') : '<p class="vazio">Sem lançamentos no período.</p>'}</div>
+    <div class="chart chart-w"><h3>${porDiaG ? 'Faturamento por dia' : 'Faturamento por mês'}</h3>${serie.length ? barras(serie, 'Faturamento') : '<p class="vazio">Sem lançamentos no período.</p>'}</div>
     <div class="chart"><h3>Por barbeiro (valor dos avulsos)</h3>${porP.length ? hbarras(porP.map(([k, v]) => ({ rotulo: `${k} · ${v.n - v.zero} avulso${v.n - v.zero === 1 ? '' : 's'} · ${v.zero} assinante${v.zero === 1 ? '' : 's'}`, v: Math.round(v.r), t: brl(v.r, 0) }))) : '<p class="vazio">Sem comandas no período.</p>'}</div>
     <div class="chart"><h3>De onde vem o dinheiro</h3>${s.total ? hbarras([{ rotulo: 'Comandas', v: Math.round(s.comR), t: brl(s.comR, 0) }, { rotulo: 'Assinaturas', v: Math.round(s.assR), t: brl(s.assR, 0), c: 'up' }]) : '<p class="vazio">Sem valores no período.</p>'}
       ${s.total ? `<p class="vazio">Assinaturas são ${Math.round(s.assR / s.total * 100)}% do faturamento.</p>` : ''}</div>
@@ -1929,12 +1937,12 @@ function viewDono(){
 }
 
 /* ================= ADMINISTRAÇÃO ================= */
-const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros'];
+const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos'];
 const SQLS = [
   ['schema-supabase.sql','Base do app (equipe e 6 seções)','perfis'], ['schema-clientes.sql','Clientes e lista de espera','clientes'], ['schema-vmclub.sql','Assinantes VM Club','assinaturas'],
   ['schema-cancelados.sql','Cancelados do VM Club','cancelados'], ['schema-rotina.sql','Rotina da recepção e feedback','feedbacks'], ['schema-comprar-consertar.sql','Comprar e consertar','compras'],
   ['schema-indicacoes-painel.sql','Indicações e gráficos','indicacoes'], ['schema-relatorios.sql','Relatórios em PDF e histórico de mensagens','relatorios'],
-  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros']
+  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros'], ['schema-bold.sql','Diário do robô Bold','bold_execucoes']
 ];
 let adm = null, admCarregando = false, restaura = null;
 async function carregarAdmin(){
@@ -2222,6 +2230,133 @@ document.addEventListener('click', e => {
   if(b.dataset.cbper){ cbPer = +b.dataset.cbper; render(); }
 });
 
+/* ================= ROBÔ BOLD (diário das rodadas) ================= */
+let boldL = [], boldOk = true, boldCarr = false;
+async function carregarBold(){
+  const r = await sb.from('bold_execucoes').select('*').order('inicio', { ascending: false }).range(0, 199);
+  if(r.error){ boldOk = !/does not exist|relation|schema cache/i.test(r.error.message); boldL = []; return; } boldOk = true; boldL = r.data;
+}
+// O Bold chama no fim de cada rodada: await window.vmBoldRegistrar({inicio, fim, turno, status, resumo, itens:[{relatorio, baixadas, importadas, ok, erro}], maquina})
+window.vmBoldRegistrar = async o => {
+  try{
+    if(!eu) return { ok: false, erro: 'não está logado' };
+    const st = ['ok','parcial','erro'].includes(o?.status) ? o.status : (Array.isArray(o?.itens) && o.itens.some(i => i && i.ok === false) ? (o.itens.some(i => i && i.ok) ? 'parcial' : 'erro') : 'ok');
+    const itens = (Array.isArray(o?.itens) ? o.itens : []).slice(0, 60).map(i => ({ relatorio: String(i?.relatorio ?? '').slice(0, 80), baixadas: Number(i?.baixadas) || 0, importadas: Number(i?.importadas) || 0, ok: i?.ok !== false, erro: String(i?.erro ?? '').slice(0, 300) }));
+    const row = { inicio: o?.inicio || new Date().toISOString(), fim: o?.fim || new Date().toISOString(), turno: String(o?.turno ?? '').slice(0, 20), status: st, resumo: String(o?.resumo ?? '').slice(0, 1000), itens, maquina: String(o?.maquina ?? '').slice(0, 60) };
+    const r = await sb.from('bold_execucoes').insert(row);
+    if(r.error) return { ok: false, erro: r.error.message };
+    if(boldCarr){ await carregarBold(); if(tab === 'bold') render(); }
+    return { ok: true };
+  } catch(x){ return { ok: false, erro: String(x?.message || x) }; }
+};
+function viewBold(){
+  const cab = `<div class="hd"><div><p class="eyebrow">O robô que importa os relatórios sozinho</p><h1>Robô <em>Bold</em></h1></div></div>${brush}`;
+  if(!boldOk) return cab + `<div class="empty">Falta preparar o banco para o diário do Bold.<br>Rode o arquivo <b>schema-bold.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  const agora = new Date(), prox = [7, 13].map(h => { const d = new Date(agora); d.setHours(h, 0, 0, 0); if(d <= agora) d.setDate(d.getDate() + 1); return d; }).sort((a, b) => a - b)[0];
+  const proxTxt = prox.toLocaleString('pt-BR', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
+  const COR = { ok: 'up', parcial: 'mid', erro: 'down' }, TXT = { ok: 'Deu tudo certo', parcial: 'Deu certo em parte', erro: 'Deu erro' };
+  const hora = t => t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const dur = x => x.fim && new Date(x.fim) - new Date(x.inicio) < 864e4 ? Math.max(1, Math.round((new Date(x.fim) - new Date(x.inicio)) / 60000)) + ' min' : '';
+  const itensH = x => (x.itens || []).length ? `<div class="bold-itens">${x.itens.map(i => `<div class="bi"><i class="${i.ok ? 'b-up' : 'b-down'}"></i><span><b>${esc(i.relatorio)}</b>${i.erro ? `<small class="t-down">${esc(i.erro)}</small>` : ''}</span><em>${i.importadas}${i.baixadas && i.baixadas !== i.importadas ? ` de ${i.baixadas}` : ''} linha${i.importadas === 1 ? '' : 's'}</em></div>`).join('')}</div>` : '';
+  const ult = boldL[0];
+  const dias = {}; for(const x of boldL){ const d = iso(new Date(x.inicio)); (dias[d] = dias[d] || []).push(x); }
+  const sem = []; for(let k = 13; k >= 0; k--){ const d = addDias(hoje(), -k), l = dias[d] || []; const pior = l.some(x => x.status === 'erro') ? 'down' : l.some(x => x.status === 'parcial') ? 'mid' : l.length ? 'up' : ''; sem.push(`<span class="bd ${pior ? 'b-' + pior : ''}" title="${esc(fmtData(d))}: ${l.length ? l.length + ' rodada' + (l.length > 1 ? 's' : '') : 'não rodou'}">${d.slice(8, 10)}</span>`); }
+  return cab + `<p class="lead">Todo dia o Bold abre o Cash Barber, baixa os relatórios e importa aqui no app. Cada rodada fica registrada nesta página, com o que deu certo e o que deu erro.</p>
+  ${ult ? `<div class="chart bold-ult bold-${COR[ult.status]}"><div class="bold-top"><span class="bold-st"><i class="b-${COR[ult.status]}"></i>${TXT[ult.status]}</span><small>Última rodada: ${esc(diaLongo(iso(new Date(ult.inicio))))}, ${hora(ult.inicio)}${ult.turno ? ' · ' + esc(ult.turno) : ''}${dur(ult) ? ' · ' + dur(ult) : ''}</small></div>${ult.resumo ? `<p class="bold-res">${esc(ult.resumo)}</p>` : ''}${itensH(ult)}</div>` : '<div class="empty">O Bold ainda não registrou nenhuma rodada.</div>'}
+  <div class="kpis"><div class="kpi"><strong>${esc(proxTxt.replace(/^./, c => c.toUpperCase()))}</strong><span>próxima rodada prevista</span><small>rodadas às 7h e às 13h</small></div>
+  <div class="kpi"><strong>${boldL.filter(x => new Date(x.inicio) > new Date(Date.now() - 7 * 864e5)).length}</strong><span>rodadas em 7 dias</span><small>${boldL.filter(x => x.status !== 'ok' && new Date(x.inicio) > new Date(Date.now() - 7 * 864e5)).length} com problema</small></div></div>
+  ${dicasBold()}
+  <h2 class="s">Últimos 14 dias</h2><div class="bold-dias">${sem.join('')}</div>
+  <h2 class="s">Dia a dia</h2>
+  <div class="list">${Object.keys(dias).sort().reverse().slice(0, 30).map(d => `<div class="chart"><h3>${esc(diaLongo(d).replace(/^./, c => c.toUpperCase()))}</h3>${dias[d].map(x => `<div class="bold-run"><div class="bold-top"><span class="bold-st"><i class="b-${COR[x.status]}"></i>${hora(x.inicio)}${x.turno ? ' · ' + esc(x.turno) : ''} · ${TXT[x.status]}</span><small>${dur(x)}${x.maquina ? ' · ' + esc(x.maquina) : ''}</small></div>${x.resumo ? `<p class="bold-res">${esc(x.resumo)}</p>` : ''}${itensH(x)}</div>`).join('')}</div>`).join('') || '<div class="empty">Nada por aqui ainda.</div>'}</div>`;
+}
+
+/* ================= VM CLUB: ASSINANTES QUE MAIS USAM (ranking + upgrade) ================= */
+// Regras de upgrade (fácil de mudar): plano atual, mínimo de usos no mês, plano sugerido
+const UPGRADE = [
+  { de: /start/i, min: 4, para: 'Prime', porque: 'chegou ao limite de 4 serviços do Start' },
+  { de: /prime/i, min: 5, para: 'Black', porque: 'usa muito o Prime' }
+];
+let usoMes = '';
+const nivelPlano = p => /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outro';
+const regraUp = (plano, n) => UPGRADE.find(r => r.de.test(plano || '') && n >= r.min);
+function usosClub(){
+  // atendimentos finalizados com "Acesso ao clube = Sim", por mês e por nome
+  const m = {};
+  for(const x of cbDe('agendamentos')){
+    if(!/finaliz/i.test(x.dados.status || '') || !/^s/i.test(x.dados.clube || '') || !x.dia) continue;
+    const mes = x.dia.slice(0, 7), k = normCab(x.dados.cliente || ''); if(!k) continue;
+    const o = ((m[mes] = m[mes] || {})[k] = m[mes][k] || { nome: x.dados.cliente, n: 0, prof: {} });
+    o.n++; o.prof[x.dados.prof || '?'] = (o.prof[x.dados.prof || '?'] || 0) + 1;
+  }
+  return m;
+}
+function listaUso(){
+  if(!cbCarr) return '<div class="empty">Carregando os atendimentos…</div>';
+  if(!cbOk) return '<div class="empty">Falta preparar o banco dos relatórios do Cash Barber (schema-cashbarber.sql).</div>';
+  const U = usosClub(), meses = Object.keys(U).sort().reverse();
+  if(!meses.length) return '<div class="empty">Ainda não há atendimentos de assinante importados. Importe o Relatório 03 (Agendamentos) do Cash Barber.</div>';
+  if(!meses.includes(usoMes)) usoMes = meses[0];
+  const doMes = U[usoMes];
+  const porNome = {}; for(const a of assin) porNome[normCab(a.nome)] = a;
+  const linhas = assin.map(a => { const u = doMes[normCab(a.nome)]; return { a, n: u ? u.n : 0, prof: u ? Object.entries(u.prof).sort((x, y) => y[1] - x[1])[0][0] : '' }; });
+  // quem usou como assinante mas não está na lista de contratos atual
+  for(const [k, u] of Object.entries(doMes)) if(!porNome[k]) linhas.push({ a: { nome: u.nome, plano: 'Plano não encontrado', telefone: '' }, n: u.n, prof: Object.entries(u.prof).sort((x, y) => y[1] - x[1])[0][0] });
+  const seguidos = a => { let c = 0; for(const mes of meses.filter(x => x <= usoMes)){ const u = U[mes][normCab(a.nome)]; if(u && regraUp(a.plano, u.n)) c++; else break; } return c; };
+  for(const l of linhas){ l.up = regraUp(l.a.plano, l.n); l.seg = l.up ? seguidos(l.a) : 0; }
+  const up = linhas.filter(l => l.up), zero = linhas.filter(l => !l.n && l.a.id);
+  const usaram = linhas.filter(l => l.n).sort((x, y) => y.n - x.n || x.a.nome.localeCompare(y.a.nome));
+  const sub = usoSub || 'ranking';
+  const lista = sub === 'upgrade' ? up.sort((x, y) => y.n - x.n) : sub === 'zero' ? zero : usaram;
+  const msgUp = l => `Olá, ${primeiro(l.a.nome)}! Aqui é da VM Barbearia. Vimos que você está aproveitando muito o seu plano ${nivelPlano(l.a.plano)}, que bom! Tenho uma condição especial para você passar para o ${l.up.para}, com mais vantagens. Posso te explicar?`;
+  const msgZero = l => `Olá, ${primeiro(l.a.nome)}! Aqui é da VM Barbearia. Sentimos sua falta este mês! Seu plano VM Club está ativo, quer que eu já reserve um horário para você?`;
+  const item = (l, i) => `<div class="cli uso"><div class="cli-main" style="cursor:default"><h3>${sub === 'ranking' ? `<span class="uso-pos">${i + 1}º</span>` : ''}${esc(l.a.nome || 'Sem nome')}</h3>
+    <div class="meta"><span>${esc(l.a.plano)}</span>${l.prof ? `<span>mais com ${esc(l.prof)}</span>` : ''}${l.up ? `<span class="selo-up">Oferecer upgrade: ${esc(l.up.para)}</span>${l.seg > 1 ? `<span>${l.seg} meses seguidos</span>` : ''}` : ''}</div>
+    ${l.up ? `<small class="uso-pq">${esc(l.up.porque)}</small>` : ''}</div>
+    <div class="cli-acts"><span class="uso-n"><b>${l.n}</b> uso${l.n === 1 ? '' : 's'}</span>${l.a.telefone && (l.up || !l.n) ? `<a class="btn wa" href="${esc(waTxt(l.a, l.up ? msgUp(l) : msgZero(l)))}" target="_blank" rel="noopener" ${lg('VM Club uso', l.up ? 'Upgrade' : 'Não usou', l.a.nome, l.a.telefone)}>WhatsApp</a>` : ''}</div></div>`;
+  return `<p class="count">Atendimentos finalizados com acesso ao clube (Relatório 03 do Cash Barber), comparados com a lista de contratos. Quem usa muito é sinal para oferecer um plano maior.</p>
+  <div class="filt uso-meses">${meses.slice(0, 4).map(m => `<button data-usomes="${m}" aria-pressed="${m === usoMes}">${esc(nomeMes(m, true))}</button>`).join('')}</div>
+  <div class="flow"><div><strong>${usaram.length}</strong><span>assinantes usaram no mês</span></div><div><strong>${up.length}</strong><span>para oferecer upgrade</span></div><div><strong>${zero.length}</strong><span>não usaram (risco de cancelar)</span></div></div>
+  <div class="filt"><button data-usosub="ranking" aria-pressed="${sub === 'ranking'}">Ranking (${usaram.length})</button><button data-usosub="upgrade" aria-pressed="${sub === 'upgrade'}">Para upgrade (${up.length})</button><button data-usosub="zero" aria-pressed="${sub === 'zero'}">Usaram 0 vezes (${zero.length})</button></div>
+  <div class="list">${(sub === 'ranking' ? lista.slice(0, 100) : lista.slice(0, 200)).map(item).join('') || '<div class="empty">Ninguém nesta lista.</div>'}</div>`;
+}
+let usoSub = 'ranking';
+/* ================= DICAS DO BOLD (o que o robô pode fazer; o dono escolhe) ================= */
+// Lista fácil de editar: id fixo (não mude depois de publicado), título e explicação
+const DICAS_BOLD = [
+  { id: 'resumo-manha', titulo: 'Resumo da manhã no aviso do Mac', txt: 'Junto com o aviso das 7h: faltas de ontem, quem vai cancelar o plano e os aniversariantes do dia.' },
+  { id: 'tarefas-rotina', titulo: 'Tarefas do dia na Rotina da recepção', txt: 'Cria sozinho as tarefas: chamar quem faltou, quem vai cancelar, aniversariantes, recompras e 5 clientes sumidos.' },
+  { id: 'alerta-precancel', titulo: 'Alerta de assinante pré-cancelado', txt: 'Avisa na hora quando um assinante do VM Club pedir para cancelar.' },
+  { id: 'pdf-semana', titulo: 'Relatório da semana às segundas', txt: 'Toda segunda gera o PDF da semana e salva no seu Mac.' },
+  { id: 'backup-mac', titulo: 'Backup semanal no Mac', txt: 'Uma cópia de todos os dados do app salva no seu Mac toda semana.' },
+  { id: 'lembrete-reunioes', titulo: 'Lembrete das reuniões', txt: 'Avisa da reunião de quinta (15 min) e da mensal na 1ª quinta do mês.' },
+  { id: 'ranking-club', titulo: 'Ranking semanal de vendas do Club', txt: 'Toda semana mostra quais barbeiros mais venderam planos VM Club.' },
+  { id: 'faltas-barbeiro', titulo: 'Aviso de faltas por barbeiro', txt: 'Avisa quando as faltas na agenda de um barbeiro passarem de 10%.' },
+  { id: 'upgrade-club', titulo: 'Lista de upgrade do VM Club', txt: 'Todo começo de mês avisa quem usou muito o plano e pode ir para um plano maior.' }
+];
+let bPed = [], bPedOk = true;
+async function carregarPedidos(){
+  const r = await sb.from('bold_pedidos').select('*').order('criado_em', { ascending: false });
+  if(r.error){ bPedOk = !/does not exist|relation|schema cache/i.test(r.error.message); bPed = []; return; } bPedOk = true; bPed = r.data;
+}
+function dicasBold(){
+  if(!bPedOk) return '';
+  const ST = { pedido: 'Pedido', andamento: 'Em andamento', pronto: 'Pronto' };
+  return `<h2 class="s">Dicas do Bold</h2><p class="count">Coisas que o Bold pode fazer por você. Clique em “Quero” e o pedido fica registrado para ser feito.</p>
+  <div class="dicas">${DICAS_BOLD.map(d => { const p = bPed.find(x => x.sugestao_id === d.id);
+    const st = p && p.escolha === 'quero' ? `<span class="dica-st st-${p.status}">${ST[p.status] || 'Pedido'}</span>` : p ? '<span class="dica-st st-nao">Você não quis</span>' : '';
+    return `<div class="dica"><b>${esc(d.titulo)}</b><p>${esc(d.txt)}</p><div class="dica-acts">${st}${p && p.status === 'pronto' ? '' : `<button type="button" class="btn ${p?.escolha === 'quero' ? 'g' : 'y'}" data-dica="${d.id}" data-esc="quero"${p?.escolha === 'quero' ? ' disabled' : ''}>Quero</button><button type="button" class="btn g" data-dica="${d.id}" data-esc="nao"${p?.escolha === 'nao' ? ' disabled' : ''}>Não quero</button>`}</div></div>`; }).join('')}</div>`;
+}
+async function escolheDica(id, esc_){
+  const d = DICAS_BOLD.find(x => x.id === id); if(!d) return;
+  const p = bPed.find(x => x.sugestao_id === id);
+  const r = p ? await sb.from('bold_pedidos').update({ escolha: esc_, status: 'pedido', criado_em: new Date().toISOString() }).eq('id', p.id)
+              : await sb.from('bold_pedidos').insert({ sugestao_id: id, titulo: d.titulo, escolha: esc_, status: 'pedido' });
+  if(r.error) return toast('Erro: ' + r.error.message);
+  toast(esc_ === 'quero' ? 'Pedido registrado. O Bold vai aprender isso.' : 'Certo, o Bold não vai fazer isso.');
+  await carregarPedidos(); render();
+}
+
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b || $('#app').hidden && !b.closest('dialog')) return;
@@ -2241,6 +2376,9 @@ document.addEventListener('click', async e => {
   if(b.id==='agendar'){ abrir(null,'reunioes',{titulo:'Reunião mensal',data:primeiraQuinta(),hora:'09:00'}); return; }
   if(b.id==='cancel'){ $('#dlg').close(); importacao = null; return; }
   if(b.dataset.fclub){ filtroClub = b.dataset.fclub; render(); return; }
+  if(b.dataset.usomes){ usoMes = b.dataset.usomes; render(); return; }
+  if(b.dataset.usosub){ usoSub = b.dataset.usosub; render(); return; }
+  if(b.dataset.dica){ escolheDica(b.dataset.dica, b.dataset.esc); return; }
   if(b.dataset.msgassin){ abrirMsgAssin(b.dataset.msgassin, b.dataset.sug); return; }
   if(b.id==='importarClub'){ modoArquivo = 'club'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.id==='importarAuto'){ modoArquivo = 'auto'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
@@ -2338,6 +2476,7 @@ $('#frm').addEventListener('submit', async e => {
   try{ await salvar(atual.id, o); $('#dlg').close(); toast('Salvo'); }catch(x){ $('#ok').disabled = false; }
 });
 $('#scrim').addEventListener('click', () => menu(false));
+document.addEventListener('change', e => { if(e.target.id === 'finDe' || e.target.id === 'finAte'){ if(e.target.id === 'finDe') finDe = e.target.value; else finAte = e.target.value; render(); } });
 document.addEventListener('change', e => { if(e.target.id === 'relData'){ relData = e.target.value || hoje(); render(); } if(e.target.id === 'relPessoa'){ relPessoa = e.target.value; } });
 document.addEventListener('change', e => { const sel = e.target.closest('select[data-papel]'); if(!sel) return;
   mudaPerfil(sel.dataset.papel, {papel: sel.value, acessos: null}, 'Perfil atualizado'); });
