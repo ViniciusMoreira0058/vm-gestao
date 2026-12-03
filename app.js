@@ -3092,8 +3092,8 @@ function viewPerf(){
     }
     const ord = { down: 0, mid: 1, up: 2 }; alertas.sort((a, b) => ord[a[0]] - ord[b[0]]);
     const cv = clubVendedor(P); if(cv && cv.sem) alertas.push([cv.pctSem > 30 ? 'down' : 'mid', `VM Club: ${cv.sem} de ${cv.tot} vendas sem vendedor (${Math.round(cv.pctSem)}%)`, 'Peça à recepção para marcar o barbeiro em toda venda do Club. Sem vendedor, a venda não conta para ninguém.']);
-    corpo = `<div class="pf-casa">${relogio(notaM, 'Nota da barbearia', 'g')}<div class="pf-gs">${Is.slice().sort((a, b) => b.nota - a.nota).map(I => `<button type="button" class="pf-gb" data-pfver="${esc(I.n)}">${relogio(I.nota, I.n, 'p')}</button>`).join('')}</div></div>
-    <div class="kpis">${[[brl(tot, 0), 'faturamento da equipe', agoraM || !P.mensal ? `${Is[0] ? Is[0].dp : 0} ${agoraM ? 'de ' + DIAS_TRAB_MES + ' ' : ''}dias de trabalho` : ''], (agoraM ? [brl(proj, 0), 'projeção do mês', varP === null ? '' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}% sobre ${nomeMes(ant)}`] : [varP === null ? '–' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}%`, `sobre ${nomeAnt}`, totAnt ? `antes: ${brl(totAnt, 0)}` : '']), [fmtNota(notaM), 'Nota Bold média', 'de 0 a 10'], [Is.reduce((s, I) => s + I.comissao, 0) ? brl(Is.reduce((s, I) => s + I.comissao, 0), 0) : '–', P.mensal ? 'comissões do mês' : 'comissões do período', Is.some(I => !I.comReal) ? 'estimada' : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
+    corpo = `${fatGeralHTML(P, tot)}<div class="pf-casa">${relogio(notaM, 'Nota da barbearia', 'g')}<div class="pf-gs">${Is.slice().sort((a, b) => b.nota - a.nota).map(I => `<button type="button" class="pf-gb" data-pfver="${esc(I.n)}">${relogio(I.nota, I.n, 'p')}</button>`).join('')}</div></div>
+    <div class="kpis">${[[brl(tot, 0), 'faturamento dos barbeiros (sem o dono)', agoraM || !P.mensal ? `${Is[0] ? Is[0].dp : 0} ${agoraM ? 'de ' + DIAS_TRAB_MES + ' ' : ''}dias de trabalho` : ''], (agoraM ? [brl(proj, 0), 'projeção do mês', varP === null ? '' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}% sobre ${nomeMes(ant)}`] : [varP === null ? '–' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}%`, `sobre ${nomeAnt}`, totAnt ? `antes: ${brl(totAnt, 0)}` : '']), [fmtNota(notaM), 'Nota Bold média', 'de 0 a 10'], [Is.reduce((s, I) => s + I.comissao, 0) ? brl(Is.reduce((s, I) => s + I.comissao, 0), 0) : '–', P.mensal ? 'comissões do mês' : 'comissões do período', Is.some(I => !I.comReal) ? 'estimada' : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
     ${porNivel.length ? `<p class="pf-niveis"><span>Barbeiros por nível:</span> ${porNivel.map(([nv, q]) => `${chipNivel(nv)} <b>${q}</b>`).join(' ')}</p>` : ''}
     <h2 class="s">Metas e clientes por barbeiro</h2><div class="pf-res">${Is.slice().sort((a, b) => a.n.localeCompare(b.n)).map(I => { const rt = retorno40(I.n, P.fim), oc = ocupacao(I), vc = (viraClub || {})[I.n] || 0, mf = P.mensal ? (I.prox ? I.prox.min : I.nivel.min) : I.metaFat, pr = mf ? Math.round(I.fat / mf * 100) : 0;
       return `<button type="button" class="pf-rr" data-pfver="${esc(I.n)}"><span class="pf-rr-n"><b>${esc(I.n)}</b>${chipNivel(I.nivel)}</span>
@@ -3163,6 +3163,19 @@ function viewPerf(){
 const meuBarb = () => (barbs.find(b => b.perfil_id === eu?.id) || {}).nome || '';
 const comPartes = I => { const C = I.C || partesCom(I.r, I.pct, I.n), e = k => C.est.includes(k) ? '*' : '';
   return `<div class="pf-cp">${[['Serviços avulsos' + e('avulso'), C.av], ['Assinaturas (pote)' + e('assinaturas'), C.pote], ['Produtos' + e('produtos'), C.prod]].map(([t, v]) => `<p><span>${t}</span><b>${brl(v, 0)}</b></p>`).join('')}</div>`; };
+// faturamento geral da barbearia = Relatório Faturamento do Cash Barber (Financeiro): tudo, inclusive bar, assinaturas e o dono
+function fatGeralHTML(P, totBarb){
+  if(!admin() || !pode('financeiro')) return '';
+  if(!finCarr){ finCarr = true; carregarFin().then(render); }
+  const soma = (a, b) => fin.filter(f => f.dia >= a && f.dia <= b).reduce((t, f) => t + f.valor, 0);
+  if(!fin.length) return `<div class="chart pf-fg"><p class="pf-sub">Faturamento geral: importe o Relatório Faturamento do Cash Barber em Financeiro para aparecer aqui.</p></div>`;
+  const ult = fin.reduce((m, f) => f.dia > m ? f.dia : m, ''), parcial = P.mensal && P.mes === anoMes();
+  const antFim = parcial ? addMes(P.mes, -1) + '-' + String(Math.min(+hoje().slice(8, 10), +ultDia(addMes(P.mes, -1)).slice(8, 10))).padStart(2, '0') : P.antFim;
+  const v = soma(P.ini, P.fim), va = soma(P.antIni, antFim), vr = va ? Math.round((v / va - 1) * 100) : null;
+  return `<div class="chart pf-fg"><small>Faturamento da barbearia · ${esc(P.mensal ? nomeMes(P.mes, 1) : P.txt)}</small><p class="pf-big"><b>${brl(v, 0)}</b>${vr === null ? '' : ` <span class="pf-t-${vr >= 0 ? 'up' : 'down'}">${vr >= 0 ? '↑' : '↓'} ${Math.abs(vr)}%</span>`}</p>
+    <p class="pf-sub">${va ? `${parcial ? 'Mesmos dias de ' + esc(nomeMes(addMes(P.mes, -1))) : P.mensal ? esc(nomeMes(addMes(P.mes, -1), 1)) : 'Período anterior'}: ${brl(va, 0)} · ` : ''}Tudo: serviços, assinaturas, produtos, bar e o dono. Barbeiros (sem o dono): ${brl(totBarb, 0)}.</p>
+    <p class="pf-conf">Igual ao Cash Barber · Relatório Faturamento${ult ? ` (dados até ${fmtData(ult).slice(0, 5)})` : ''}</p></div>`;
+}
 function viewMeu(nomeForcado, mesF){
   const nome = nomeForcado || meuBarb();
   if(!nome) return '<div class="empty">Sua conta ainda não está ligada ao seu nome de barbeiro. Peça ao Vinicius para ligar em Equipe.</div>';
@@ -3283,7 +3296,7 @@ function showHTML(){
     const fat = Is.reduce((s, I) => s + I.fat, 0), ant = Is.reduce((s, I) => s + (I.fatAnt || 0), 0), meta = Is.reduce((s, I) => s + (I.metaFat || 0), 0), nota = Is.length ? Math.round(Is.reduce((s, I) => s + I.nota, 0) / Is.length * 10) / 10 : 0;
     const top = Is.slice().sort((a, b) => b.fat / (b.metaFat || 1) - a.fat / (a.metaFat || 1))[0];
     body = `<p class="pf-sh-ey">Reunião da equipe</p><h2 class="pf-sh-h">${esc(quando)}</h2><div class="pf-casa">${relogio(nota, 'Nota da barbearia', 'g')}<div class="pf-gs">${Is.map(I => relogio(I.nota, I.n, 'p')).join('')}</div></div>
-      <div class="pf-sh-kp"><div><b>${brl(fat, 0)}</b><span>faturamento da equipe</span></div><div><b>${meta ? Math.round(fat / meta * 100) + '%' : '–'}</b><span>da meta</span></div><div><b>${varTxt(fat, ant)}</b><span>sobre ${P.mensal ? 'o mês anterior' : 'a semana anterior'}</span></div><div><b>${fmtNota(nota)}</b><span>Nota Bold média</span></div></div>
+      <div class="pf-sh-kp"><div><b>${brl(fat, 0)}</b><span>faturamento dos barbeiros</span></div><div><b>${meta ? Math.round(fat / meta * 100) + '%' : '–'}</b><span>da meta</span></div><div><b>${varTxt(fat, ant)}</b><span>sobre ${P.mensal ? 'o mês anterior' : 'a semana anterior'}</span></div><div><b>${fmtNota(nota)}</b><span>Nota Bold média</span></div></div>
       ${top ? `<div class="pf-sh-box pf-sh-up"><small>Destaque</small><b>${esc(top.n)}</b><span>${Math.round(top.fat / (top.metaFat || 1) * 100)}% da meta</span></div>` : ''}`;
   } else {
     const I = Is[i - 1], pt = pautaReuniao(I), pr = I.metaFat ? Math.round(I.fat / I.metaFat * 100) : 0;
