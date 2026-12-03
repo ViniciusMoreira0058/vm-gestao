@@ -432,7 +432,7 @@ function cardCli(c, tipo){
   if(tipo==='espera'){ if(c.preferencia) m.push('Prefere: '+esc(c.preferencia)); m.push('Na espera '+esc(diasDesde(c.aguardando_desde))); }
   else {
     if(c.aguardando) m.push('<span class="flag">Na lista de espera</span>');
-    if(c.ultima_visita) m.push((sumido(c) ? '<span class="flag">Sumido</span> · ' : '') + 'Última visita '+esc(fmtData(c.ultima_visita)));
+    if(c.ultima_visita){ if(sumido(c)) m.push('<span class="flag">Sumido</span>'); m.push({ cls: 'ult', h: 'Última visita '+esc(fmtData(c.ultima_visita)) }); }
     const as = assinDe(c); if(as) m.push(`<span class="flag">${esc(familia(as.plano)==='Planos antigos' ? 'VM Club antigo' : 'VM Club '+familia(as.plano))}${/atras/i.test(as.status)?' · inadimplente':''}</span>`);
     else if(c.vm_club==='assinante') m.push('<span class="flag">VM Club</span>'); else if(c.vm_club==='convidado') m.push('Convidado pro VM Club');
     if(c.corte) m.push('Corte: '+esc(c.corte));
@@ -440,7 +440,7 @@ function cardCli(c, tipo){
   }
   if(c.ultimo_contato) m.push('Chamado no Whats '+esc(diasDesde(c.ultimo_contato)));
   const wtipo = tipo==='espera' ? 'espera' : filtroCli==='niver' ? 'niver' : filtroCli==='club' ? 'club' : sumido(c) ? 'sumido' : 'geral';
-  return `<div class="cli"><button class="cli-main" type="button" data-cli="${esc(c.id)}"><h3>${esc(c.nome || 'Sem nome')}</h3><div class="meta">${m.map(x=>`<span>${x}</span>`).join('')}</div>${c.obs?`<p>${esc(c.obs)}</p>`:''}</button>
+  return `<div class="cli"><button class="cli-main" type="button" data-cli="${esc(c.id)}"><h3>${esc(c.nome || 'Sem nome')}</h3><div class="meta">${m.map(x=>typeof x==='object'?`<span class="${x.cls}">${x.h}</span>`:`<span>${x}</span>`).join('')}</div>${c.obs?`<p>${esc(c.obs)}</p>`:''}</button>
   <div class="cli-acts">${c.telefone ? `<button class="btn wa" type="button" data-msgcli="${esc(c.id)}" data-sug="${esc(wtipo)}">WhatsApp</button>` : ''}${tipo==='espera'
     ? `<button class="btn g" type="button" data-agendado="${esc(c.id)}">Agendado</button>`
     : c.aguardando ? '' : `<button class="btn g" type="button" data-espera="${esc(c.id)}">Pôr na espera</button>`}</div></div>`;
