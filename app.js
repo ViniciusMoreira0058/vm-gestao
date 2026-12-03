@@ -2921,9 +2921,10 @@ function relogio(v, rot, tam){
   const tr = [0, 2, 4, 6, 8, 10].map(k => { const r = (k * 18 - 180) * Math.PI / 180; return `<line x1="${(60 + 36 * Math.cos(r)).toFixed(1)}" y1="${(60 + 36 * Math.sin(r)).toFixed(1)}" x2="${(60 + 41 * Math.cos(r)).toFixed(1)}" y2="${(60 + 41 * Math.sin(r)).toFixed(1)}" stroke="#0A0A0A" stroke-width="1.4"/>`; }).join('');
   return `<div class="${cls}" role="img" aria-label="${esc(rot)}: ${fmtNota(n)} de 10"><svg viewBox="0 0 120 70">${arco(0, 108, '#E5484D')}${arco(108, 144, '#E8B900')}${arco(144, 180, '#11A765')}${tr}<g class="pf-ag" style="--a:${ang}deg"><line x1="60" y1="60" x2="60" y2="20" stroke="#0A0A0A" stroke-width="3" stroke-linecap="round"/></g><circle cx="60" cy="60" r="5" fill="#0A0A0A"/></svg><b class="pf-g-v pf-t-${corNota(n)}">${fmtNota(n)}</b><span>${esc(rot)}</span></div>`;
 }
-const AREA_NOME = { retorno: 'Retorno', extras: 'Extras', prod: 'Produtos', club: 'VM Club', faltas: 'Faltas', aval: 'Avaliações', atend: 'Atendimentos' };
+const AREA_NOME = { retorno: 'Taxa de retorno', extras: 'Extras', prod: 'Produtos', club: 'VM Club', faltas: 'Faltas', aval: 'Avaliações', atend: 'Atendimentos' };
 const notaArea = (x, r) => Math.round(avaliaInd(x, r).ratio * 100) / 10;
-const relogiosArea = r => `<div class="pf-gs">${INDIC.map(x => relogio(notaArea(x, r), AREA_NOME[x.k], 'p')).join('')}</div>`;
+const AREAS_G = ['extras', 'prod', 'retorno'].map(k => INDIC.find(x => x.k === k));
+const relogiosArea = r => `<div class="pf-gs">${AREAS_G.map(x => relogio(notaArea(x, r), AREA_NOME[x.k], 'p')).join('')}</div>`;
 // ---- Indicadores v2 ----
 const mesesDoPeriodo = P => { const l = []; for(let m = P.ini.slice(0, 7); m <= P.fim.slice(0, 7); m = addMes(m, 1)) l.push(m); return l; };
 // clientes que só vieram 1 vez: da linha do mês (robô) ou dos agendamentos importados
@@ -3098,7 +3099,7 @@ function viewPerf(){
     corpo = `<div class="pf-chips">${nomes.map(n => `<button type="button" data-pfbarb="${esc(n)}" aria-pressed="${n === perfBarb}">${esc(n)}</button>`).join('')}</div>
     ${!I.r ? '<div class="empty">Sem números deste barbeiro no período.</div>' : `
     <div class="pf-cab"><div><h2>${esc(perfBarb)}</h2>${chipNivel(I.nivel, I.pct)} <span class="pf-sub">${I.r.atendimentos} atendimentos${I.b.desde ? ' · na casa desde ' + esc(fmtData(I.b.desde)) : ''}</span></div>${relogio(I.nota, 'Nota Bold', 'm')}</div>
-    <div class="chart"><h3>Nota por área (0 a 10)</h3>${relogiosArea(I.r)}</div>
+    <div class="chart"><h3>Extras, produtos e retorno (0 a 10)</h3>${relogiosArea(I.r)}</div>
     <div class="kpis">${[[brl(I.fat, 0), P.mensal ? 'faturamento' : 'faturamento no período', `avulso ${brl(I.r.fat_avulso, 0)} · produtos ${brl(I.r.fat_produtos, 0)}${P.mensal ? ' · assinaturas ' + brl(I.r.pote, 0) : ''}`], [brl(I.comissao, 0), `comissão (${I.pct}%)`, (I.comReal ? 'do Cash Barber' : 'estimada') + (I.comProx ? ` · no ${I.prox.nome} seria ${brl(I.comProx, 0)}` : '')], P.mensal ? [I.r.mes === anoMes() ? brl(I.proj, 0) : I.nivel.nome, I.r.mes === anoMes() ? 'projeção do mês' : 'nível no mês', I.r.mes === anoMes() ? 'ritmo do ' + I.ritmoNivel.nome : ''] : [varTxt(I.fat, I.fatAnt), 'sobre o período anterior', I.fatAnt ? 'antes: ' + brl(I.fatAnt, 0) : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
     <div class="chart">${P.mensal ? barraNivel(I) : barraPeriodo(I) + `<h3 style="margin-top:6px">No mês: ${brl(I.M.fat, 0)}</h3>` + barraNivel(I.M)}</div>
     <div class="pf-duas"><div><div class="chart"><h3>Indicadores ${P.mensal ? 'do mês' : 'do período'} × meta</h3>${indicadoresHTML(I.r)}</div>
@@ -3206,8 +3207,8 @@ async function pdfReuniao(nomes){
     doc.setFillColor(...nc); doc.rect(M, 44, nw, 6, 'F'); doc.setTextColor(255, 255, 255); doc.text(nt, M + 3, 48.2);
     doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${quando} · Nota Bold ${fmtNota(I.nota)} de 10`, M + nw + 4, 48.4);
     doc.addImage(relogioPNG(I.nota, 'Nota Bold'), 'PNG', W - M - 40, 8, 40, 33.3);
-    INDIC.forEach((x, k) => { const w = (W - 2 * M) / 7; doc.addImage(relogioPNG(notaArea(x, I.r || {}), AREA_NOME[x.k]), 'PNG', M + k * w + 1, 54, w - 2, (w - 2) * 300 / 360); });
-    let y = 54 + ((W - 2 * M) / 7 - 2) * 300 / 360 + 6; const linha = (k, v, cor) => { doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(k, M, y); doc.setFont('X', 'bold'); doc.setTextColor(...(cor || COR[''])); doc.text(v, W - M, y, { align: 'right' }); doc.setDrawColor(235, 235, 235); doc.line(M, y + 2.5, W - M, y + 2.5); y += 7.5; };
+    AREAS_G.forEach((x, k) => { const w = (W - 2 * M) / 3; doc.addImage(relogioPNG(notaArea(x, I.r || {}), AREA_NOME[x.k]), 'PNG', M + k * w + (w - 34) / 2, 52, 34, 34 * 300 / 360); });
+    let y = 52 + 34 * 300 / 360 + 6; const linha = (k, v, cor) => { doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(k, M, y); doc.setFont('X', 'bold'); doc.setTextColor(...(cor || COR[''])); doc.text(v, W - M, y, { align: 'right' }); doc.setDrawColor(235, 235, 235); doc.line(M, y + 2.5, W - M, y + 2.5); y += 7.5; };
     const tit = t => { y += 3; doc.setFont('X', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 10, 10); doc.text(t, M, y); y += 7; };
     tit(P.mensal ? 'NÚMEROS DO MÊS' : 'NÚMEROS DO PERÍODO');
     const pr = I.metaFat ? Math.round(I.fat / I.metaFat * 100) : 0;
