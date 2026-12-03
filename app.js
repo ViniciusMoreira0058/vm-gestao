@@ -2833,28 +2833,37 @@ function historicoNivel(nome){ // nível que vale em cada mês: sobe ou cai depo
   }
   return { porMes: out, atual: cur || NIVEIS[0], pendente: pend };
 }
+// comissão em 3 partes: serviços avulsos, assinaturas (pote) e produtos. Usa o valor do Cash Barber quando existe; senão estima pelo nível.
+const PROD_PCT = { 'Gabriel Lázaro': 20 };
+function partesCom(r, pct, nome){
+  if(!r) return { av: 0, pote: 0, prod: 0, total: 0, real: false, est: [] };
+  const tem = k => r[k] !== null && r[k] !== undefined, est = [];
+  const av = tem('com_servicos') ? Number(r.com_servicos) : (est.push('avulso'), Number(r.fat_avulso || 0) * pct / 100);
+  const pote = tem('com_pote') ? Number(r.com_pote) : (est.push('assinaturas'), Number(r.pote || 0) * pct / 100);
+  const prod = tem('com_produtos') ? Number(r.com_produtos) : (est.push('produtos'), Number(r.fat_produtos || 0) * (PROD_PCT[nome] || 10) / 100);
+  return { av, pote, prod, total: av + pote + prod, real: !est.length, est };
+}
+const nomeTela = n => { const p = primeiro(n), dup = barbsPerf().filter(x => primeiro(x) === p).length > 1; return dup ? n : p; };
 function infoBarb(nome, mes){
   const b = barbs.find(x => x.nome === nome) || { nome, comissao_min: 35 };
   const r = rowMes(nome, mes) || null;
   const h = historicoNivel(nome), nivel = mes < anoMes() ? (h.porMes[mes] || h.atual) : h.atual, iN = NIVEIS.indexOf(nivel);
   const prox = NIVEIS[iN + 1] || null, pct = Math.max(nivel.pct, Number(b.comissao_min || 0));
   const fat = fatDe(r), dp = diasPassados(mes), resta = Math.max(1, DIAS_TRAB_MES - dp), proj = mes === anoMes() ? fat / Math.max(1, dp) * DIAS_TRAB_MES : fat;
-  const comReal = r && (r.com_servicos !== null && r.com_servicos !== undefined);
-  const comissao = r ? (comReal ? Number(r.com_servicos || 0) + Number(r.com_produtos || 0) : (Number(r.fat_avulso || 0) + Number(r.pote || 0)) * pct / 100 + Number(r.fat_produtos || 0) * 0.10) : 0;
-  const comProx = prox && r ? (Number(r.fat_avulso || 0) + Number(r.pote || 0)) * Math.max(prox.pct, pct) / 100 + Number(r.fat_produtos || 0) * 0.10 : null;
+  const C = partesCom(r, pct, nome), comReal = C.real, comissao = C.total;
+  const comProx = prox && r && prox.pct > pct ? (Number(r.fat_avulso || 0) + Number(r.pote || 0)) * prox.pct / 100 + C.prod : null;
   const ritmoNivel = nivelBruto({ ...(r || {}), fat_avulso: proj, fat_produtos: 0, pote: 0 });
   const ant = historicoNivel(nome).porMes[addMes(anoMes(), -2)];
-  return { b, r, nivel, prox, pct, fat, dp, resta, proj, comissao, comReal, comProx, nota: notaBold(r), ritmoNivel, h, mudou: ant && ant !== h.atual };
+  return { b, r, nivel, prox, pct, fat, dp, resta, proj, comissao, comReal, comProx, C, nota: notaBold(r), ritmoNivel, h, mudou: ant && ant !== h.atual };
 }
 // números de um período qualquer (semana, datas escolhidas); o nível continua sendo o do mês
 function infoP(nome, P){
   const M = infoBarb(nome, P.mes); if(P.mensal) return { ...M, P, metaFat: M.prox ? M.prox.min : M.nivel.min, fatAnt: fatDe(rowMes(nome, addMes(P.mes, -1))) };
   const r = somaDias(nome, P.ini, P.fim), dp = Math.max(1, diasUteis(P.ini, P.fim < hoje() ? P.fim : hoje()));
   if(r){ r._frac = dp / DIAS_TRAB_MES; r.retorno_pct = M.r ? M.r.retorno_pct : null; r._retMensal = true; }
-  const comReal = r && r.com_servicos !== null;
-  const comissao = r ? (comReal ? Number(r.com_servicos || 0) + Number(r.com_produtos || 0) : Number(r.fat_avulso || 0) * M.pct / 100 + Number(r.fat_produtos || 0) * 0.10) : 0;
+  const C = partesCom(r, M.pct, nome), comReal = C.real, comissao = C.total;
   const alvo = M.prox ? M.prox.min : M.nivel.min || NIVEIS[1].min;
-  return { ...M, M, P, r, fat: fatDe(r), dp, resta: 0, proj: fatDe(r), comissao, comReal, comProx: null, nota: notaBold(r), metaFat: alvo / DIAS_TRAB_MES * diasUteis(P.ini, P.fim), fatAnt: fatDe(somaDias(nome, P.antIni, P.antFim)) };
+  return { ...M, M, P, r, fat: fatDe(r), dp, resta: 0, proj: fatDe(r), comissao, comReal, comProx: null, C, nota: notaBold(r), metaFat: alvo / DIAS_TRAB_MES * diasUteis(P.ini, P.fim), fatAnt: fatDe(somaDias(nome, P.antIni, P.antFim)) };
 }
 
 // ---- Clientes de cada barbeiro (dos agendamentos do Cash Barber; nomes de clientes nunca aparecem aqui) ----
@@ -3152,22 +3161,24 @@ function viewPerf(){
 }
 // ---- Celular do barbeiro: só os dados dele ----
 const meuBarb = () => (barbs.find(b => b.perfil_id === eu?.id) || {}).nome || '';
+const comPartes = I => { const C = I.C || partesCom(I.r, I.pct, I.n), e = k => C.est.includes(k) ? '*' : '';
+  return `<div class="pf-cp">${[['Serviços avulsos' + e('avulso'), C.av], ['Assinaturas (pote)' + e('assinaturas'), C.pote], ['Produtos' + e('produtos'), C.prod]].map(([t, v]) => `<p><span>${t}</span><b>${brl(v, 0)}</b></p>`).join('')}</div>`; };
 function viewMeu(nomeForcado, mesF){
   const nome = nomeForcado || meuBarb();
   if(!nome) return '<div class="empty">Sua conta ainda não está ligada ao seu nome de barbeiro. Peça ao Vinicius para ligar em Equipe.</div>';
   if(!perfCarr) return '<p class="lead">Carregando…</p>';
   if(!perfOk) return '<div class="empty">Em breve.</div>';
-  const ms = perf.filter(x => x.barbeiro === nome).map(x => x.mes).sort(), mes = mesF || (ms.includes(anoMes()) ? anoMes() : ms[ms.length - 1] || anoMes()), agora = mes === anoMes(), I = infoBarb(nome, mes), r = I.r, d = destaquesDe(nome, mes), dc = dicasPerf(I);
-  if(!r) return `<div class="hd"><h1>Olá, <em>${esc(primeiro(nome))}</em></h1></div><div class="empty">Os números de ${esc(nomeMes(mes, 1))} ainda não chegaram. O robô Bold atualiza todo dia.</div>`;
+  const ms = [...new Set([...perf.filter(x => x.barbeiro === nome).map(x => x.mes), ...perfDia.filter(x => x.barbeiro === nome).map(x => x.dia.slice(0, 7))])].sort(), mes = mesF || (ms.includes(anoMes()) ? anoMes() : ms[ms.length - 1] || anoMes()), agora = mes === anoMes(), I = infoBarb(nome, mes), r = I.r, d = destaquesDe(nome, mes), dc = dicasPerf(I);
+  if(!r) return `<div class="hd"><h1>Olá, <em>${esc(nomeTela(nome))}</em></h1></div><div class="empty">Os números de ${esc(nomeMes(mes, 1))} ainda não chegaram. O robô Bold atualiza todo dia.</div>`;
   const porDiaAt = r.atendimentos / Math.max(1, I.dp), ticket = r.atendimentos ? (Number(r.fat_avulso) + Number(r.pote)) / r.atendimentos : 0;
   const extrasDia = Math.max(1, Math.round(porDiaAt * 0.3 - r.extras / Math.max(1, I.dp))), feitoK = 'vm-meu-' + hoje();
   let F = {}; try{ F = JSON.parse(localStorage.getItem(feitoK) || '{}'); }catch(x){}
   const tarefas = [['ag', `${Math.round(porDiaAt)} atendimentos na agenda`, brl(porDiaAt * ticket, 0)], ['ex', `Oferecer sobrancelha ou pezinho a ${extrasDia} cliente${extrasDia > 1 ? 's' : ''}`, '+ ' + brl(extrasDia * 20, 0)], ['pr', `Vender 1 ${PRODUTO_DICA[0]} (R$ ${PRODUTO_DICA[1]})`, '+ ' + brl(PRODUTO_DICA[1], 0)], ['cl', 'Oferecer o VM Club a 2 clientes avulsos', '+ Club']];
   const selos = []; if((r.retorno_pct || 0) >= 75) selos.push(['up', 'Rei do retorno']); if(r.club_vendas >= 3) selos.push(['mid', `${r.club_vendas} vendas do Club`]); if((r.faltas_pct ?? 9) <= 1) selos.push(['', 'Agenda limpa']); if(I.nota >= 8) selos.push(['up', `Nota Bold ${fmtNota(I.nota)}`]);
-  return `<div class="hd"><div><p class="eyebrow">${esc(nomeMes(mes, 1))}${agora ? ` · dia ${I.dp} de ${DIAS_TRAB_MES}` : ' · mês fechado'}</p><h1>Olá, <em>${esc(primeiro(nome))}</em></h1></div></div>
+  return `<div class="hd"><div><p class="eyebrow">${esc(nomeMes(mes, 1))}${agora ? ` · dia ${I.dp} de ${DIAS_TRAB_MES}` : ' · mês fechado'}</p><h1>Olá, <em>${esc(nomeTela(nome))}</em></h1></div></div>
   <div class="pf-meu">${chipNivel(I.nivel, I.pct)}</div>
   <div class="chart pf-meta"><p class="pf-big"><b>${brl(I.fat, 0)}</b>${I.prox ? ` de ${brl(I.prox.min, 0)} (${esc(I.prox.nome)}) · <b>${Math.round(I.fat / I.prox.min * 100)}%</b>` : ''}</p>${barraNivel(I)}</div>
-  <div class="chart pf-com"><h3>Minha comissão em ${esc(nomeMes(mes, 1))}</h3><p class="pf-big"><b>${brl(I.comissao, 0)}</b>${agora ? ' até hoje' : ''} · ${I.pct}%</p><p class="pf-sub">${I.comReal ? 'Valor do Cash Barber.' : 'Valor estimado.'}${I.comProx ? ` No ${esc(I.prox.nome)} (${Math.max(I.prox.pct, I.pct)}%), com o mesmo faturamento, seria <b>${brl(I.comProx, 0)}</b>.` : ''}</p></div>
+  <div class="chart pf-com"><h3>Minha comissão em ${esc(nomeMes(mes, 1))}</h3><p class="pf-big"><b>${brl(I.comissao, 0)}</b>${agora ? ' até hoje' : ''} · ${I.pct}%</p>${comPartes(I)}<p class="pf-sub">${I.comReal ? 'Valores do Cash Barber.' : 'Partes marcadas com * são estimadas pela sua %.'}${I.comProx ? ` No ${esc(I.prox.nome)} (${I.prox.pct}%), com o mesmo faturamento, seria <b>${brl(I.comProx, 0)}</b>.` : ''}</p></div>
   ${agora ? `<h2 class="s">Para bater a meta hoje</h2><div class="pf-tar">${tarefas.map(([k, t, v]) => `<button type="button" class="pf-t${F[k] ? ' ok' : ''}" data-meut="${k}"><i></i><span>${esc(t)}</span><b>${esc(v)}</b></button>`).join('')}</div>` : `<p class="count">Os números de ${esc(nomeMes(anoMes(), 1))} aparecem aqui assim que o robô Bold importar.</p>`}
   ${dc[0] ? `<div class="pf-dica pf-d-${dc[0][0]}"><b>Dica do Bold: ${esc(dc[0][1])}</b><span>${esc(dc[0][2])}</span></div>` : ''}
   <h2 class="s">Minha Nota Bold</h2><div class="chart"><div class="pf-casa">${relogio(I.nota, 'Minha nota', 'g')}</div>${relogiosArea(r)}${indicadoresHTML(r)}</div>
