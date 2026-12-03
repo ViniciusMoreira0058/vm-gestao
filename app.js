@@ -1791,7 +1791,7 @@ function viewFin(){
   const porP = Object.entries(s.porProf).sort((a, b) => b[1].r - a[1].r);
   const todos = finStats(fin), mesesT = Object.keys(todos.porMes).sort().reverse().slice(0, 12);
   const PER = [['mes','Este mês'],['ant','Mês passado'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses'],['tudo','Tudo'],['per','Escolher período']];
-  return cab + `<div class="filt">${PER.map(([k, n]) => `<button type="button" data-finper="${k}" aria-pressed="${finPer === k}">${n}</button>`).join('')}<button type="button" data-imptipo="financeiro" class="fin-imp">${IC(ICONES.importar)} Importar</button></div>
+  return cab + `<div class="filt">${PER.map(([k, n]) => `<button type="button" data-finper="${k}" aria-pressed="${finPer === k}">${n}</button>`).join('')}<button type="button" data-imptipo="financeiro" class="fin-imp">${IC(ICONES.importar)} Importar</button></div>${admin() ? `<div class="pf-acts" style="margin:0 0 14px"><button type="button" class="btn pr" data-pffolha="1">Folha de pagamento do mês</button></div>` : ''}
   ${finPer === 'per' ? `<div class="fin-per"><label>De <input type="date" id="finDe" value="${esc(ini)}"></label><label>Até <input type="date" id="finAte" value="${esc(fim)}"></label><small>${esc(fmtData(ini))} a ${esc(fmtData(fim))} · comparado com os ${diasEntre(ini, fim) + 1} dias antes</small></div>` : ''}
   <div class="kpis">
     ${kpi(brl(s.total, 0), 'faturamento', dlt(s.total, p?.total))}
@@ -3165,7 +3165,7 @@ function viewPerf(){
       <div class="chart"><h3>Semana a semana</h3>${semanasHTML(perfBarb, P.fim)}</div>
       <div class="chart"><h3>Agenda: dia × hora</h3>${(mapaCalor(perfBarb, P) || { html: '<p class="vazio">Sem horários importados neste período.</p>' }).html}<p class="pf-nota-leg">Quanto mais verde, mais atendimentos. Os claros são buracos na agenda.</p></div>
       <div class="chart"><h3>Recordes</h3><div class="fc-p">${[['Melhor dia do mês', d.diaMes], ['Melhor dia do ano', d.diaAno], ['Maior comanda do mês', d.comMes], ['Maior comanda do ano', d.comAno]].map(([k, x]) => `<div class="fc-pi"><span>${k}</span><span>${x ? brl(x.valor, 0) + ' · ' + dtDest(x) : '–'}</span></div>`).join('')}</div></div>
-      <div class="pf-acts"><button type="button" class="btn pr" data-pfpdf="${esc(perfBarb)}">PDF da reunião (${esc(primeiro(perfBarb))})</button>${I.b.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt({ telefone: I.b.telefone }, `Fala, ${primeiro(perfBarb)}! Seu resumo (${P.mensal ? nomeMes(perfMes, 1) : P.txt}): ${brl(I.fat, 0)} de faturamento, ${I.nivel.nome} (${I.pct}%), Nota Bold ${fmtNota(I.nota)}. ${I.prox ? `Faltam ${brl(Math.max(0, I.prox.min - I.fat), 0)} para o ${I.prox.nome}.` : ''} Veja tudo no app, em Meu desempenho.`))}">Enviar no WhatsApp</a>` : ''}<button type="button" class="btn g" data-pfprev="${esc(perfBarb)}">Ver como ele vê</button></div></div></div>`}`;
+      <div class="pf-acts"><button type="button" class="btn pr" data-pfpdf="${esc(perfBarb)}">PDF da reunião (${esc(primeiro(perfBarb))})</button>${admin() ? `<button type="button" class="btn g" data-pfpag="${esc(perfBarb)}">PDF de pagamento</button>` : ''}${I.b.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt({ telefone: I.b.telefone }, `Fala, ${primeiro(perfBarb)}! Seu resumo (${P.mensal ? nomeMes(perfMes, 1) : P.txt}): ${brl(I.fat, 0)} de faturamento, ${I.nivel.nome} (${I.pct}%), Nota Bold ${fmtNota(I.nota)}. ${I.prox ? `Faltam ${brl(Math.max(0, I.prox.min - I.fat), 0)} para o ${I.prox.nome}.` : ''} Veja tudo no app, em Meu desempenho.`))}">Enviar no WhatsApp</a>` : ''}<button type="button" class="btn g" data-pfprev="${esc(perfBarb)}">Ver como ele vê</button></div></div></div>`}`;
   }
   if(perfSub === 'ausentes'){
     const l = listaAusentes(), PRE = [[30, 45], [45, 60], [60, 90], [90, 180]];
@@ -3186,11 +3186,93 @@ function viewPerf(){
   }
   if(perfSub === 'equipe'){
     const dono = eu.papel === 'dono', l = [...new Set([...barbs.map(b => b.nome), ...perf.map(r => r.barbeiro)].map(canonBarb))].filter(n => !ehDonoNome(n)).sort();
-    corpo = `<p class="count">Escolha quem aparece no Bold Performance, o % mínimo de comissão (só você muda) e quantas vagas cada um tem por dia na agenda (para a ocupação). A conta do barbeiro é ligada em Equipe > Barbeiros da casa.</p>
+    corpo = `${admin() ? `<div class="pf-acts" style="margin:0 0 12px"><button type="button" class="btn pr" data-pfpag="*">PDF de pagamento</button><button type="button" class="btn g" data-pffolha="1">Folha de pagamento do mês</button></div>` : ''}<p class="count">Escolha quem aparece no Bold Performance, o % mínimo de comissão (só você muda) e quantas vagas cada um tem por dia na agenda (para a ocupação). A conta do barbeiro é ligada em Equipe > Barbeiros da casa.</p>
     <div class="list">${l.map(n => { const b = barbs.find(x => x.nome === n); const ap = b ? b.perf_aparece !== false : !/vin[ií]cius/i.test(n);
       return `<div class="pessoa"><span><b>${esc(n)}</b> ${b ? '' : '<small class="count">sem cadastro em Barbeiros da casa</small>'}</span><div class="pf-eq">${b ? `<label class="chk"><input type="checkbox" data-pfaparece="${esc(n)}" ${ap ? 'checked' : ''}> Aparece</label><label>% mínimo <input type="number" min="30" max="60" step="1" value="${esc(String(b.comissao_min ?? 35))}" data-pfmin="${esc(n)}" ${dono ? '' : 'disabled'}></label><label>Vagas/dia <input type="number" min="0" max="40" step="1" value="${vagasDe(n) || ''}" placeholder="–" data-pfvagas="${esc(n)}"></label><label>Conta <select data-pfconta="${esc(n)}"><option value="">sem conta</option>${perfis.filter(p => p.aprovado && p.papel === 'equipe').map(p => `<option value="${esc(p.id)}" ${b.perfil_id === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>` : ''}</div></div>`; }).join('')}</div>`;
   }
   return cab + topo + corpo;
+}
+// ---- Pagamento de comissões (pedido 03/12): avulso + produtos no dia 10, assinaturas no dia 25 do mês seguinte ----
+const nomesPag = mes => [...new Set(perf.filter(r => r.mes === mes).map(r => r.barbeiro))].sort((a, b) => ehDonoNome(a) - ehDonoNome(b) || a.localeCompare(b));
+const mesesPag = () => [...new Set(perf.map(r => r.mes))].sort().reverse();
+function pagDe(nome, mes){
+  const I = infoBarb(nome, mes), r = rowMes(nome, mes); if(!r) return null;
+  const C = partesCom(r, I.pct, nome);
+  return { nome, mes, nivel: I.nivel, pct: I.pct, r, C, d10: C.av + C.prod, d25: C.pote, total: C.total };
+}
+const diaPag = (mes, d) => { const m = addMes(mes, 1); return `${String(d).padStart(2, '0')}/${m.slice(5, 7)}/${m.slice(0, 4)}`; };
+async function garantePerf(){ if(!perfCarr){ perfCarr = true; await carregarPerf(); } }
+function dlgPag(folha, nomePre){
+  if(!admin()) return toast('Só o dono gera o pagamento.');
+  garantePerf().then(() => {
+    const ms = mesesPag(); if(!ms.length) return toast('Ainda não há comissões importadas pelo robô Bold.');
+    const pre = ms.includes(addMes(anoMes(), -1)) ? addMes(anoMes(), -1) : ms[0];
+    $('#frm').innerHTML = `<h2>${folha ? 'Folha de pagamento' : 'PDF de pagamento'}</h2><p class="count">Comissões do dia 1 ao último dia do mês. Avulso e produtos pagam no dia 10; assinaturas no dia 25 do mês seguinte.</p>
+      <label>Mês<select id="pagMes">${ms.map(m => `<option value="${m}" ${m === pre ? 'selected' : ''}>${esc(nomeMes(m, 1))}</option>`).join('')}</select></label>
+      ${folha ? '' : `<label>Barbeiro<select id="pagNome"></select></label>`}
+      <div class="acts"><button type="button" class="btn g" id="pfPdfX">Fechar</button><button type="button" class="btn pr" id="pagGo" data-folha="${folha ? 1 : ''}">Gerar PDF</button></div>`;
+    const enche = () => { const s = $('#pagNome'); if(!s) return; const ns = nomesPag($('#pagMes').value); s.innerHTML = ns.map(n => `<option ${n === nomePre ? 'selected' : ''}>${esc(n)}</option>`).join(''); };
+    enche(); $('#pagMes').onchange = enche; $('#dlg').showModal();
+  });
+}
+// layout pedido por ele (modelo "Relatório de comissões", 03/12)
+const SEMANA_PT = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'];
+const FRASES_PAG = [['Resultados extraordinários nascem de atitudes comuns feitas com excelência.', 'Parabéns pelo resultado, vamos juntos!'], ['Constância vence talento quando o talento não é constante.', 'Mês forte. Bora manter o ritmo!']];
+const FRASES_PAG_QUEDA = ['Todo mês é uma chance nova de fazer melhor que o anterior.', 'Vamos juntos virar o jogo no próximo mês!'];
+async function pdfPagamento(mes, nome){
+  await garantePerf();
+  const lista = (nome ? [nome] : nomesPag(mes)).map(n => pagDe(n, mes)).filter(Boolean);
+  if(!lista.length) return toast('Sem comissões neste mês.');
+  toast('Gerando o PDF…');
+  const A = await pdfAssets(), { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.addFileToVFS('B.ttf', A.ls); doc.addFont('B.ttf', 'X', 'bold'); doc.addFileToVFS('R.ttf', A.p4); doc.addFont('R.ttf', 'X', 'normal');
+  const W = 210, M = 20, VD = [46, 110, 30], VC = [238, 245, 233], T1 = [31, 77, 20], T2 = [121, 173, 90], T3 = [197, 223, 180], CZ = [120, 120, 120], R = v => brl(v, 2);
+  const mesNome = nomeMes(mes, 1).replace(/ de \d+$/, ''), mesUp = mesNome.toUpperCase(), ano = mes.slice(0, 4), antM = addMes(mes, -1);
+  const ct = (t, y, o = {}) => { const cs = o.cs || 0; doc.setFont('X', o.b ? 'bold' : 'normal'); doc.setFontSize(o.f || 10); doc.setTextColor(...(o.c || [20, 20, 20])); const w = doc.getTextWidth(t) + cs * (t.length - 1); doc.text(t, (o.x ?? W / 2) - (o.left ? 0 : w / 2), y, { charSpace: cs }); };
+  const tx = (t, x, y, o = {}) => { doc.setFont('X', o.b ? 'bold' : 'normal'); doc.setFontSize(o.f || 10); doc.setTextColor(...(o.c || [20, 20, 20])); doc.text(t, x, y, { align: o.r ? 'right' : 'left', charSpace: o.cs || 0 }); };
+  const dia = d => { const m = addMes(mes, 1), dt = new Date(`${m}-${String(d).padStart(2, '0')}T12:00`); return `${String(d).padStart(2, '0')}/${m.slice(5, 7)} · ${SEMANA_PT[dt.getDay()]}`; };
+  const soma = k => lista.reduce((t, x) => t + (k === 'av' ? x.C.av : k === 'prod' ? x.C.prod : k === 'pote' ? x.C.pote : x.total), 0);
+  const tot = soma('t'), ant = (nome ? [nome] : nomesPag(antM)).map(n => pagDe(n, antM)).filter(Boolean).reduce((t, x) => t + x.total, 0);
+  // topo
+  doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.setFillColor(...VD); doc.rect(0, 0, W, 2.2, 'F');
+  doc.addImage(A.logoP, 'PNG', W / 2 - 16, 12, 32, 32 * 258 / 533, 'logoVMp', 'FAST');
+  ct(nome ? 'RELATÓRIO DE COMISSÕES' : 'FOLHA DE PAGAMENTO', 41, { b: true, f: 19, cs: 0.6, c: [17, 17, 17] });
+  ct(`${(nome || 'VM BARBEARIA').toUpperCase()}  ·  ${mesUp} ${ano}`, 48, { f: 10, cs: 0.55, c: [90, 90, 90] });
+  // card total
+  let y = 56; doc.setFillColor(...VC); doc.roundedRect(M, y, W - 2 * M, 34, 4, 4, 'F');
+  ct(`${nome ? 'TOTAL DE COMISSÕES' : 'TOTAL A PAGAR'} · ${mesUp}`, y + 9, { b: true, f: 8, cs: 0.5, c: VD });
+  ct(R(tot), y + 22, { b: true, f: 28, c: VD });
+  if(ant){ const v = (tot / ant - 1) * 100, up = v >= 0, t = `${fmtNum(Math.abs(v), 1)}% em relação a ${nomeMes(antM, 1).replace(/ de \d+$/, '')} (${R(ant)})`; doc.setFont('X', 'normal'); doc.setFontSize(8.5); const w = doc.getTextWidth(t) + 4, x0 = W / 2 - w / 2;
+    doc.setFillColor(...(up ? VD : [201, 54, 59])); doc.triangle(x0, y + 29.3, x0 + 2.6, y + 29.3, x0 + 1.3, y + 27, 'F'); if(!up) { doc.setFillColor(...VC); doc.rect(x0 - .2, y + 26.8, 3, 2.7, 'F'); doc.setFillColor(201, 54, 59); doc.triangle(x0, y + 27, x0 + 2.6, y + 27, x0 + 1.3, y + 29.3, 'F'); }
+    tx(t, x0 + 4, y + 29.3, { f: 8.5, c: up ? VD : [201, 54, 59] }); }
+  // cronograma
+  y += 46; tx('CRONOGRAMA DE PAGAMENTO', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 4;
+  const cw = (W - 2 * M - 8) / 2, cards = [[dia(10), soma('av') + soma('prod'), [['Avulso / extras', soma('av')], ['Produtos', soma('prod')]]], [dia(25), soma('pote'), [['Assinatura', soma('pote')]]]];
+  cards.forEach(([d, v, ls], k) => { const x = M + k * (cw + 8); doc.setDrawColor(225, 225, 225); doc.setLineWidth(0.3); doc.roundedRect(x, y, cw, 46, 3.5, 3.5, 'S');
+    tx(d, x + 7, y + 9, { b: true, f: 8, cs: 0.5, c: VD }); tx(R(v), x + 7, y + 19, { b: true, f: 17, c: [17, 17, 17] }); doc.setDrawColor(225, 225, 225); doc.line(x + 7, y + 24.5, x + cw - 7, y + 24.5);
+    ls.forEach(([t, val], i) => { tx(t, x + 7, y + 31.5 + i * 6.5, { f: 9, c: CZ }); tx(R(val), x + cw - 7, y + 31.5 + i * 6.5, { f: 9, r: true, c: [30, 30, 30] }); }); });
+  y += 58;
+  // tabela (folha)
+  if(!nome){
+    tx('POR BARBEIRO', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 7; const cx = [M, M + 70, M + 100, M + 135, W - M];
+    [['Barbeiro', 0], ['Avulso / extras', 1], ['Produtos', 2], ['Assinatura', 3], ['Total', 4]].forEach(([t, i]) => tx(t, cx[i], y, { f: 8.5, c: CZ, r: i > 0 })); y += 2.5; doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6;
+    for(const x of lista){ tx(x.nome + (x.C.est.length ? ' *' : ''), cx[0], y, { b: true, f: 9.5 }); tx(`${x.nivel.nome} · ${x.pct}%`, cx[0], y + 4, { f: 7.5, c: CZ });
+      tx(R(x.C.av), cx[1], y, { f: 9.5, r: true }); tx(R(x.C.prod), cx[2], y, { f: 9.5, r: true }); tx(R(x.C.pote), cx[3], y, { f: 9.5, r: true }); tx(R(x.total), cx[4], y, { b: true, f: 9.5, r: true }); y += 7; doc.line(M, y, W - M, y); y += 6; }
+    y += 4;
+  }
+  // composição
+  tx('COMPOSIÇÃO DO MÊS', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 5;
+  const partes = [['Assinatura', soma('pote'), T1], ['Avulso / extras', soma('av'), T2], ['Produtos', soma('prod'), T3]], bw = W - 2 * M;
+  doc.setFillColor(240, 240, 240); doc.roundedRect(M, y, bw, 4.5, 2.25, 2.25, 'F'); let x = M;
+  partes.forEach(([, v, c], i) => { const w = tot ? bw * v / tot : 0; if(w <= 0) return; doc.setFillColor(...c); if(i === 0) doc.roundedRect(x, y, w, 4.5, 2.25, 2.25, 'F'); else if(x + w >= M + bw - .5) doc.roundedRect(x, y, w, 4.5, 2.25, 2.25, 'F'); doc.rect(i === 0 ? x + 2.25 : x, y, i === 0 ? Math.max(0, w - 2.25) : (x + w >= M + bw - .5 ? Math.max(0, w - 2.25) : w), 4.5, 'F'); x += w; });
+  y += 11; x = M; partes.forEach(([t, v, c]) => { doc.setFillColor(...c); doc.circle(x + 1.3, y - 1.1, 1.3, 'F'); tx(t, x + 4, y, { f: 8.5, c: CZ }); const w = doc.getTextWidth(t); tx(`${tot ? Math.round(v / tot * 100) : 0}%`, x + 6 + w, y, { b: true, f: 8.5 }); x += w + 22; });
+  const est = lista.some(x => x.C.est.length); if(est){ y += 8; doc.setFont('X', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CZ); doc.text(doc.splitTextToSize(`* Parte estimada pela % do nível, porque o Cash Barber ainda não enviou esse valor. Confira antes de pagar.`, W - 2 * M), M, y); }
+  // frase
+  if(nome){ y = Math.max(y + 22, 205); const [q, p] = ant && tot < ant ? FRASES_PAG_QUEDA : FRASES_PAG[+mes.slice(5, 7) % FRASES_PAG.length];
+    doc.setDrawColor(...VD); doc.setLineWidth(0.4); doc.line(W / 2 - 8, y, W / 2 + 8, y); ct(`“${q}”`, y + 10, { f: 10, c: [60, 60, 60] }); ct(p, y + 17, { b: true, f: 10, c: VD }); }
+  // rodapé
+  doc.setDrawColor(230, 230, 230); doc.setLineWidth(0.3); doc.line(M, 282, W - M, 282); tx('VM Barbearia', M, 288, { b: true, f: 8, c: [80, 80, 80] }); tx(`Emitido em ${fmtData(hoje())}`, W - M, 288, { f: 8, c: CZ, r: true });
+  doc.save(`${nome ? 'comissoes-' + nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '-') : 'folha-de-pagamento'}-${mes}.pdf`);
 }
 // ---- Celular do barbeiro: só os dados dele ----
 const meuBarb = () => (barbs.find(b => b.perfil_id === eu?.id) || {}).nome || '';
@@ -3359,7 +3441,7 @@ document.addEventListener('keydown', e => { if(perfShow < 0 || !document.getElem
 document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && perfShow >= 0 && document.getElementById('pfShowBox') && window.__pfFs) abreShow(-1); window.__pfFs = !!document.fullscreenElement; });
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-pfsub],[data-pfmes],[data-pfbarb],[data-pfver],[data-pfprev],#pfSaiPrev,[data-pfpdf],[data-meut],#pfShow,#pfPdfSem,#pfShX,#pfShPrev,#pfShNext,[data-pfpdfq],#pfPdfX,[data-ausfx]'); if(!t) return;
+  const t = e.target.closest('[data-pfsub],[data-pfmes],[data-pfbarb],[data-pfver],[data-pfprev],#pfSaiPrev,[data-pfpdf],[data-meut],#pfShow,#pfPdfSem,#pfShX,#pfShPrev,#pfShNext,[data-pfpdfq],#pfPdfX,[data-ausfx],[data-pfpag],[data-pffolha],#pagGo'); if(!t) return;
   const d = t.dataset;
   if(d.pfsub){ perfSub = d.pfsub; render(); }
   else if(d.pfmes){ perfPer = d.pfmes; render(); }
@@ -3370,6 +3452,9 @@ document.addEventListener('click', e => {
   else if(t.id === 'pfPdfSem'){ const { Is, P } = slidesPerf(); $('#frm').innerHTML = `<h2>PDF da reunião</h2><p class="count">${esc(P.mensal ? nomeMes(P.mes, true) : P.rot + ' · ' + P.txt)}. Para outro período, mude o período antes.</p><div class="list"><button type="button" class="btn pr" data-pfpdfq="*">Equipe toda (${Is.length} barbeiros)</button>${Is.map(I => `<button type="button" class="btn g" data-pfpdfq="${esc(I.n)}">Só ${esc(I.n)}</button>`).join('')}</div><div class="acts"><button type="button" class="btn g" id="pfPdfX">Fechar</button></div>`; $('#dlg').showModal(); }
   else if(t.dataset.pfpdfq){ const { Is } = slidesPerf(); $('#dlg').close(); pdfReuniao(t.dataset.pfpdfq === '*' ? Is.map(I => I.n) : [t.dataset.pfpdfq]).catch(x => toast('Erro no PDF: ' + x.message)); }
   else if(t.id === 'pfPdfX') $('#dlg').close();
+  else if(d.pfpag) dlgPag(false, d.pfpag === '*' ? '' : d.pfpag);
+  else if(d.pffolha) dlgPag(true);
+  else if(t.id === 'pagGo'){ const m = $('#pagMes').value, n = d.folha ? '' : ($('#pagNome') || {}).value; $('#dlg').close(); pdfPagamento(m, n).catch(x => toast('Erro no PDF: ' + x.message)); }
   else if(t.dataset.ausfx){ [ausDe, ausAte] = t.dataset.ausfx.split('-').map(Number); render(); }
   else if(d.pfbarb){ perfBarb = d.pfbarb; render(); }
   else if(d.pfver){ perfBarb = d.pfver; perfSub = 'barbeiro'; render(); scrollTo(0, 0); }
