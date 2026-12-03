@@ -2915,11 +2915,24 @@ function quedaDe(I){
 }
 
 // ---- Relógios (velocímetro com ponteiro animado), nota de 0 a 10 ----
+// relógio de tracinhos: acende do vermelho ao verde até a nota (modelo pedido 03/12)
+const G_STOPS = [[0, [229, 83, 75]], [0.35, [240, 138, 60]], [0.6, [235, 201, 74]], [0.8, [139, 195, 74]], [1, [17, 167, 101]]];
+function corPos(t){ t = Math.max(0, Math.min(1, t)); let k = 1; while(k < G_STOPS.length - 1 && t > G_STOPS[k][0]) k++; const [t0, c0] = G_STOPS[k - 1], [t1, c1] = G_STOPS[k], f = (t - t0) / (t1 - t0 || 1); return 'rgb(' + c0.map((v, i) => Math.round(v + (c1[i] - v) * f)).join(',') + ')'; }
+const faixaNota = n => n < 6 ? ['RUIM', '#D9473F'] : n < 7.5 ? ['REGULAR', '#E07B24'] : n < 9 ? ['BOM', '#5E9E2F'] : ['ÓTIMO', '#0E8A53'];
 function relogio(v, rot, tam){
-  const n = Math.max(0, Math.min(10, Number(v) || 0)), ang = -90 + n * 18, cls = 'pf-g' + (tam ? ' pf-g-' + tam : '');
-  const arco = (a0, a1, cor) => { const P = a => { const r = (a - 180) * Math.PI / 180; return [60 + 48 * Math.cos(r), 60 + 48 * Math.sin(r)]; }, [x0, y0] = P(a0), [x1, y1] = P(a1); return `<path d="M${x0.toFixed(2)} ${y0.toFixed(2)} A48 48 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" stroke="${cor}" stroke-width="11" fill="none"/>`; };
-  const tr = [0, 2, 4, 6, 8, 10].map(k => { const r = (k * 18 - 180) * Math.PI / 180; return `<line x1="${(60 + 36 * Math.cos(r)).toFixed(1)}" y1="${(60 + 36 * Math.sin(r)).toFixed(1)}" x2="${(60 + 41 * Math.cos(r)).toFixed(1)}" y2="${(60 + 41 * Math.sin(r)).toFixed(1)}" stroke="#0A0A0A" stroke-width="1.4"/>`; }).join('');
-  return `<div class="${cls}" role="img" aria-label="${esc(rot)}: ${fmtNota(n)} de 10"><svg viewBox="0 0 120 70">${arco(0, 108, '#E5484D')}${arco(108, 144, '#E8B900')}${arco(144, 180, '#11A765')}${tr}<g class="pf-ag" style="--a:${ang}deg"><line x1="60" y1="60" x2="60" y2="20" stroke="#0A0A0A" stroke-width="3" stroke-linecap="round"/></g><circle cx="60" cy="60" r="5" fill="#0A0A0A"/></svg><b class="pf-g-v pf-t-${corNota(n)}">${fmtNota(n)}</b><span>${esc(rot)}</span></div>`;
+  const n = Math.max(0, Math.min(10, Number(v) || 0)), N = 60, D = 0.3 + 1.3 * n / 10, cls = 'pf-g' + (tam ? ' pf-g-' + tam : ''), [fx, fc] = faixaNota(n);
+  let tk = '', acc = '';
+  for(let i = 0; i < N; i++){
+    const t = i / (N - 1), r = (180 + t * 180) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    const d = `x1="${(60 + 37 * c).toFixed(2)}" y1="${(56 + 37 * s).toFixed(2)}" x2="${(60 + 50 * c).toFixed(2)}" y2="${(56 + 50 * s).toFixed(2)}"`;
+    tk += `<line ${d}/>`;
+    if(t * 10 <= n + 0.001) acc += `<line ${d} stroke="${corPos(t)}" style="--d:${(n ? D * t * 10 / n : 0).toFixed(3)}s"/>`;
+  }
+  const ang = -90 + n * 18, cp = corPos(n / 10);
+  return `<div class="${cls}" role="img" aria-label="${esc(rot)}: ${fmtNota(n)} de 10, ${fx.toLowerCase()}"><svg viewBox="0 0 120 64"><g class="pf-tk0">${tk}</g><g class="pf-tk">${acc}</g>`
+    + `<text x="29" y="59" class="pf-gn">0</text><text x="60" y="26" class="pf-gn">5</text><text x="91" y="59" class="pf-gn">10</text>`
+    + `<g class="pf-ag" style="--a:${ang}deg;--t:${D.toFixed(2)}s"><path d="M57.6 56 L60 9 L62.4 56 Z" fill="${cp}"/></g><circle cx="60" cy="56" r="4.6" fill="${cp}"/></svg>`
+    + `<b class="pf-g-v" style="color:${fc}">${fmtNota(n)}</b><em class="pf-g-f" style="color:${fc}">${fx}</em><span>${esc(rot)}</span></div>`;
 }
 const AREA_NOME = { retorno: 'Taxa de retorno', extras: 'Extras', prod: 'Produtos', club: 'VM Club', faltas: 'Faltas', aval: 'Avaliações', atend: 'Atendimentos' };
 const notaArea = (x, r) => Math.round(avaliaInd(x, r).ratio * 100) / 10;
@@ -3182,12 +3195,13 @@ function pautaReuniao(I){
   return { forte, melhorar, acoes };
 }
 function relogioPNG(v, rot){
-  const c = document.createElement('canvas'); c.width = 360; c.height = 300; const g = c.getContext('2d'), n = Math.max(0, Math.min(10, Number(v) || 0)), cx = 180, cy = 165, R = 130;
-  g.lineWidth = 30;
-  for(const [a0, a1, cor] of [[0, 6, '#E5484D'], [6, 8, '#E8B900'], [8, 10, '#11A765']]){ g.strokeStyle = cor; g.beginPath(); g.arc(cx, cy, R, Math.PI + a0 / 10 * Math.PI, Math.PI + a1 / 10 * Math.PI); g.stroke(); }
-  const a = Math.PI + n / 10 * Math.PI; g.strokeStyle = '#0A0A0A'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (R - 22), cy + Math.sin(a) * (R - 22)); g.stroke();
-  g.fillStyle = '#0A0A0A'; g.beginPath(); g.arc(cx, cy, 12, 0, 7); g.fill();
-  g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.fillText(fmtNota(n), cx, 235); if(rot){ g.font = '600 30px sans-serif'; g.fillStyle = '#404040'; g.fillText(rot, cx, 285); }
+  const c = document.createElement('canvas'); c.width = 360; c.height = 300; const g = c.getContext('2d'), n = Math.max(0, Math.min(10, Number(v) || 0)), cx = 180, cy = 150, N = 60, [fx, fc] = faixaNota(n);
+  g.lineWidth = 5; g.lineCap = 'round';
+  for(let i = 0; i < N; i++){ const t = i / (N - 1), r = Math.PI + t * Math.PI; g.strokeStyle = t * 10 <= n + 0.001 ? corPos(t) : '#E5E5E5'; g.beginPath(); g.moveTo(cx + 105 * Math.cos(r), cy + 105 * Math.sin(r)); g.lineTo(cx + 142 * Math.cos(r), cy + 142 * Math.sin(r)); g.stroke(); }
+  const a = Math.PI + n / 10 * Math.PI, cp = corPos(n / 10), px = -Math.sin(a), py = Math.cos(a);
+  g.fillStyle = cp; g.beginPath(); g.moveTo(cx + px * 7, cy + py * 7); g.lineTo(cx + Math.cos(a) * 128, cy + Math.sin(a) * 128); g.lineTo(cx - px * 7, cy - py * 7); g.fill(); g.beginPath(); g.arc(cx, cy, 13, 0, 7); g.fill();
+  g.textAlign = 'center'; g.fillStyle = fc; g.font = 'bold 50px sans-serif'; g.fillText(fmtNota(n), cx, 218); g.font = 'bold 22px sans-serif'; g.fillText(fx, cx, 248);
+  if(rot){ g.font = '600 26px sans-serif'; g.fillStyle = '#404040'; g.fillText(rot, cx, 287); }
   return c.toDataURL('image/png');
 }
 async function pdfReuniao(nomes){
