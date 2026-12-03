@@ -2752,6 +2752,7 @@ async function carregarPerf(){
   perfDest = b.error ? [] : b.data;
   try{ const r = await sb.rpc('recorde_casa'); recordeCasa = r.error ? null : r.data; }catch(x){ recordeCasa = null; }
   if(!barbsCarr){ barbsCarr = true; await carregarBarbs(); }
+  if(gestao() && !cbCarr){ cbCarr = true; await carregarCB(); }
   const un = {}; for(const r of perf){ r.barbeiro = canonBarb(r.barbeiro); const k = r.mes + '|' + r.barbeiro; if(!un[k] || (r.atualizado_em || '') > (un[k].atualizado_em || '')) un[k] = r; } perf = Object.values(un);
   const uz = {}; for(const r of perfDia){ r.barbeiro = canonBarb(r.barbeiro); const k = r.dia + '|' + r.barbeiro; if(!uz[k] || (r.atualizado_em || '') > (uz[k].atualizado_em || '')) uz[k] = r; } perfDia = Object.values(uz);
   const ud = {}; for(const d of perfDest){ d.barbeiro = canonBarb(d.barbeiro); const k = d.tipo + '|' + d.barbeiro + '|' + d.dia; if(!ud[k] || d.valor > ud[k].valor) ud[k] = d; } perfDest = Object.values(ud);
@@ -2843,6 +2844,63 @@ function infoP(nome, P){
   const alvo = M.prox ? M.prox.min : M.nivel.min || NIVEIS[1].min;
   return { ...M, M, P, r, fat: fatDe(r), dp, resta: 0, proj: fatDe(r), comissao, comReal, comProx: null, nota: notaBold(r), metaFat: alvo / DIAS_TRAB_MES * diasUteis(P.ini, P.fim), fatAnt: fatDe(somaDias(nome, P.antIni, P.antFim)) };
 }
+
+// ---- Clientes de cada barbeiro (dos agendamentos do Cash Barber; nomes de clientes nunca aparecem aqui) ----
+let _agsCache = null, _agsN = -1;
+function agsFin(){
+  const l = cbDe('agendamentos'); if(_agsCache && _agsN === l.length) return _agsCache;
+  const out = l.filter(x => /finaliz/i.test(x.dados.status || '') && x.dia && x.dados.cliente).map(x => ({ cli: normCab(x.dados.cliente), prof: canonBarb(x.dados.prof), dia: x.dia, club: /^s/i.test(String(x.dados.clube || '')) })).sort((a, b) => a.dia.localeCompare(b.dia));
+  _agsN = l.length; return _agsCache = out;
+}
+// voltou em até 40 dias: clientes atendidos pelo barbeiro (atendimentos de 40 a 130 dias atrás do fim do período)
+function retorno40(nome, fim){
+  const A = agsFin(); if(!A.length) return null;
+  const ate = addDias(fim < hoje() ? fim : hoje(), -40), de = addDias(ate, -90), porCli = {};
+  for(const a of A) (porCli[a.cli] = porCli[a.cli] || []).push(a);
+  let base = 0, volta = 0, mesmo = 0;
+  for(const [, vs] of Object.entries(porCli)){
+    const mine = vs.filter(v => v.prof === nome && v.dia >= de && v.dia <= ate); if(!mine.length) continue;
+    const v = mine[mine.length - 1], prox = vs.find(o => o.dia > v.dia && o.dia <= addDias(v.dia, 40));
+    base++; if(prox){ volta++; if(prox.prof === nome) mesmo++; }
+  }
+  return base ? { base, volta, mesmo, pct: volta / base * 100, pctMesmo: mesmo / base * 100, de, ate } : null;
+}
+// avulso que virou assinante: primeira visita pelo VM Club no período, depois de visita avulsa; conta para o barbeiro da última visita avulsa
+function viraramClub(ini, fim){
+  const A = agsFin(), porCli = {}, out = {}; if(!A.length) return null;
+  for(const a of A) (porCli[a.cli] = porCli[a.cli] || []).push(a);
+  for(const vs of Object.values(porCli)){
+    const i = vs.findIndex(v => v.club); if(i < 1) continue;
+    const c = vs[i]; if(c.dia < ini || c.dia > fim) continue;
+    const av = vs.slice(0, i).reverse().find(v => !v.club); if(av) out[av.prof] = (out[av.prof] || 0) + 1;
+  }
+  return out;
+}
+// ocupação: atendimentos ÷ vagas (vagas por dia de cada barbeiro, o dono define)
+const vagasDe = nome => { try{ return Number(JSON.parse(cfg.perf_vagas || '{}')[nome]) || 0; }catch(x){ return 0; } };
+function ocupacao(I){
+  const vg = vagasDe(I.n || I.b?.nome); if(!vg || !I.r) return null;
+  const dias = I.P && !I.P.mensal ? diasUteis(I.P.ini, I.P.fim < hoje() ? I.P.fim : hoje()) : diasPassados(I.r.mes), cap = vg * Math.max(1, dias);
+  const ag = I.r._dias ? I.r.dias.reduce((t, x) => t + Number(x.agendados || 0), 0) : 0;
+  return { vg, cap, at: I.r.atendimentos, pct: I.r.atendimentos / cap * 100, ag };
+}
+async function salvaVagas(nome, v){
+  let o = {}; try{ o = JSON.parse(cfg.perf_vagas || '{}'); }catch(x){}
+  if(v > 0) o[nome] = v; else delete o[nome];
+  const r = await sb.from('config').upsert({ chave: 'perf_vagas', valor: JSON.stringify(o) }, { onConflict: 'chave' });
+  if(r.error) return toast('Erro: ' + r.error.message); cfg.perf_vagas = JSON.stringify(o); toast('Vagas salvas.'); render();
+}
+// queda: ritmo do período × média dos 3 meses fechados anteriores do próprio barbeiro (por dia de trabalho)
+function quedaDe(I){
+  if(!I.r) return null; const P = I.P, mes = P ? P.mes : I.r.mes;
+  const ant = [1, 2, 3].map(k => rowMes(I.n, addMes(mes, -k))).filter(Boolean); if(ant.length < 2) return null;
+  const mediaDia = ant.reduce((t, r) => t + fatDe(r), 0) / ant.length / DIAS_TRAB_MES, atDia = ant.reduce((t, r) => t + Number(r.atendimentos || 0), 0) / ant.length / DIAS_TRAB_MES;
+  const dias = P && !P.mensal ? Math.max(1, diasUteis(P.ini, P.fim < hoje() ? P.fim : hoje())) : (mes === anoMes() ? Math.max(1, diasPassados(mes)) : DIAS_TRAB_MES);
+  const fatSem = P && !P.mensal ? fatDe(I.r) : fatDe(I.r) - (mes === anoMes() ? Number(I.r.pote || 0) : 0), mediaSem = P && !P.mensal ? mediaDia - ant.reduce((t, r) => t + Number(r.pote || 0), 0) / ant.length / DIAS_TRAB_MES : mediaDia;
+  if(mes === anoMes() && dias < 4 && P && P.mensal) return null; // começo do mês: pouco dado
+  const fd = fatSem / dias, ad = Number(I.r.atendimentos || 0) / dias;
+  return { pf: mediaSem ? (fd / mediaSem - 1) * 100 : 0, pa: atDia ? (ad / atDia - 1) * 100 : 0, fd, mediaSem };
+}
 const varTxt = (a, b) => b ? `${a >= b ? '↑' : '↓'} ${Math.abs(Math.round((a / b - 1) * 100))}%` : '–';
 function barraPeriodo(I){
   const p = I.metaFat ? Math.min(100, I.fat / I.metaFat * 100) : 0, pr = I.metaFat ? Math.round(I.fat / I.metaFat * 100) : 0;
@@ -2907,7 +2965,7 @@ function viewPerf(){
     for(const d of dd){ dest.push({ tipo: 'melhor_dia', barbeiro: d.barbeiro, dia: d.dia, valor: Number(d.fat_avulso || 0) + Number(d.fat_produtos || 0), atend: d.atendimentos, detalhe: '' }); if(d.maior_comanda) dest.push({ tipo: 'maior_comanda', barbeiro: d.barbeiro, dia: d.dia, valor: Number(d.maior_comanda), detalhe: '' }); }
     const mDia = dest.filter(d => d.tipo === 'melhor_dia').sort((a, b) => b.valor - a.valor)[0], mCom = dest.filter(d => d.tipo === 'maior_comanda').sort((a, b) => b.valor - a.valor)[0];
     const comandas = perfDest.filter(d => d.tipo === 'maior_comanda').sort((a, b) => b.valor - a.valor), rec = comandas.find(d => nomes.includes(d.barbeiro));
-    const ant = addMes(perfMes, -1), totAnt = Is.reduce((s, I) => s + (I.fatAnt || 0), 0), agoraM = P.mensal && P.mes === anoMes();
+    const ant = addMes(perfMes, -1), totAnt = Is.reduce((s, I) => s + (I.fatAnt || 0), 0), agoraM = P.mensal && P.mes === anoMes(), viraClub = viraramClub(P.ini, P.fim);
     const base = agoraM ? proj : tot, varP = totAnt ? Math.round((base / totAnt - 1) * 100) : null, nomeAnt = P.mensal ? nomeMes(ant, true) : 'o período anterior';
     const porNivel = NIVEIS.map(nv => [nv, Is.filter(I => I.nivel === nv).length]).filter(x => x[1]);
     const alertas = [];
@@ -2916,11 +2974,19 @@ function viewPerf(){
       if(!P.mensal && I.metaFat){ const pr = Math.round(I.fat / I.metaFat * 100); if(pr < 80) alertas.push(['mid', `${I.n}: ${pr}% da meta do período`, `Fez ${brl(I.fat, 0)} de ${brl(I.metaFat, 0)}`]); }
       if(I.r.retorno_pct !== null && I.r.retorno_pct < 60) alertas.push(['down', `${I.n}: retorno baixo (${fmtNum(I.r.retorno_pct, 1)}%${I.r._retMensal ? ', mensal' : ''})`, 'Segura a subida de nível.']);
       if((I.r.faltas_pct || 0) > 5) alertas.push(['down', `${I.n}: faltas acima de 5% (${fmtNum(I.r.faltas_pct, 1)}%)`, 'Segura a subida de nível.']);
+      const q = quedaDe(I); if(q && q.pf <= -15) alertas.push(['down', `${I.n}: caiu ${Math.abs(Math.round(q.pf))}% em relação à média dele`, `${brl(q.fd, 0)} por dia agora · média dos 3 meses antes: ${brl(q.mediaSem, 0)} por dia${q.pa <= -15 ? ` · atendimentos ${Math.round(q.pa)}%` : ''}`]); else if(q && q.pf >= 15) alertas.push(['up', `${I.n}: ${Math.round(q.pf)}% acima da média dele`, `${brl(q.fd, 0)} por dia · média: ${brl(q.mediaSem, 0)}`]);
       if(I.mudou) alertas.push(['mid', `${I.n} mudou para ${I.h.atual.nome}`, `Atualize a comissão no Cash Barber para ${Math.max(I.h.atual.pct, Number(I.b.comissao_min || 0))}%.`]);
     }
     const ord = { down: 0, mid: 1, up: 2 }; alertas.sort((a, b) => ord[a[0]] - ord[b[0]]);
     corpo = `<div class="kpis">${[[brl(tot, 0), 'faturamento da equipe', agoraM || !P.mensal ? `${Is[0] ? Is[0].dp : 0} ${agoraM ? 'de ' + DIAS_TRAB_MES + ' ' : ''}dias de trabalho` : ''], (agoraM ? [brl(proj, 0), 'projeção do mês', varP === null ? '' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}% sobre ${nomeMes(ant)}`] : [varP === null ? '–' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}%`, `sobre ${nomeAnt}`, totAnt ? `antes: ${brl(totAnt, 0)}` : '']), [notaM, 'Nota Bold média', 'de 0 a 100'], [Is.reduce((s, I) => s + I.comissao, 0) ? brl(Is.reduce((s, I) => s + I.comissao, 0), 0) : '–', P.mensal ? 'comissões do mês' : 'comissões do período', Is.some(I => !I.comReal) ? 'estimada' : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
     ${porNivel.length ? `<p class="pf-niveis"><span>Barbeiros por nível:</span> ${porNivel.map(([nv, q]) => `${chipNivel(nv)} <b>${q}</b>`).join(' ')}</p>` : ''}
+    <h2 class="s">Metas e clientes por barbeiro</h2><div class="pf-res">${Is.slice().sort((a, b) => a.n.localeCompare(b.n)).map(I => { const rt = retorno40(I.n, P.fim), oc = ocupacao(I), vc = (viraClub || {})[I.n] || 0, mf = P.mensal ? (I.prox ? I.prox.min : I.nivel.min) : I.metaFat, pr = mf ? Math.round(I.fat / mf * 100) : 0;
+      return `<button type="button" class="pf-rr" data-pfver="${esc(I.n)}"><span class="pf-rr-n"><b>${esc(I.n)}</b>${chipNivel(I.nivel)}</span>
+        <span class="pf-rr-m"><span class="pf-barra"><i class="${pr >= 100 ? '' : pr >= 80 ? 'mid' : 'down'}" style="width:${Math.min(100, pr)}%"></i></span><small>${pr}% ${P.mensal && I.prox ? 'do ' + esc(I.prox.nome) : 'da meta'}${P.mensal && I.prox && I.r.mes === anoMes() && I.fat < I.prox.min ? ` · faltam ${brl(I.prox.min - I.fat, 0)} (${brl((I.prox.min - I.fat) / I.resta, 0)}/dia)` : P.mensal && I.prox && I.fat < I.prox.min ? ` · faltaram ${brl(I.prox.min - I.fat, 0)}` : ''}</small></span>
+        <span class="pf-rr-k"><b>${rt ? Math.round(rt.pct) + '%' : '–'}</b><small>voltaram em 40 dias</small></span>
+        <span class="pf-rr-k"><b>${viraClub ? vc : '–'}</b><small>viraram VM Club</small></span>
+        <span class="pf-rr-k"><b>${oc ? Math.round(oc.pct) + '%' : '–'}</b><small>${oc ? 'agenda ocupada' : 'ocupação: defina as vagas'}</small></span></button>`; }).join('')}</div>
+    <p class="count">Voltaram em 40 dias: clientes atendidos entre 40 e 130 dias antes do fim do período que voltaram em até 40 dias (com qualquer barbeiro). VM Club: avulso que fez a 1ª visita como assinante no período, contado para o barbeiro da última visita avulsa. Ocupação: atendimentos ÷ vagas por dia (você define em "Quem aparece e % mínimo").</p>
     <div class="pf-duas"><div><h2 class="s">Destaques</h2><div class="pf-dest">
       ${mDia ? `<div><small>Melhor dia ${P.mensal ? 'do mês' : 'do período'}</small><b>${brl(mDia.valor, 0)}</b><span>${esc(mDia.barbeiro)} · ${dtDest(mDia)}${mDia.atend ? ' · ' + mDia.atend + ' atendimentos' : ''}</span></div>` : ''}
       ${mCom ? `<div><small>Maior comanda ${P.mensal ? 'do mês' : 'do período'}</small><b>${brl(mCom.valor, 0)}</b><span>${esc(mCom.barbeiro)} · ${dtDest(mCom)}</span></div>` : ''}
@@ -2945,6 +3011,8 @@ function viewPerf(){
     <div class="pf-duas"><div><div class="chart"><h3>Indicadores ${P.mensal ? 'do mês' : 'do período'} × meta</h3>${indicadoresHTML(I.r)}</div>
       <div class="chart"><h3>${P.mensal ? 'Evolução por mês (cor = nível)' : 'Faturamento por dia'}</h3>${barras(serie, P.mensal ? 'Faturamento por mês' : 'Faturamento por dia')}</div></div>
     <div><div class="chart"><h3>Dicas do Bold para o ${esc(primeiro(perfBarb))}</h3>${dc.map(([c, t, s]) => `<div class="pf-dica pf-d-${c}"><b>${esc(t)}</b><span>${esc(s)}</span></div>`).join('') || '<p class="vazio">Tudo dentro da meta.</p>'}</div>
+      <div class="chart"><h3>Clientes e agenda</h3><div class="fc-p">${(() => { const rt = retorno40(perfBarb, P.fim), oc = ocupacao({ ...I, n: perfBarb }), vc = viraramClub(P.ini, P.fim), q = quedaDe({ ...I, n: perfBarb });
+        return [['Voltaram em até 40 dias', rt ? `${Math.round(rt.pct)}% (${rt.volta} de ${rt.base})` : 'sem agendamentos importados'], ['Voltaram com ele', rt ? `${Math.round(rt.pctMesmo)}%` : '–'], ['Retorno do mês (Pump)', I.r.retorno_pct !== null && I.r.retorno_pct !== undefined ? fmtNum(I.r.retorno_pct, 1) + '%' : '–'], ['Avulsos que viraram VM Club', vc ? String(vc[perfBarb] || 0) : '–'], ['Agenda ocupada', oc ? `${Math.round(oc.pct)}% (${oc.at} de ${oc.cap} vagas)` : 'defina as vagas por dia'], ['Ritmo × média dele', q ? `${q.pf >= 0 ? '↑' : '↓'} ${Math.abs(Math.round(q.pf))}%` : '–']].map(([k, v]) => `<div class="fc-pi"><span>${k}</span><span>${esc(v)}</span></div>`).join(''); })()}</div></div>
       <div class="chart"><h3>Recordes</h3><div class="fc-p">${[['Melhor dia do mês', d.diaMes], ['Melhor dia do ano', d.diaAno], ['Maior comanda do mês', d.comMes], ['Maior comanda do ano', d.comAno]].map(([k, x]) => `<div class="fc-pi"><span>${k}</span><span>${x ? brl(x.valor, 0) + ' · ' + dtDest(x) : '–'}</span></div>`).join('')}</div></div>
       <div class="pf-acts"><button type="button" class="btn pr" data-pfpdf="${esc(perfBarb)}">PDF da reunião (${esc(primeiro(perfBarb))})</button>${I.b.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt({ telefone: I.b.telefone }, `Fala, ${primeiro(perfBarb)}! Seu resumo (${P.mensal ? nomeMes(perfMes, 1) : P.txt}): ${brl(I.fat, 0)} de faturamento, ${I.nivel.nome} (${I.pct}%), Nota Bold ${I.nota}. ${I.prox ? `Faltam ${brl(Math.max(0, I.prox.min - I.fat), 0)} para o ${I.prox.nome}.` : ''} Veja tudo no app, em Meu desempenho.`))}">Enviar no WhatsApp</a>` : ''}<button type="button" class="btn g" data-pfprev="${esc(perfBarb)}">Ver como ele vê</button></div></div></div>`}`;
   }
@@ -2955,9 +3023,9 @@ function viewPerf(){
   }
   if(perfSub === 'equipe'){
     const dono = eu.papel === 'dono', l = [...new Set([...barbs.map(b => b.nome), ...perf.map(r => r.barbeiro)].map(canonBarb))].filter(n => !ehDonoNome(n)).sort();
-    corpo = `<p class="count">Escolha quem aparece no Bold Performance e o % mínimo de comissão de cada um (só você muda o %). A conta do barbeiro é ligada em Equipe > Barbeiros da casa.</p>
+    corpo = `<p class="count">Escolha quem aparece no Bold Performance, o % mínimo de comissão (só você muda) e quantas vagas cada um tem por dia na agenda (para a ocupação). A conta do barbeiro é ligada em Equipe > Barbeiros da casa.</p>
     <div class="list">${l.map(n => { const b = barbs.find(x => x.nome === n); const ap = b ? b.perf_aparece !== false : !/vin[ií]cius/i.test(n);
-      return `<div class="pessoa"><span><b>${esc(n)}</b> ${b ? '' : '<small class="count">sem cadastro em Barbeiros da casa</small>'}</span><div class="pf-eq">${b ? `<label class="chk"><input type="checkbox" data-pfaparece="${esc(n)}" ${ap ? 'checked' : ''}> Aparece</label><label>% mínimo <input type="number" min="30" max="60" step="1" value="${esc(String(b.comissao_min ?? 35))}" data-pfmin="${esc(n)}" ${dono ? '' : 'disabled'}></label><label>Conta <select data-pfconta="${esc(n)}"><option value="">sem conta</option>${perfis.filter(p => p.aprovado && p.papel === 'equipe').map(p => `<option value="${esc(p.id)}" ${b.perfil_id === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>` : ''}</div></div>`; }).join('')}</div>`;
+      return `<div class="pessoa"><span><b>${esc(n)}</b> ${b ? '' : '<small class="count">sem cadastro em Barbeiros da casa</small>'}</span><div class="pf-eq">${b ? `<label class="chk"><input type="checkbox" data-pfaparece="${esc(n)}" ${ap ? 'checked' : ''}> Aparece</label><label>% mínimo <input type="number" min="30" max="60" step="1" value="${esc(String(b.comissao_min ?? 35))}" data-pfmin="${esc(n)}" ${dono ? '' : 'disabled'}></label><label>Vagas/dia <input type="number" min="0" max="40" step="1" value="${vagasDe(n) || ''}" placeholder="–" data-pfvagas="${esc(n)}"></label><label>Conta <select data-pfconta="${esc(n)}"><option value="">sem conta</option>${perfis.filter(p => p.aprovado && p.papel === 'equipe').map(p => `<option value="${esc(p.id)}" ${b.perfil_id === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>` : ''}</div></div>`; }).join('')}</div>`;
   }
   return cab + topo + corpo;
 }
@@ -3100,6 +3168,7 @@ document.addEventListener('change', e => {
   else if(e.target.id === 'pfDe' || e.target.id === 'pfAte'){ if(e.target.id === 'pfDe') perfDe = e.target.value; else perfAte = e.target.value; render(); }
   else if(d.pfaparece) mudaBarbPerf(d.pfaparece, { perf_aparece: e.target.checked });
   else if(d.pfmin){ const v = Number(e.target.value); if(v >= 30 && v <= 60) mudaBarbPerf(d.pfmin, { comissao_min: v }); else toast('Use um número entre 30 e 60.'); }
+  else if(d.pfvagas !== undefined) salvaVagas(d.pfvagas, Math.max(0, Math.round(Number(e.target.value) || 0)));
   else if(d.pfconta) mudaBarbPerf(d.pfconta, { perfil_id: e.target.value || null });
 });
 
