@@ -1662,7 +1662,7 @@ const brlK = v => v >= 1000 ? 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maxim
 const numBR = v => { if(typeof v === 'number') return v; const s = String(v ?? '').replace(/[^\d,.-]/g, ''); if(!s) return 0; return Number(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s) || 0; };
 const nomeN = s => normCab(s).replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
 function dataHoraBR(v){
-  if(typeof v === 'number'){ const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 16); }
+  if(typeof v === 'number'){ const d = new Date(Math.round((v - 25569) * 1440) * 6e4); return d.toISOString().slice(0, 16); }
   const s = String(v ?? '').trim(); let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2}))?/);
   if(m){ const a = m[3].length === 2 ? '20' + m[3] : m[3]; return `${a}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}T${(m[4]||'00').padStart(2,'0')}:${m[5]||'00'}`; }
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/); if(m) return `${m[1]}-${m[2]}-${m[3]}T${m[4]||'00'}:${m[5]||'00'}`;
@@ -1702,14 +1702,16 @@ async function lerFinanceiro(linhas, arquivo){
   for(const l of linhas){
     const dh = dataHoraBR(l[col.data]); if(!dh){ semData++; continue; }
     const tipo = /assin/i.test(l[col.tipo]) ? 'Assinatura' : 'Comanda', id = na(l[col.id]), cli = na(l[col.cli]).replace(/\s+/g, ' ').slice(0, 120), valor = Math.round(numBR(l[col.valor]) * 100) / 100;
-    const base = tipo === 'Comanda' && id ? 'C|' + id : 'A|' + nomeN(cli) + '|' + valor.toFixed(2) + '|' + dh; const n = (vistos.get(base) || 0) + 1; vistos.set(base, n);
+    const base = tipo === 'Comanda' && id ? 'C|' + id : 'A|' + nomeN(cli.replace(/#\s*\d+\s*$/, '')) + '|' + valor.toFixed(2) + '|' + dh; const n = (vistos.get(base) || 0) + 1; vistos.set(base, n);
+    if(n > 1 && tipo === 'Assinatura') continue; // assinatura repetida (mesmo cliente, valor e minuto) é a mesma cobrança
     lista.push({ chave: n > 1 ? base + '#' + n : base, comanda: id.slice(0, 40), profissional: na(l[col.prof]).slice(0, 80), cliente: cli, tipo, externo: /^s/i.test(na(l[col.ext])), valor, data_hora: dh + ':00', dia: dh.slice(0, 10) });
   }
   if(!lista.length) throw new Error('Nenhuma linha com data nessa planilha.');
   const dias = lista.map(x => x.dia).sort(), ja = new Set();
-  for(let i = 0; ; i += 1000){ const r = await sb.from('financeiro').select('chave').gte('dia', dias[0]).lte('dia', dias[dias.length - 1]).order('id').range(i, i + 999);
-    if(r.error) throw new Error('Não consegui conferir o que já foi importado: ' + r.error.message); for(const x of r.data) ja.add(x.chave); if(r.data.length < 1000) break; }
-  const novas = lista.filter(x => !ja.has(x.chave));
+  const chA = x => 'A|' + nomeN(String(x.cliente || '').replace(/#\s*\d+\s*$/, '')) + '|' + Number(x.valor).toFixed(2) + '|' + String(x.data_hora || '').slice(0, 16).replace(' ', 'T');
+  for(let i = 0; ; i += 1000){ const r = await sb.from('financeiro').select('chave,tipo,cliente,valor,data_hora').gte('dia', dias[0]).lte('dia', dias[dias.length - 1]).order('id').range(i, i + 999);
+    if(r.error) throw new Error('Não consegui conferir o que já foi importado: ' + r.error.message); for(const x of r.data){ ja.add(x.chave); if(x.tipo === 'Assinatura') ja.add(chA(x)); } if(r.data.length < 1000) break; }
+  const novas = lista.filter(x => !ja.has(x.chave) && !(x.tipo === 'Assinatura' && ja.has(chA(x))));
   impFin = { arquivo, lista, novas, semData }; telaFin();
 }
 function telaFin(){
