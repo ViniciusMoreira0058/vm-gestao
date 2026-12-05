@@ -1008,3 +1008,9 @@ dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .vb:nth-last-child(-n+2)::after{left:auto!important;right:0;transform:none!important}
 .vb:hover i,.vb:focus i{filter:brightness(1.35)}
 .vbars{padding-top:28px;height:178px}
+.vbm .vb{gap:4px}.vbw{flex:1;position:relative;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.vbm .vb i{width:70%;max-width:34px}.vbm .vmeta{position:absolute;left:8%;right:8%;height:0;border-top:2px dashed #0A0A0A}
+.vbm .vb.fut .vmeta{border-top-color:#9a9a9a}
+.vbm .vb .vl{font-size:10.5px}
+.vb.tl::after{left:0!important;transform:none!important}.vb.tr::after{left:auto!important;right:0;transform:none!important}
+@media(max-width:600px){.vbm .vb.par .vl{color:transparent!important}}

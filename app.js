@@ -1139,6 +1139,8 @@ const niverHoje = c => c.nascimento && c.nascimento.slice(5) === hoje().slice(5)
 function barras(dados, rot){ // dados: [{rotulo, v, dica}] — barras verticais simples, uma série
   if(!dados.length) return '';
   const max = Math.max(...dados.map(d => d.v), 1);
+  if(dados.some(d => d.meta)){ const mx = Math.max(...dados.map(d => Math.max(d.v || 0, d.meta || 0)), 1);
+    return `<div class="vbars vbm" role="img" aria-label="${esc(rot)}">${dados.map((d, i) => `<div class="vb${d.fut ? ' fut' : ''}${i < dados.length * 0.3 ? ' tl' : i >= dados.length * 0.7 ? ' tr' : ''}${i % 2 ? ' par' : ''}" tabindex="0" data-dica="${esc(d.dica || '')}"><span class="vbw"><i class="${d.c || ''}" style="height:${d.v ? Math.max(3, d.v / mx * 100) : 0}%"></i>${d.meta ? `<b class="vmeta" style="bottom:${(d.meta / mx * 100).toFixed(1)}%"></b>` : ''}</span><span class="vl">${esc(d.rotulo)}</span></div>`).join('')}</div>`; }
   return `<div class="vbars" role="img" aria-label="${esc(rot)}">${dados.map(d => `<div class="vb" tabindex="0" data-dica="${esc(d.dica || (d.rotulo + ': ' + d.v))}"><span class="vv">${d.v === null ? '' : (d.t ?? d.v)}</span><i class="${d.c || ''}" style="height:${d.v ? Math.max(4, d.v / max * 100) : 0}%"></i><span class="vl">${esc(d.rotulo)}</span></div>`).join('')}</div>`;
 }
 function hbarras(dados){
@@ -1779,6 +1781,25 @@ function finIntervalo(per){
   if(n){ const a = addMes(m, -(n - 1)); return [a + '-01', hoje(), [addMes(a, -n) + '-01', ultDia(addMes(m, -n))]]; }
   return ['0000-01-01', '9999-12-31', null];
 }
+// meta diária de comandas avulsas: (meta do mês − assinaturas) com peso por dia da semana; o que faltar vai para os dias seguintes
+const FERIADOS = ['12-25', '01-01'];
+function metaDiaria(mes){
+  const M = metaDe(mes, 'casa'); if(!M || !M.fat) return null;
+  const ehAv = f => f.tipo !== 'Assinatura', dias = [];
+  for(let d = mes + '-01'; d <= ultDia(mes); d = addDias(d, 1)){ const w = new Date(d + 'T12:00').getDay(); if(w && !FERIADOS.includes(d.slice(5))) dias.push(d); }
+  const h0 = addDias(mes + '-01', -91), soma = [0, 0, 0, 0, 0, 0, 0], qt = [0, 0, 0, 0, 0, 0, 0], porD = {};
+  for(const f of fin) if(f.dia >= h0 && f.dia < mes + '-01' && ehAv(f)) porD[f.dia] = (porD[f.dia] || 0) + f.valor;
+  for(const [d, v] of Object.entries(porD)){ const w = new Date(d + 'T12:00').getDay(); soma[w] += v; qt[w]++; }
+  const med = soma.map((v, i) => qt[i] ? v / qt[i] : 0), mm = med.slice(1).filter(Boolean), base = mm.length ? mm.reduce((t, v) => t + v, 0) / mm.length : 0;
+  const PADRAO = [0, 0.8, 0.85, 1, 1, 1.2, 1.15], peso = d => { const w = new Date(d + 'T12:00').getDay(); return base && med[w] ? med[w] / base : PADRAO[w]; };
+  const doMes = fin.filter(f => f.dia.slice(0, 7) === mes), real = {}; for(const f of doMes) if(ehAv(f)) real[f.dia] = (real[f.dia] || 0) + f.valor;
+  const assAgora = doMes.filter(f => !ehAv(f)).reduce((t, f) => t + f.valor, 0), assAnt = fin.filter(f => f.dia.slice(0, 7) === addMes(mes, -1) && !ehAv(f)).reduce((t, f) => t + f.valor, 0);
+  const assin = Math.max(assAgora, assAnt), metaAv = Math.max(0, M.fat - assin);
+  let feito = 0, plano = 0; const out = [];
+  for(let i = 0; i < dias.length; i++){ const d = dias[i], resto = dias.slice(i).reduce((t, x) => t + peso(x), 0), meta = Math.max(0, metaAv - plano) * peso(d) / (resto || 1), v = real[d] || 0;
+    out.push({ d, meta, v, fut: d > hoje() }); if(d <= hoje()){ feito += v; plano += v; } else plano += meta; }
+  return { dias: out, metaAv, assin, fat: M.fat, feito, falta: Math.max(0, metaAv - feito) };
+}
 function viewFin(){
   const cab = `<div class="hd"><div><p class="eyebrow">Só você e quem você liberar veem</p><h1>Finan<em>ceiro</em></h1></div></div>${brush}`;
   if(!finOk) return cab + faltaSQL('o Financeiro');
@@ -1809,6 +1830,10 @@ function viewFin(){
     ${mesAtual ? kpi(brl(proj, 0), 'projeção do mês', `no ritmo de ${brl(s.total / (diaN || 1), 0)} por dia`) : ''}
   </div>
   <div class="charts">
+    ${(() => { const MD = porDiaG && ini.slice(0, 7) === fim.slice(0, 7) ? metaDiaria(ini.slice(0, 7)) : null; if(!MD) return '';
+      const hj = MD.dias.find(x => x.d === hoje()), ser = MD.dias.map(x => ({ rotulo: x.d.slice(8, 10), v: x.fut ? 0 : Math.round(x.v), meta: Math.round(x.meta), fut: x.fut, c: x.fut ? '' : x.v >= x.meta ? 'up' : x.d === hoje() ? 'mid' : 'down', dica: `${fmtData(x.d).slice(0, 5)} ${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(x.d + 'T12:00').getDay()]}: ${x.fut ? 'meta' : brl(x.v, 0) + ' de'} ${brl(x.meta, 0)}` }));
+      return `<div class="chart chart-w"><h3>Comandas avulsas por dia x meta</h3>${barras(ser, 'Comandas avulsas por dia e meta')}
+      <p class="pf-sub">Meta do mês ${brl(MD.fat, 0)} − assinaturas ${brl(MD.assin, 0)} = <b>${brl(MD.metaAv, 0)} em avulsas</b>. Feito: ${brl(MD.feito, 0)} · faltam ${brl(MD.falta, 0)}${hj ? ` · <b>meta de hoje: ${brl(hj.meta, 0)}</b>` : ''}. O tracinho é a meta do dia: segunda e terça pesam menos, sexta e sábado mais (pelo seu histórico), e o que faltar vai para os dias seguintes. Verde bateu, vermelho não bateu.</p></div>`; })()}
     <div class="chart chart-w"><h3>${porDiaG ? 'Faturamento por dia' : 'Faturamento por mês'}</h3>${serie.length ? barras(serie, 'Faturamento') : '<p class="vazio">Sem lançamentos no período.</p>'}</div>
     <div class="chart"><h3>Por barbeiro (valor dos avulsos)</h3>${porP.length ? hbarras(porP.map(([k, v]) => ({ rotulo: `${k} · ${v.n - v.zero} avulso${v.n - v.zero === 1 ? '' : 's'} · ${v.zero} assinante${v.zero === 1 ? '' : 's'}`, v: Math.round(v.r), t: brl(v.r, 0) }))) : '<p class="vazio">Sem comandas no período.</p>'}</div>
     <div class="chart"><h3>De onde vem o dinheiro</h3>${s.total ? hbarras([{ rotulo: 'Comandas', v: Math.round(s.comR), t: brl(s.comR, 0) }, { rotulo: 'Assinaturas', v: Math.round(s.assR), t: brl(s.assR, 0), c: 'up' }]) : '<p class="vazio">Sem valores no período.</p>'}
