@@ -2738,6 +2738,23 @@ const NIVEIS = [
   { k: 'n3', nome: 'Nível 3', min: 15000, pct: 40, c: 'up' },
   { k: 'lider', nome: 'Líder', min: 17000, pct: 45, c: 'up', extra: 'retorno acima de 75% e nota das avaliações 4,9' }
 ];
+const NIVEIS_PADRAO = NIVEIS.map(x => ({ k: x.k, min: x.min, pct: x.pct }));
+// níveis editados pelo dono ficam em config.perf_niveis e valem para todos
+function aplicaNiveis(txt){
+  let o = null; try{ o = JSON.parse(txt || 'null'); }catch(x){}
+  const l = Array.isArray(o) ? o : NIVEIS_PADRAO;
+  for(const nv of NIVEIS){ const x = l.find(y => y && y.k === nv.k) || NIVEIS_PADRAO.find(y => y.k === nv.k); nv.min = nv.k === 'base' ? 0 : Math.max(0, Number(x.min) || 0); nv.pct = Number(x.pct) || nv.pct; }
+}
+async function salvaNiveis(padrao){
+  const l = padrao ? NIVEIS_PADRAO.map(x => ({ ...x })) : NIVEIS.map(nv => ({ k: nv.k, min: nv.k === 'base' ? 0 : Math.round(Number(($(`[data-nvmin="${nv.k}"]`) || {}).value)), pct: Number(($(`[data-nvpct="${nv.k}"]`) || {}).value) }));
+  for(let i = 0; i < l.length; i++){
+    if(!(l[i].pct >= 20 && l[i].pct <= 60)) return toast(`${NIVEIS[i].nome}: a comissão precisa ser entre 20% e 60%.`);
+    if(i && !(l[i].min > l[i - 1].min)) return toast(`${NIVEIS[i].nome}: o faturamento precisa ser maior que o de ${NIVEIS[i - 1].nome}.`);
+  }
+  const v = JSON.stringify(l), r = await sb.from('config').upsert({ chave: 'perf_niveis', valor: v }, { onConflict: 'chave' });
+  if(r.error) return toast('Erro: ' + r.error.message);
+  cfg.perf_niveis = v; aplicaNiveis(v); toast(padrao ? 'Níveis voltaram ao padrão.' : 'Níveis salvos. Já vale para todos os barbeiros.'); render();
+}
 const DIAS_TRAB_MES = 26;
 const INDIC = [
   { k: 'retorno', nome: 'Retorno de clientes', meta: 70, peso: 25, suf: '%' },
@@ -2763,6 +2780,7 @@ async function carregarPerf(){
   for(const r of perfAus) r.ultimo_barbeiro = canonBarb(r.ultimo_barbeiro);
   if(a.error){ perfOk = !/does not exist|relation|schema cache/i.test(a.error.message); perf = []; } else { perfOk = true; perf = a.data; }
   perfDest = b.error ? [] : b.data;
+  try{ const r = await sb.from('config').select('*').eq('chave', 'perf_niveis'); const v = !r.error && r.data && r.data[0] ? r.data[0].valor : null; if(v) cfg.perf_niveis = v; aplicaNiveis(v); }catch(x){}
   try{ const r = await sb.rpc('recorde_casa'); recordeCasa = r.error ? null : r.data; }catch(x){ recordeCasa = null; }
   if(!barbsCarr){ barbsCarr = true; await carregarBarbs(); }
   if(gestao() && !cbCarr){ cbCarr = true; await carregarCB(); }
@@ -3189,7 +3207,11 @@ function viewPerf(){
   if(perfSub === 'carreira'){
     const atual = nomes.map(n => ({ n, ...infoBarb(n, anoMes()) }));
     corpo = `<div class="pf-carr">${NIVEIS.slice().reverse().map(nv => `<div class="pf-cn"><div class="pf-cn-t">${chipNivel(nv)}<b>${nv.min ? 'a partir de ' + brl(nv.min, 0) : 'até ' + brl(NIVEIS[1].min - 1, 0)}</b><span>${nv.pct}% de comissão${nv.extra ? ' · ' + esc(nv.extra) : ''}</span></div><div class="pf-cn-p">${atual.filter(I => I.nivel === nv).map(I => `<span>${esc(I.n)}</span>`).join('') || '<small>ninguém ainda</small>'}</div></div>`).join('')}</div>
-    <div class="chart"><h3>Regras</h3><ul class="pf-reg"><li>Faturamento do mês = serviços avulsos + produtos + parte das assinaturas do VM Club.</li><li>Sobe ou cai de nível depois de <b>2 meses seguidos</b> no nível novo.</li><li>Retorno abaixo de 60% ou faltas acima de 5% no mês seguram a subida.</li><li>A comissão é a maior entre a do nível e o % mínimo do barbeiro.</li><li>Quando o nível muda, o app avisa para atualizar a % no Cash Barber.</li></ul></div>`;
+    <div class="chart"><h3>Regras</h3><ul class="pf-reg"><li>Faturamento do mês = serviços avulsos + produtos + parte das assinaturas do VM Club.</li><li>Sobe ou cai de nível depois de <b>2 meses seguidos</b> no nível novo.</li><li>Retorno abaixo de 60% ou faltas acima de 5% no mês seguram a subida.</li><li>A comissão é a maior entre a do nível e o % mínimo do barbeiro.</li><li>Quando o nível muda, o app avisa para atualizar a % no Cash Barber.</li></ul></div>
+    ${soDono() ? `<div class="chart pf-nved"><h3>Mudar os níveis</h3><p class="pf-sub">Mude o faturamento mínimo e a % de comissão de cada nível. Ao salvar, vale na hora para todos os barbeiros (inclusive na tela deles e nos PDFs de pagamento).</p>
+      <div class="pf-nvl">${NIVEIS.map(nv => `<div class="pf-nvr">${chipNivel(nv)}<label>A partir de R$ <input type="number" min="0" step="500" inputmode="numeric" data-nvmin="${nv.k}" value="${nv.min}" ${nv.k === 'base' ? 'disabled' : ''}></label><label>Comissão <input type="number" min="20" max="60" step="1" inputmode="numeric" data-nvpct="${nv.k}" value="${nv.pct}"> %</label></div>`).join('')}</div>
+      <div class="pf-acts"><button type="button" class="btn pr" data-nvsalva="1">Salvar níveis</button><button type="button" class="btn g" data-nvpadrao="1">Voltar ao padrão</button></div>
+      <p class="count">O % mínimo de cada barbeiro (em Equipe) continua valendo: ele recebe o maior dos dois. Lembre de mudar a % também no Cash Barber.</p></div>` : ''}`;
   }
   if(perfSub === 'equipe'){
     const dono = eu.papel === 'dono', l = [...new Set([...barbs.map(b => b.nome), ...perf.map(r => r.barbeiro)].map(canonBarb))].filter(n => !ehDonoNome(n)).sort();
@@ -3680,6 +3702,8 @@ document.addEventListener('change', e => {
   else if(d.pfvagas !== undefined) salvaVagas(d.pfvagas, Math.max(0, Math.round(Number(e.target.value) || 0)));
   else if(d.pfconta) mudaBarbPerf(d.pfconta, { perfil_id: e.target.value || null });
 });
+
+document.addEventListener('click', e => { const t = e.target.closest('[data-nvsalva],[data-nvpadrao]'); if(!t || !soDono()) return; if(t.dataset.nvsalva) salvaNiveis(false); else if(confirm('Voltar os níveis para Base 35%, N1 R$ 8.000 37%, N2 R$ 12.000 38%, N3 R$ 15.000 40% e Líder R$ 17.000 45%?')) salvaNiveis(true); });
 
 /* ================= EVENTOS ================= */
 document.addEventListener('click', async e => {

@@ -974,3 +974,9 @@ dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .db-a{margin:0;padding:6px 10px;border-left:3px solid #E8B900;background:#FBFAF4;font-size:13.5px}.db-a-down{border-left-color:#E5484D;background:#FCF5F5}
 .db-at{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
 @media(max-width:600px){.ct-d{min-height:44px;padding:3px}.ct-d b{font-size:12px}.db-eq{justify-content:center}}
+.pf-nvl{display:grid;gap:8px;margin:10px 0}
+.pf-nvr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 0;border-top:1px solid var(--line,#e5e5e5)}
+.pf-nvr .pf-nivel{min-width:78px;text-align:center}
+.pf-nvr label{display:flex;align-items:center;gap:6px;font-size:14px}
+.pf-nvr input{width:96px}
+.pf-nvr input[data-nvpct]{width:64px}
