@@ -3273,7 +3273,7 @@ function dadosCasa(mes){
   const finMes = fin.filter(f => (f.dia || '').slice(0, 7) === mes), barbFat = Ms.reduce((t, I) => t + I.fat, 0);
   const fatCasa = finMes.length ? finMes.reduce((t, f) => t + f.valor, 0) : barbFat;
   const cl = perfClub.filter(x => x.mes === mes), assin = cl.length ? cl.reduce((t, x) => t + Number(x.qtd || 0), 0) : hist.filter(h => (h.dia || '').slice(0, 7) === mes).reduce((t, h) => t + h.entraram, 0);
-  const real = { fat: fatCasa, assinantes: assin, clientes: novosDoMes(mes).length, produtos: S('produtos_qtd'), extras: S('extras') };
+  const real = { fat: fatCasa, assinantes: assin, clientes: novosDoMes(mes).filter(n => veioNovo(n)).length, produtos: S('produtos_qtd'), extras: S('extras') };
   const at = S('atendimentos'), avulso = S('fat_avulso'), prodR = S('fat_produtos'), pote = S('pote');
   return { mes, Ms, dp, resta, agora, real, at, avulso, prodR, pote, barbFat, outros: Math.max(0, fatCasa - barbFat), temFin: !!finMes.length,
     ticket: at ? avulso / at : 0, precoProd: S('produtos_qtd') ? prodR / S('produtos_qtd') : PRODUTO_DICA[1], proj: v => agora ? v / dp * DIAS_TRAB_MES : v };
