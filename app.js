@@ -3827,6 +3827,17 @@ function relogioPNG(v, rot){
   if(rot){ g.font = '600 26px sans-serif'; g.fillStyle = '#404040'; g.fillText(rot, cx, 287); }
   return c.toDataURL('image/png');
 }
+// melhores e piores dias do barbeiro, em comissão (pedido dele 05/12)
+function diasBarb(nome, P, pct){
+  let ini = P.ini, fim = P.fim; const dias = l => l.filter(d => d.barbeiro === nome && d.dia >= ini && d.dia <= fim && (Number(d.fat_avulso || 0) + Number(d.fat_produtos || 0)) > 0);
+  let l = dias(perfDia); if(l.length < 8){ fim = hoje(); ini = addDias(fim, -30); l = dias(perfDia); } if(l.length < 6) return null;
+  const com = d => d.com_servicos !== null && d.com_servicos !== undefined ? Number(d.com_servicos || 0) + Number(d.com_produtos || 0) : Number(d.fat_avulso || 0) * pct / 100 + Number(d.fat_produtos || 0) * (PROD_PCT[nome] || 10) / 100;
+  const L = l.map(d => ({ dia: d.dia, com: com(d), at: Number(d.atendimentos || 0), ex: Number(d.extras || 0), pr: Number(d.produtos_qtd || 0), dw: new Date(d.dia + 'T12:00').getDay() }));
+  const ord = L.slice().sort((a, b) => b.com - a.com), n = Math.min(5, Math.floor(L.length / 2)), media = L.reduce((t, d) => t + d.com, 0) / L.length;
+  const sem = [1, 2, 3, 4, 5, 6].map(w => { const x = L.filter(d => d.dw === w); return { w, n: x.length, med: x.length ? x.reduce((t, d) => t + d.com, 0) / x.length : null }; });
+  const mm = a => a.length ? a.reduce((t, d) => t + d.at, 0) / a.length : 0;
+  return { ini, fim, L, top: ord.slice(0, n), pior: ord.slice(-n).reverse(), media, sem, atTop: mm(ord.slice(0, n)), atPior: mm(ord.slice(-n)), exTop: ord.slice(0, n).reduce((t, d) => t + d.ex + d.pr, 0) / n, exPior: ord.slice(-n).reduce((t, d) => t + d.ex + d.pr, 0) / n };
+}
 async function pdfReuniao(nomes){
   if(!nomes.length) return toast('Sem barbeiros com números neste período.');
   toast('Gerando o PDF…');
@@ -3837,6 +3848,7 @@ async function pdfReuniao(nomes){
   const quando = P.mensal ? nomeMes(P.mes, 1) : `${P.rot.toLowerCase()} (${P.txt})`;
   nomes.forEach((nome, pg) => {
     const I = infoP(nome, P), pt = pautaReuniao(I); if(pg) doc.addPage();
+    const Z = P.mensal || P.mes ? mesaDe(nome, P.mes) : null, temZ = !!(Z && Z.lev.length), DB = diasBarb(nome, P, I.pct), tp = 2 + (DB ? 1 : 0) + (temZ ? 1 : 0), pZ = tp;
     doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST');
     doc.addImage(A.logoP, 'PNG', M, 12, 34, 34 * 258 / 533, 'logoVMp', 'FAST');
     doc.setFont('X', 'bold'); doc.setFontSize(22); doc.setTextColor(10, 10, 10); doc.text('Reunião · ' + nome, M, 40);
@@ -3860,7 +3872,7 @@ async function pdfReuniao(nomes){
     tit(P.mensal ? '3 AÇÕES PARA O PRÓXIMO MÊS' : '3 AÇÕES DA SEMANA');
     pt.acoes.forEach((a, i) => { doc.setDrawColor(120, 120, 120); doc.rect(M, y - 3.6, 4, 4); doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); const ls = doc.splitTextToSize(`${i + 1}. ${a}`, W - 2 * M - 8); doc.text(ls, M + 7, y); y += ls.length * 5 + 2.5; });
     const rod = t => { doc.setFont('X', 'normal'); doc.setFontSize(8); doc.setTextColor(115, 115, 115); doc.text('VM BARBEARIA · CNPJ 46.867.713/0001-58 · uso interno', M, 290); doc.text(t, W - M, 290, { align: 'right' }); };
-    rod(`${nome} · 1/${P.mes && mesaDe(nome, P.mes) && mesaDe(nome, P.mes).lev.length ? 3 : 2}`);
+    rod(`${nome} · 1/${tp}`);
     // página 2: clientes, semanas e agenda
     doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST');
     doc.setFont('X', 'bold'); doc.setFontSize(16); doc.setTextColor(10, 10, 10); doc.text(nome + ' · clientes e agenda', M, 22); y = 34;
@@ -3879,9 +3891,28 @@ async function pdfReuniao(nomes){
       [1, 2, 3, 4, 5, 6, 0].forEach((dw, r) => { doc.setTextColor(70, 70, 70); doc.text(DN[dw], M, y + r * ch + 4.5); for(let h = 0; h < nh; h++){ const v = mc.M[dw + '|' + (mc.h0 + h)] || 0, a = v / mc.max; if(v) doc.setFillColor(Math.round(255 - (255 - 17) * (0.15 + a * 0.85)), Math.round(255 - (255 - 167) * (0.15 + a * 0.85)), Math.round(255 - (255 - 101) * (0.15 + a * 0.85))); else doc.setFillColor(244, 244, 245); doc.rect(M + 12 + h * cw + 0.3, y + r * ch, cw - 0.6, ch - 0.6, 'F'); } });
       y += 7 * ch + 6; }
     tit('COMBINADOS'); for(let i = 0; i < 2; i++){ doc.setDrawColor(190, 190, 190); doc.line(M, y + 1, W - M, y + 1); y += 9; }
-    const Z = P.mensal || P.mes ? mesaDe(nome, P.mes) : null, tp = Z && Z.lev.length ? 3 : 2;
     rod(`${nome} · 2/${tp}`);
-    if(tp === 3){ // página 3: dinheiro na mesa
+    if(DB){ // página 3: melhores e piores dias
+      doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST');
+      doc.setFont('X', 'bold'); doc.setFontSize(16); doc.setTextColor(10, 10, 10); doc.text(nome + ' · melhores e piores dias', M, 22);
+      doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${fmtData(DB.ini)} a ${fmtData(DB.fim)} · ${DB.L.length} dias trabalhados · comissão estimada por dia`, M, 28);
+      const DN = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], mx = Math.max(...DB.L.map(d => d.com), 1), lx = M + 34, bl = W - 2 * M - 34 - 40;
+      const barra = (d, cor) => { doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(60, 60, 60); doc.text(`${DN[d.dw]} ${fmtData(d.dia).slice(0, 5)}`, M, y + 3.6); doc.setFillColor(241, 241, 241); doc.rect(lx, y, bl, 5, 'F'); doc.setFillColor(...cor); doc.rect(lx, y, Math.max(0.6, d.com / mx * bl), 5, 'F');
+        doc.setFont('X', 'bold'); doc.setTextColor(...cor); doc.text(brl(d.com, 0), W - M - 22, y + 3.8, { align: 'right' }); doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(115, 115, 115); doc.text(`${d.at} atend.`, W - M, y + 3.8, { align: 'right' }); y += 7.4; };
+      y = 38; tit('MELHORES DIAS'); DB.top.forEach(d => barra(d, COR.up));
+      y += 4; tit('PIORES DIAS'); DB.pior.forEach(d => barra(d, COR.down));
+      // linha da média
+      y += 2; doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(38, 38, 38); { const t = doc.splitTextToSize(`Média: ${brl(DB.media, 0)} de comissão por dia. Num dia bom ele faz ${fmtNum(DB.atTop, 0)} atendimentos e ${fmtNum(DB.exTop, 1)} extras ou produtos; num dia fraco, ${fmtNum(DB.atPior, 0)} e ${fmtNum(DB.exPior, 1)}.`, W - 2 * M); y += 3; doc.text(t, M, y); y += t.length * 5 + 10; }
+      tit('MÉDIA POR DIA DA SEMANA (COMISSÃO)');
+      const sv = DB.sem.filter(x => x.med !== null), mxs = Math.max(...sv.map(x => x.med), 1), hh = 46, bw = (W - 2 * M) / 6;
+      DB.sem.forEach((x, k) => { const bx = M + k * bw + bw * 0.18, ww = bw * 0.64; doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(DN[x.w], bx + ww / 2, y + hh + 5, { align: 'center' }); if(x.med === null) return;
+        const h = x.med / mxs * hh, c = x.med >= DB.media ? COR.up : COR.down; doc.setFillColor(...c); doc.rect(bx, y + hh - h, ww, h, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...c); doc.text(brl(x.med, 0), bx + ww / 2, y + hh - h - 1.5, { align: 'center' }); });
+      doc.setDrawColor(10, 10, 10); doc.setLineDashPattern([1.2, 1], 0); const ym = y + hh - DB.media / mxs * hh; doc.line(M, ym, W - M, ym); doc.setLineDashPattern([], 0); doc.setFont('X', 'normal'); doc.setFontSize(7.5); doc.setTextColor(10, 10, 10); doc.text('média', W - M, ym - 1, { align: 'right' });
+      y += hh + 12; const fr = sv.slice().sort((a, b) => a.med - b.med)[0], fo = sv.slice().sort((a, b) => b.med - a.med)[0];
+      if(fr && fo && fr !== fo){ doc.setFillColor(17, 167, 101); doc.setFont('X', 'normal'); doc.setFontSize(10); const t = doc.splitTextToSize(`Para conversar: ${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][fo.w]} é o dia mais forte (${brl(fo.med, 0)}) e ${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][fr.w]} o mais fraco (${brl(fr.med, 0)}). No dia fraco, chamar clientes ausentes pelo WhatsApp e oferecer extras a quem já está na cadeira ajuda a encher a agenda.`, W - 2 * M - 6); doc.rect(M, y - 1, 1.4, t.length * 4.8 + 1, 'F'); doc.setFontSize(10); doc.setTextColor(38, 38, 38); doc.text(t, M + 4, y + 2.8); }
+      rod(`${nome} · 3/${tp}`);
+    }
+    if(temZ){ // última página: dinheiro na mesa
       doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST');
       doc.setFont('X', 'bold'); doc.setFontSize(16); doc.setTextColor(10, 10, 10); doc.text(nome + ' · dinheiro na mesa', M, 22);
       doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(nomeMes(P.mes, 1) + (Z.agora ? ' · até hoje' : ''), M, 28);
@@ -3899,12 +3930,12 @@ async function pdfReuniao(nomes){
       // (o valor de cada alavanca já aparece no título de cada bloco)
       y += 4; const mxOf = x => Math.max(x.v || 0, x.ref || 0, x.eq || 0, x.best || 0, x.top || 0) * 1.1 || 1, fv = (x, v) => fmtNum(v, x.dec || 0) + (x.un === '/100' ? ' a cada 100' : x.un === '%' ? '%' : x.un || '');
       Z.lev.forEach((x, i) => { if(i >= 3){ doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6; doc.setFont('X', 'bold'); doc.setFontSize(10.5); doc.setTextColor(10, 10, 10); doc.text(`${i + 1}. ${x.nome}`, M, y); doc.setTextColor(...COR.down); doc.text(brl(x.rs, 0), W - M, y, { align: 'right' }); y += 5; doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(60, 60, 60); const al2 = doc.splitTextToSize(`${fv(x, x.v)} (alvo ${fv(x, x.ref)}). ${x.acao}`, W - 2 * M); doc.text(al2, M, y); y += al2.length * 4.4 + 2; return; }
-        if(y > 262){ rod(`${nome} · 3/3`); doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); y = 22; }
+        if(y > 262){ rod(`${nome} · ${pZ}/${tp}`); doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); y = 22; }
         doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6; doc.setFont('X', 'bold'); doc.setFontSize(11.5); doc.setTextColor(10, 10, 10); doc.text(`${i + 1}. ${x.nome}`, M, y); doc.setTextColor(...COR.down); doc.text(brl(x.rs, 0), W - M, y, { align: 'right' }); y += 6;
         for(const [t, v, c] of [[primeiro(nome), x.v, (x.inv ? x.v <= x.ref : x.v >= x.ref) ? COR.up : COR.down], ['Equipe', x.eq, [189, 189, 189]], ['Melhor mês dele', x.best, [189, 189, 189]], ['Alvo alcançável', x.ref, [10, 10, 10]]]){ if(v === null || v === undefined) continue;
           doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(t, M, y + 2.8); doc.setFillColor(241, 241, 241); doc.rect(M + 34, y, W - 2 * M - 64, 3.6, 'F'); doc.setFillColor(...c); doc.rect(M + 34, y, Math.max(0.5, Math.min(1, v / mxOf(x)) * (W - 2 * M - 64)), 3.6, 'F'); doc.setTextColor(38, 38, 38); doc.text(fv(x, v), W - M, y + 2.8, { align: 'right' }); y += 4.6; }
         y += 1.5; doc.setFillColor(17, 167, 101); const al = doc.splitTextToSize('Ação: ' + x.acao, W - 2 * M - 6); doc.rect(M, y - 1, 1.4, al.length * 4.8 + 1, 'F'); doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(38, 38, 38); doc.text(al, M + 4, y + 2.8); y += al.length * 4.8 + 4; });
-      rod(`${nome} · 3/3`);
+      rod(`${nome} · ${pZ}/${tp}`);
     }
   });
   baixarBlob(doc.output('blob'), `reuniao-${nomes.length > 1 ? 'equipe' : normCab(nomes[0]).replace(/\s+/g, '-')}-${P.mensal ? P.mes : P.ini}.pdf`);
