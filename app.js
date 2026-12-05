@@ -3272,8 +3272,8 @@ function dadosCasa(mes){
   const S = k => Ms.reduce((t, I) => t + Number(I.r[k] || 0), 0), dp = Math.max(1, diasPassados(mes)), agora = mes === anoMes(), resta = agora ? Math.max(0, DIAS_TRAB_MES - dp) : 0;
   const finMes = fin.filter(f => (f.dia || '').slice(0, 7) === mes), barbFat = Ms.reduce((t, I) => t + I.fat, 0);
   const fatCasa = finMes.length ? finMes.reduce((t, f) => t + f.valor, 0) : barbFat;
-  const cl = perfClub.filter(x => x.mes === mes), assin = cl.length ? cl.reduce((t, x) => t + Number(x.qtd || 0), 0) : hist.filter(h => (h.dia || '').slice(0, 7) === mes).reduce((t, h) => t + h.entraram, 0);
-  const real = { fat: fatCasa, assinantes: assin, clientes: novosDoMes(mes).filter(n => veioNovo(n)).length, produtos: S('produtos_qtd'), extras: S('extras') };
+  const cl = perfClub.filter(x => x.mes === mes), assin = Math.max(cl.reduce((t, x) => t + Number(x.qtd || 0), 0), cbDe('vendas').filter(v => (v.dia || '').slice(0, 7) === mes).length, hist.filter(h => (h.dia || '').slice(0, 7) === mes).reduce((t, h) => t + (h.entraram || 0), 0));
+  const real = { fat: fatCasa, assinantes: assin, clientes: (l => l.filter(n => veioNovo(n)).length || l.length)(novosDoMes(mes)), produtos: S('produtos_qtd'), extras: S('extras') };
   const at = S('atendimentos'), avulso = S('fat_avulso'), prodR = S('fat_produtos'), pote = S('pote');
   return { mes, Ms, dp, resta, agora, real, at, avulso, prodR, pote, barbFat, outros: Math.max(0, fatCasa - barbFat), temFin: !!finMes.length,
     ticket: at ? avulso / at : 0, precoProd: S('produtos_qtd') ? prodR / S('produtos_qtd') : PRODUTO_DICA[1], proj: v => agora ? v / dp * DIAS_TRAB_MES : v };
@@ -3358,7 +3358,9 @@ function viewCasa(P){
 function abrirMetasCasa(){
   const mes = perfMes || anoMes(), d = metaDe(mes, 'casa') || {}, D = dadosCasa(mes), ant = addMes(mes, -1), Da = dadosCasa(ant);
   const somaProx = D.Ms.reduce((t, I) => t + (I.prox ? I.prox.min : I.nivel.min), 0), sug = { fat: Math.round((somaProx + Da.outros) / 1000) * 1000 };
-  for(const k of ['assinantes', 'clientes', 'produtos', 'extras']) if(Da.real[k]) sug[k] = Math.ceil(Da.real[k] * 1.1);
+  // sugestão = maior valor dos 3 meses anteriores + 10% (se um mês veio sem dado, usa os outros)
+  const D3 = [Da, dadosCasa(addMes(mes, -2)), dadosCasa(addMes(mes, -3))];
+  for(const k of ['assinantes', 'clientes', 'produtos', 'extras']){ const v = Math.max(...D3.map(x => x.real[k] || 0)) || Math.round(D.proj(D.real[k] || 0)); if(v) sug[k] = Math.ceil(v * 1.1); }
   cliAtual = null; atual = null;
   $('#frm').innerHTML = `<h2>Metas da barbearia · <span style="color:var(--teal)">${esc(nomeMes(mes, 1))}</span></h2>
   <p style="margin:0;color:var(--mut)">Deixe em branco o que não quiser acompanhar. Sugestão em cinza: faturamento = todos os barbeiros no próximo nível + dono e bar; o resto = mês passado + 10%.</p>
