@@ -3387,13 +3387,21 @@ function abrirMetaBarb(nome){
   $('#frm').innerHTML = `<h2>Meta de ${esc(primeiro(nome))} · ${esc(nomeMes(mes, 1))}</h2>
   <p style="margin:0;color:var(--L-mut,#737373);font-size:13px">Defina junto com ele na reunião. Ele vê a meta em comissão (${I.pct}%) no Meu desempenho e no Dashboard. Sem meta combinada, vale o próximo nível.</p>
   <div class="mb-sug">${sug.map(([t, v, d]) => `<button type="button" class="mb-s" data-mbv="${v}"><b>${brl(v, 0)}</b><span>${esc(t)}</span><small>${esc(d)} · comissão ${brl(v * I.pct / 100, 0)}</small></button>`).join('')}</div>
+  <div class="mb-pas"><span>Ajustar:</span>${[-10,-5,5,10,15].map(x => `<button type="button" class="btn g" data-mbp="${x}">${x > 0 ? '+' : '−'}${Math.abs(x)}%</button>`).join('')}</div>
+  <div class="mb-av" id="mbAv"></div>
   <div class="two"><label>Meta de faturamento do mês (R$)<input id="mbFat" type="number" min="0" step="100" inputmode="numeric" value="${v0}"></label><label>Em comissão pra ele<input id="mbCom" type="number" min="0" step="10" inputmode="numeric" value="${Math.round(v0 * I.pct / 100)}"></label></div>
   <label>O que vocês combinaram (opcional)<textarea id="mbObs" rows="2" maxlength="300" placeholder="Ex.: 2 extras por dia e 1 produto; confirmar a agenda na véspera">${esc(mbAt && mbAt.obs || '')}</textarea></label>
   <div class="acts">${mbAt ? '<button type="button" class="btn g" id="mbTira">Voltar para o próximo nível</button>' : '<div></div>'}<div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="mbOk">Salvar a meta</button></div></div>`;
   $('#dlg').showModal();
   const fat = $('#mbFat'), com = $('#mbCom');
-  fat.oninput = () => { com.value = Math.round(Number(fat.value || 0) * I.pct / 100); };
-  com.oninput = () => { fat.value = Math.round(Number(com.value || 0) / I.pct * 100); };
+  const base = fAnt || (rb && fatDe(rb)) || 0, nmB = fAnt ? 'o mês passado (' + nomeMes(ant) + ')' : 'o melhor mês dele';
+  const aval = () => { const f = Number(fat.value || 0), el = $('#mbAv'); if(!base || !f){ el.innerHTML = ''; return; }
+    const d = (f / base - 1) * 100, t = d <= 0 ? ['su', 'Igual ou abaixo de ' + nmB + ': fácil, serve para quem está voltando.'] : d <= 10 ? ['su', 'Palpável: dá para crescer isso num mês com extras e produtos.'] : d <= 20 ? ['', 'Desafio: possível, mas ele precisa de agenda mais cheia e vender mais.'] : ['sd', 'Exagerado para um mês só: o risco é ele desanimar. Melhor subir aos poucos.'];
+    el.className = 'mb-av ' + t[0]; el.innerHTML = `<b>${d >= 0 ? '+' : ''}${d.toFixed(0)}%</b> sobre ${esc(nmB)} (${brl(base, 0)}) · comissão ${brl(f * I.pct / 100, 0)}<br>${t[1]}`; };
+  fat.oninput = () => { com.value = Math.round(Number(fat.value || 0) * I.pct / 100); aval(); };
+  com.oninput = () => { fat.value = Math.round(Number(com.value || 0) / I.pct * 100); aval(); };
+  document.querySelectorAll('[data-mbp]').forEach(b => b.onclick = () => { const f = Number(fat.value || 0) || base; fat.value = Math.round(f * (1 + Number(b.dataset.mbp) / 100) / 50) * 50; fat.oninput(); });
+  aval();
   document.querySelectorAll('[data-mbv]').forEach(b => b.onclick = () => { fat.value = b.dataset.mbv; fat.oninput(); });
   $('#mbOk').onclick = async e => { const f = Number(fat.value || 0); if(!(f > 0)) return toast('Coloque o valor da meta.');
     e.target.disabled = true; const dados = { fat: f, com: Math.round(f * I.pct / 100), pct: I.pct, obs: $('#mbObs').value.trim().slice(0, 300), por: (eu && eu.nome) || '' };
