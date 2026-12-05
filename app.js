@@ -46,6 +46,7 @@ const ICONES = {
   bold:'<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"/>',
   cashbarber:'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  disparos:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h6M9 13h4"/>',
   servicos:'<path d="M6 3l6 9 6-9"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 15l3-3 3 3"/>',
   contas:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18"/><path d="M12 12v6M14.2 13.2c-.4-.6-1.2-1-2.2-1-1.2 0-2 .6-2 1.4 0 1.9 4.4.9 4.4 2.8 0 .8-.9 1.5-2.2 1.5-1 0-1.9-.4-2.3-1"/>',
   admin:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
@@ -204,6 +205,7 @@ function tabs(){
   add(admin() ? ['painel','gestaodono','metas'] : ['painel','metas'], 'Dashboard', 0, 'painel');
   G('Clientes');
   add(['clientes','espera','novos'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
+  add('disparos', 'Mensagens', 0);
   add(['vmclub','indicacoes'], 'VM Club', assin.filter(a => /atras/i.test(a.status)).length + (indOk ? indic.filter(i => i.status === 'Veio').length : 0));
   G('Dia a dia');
   const r = gestao() && rotinaOk && tarefas.length ? resumoDia(hoje()) : null; add('rotina', 'Rotina da recepção', r ? r.total - r.feitas : 0);
@@ -299,13 +301,14 @@ function render(){
   if(!contasCarr && (tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()){ contasCarr = true; carregarContas().then(render); }
   if(!perfCarr && (tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
+  if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='servicos' ? (admin() ? viewServicos() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'contas' || tab === 'servicos' || tab === 'hoje' || tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='servicos' ? (admin() ? viewServicos() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'contas' || tab === 'servicos' || tab === 'hoje' || tab === 'novos' || tab === 'disparos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -1649,10 +1652,10 @@ async function salvarNovo(b){
 /* ================= PERFIS E PERMISSÕES ================= */
 const PAPEIS = { dono:'Dono', admin:'Admin', recepcao:'Recepção', equipe:'Barbeiro' };
 const SECOES = [['painel','Dashboard'],['gestaodono','Gestão do dono'],['metas','Metas do mês'], ...ORDER.map(k => [k, SEC[k].nome]),
-  ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
+  ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['disparos','Mensagens'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
   ['vmclub','Assinantes VM Club'],['indicacoes','Indicações VM Club'],['cashbarber','Cash Barber'],['bold','Robô Bold'],['financeiro','Financeiro'],['importar','Importar planilhas']];
 const PADRAO_ACESSO = {
-  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
+  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','disparos','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
   equipe: ['painel',...ORDER,'espera','clientes','comprar']
 };
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
@@ -2447,6 +2450,98 @@ function listaUso(){
   <div class="list">${(sub === 'ranking' ? lista.slice(0, 100) : lista.slice(0, 200)).map(item).join('') || '<div class="empty">Ninguém nesta lista.</div>'}</div>`;
 }
 let usoSub = 'ranking';
+/* ================= MENSAGENS: página só de disparo (WhatsApp pronto por grupo) ================= */
+let dispCat = 'niver', dispPer = 'hoje', dispFalta = false, dispTxt = {};
+const DISP = [
+  { k: 'niver', nome: 'Aniversariantes', ic: '🎂', link: true, d: 'Quem faz aniversário. Mande no dia, de manhã.', txt: 'Olá, {nome}! A VM BARBEARIA te deseja um feliz aniversário! 🎉 Que seu dia seja incrível. Vem comemorar com o visual em dia, a casa é sua.' },
+  { k: 'novos', nome: 'Clientes novos', ic: '👋', link: true, d: 'Vieram pela primeira vez nos últimos 7 dias. Agradeça a visita.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Muito obrigado pela visita! Foi um prazer te receber. Esperamos te ver de novo em breve.' },
+  { k: 'cadastro', nome: 'Só fizeram cadastro', ic: '📝', link: true, d: 'Se cadastraram nos últimos 30 dias e ainda não vieram.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você fez seu cadastro com a gente, obrigado! Que tal marcar seu primeiro horário? Vai ser um prazer te receber.' },
+  { k: 'assinantes', nome: 'Novos assinantes', ic: '⭐', link: true, d: 'Fecharam plano do VM Club nos últimos 7 dias. Boas-vindas com o que o plano inclui.', txt: 'Olá, {nome}! Seja muito bem-vindo ao VM Club! 🎉 Obrigado por confiar na VM BARBEARIA. Seu plano {plano} inclui {inclui}.' },
+  { k: 'upgrade', nome: 'Upgrade de plano', ic: '🚀', link: false, d: 'Assinantes que usam muito o plano: oferecer o plano acima.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você está aproveitando muito o seu plano {plano}, que bom! Tenho uma condição especial para você passar para o {novo}, com mais vantagens. Posso te explicar?' },
+  { k: 'naousou', nome: 'Assinantes que não vieram', ic: '💤', link: true, d: 'Têm plano ativo e não usaram no mês. Risco de cancelar.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Sentimos sua falta este mês! Seu plano VM Club está ativo, quer que eu já reserve um horário para você?' },
+  { k: 'inadimplentes', nome: 'Inadimplentes', ic: '💳', link: false, d: 'Mensalidade do VM Club em aberto. Cobre no mesmo dia, com jeito.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que a mensalidade do seu {plano} com vencimento em {vencimento} ainda não aparece como paga. Pode ter sido só um problema no cartão. Se precisar de ajuda pra regularizar, é só chamar aqui. Obrigado!' },
+  { k: 'sumidos', nome: 'Clientes sumidos', ic: '📣', link: true, d: 'Não vêm há muito tempo (relatório de ausentes e planilha de clientes).', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Faz tempo que você não aparece por aqui! Bora marcar um horário para deixar o visual em dia?' }
+];
+const dispModelo = c => dispTxt[c.k] != null ? dispTxt[c.k] : (cfg && cfg.msg_disparo && (() => { try{ return JSON.parse(cfg.msg_disparo)[c.k]; }catch(x){ return null; } })()) || c.txt;
+const dispFill = (t, p) => (p.venc ? t : t.replace(/\s*(com )?vencimento em \{vencimento\}/gi, '')).replace(/\{nome\}/gi, primeiro(p.nome) || '').replace(/\{plano\}/gi, p.plano || 'VM Club').replace(/\{novo\}/gi, p.novo || 'plano acima').replace(/\{inclui\}/gi, p.inclui || 'todos os benefícios do VM Club').replace(/\{vencimento\}/gi, p.venc || '').replace(/\s+([!?.,])/g, '$1');
+function dispLista(k){
+  const L = [], vis = new Set(), add = p => { const t = soDig(p.tel || ''); if(!p.nome || vis.has(t || p.nome)) return; vis.add(t || p.nome); L.push(p); };
+  const h = hoje();
+  if(k === 'niver'){
+    const ok = md => { if(!md) return false; if(dispPer === 'hoje') return md === h.slice(5); if(dispPer === 'mes') return md.slice(0, 2) === h.slice(5, 7);
+      for(let i = 0; i < 7; i++) if(addDias(h, i).slice(5) === md) return true; return false; };
+    for(const c of clientes) if(c.nascimento && ok(c.nascimento.slice(5))) add({ nome: c.nome, tel: c.telefone, info: 'faz ' + fmtData(c.nascimento).slice(0, 5), ord: c.nascimento.slice(5) });
+    for(const x of cbDe('aniversariantes')) if(x.dados.nasc && ok(x.dados.nasc.slice(5))) add({ nome: x.dados.nome, tel: x.dados.tel, info: 'faz ' + fmtData(x.dados.nasc).slice(0, 5), ord: x.dados.nasc.slice(5) });
+    return L.sort((a, b) => a.ord.localeCompare(b.ord));
+  }
+  if(k === 'novos' || k === 'cadastro'){
+    const ini = addDias(h, k === 'novos' ? -7 : -30);
+    for(const n of novos.filter(n => n.primeiro_atendimento >= ini).sort((a, b) => (b.primeiro_atendimento || '').localeCompare(a.primeiro_atendimento || ''))){
+      const v = veioNovo(n); if(k === 'novos' ? !v : v) continue;
+      add({ nome: n.nome, tel: n.telefone, info: v ? 'veio ' + fmtData(v) + (n.barbeiro ? ' com ' + n.barbeiro : '') : 'cadastro ' + fmtData(n.primeiro_atendimento) });
+    }
+    return L;
+  }
+  if(k === 'assinantes'){
+    for(const v of cbDe('vendas').filter(v => v.dia >= addDias(h, -7)).sort((a, b) => b.dia.localeCompare(a.dia))){ const f = familia(v.dados.plano);
+      add({ nome: v.dados.nome, tel: v.dados.tel, info: 'fechou ' + fmtData(v.dia) + ' · ' + (v.dados.plano || ''), plano: f !== 'Outros' && f !== 'Planos antigos' ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano, inclui: PLANO_INCLUI[f] }); }
+    return L;
+  }
+  if(k === 'upgrade' || k === 'naousou'){
+    const U = usosClub(), meses = Object.keys(U).sort().reverse(), m = meses[0]; if(!m) return L;
+    const doMes = U[m];
+    for(const a of assin){ const u = doMes[normCab(a.nome)], n = u ? u.n : 0;
+      if(k === 'upgrade'){ const r = regraUp(a.plano, n); if(r) add({ nome: a.nome, tel: a.telefone, info: `${a.plano} · usou ${n} vezes em ${nomeMes(m)}`, plano: nivelPlano(a.plano), novo: r.para, ord: -n }); }
+      else if(!n && !/atras/i.test(a.status)) add({ nome: a.nome, tel: a.telefone, info: `${a.plano} · 0 usos em ${nomeMes(m)}` }); }
+    return L.sort((a, b) => (a.ord || 0) - (b.ord || 0));
+  }
+  if(k === 'inadimplentes'){
+    for(const a of assin.filter(a => /atras/i.test(a.status)).sort((a, b) => (a.vencimento || '').localeCompare(b.vencimento || '')))
+      add({ nome: a.nome, tel: a.telefone, info: a.plano + (a.vencimento ? ` · venceu ${fmtData(a.vencimento)}` : ''), plano: (a.plano || '').replace(/\s*\(ANTIGO\)/i, ''), venc: a.vencimento ? fmtData(a.vencimento) : '' });
+    return L;
+  }
+  if(k === 'sumidos'){
+    for(const x of cbDe('ausentes').sort((a, b) => (b.dia || '').localeCompare(a.dia || ''))) add({ nome: x.dados.nome, tel: x.dados.tel, info: x.dia ? `última visita ${fmtData(x.dia)} · ${diasEntre(x.dia, h)} dias` : 'ausente' });
+    for(const c of clientes.filter(sumido).sort((a, b) => b.ultima_visita.localeCompare(a.ultima_visita))) add({ nome: c.nome, tel: c.telefone, info: `última visita ${fmtData(c.ultima_visita)} · ${diasAte(c.ultima_visita)} dias` });
+    return L;
+  }
+  return L;
+}
+const dispEnviado = (c, tel) => { if(!tel) return null; const lim = addDias(hoje(), c.k === 'niver' ? -5 : -30); return contatosRec.find(x => x.alvo_tel === tel && x.origem === 'Mensagens' && x.tipo === c.nome && x.dia >= lim); };
+function viewDisparos(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Disparo pelo WhatsApp</p><h1><em>Mensagens</em></h1></div></div>${brush}`;
+  if(!cbCarr) return cab + carregandoHTML('Juntando as listas');
+  const c = DISP.find(x => x.k === dispCat) || DISP[0], tudo = DISP.map(x => [x, x.k === c.k ? null : dispLista(x.k)]);
+  const lista = dispLista(c.k), env = lista.filter(p => dispEnviado(c, p.tel)).length, mostra = dispFalta ? lista.filter(p => !dispEnviado(c, p.tel)) : lista;
+  const modelo = dispModelo(c), txtDe = p => { const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
+  const cats = `<div class="ds-cats">${tudo.map(([x, l]) => { const n = l ? l.length : lista.length; return `<button type="button" class="ds-cat" data-dcat="${x.k}" aria-pressed="${x.k === c.k}"><span class="ds-ic">${x.ic}</span><b>${esc(x.nome)}</b><small>${n} ${n === 1 ? 'pessoa' : 'pessoas'}</small></button>`; }).join('')}</div>`;
+  const per = c.k === 'niver' ? `<div class="filt">${[['hoje', 'Hoje'], ['semana', 'Próximos 7 dias'], ['mes', 'Este mês']].map(([k, t]) => `<button data-dper="${k}" aria-pressed="${dispPer === k}">${t}</button>`).join('')}</div>` : '';
+  const vars = (c.txt.match(/\{\w+\}/g) || []).join(' ');
+  return cab + `<p class="lead">Escolha o grupo, confira o texto e toque em <b>Enviar</b> em cada pessoa: o WhatsApp abre com a mensagem pronta e o app marca como enviado.</p>${cats}
+  <div class="chart ds-box"><h3>${c.ic} ${esc(c.nome)}</h3><p class="count" style="margin:0 0 8px">${esc(c.d)}</p>${per}
+    <label>Texto da mensagem <small style="color:#737373">(o que está entre chaves, como ${esc(vars)}, o app troca sozinho${c.link && linkAg() ? '; o link de agendamento vai no fim' : ''})</small><textarea id="dsTxt" rows="4" maxlength="1000">${esc(modelo)}</textarea></label>
+    <div class="ds-acts">${admin() ? '<button type="button" class="btn g" data-dsalva="1">Salvar este texto</button>' : ''}${modelo !== c.txt ? '<button type="button" class="btn g" data-dpadrao="1">Voltar ao texto padrão</button>' : ''}</div>
+    ${lista[0] ? `<p class="ds-prev"><b>Como chega para ${esc(primeiro(lista[0].nome))}:</b> ${esc(txtDe(lista[0]))}</p>` : ''}</div>
+  <div class="flow"><div><strong>${lista.length}</strong><span>na lista</span></div><div><strong class="t-up">${env}</strong><span>já enviadas</span></div><div><strong class="${lista.length - env ? 't-mid' : 't-up'}">${lista.length - env}</strong><span>falta enviar</span></div></div>
+  <div class="filt"><button data-dfalta="0" aria-pressed="${!dispFalta}">Todos (${lista.length})</button><button data-dfalta="1" aria-pressed="${dispFalta}">Falta enviar (${lista.length - env})</button></div>
+  <div class="list">${mostra.slice(0, 300).map(p => { const e = dispEnviado(c, p.tel);
+    return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(p.nome)}</h3><div class="meta"><span>${esc(p.info || '')}</span>${p.tel ? `<span class="tel">${esc(fmtTel(p.tel))}</span>` : ''}</div></div>
+    <div class="cli-acts">${e ? `<span class="chip s-ok">Enviada ${diasEntre(e.dia, hoje()) === 0 ? 'hoje' : esc(fmtData(e.dia).slice(0, 5))}</span>` : ''}${p.tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: p.tel }, txtDe(p)))}" target="_blank" rel="noopener" data-dsenv="1" ${lg('Mensagens', c.nome, p.nome, p.tel)}>${e ? 'Enviar de novo' : 'Enviar'}</a>` : '<span class="chip s-off">sem telefone</span>'}</div></div>`; }).join('')
+    || `<div class="empty">${dispFalta && lista.length ? 'Tudo enviado neste grupo. 👏' : 'Ninguém neste grupo agora.'}</div>`}</div>`;
+}
+document.addEventListener('input', e => { if(e.target.id === 'dsTxt') dispTxt[dispCat] = e.target.value; });
+document.addEventListener('change', e => { if(e.target.id === 'dsTxt') render(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-dcat],[data-dper],[data-dfalta],[data-dsalva],[data-dpadrao],[data-dsenv]'); if(!b) return;
+  if(b.dataset.dcat){ dispCat = b.dataset.dcat; dispFalta = false; render(); return; }
+  if(b.dataset.dper){ dispPer = b.dataset.dper; render(); return; }
+  if(b.dataset.dfalta){ dispFalta = b.dataset.dfalta === '1'; render(); return; }
+  if(b.dataset.dsenv){ setTimeout(render, 900); return; }
+  if(b.dataset.dpadrao){ const c = DISP.find(x => x.k === dispCat); dispTxt[dispCat] = c.txt; if(!admin()) return render(); }
+  if(b.dataset.dsalva || b.dataset.dpadrao){ if(!admin()) return; let o = {}; try{ o = JSON.parse(cfg.msg_disparo || '{}'); }catch(x){}
+    const c = DISP.find(x => x.k === dispCat), v = ($('#dsTxt') ? $('#dsTxt').value : c.txt).trim().slice(0, 1000); if(b.dataset.dpadrao || v === c.txt) delete o[dispCat]; else o[dispCat] = v;
+    const val = JSON.stringify(o); sb.from('config').upsert({ chave: 'msg_disparo', valor: val }, { onConflict: 'chave' }).then(r => { if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_disparo = val; delete dispTxt[dispCat]; toast(b.dataset.dpadrao ? 'Voltou ao texto padrão.' : 'Texto salvo para todos.'); render(); }); }
+});
 /* ================= DICAS DO BOLD (o que o robô pode fazer; o dono escolhe) ================= */
 // Lista fácil de editar: id fixo (não mude depois de publicado), título e explicação
 const DICAS_BOLD = [
@@ -2671,7 +2766,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
@@ -3086,11 +3181,11 @@ function viewServicos(){
   const linha = (x, i) => `<div class="sv-l" data-svi="${i}"><input class="sv-n" maxlength="60" value="${esc(x.nome)}" placeholder="Nome do serviço" aria-label="Nome"><label class="sv-p${x.preco ? '' : ' sv-sem'}">R$<input type="number" min="0" step="0.01" inputmode="decimal" value="${x.preco || ''}" aria-label="Preço"></label><select aria-label="Tipo">${Object.entries(TIPO_SERV).map(([k, t]) => `<option value="${k}" ${x.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="btn g sv-x" data-svdel="${i}" aria-label="Tirar">×</button></div>`;
   const grupos = ['principal', 'extra', 'rotina'].map(k => [k, SERVICOS.filter(x => x.tipo === k).length]);
   return `<div class="hd"><h1>Serviços e <em>preços</em></h1></div>
+  <div class="pf-acts pf-topo"><label class="btn g sv-imp">Importar lista do Cash Barber<input type="file" id="svArq" accept=".csv,.xlsx,.xls,text/csv" hidden></label><button type="button" class="btn g" data-svadd="1">+ Adicionar serviço</button><button type="button" class="btn pr" data-svsalva="1">Salvar preços</button></div>
   <p class="count">Todos os serviços da casa com o preço de tabela. O Bold Performance usa estes preços para calcular os extras de cada barbeiro.</p>
   <div class="sv-info"><p><b>Serviço principal:</b> corte, barba, corte e barba… não conta como extra.</p><p><b>Extra de venda:</b> o barbeiro precisa oferecer (pezinho, hidratação, limpeza…). É o que mostra quem sabe vender.</p><p><b>Extra de rotina:</b> o cliente já pede sozinho (ex.: sobrancelha). Conta, mas não é mérito de venda.</p>
   <p class="sv-est">Enquanto o robô não traz o relatório por serviço, cada extra é estimado a <b>${brl(PRECO_EXTRA, 2)}</b> (${SERVICOS.some(x => x.tipo === 'rotina' && x.preco) ? 'preço do extra de rotina, o mais comum' : 'média dos extras'}).</p></div>
   ${SERVICOS.some(x => !x.preco) ? `<p class="sv-falta">${SERVICOS.filter(x => !x.preco).length} serviço(s) sem preço: digite o valor de tabela e salve.</p>` : ''}<div class="sv-lista">${SERVICOS.map(linha).join('')}</div>
-  <div class="pf-acts"><label class="btn g sv-imp">Importar lista do Cash Barber<input type="file" id="svArq" accept=".csv,.xlsx,.xls,text/csv" hidden></label><button type="button" class="btn g" data-svadd="1">+ Adicionar serviço</button><button type="button" class="btn pr" data-svsalva="1">Salvar preços</button></div>
   <p class="count">${grupos.map(([k, n]) => `${n} ${n === 1 ? TIPO_SERV[k].toLowerCase() : { principal: 'serviços principais', extra: 'extras de venda', rotina: 'extras de rotina' }[k]}`).join(' · ')}</p>`;
 }
 // importar a lista de serviços exportada do Cash Barber (colunas ID, Nome, Status…; ainda sem preço): mantém preços já digitados
@@ -3390,6 +3485,16 @@ function abrirMetaBarb(nome){
   <div class="mb-pas"><span>Ajustar:</span>${[-10,-5,5,10,15].map(x => `<button type="button" class="btn g" data-mbp="${x}">${x > 0 ? '+' : '−'}${Math.abs(x)}%</button>`).join('')}</div>
   <div class="mb-av" id="mbAv"></div>
   <div class="two"><label>Meta de faturamento do mês (R$)<input id="mbFat" type="number" min="0" step="100" inputmode="numeric" value="${v0}"></label><label>Em comissão pra ele<input id="mbCom" type="number" min="0" step="10" inputmode="numeric" value="${Math.round(v0 * I.pct / 100)}"></label></div>
+  ${(() => { const okQ = r => r && r.extras != null && r.produtos_qtd != null, rbQ = perf.filter(r => r.barbeiro === nome && r.mes < mes && okQ(r)), melhor = rbQ.slice().sort((a, b) => fatDe(b) - fatDe(a))[0],
+      topE = rbQ.slice().sort((a, b) => b.extras - a.extras)[0], topP = rbQ.slice().sort((a, b) => b.produtos_qtd - a.produtos_qtd)[0], ul = okQ(rowMes(nome, ant)) ? rowMes(nome, ant) : null;
+    const ln = (t, r) => r ? `<tr><td>${esc(t)}</td><td>${esc(nomeMes(r.mes))}</td><td><button type="button" class="mb-q" data-mbq="${r.extras}|${r.produtos_qtd}">${fmtNum(r.extras)}</button></td><td>${fmtNum(r.produtos_qtd)}</td><td>${fmtNum(r.atendimentos)}</td></tr>` : '';
+    const pm = {}; for(const r of perf){ if(r.mes >= anoMes() || ehDonoNome(r.barbeiro) || !okQ(r)) continue; const x = pm[r.mes] || (pm[r.mes] = { mes: r.mes, fat: 0, at: 0, extras: 0, produtos_qtd: 0, n: 0 }); x.fat += fatDe(r); x.at += Number(r.atendimentos || 0); x.extras += Number(r.extras); x.produtos_qtd += Number(r.produtos_qtd); x.n++; }
+    const bm = Object.values(pm).sort((a, b) => b.fat - a.fat)[0], baseAt = ul ? Number(ul.atendimentos || 0) : melhor ? Number(melhor.atendimentos || 0) : 0;
+    const med = bm && { mes: bm.mes, extras: Math.round(bm.extras / bm.n), produtos_qtd: Math.round(bm.produtos_qtd / bm.n), atendimentos: Math.round(bm.at / bm.n) };
+    const rit = bm && bm.at && baseAt ? { mes: bm.mes, extras: Math.round(bm.extras / bm.at * baseAt), produtos_qtd: Math.round(bm.produtos_qtd / bm.at * baseAt), atendimentos: baseAt } : null;
+    return `<div class="mb-ref"><b>Referência para extras e produtos</b>${med || melhor ? `<table><tr><th></th><th>mês</th><th>extras</th><th>produtos</th><th>atend.</th></tr>${med ? ln('Média por barbeiro no melhor mês da barbearia', med).replace('<tr>', '<tr class="mb-ref1">') : ''}${rit ? ln('Ritmo desse mês com os atendimentos dele', rit) : ''}${melhor ? ln('Melhor mês dele', melhor) : ''}${melhor && topE && topE.extras > melhor.extras ? ln('Recorde de extras', topE) : ''}${melhor && topP && topP.produtos_qtd > melhor.produtos_qtd && topP.mes !== topE.mes ? ln('Recorde de produtos', topP) : ''}${ul && (!melhor || ul.mes !== melhor.mes) ? ln('Mês passado', ul) : ''}</table><small>Toque num número de extras para copiar a linha para a meta.</small>` : '<small>Ainda não há meses com extras e produtos importados.</small>'}</div>`; })()}
+  <div class="two"><label>Serviços extras no mês<input id="mbEx" type="number" min="0" step="1" inputmode="numeric" value="${mbAt && mbAt.ex != null ? mbAt.ex : ''}" placeholder="Ex.: 120"></label><label>Produtos no mês<input id="mbPr" type="number" min="0" step="1" inputmode="numeric" value="${mbAt && mbAt.pr != null ? mbAt.pr : ''}" placeholder="Ex.: 30"></label></div>
+  <p class="mb-dia" id="mbDia"></p>
   <label>O que vocês combinaram (opcional)<textarea id="mbObs" rows="2" maxlength="300" placeholder="Ex.: 2 extras por dia e 1 produto; confirmar a agenda na véspera">${esc(mbAt && mbAt.obs || '')}</textarea></label>
   <div class="acts">${mbAt ? '<button type="button" class="btn g" id="mbTira">Voltar para o próximo nível</button>' : '<div></div>'}<div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="mbOk">Salvar a meta</button></div></div>`;
   $('#dlg').showModal();
@@ -3402,9 +3507,12 @@ function abrirMetaBarb(nome){
   com.oninput = () => { fat.value = Math.round(Number(com.value || 0) / I.pct * 100); aval(); };
   document.querySelectorAll('[data-mbp]').forEach(b => b.onclick = () => { const f = Number(fat.value || 0) || base; fat.value = Math.round(f * (1 + Number(b.dataset.mbp) / 100) / 50) * 50; fat.oninput(); });
   aval();
+  const porDia = () => { const e = Number($('#mbEx').value || 0), p = Number($('#mbPr').value || 0); $('#mbDia').textContent = e || p ? `Por dia (${DIAS_TRAB_MES} dias de trabalho): ${e ? fmtNum(e / DIAS_TRAB_MES, 1) + ' extras' : ''}${e && p ? ' e ' : ''}${p ? fmtNum(p / DIAS_TRAB_MES, 1) + ' produtos' : ''}.` : ''; };
+  $('#mbEx').oninput = porDia; $('#mbPr').oninput = porDia; porDia();
+  document.querySelectorAll('[data-mbq]').forEach(b => b.onclick = () => { const [e, p] = b.dataset.mbq.split('|'); $('#mbEx').value = e; $('#mbPr').value = p; porDia(); });
   document.querySelectorAll('[data-mbv]').forEach(b => b.onclick = () => { fat.value = b.dataset.mbv; fat.oninput(); });
   $('#mbOk').onclick = async e => { const f = Number(fat.value || 0); if(!(f > 0)) return toast('Coloque o valor da meta.');
-    e.target.disabled = true; const dados = { fat: f, com: Math.round(f * I.pct / 100), pct: I.pct, obs: $('#mbObs').value.trim().slice(0, 300), por: (eu && eu.nome) || '' };
+    e.target.disabled = true; const dados = { fat: f, com: Math.round(f * I.pct / 100), pct: I.pct, obs: $('#mbObs').value.trim().slice(0, 300), ex: $('#mbEx').value === '' ? null : Math.max(0, Math.round(Number($('#mbEx').value))), pr: $('#mbPr').value === '' ? null : Math.max(0, Math.round(Number($('#mbPr').value))), por: (eu && eu.nome) || '' };
     const r = await sb.from('metas').upsert({ mes, alvo: 'barb:' + nome, dados, atualizado_em: new Date().toISOString() }, { onConflict: 'mes,alvo' }).select();
     if(r.error){ toast('Não consegui salvar: ' + r.error.message); e.target.disabled = false; return; }
     await carregarMetas(); $('#dlg').close(); toast(`Meta de ${primeiro(nome)} salva. Ele já vê no app.`); render(); };
@@ -3500,6 +3608,7 @@ function viewPerf(){
     corpo = `<div class="pf-chips">${nomes.map(n => `<button type="button" data-pfbarb="${esc(n)}" aria-pressed="${n === perfBarb}">${esc(n)}</button>`).join('')}</div>
     ${!I.r ? '<div class="empty">Sem números deste barbeiro no período.</div>' : `
     <div class="pf-cab"><div><h2>${esc(perfBarb)}</h2>${chipNivel(I.nivel, I.pct)} <span class="pf-sub">${I.r.atendimentos} atendimentos${I.b.desde ? ' · na casa desde ' + esc(fmtData(I.b.desde)) : ''}</span></div></div>
+    <div class="pf-acts pf-topo">${admin() ? `<button type="button" class="btn t" data-pfmetab="${esc(perfBarb)}">${I.metaB ? 'Mudar a meta combinada' : 'Definir a meta com ele'}</button>` : ''}<button type="button" class="btn pr" data-pfpdf="${esc(perfBarb)}">PDF da reunião (${esc(primeiro(perfBarb))})</button>${admin() ? `<button type="button" class="btn g" data-pfpag="${esc(perfBarb)}">PDF de pagamento</button>` : ''}${I.b.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt({ telefone: I.b.telefone }, `Fala, ${primeiro(perfBarb)}! Seu resumo (${P.mensal ? nomeMes(perfMes, 1) : P.txt}): ${brl(I.fat, 0)} de faturamento, ${I.nivel.nome} (${I.pct}%), Nota Bold ${fmtNota(I.nota)}. ${I.prox ? `Faltam ${brl(Math.max(0, I.prox.min - I.fat), 0)} para o ${I.prox.nome}.` : ''} Veja tudo no app, em Meu desempenho.`))}">Enviar no WhatsApp</a>` : ''}<button type="button" class="btn g" data-pfprev="${esc(perfBarb)}">Ver como ele vê</button></div>
     <div class="chart">${tresHTML(I, P.mensal ? 'Meta do mês' : 'Meta do período')}</div>
     <div class="kpis">${[[brl(I.fat, 0), P.mensal ? 'faturamento' : 'faturamento no período', `avulso ${brl(I.r.fat_avulso, 0)} · produtos ${brl(I.r.fat_produtos, 0)}${P.mensal ? ' · assinaturas ' + brl(I.r.pote, 0) : ''}`], [brl(I.comissao, 0), `comissão (${I.pct}%)`, (I.comReal ? 'do Cash Barber' : 'estimada') + (I.comProx ? ` · no ${I.prox.nome} seria ${brl(I.comProx, 0)}` : '')], P.mensal ? [I.r.mes === anoMes() ? brl(I.proj, 0) : I.nivel.nome, I.r.mes === anoMes() ? 'projeção do mês' : 'nível no mês', I.r.mes === anoMes() ? 'ritmo do ' + I.ritmoNivel.nome : ''] : [varTxt(I.fat, I.fatAnt), 'sobre o período anterior', I.fatAnt ? 'antes: ' + brl(I.fatAnt, 0) : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
     <div class="chart">${P.mensal ? barraNivel(I) : barraPeriodo(I) + `<h3 style="margin-top:6px">No mês: ${brl(I.M.fat, 0)}</h3>` + barraNivel(I.M)}</div>
@@ -3512,7 +3621,7 @@ function viewPerf(){
       <div class="chart"><h3>Semana a semana</h3>${semanasHTML(perfBarb, P.fim)}</div>
       <div class="chart"><h3>Agenda: dia × hora</h3>${(mapaCalor(perfBarb, P) || { html: '<p class="vazio">Sem horários importados neste período.</p>' }).html}<p class="pf-nota-leg">Quanto mais verde, mais atendimentos. Os claros são buracos na agenda.</p></div>
       <div class="chart"><h3>Recordes</h3><div class="fc-p">${[['Melhor dia do mês', d.diaMes], ['Melhor dia do ano', d.diaAno], ['Maior comanda do mês', d.comMes], ['Maior comanda do ano', d.comAno]].map(([k, x]) => `<div class="fc-pi"><span>${k}</span><span>${x ? brl(x.valor, 0) + ' · ' + dtDest(x) : '–'}</span></div>`).join('')}</div></div>
-      <div class="pf-acts">${admin() ? `<button type="button" class="btn t" data-pfmetab="${esc(perfBarb)}">${I.metaB ? 'Mudar a meta combinada' : 'Definir a meta com ele'}</button>` : ''}<button type="button" class="btn pr" data-pfpdf="${esc(perfBarb)}">PDF da reunião (${esc(primeiro(perfBarb))})</button>${admin() ? `<button type="button" class="btn g" data-pfpag="${esc(perfBarb)}">PDF de pagamento</button>` : ''}${I.b.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt({ telefone: I.b.telefone }, `Fala, ${primeiro(perfBarb)}! Seu resumo (${P.mensal ? nomeMes(perfMes, 1) : P.txt}): ${brl(I.fat, 0)} de faturamento, ${I.nivel.nome} (${I.pct}%), Nota Bold ${fmtNota(I.nota)}. ${I.prox ? `Faltam ${brl(Math.max(0, I.prox.min - I.fat), 0)} para o ${I.prox.nome}.` : ''} Veja tudo no app, em Meu desempenho.`))}">Enviar no WhatsApp</a>` : ''}<button type="button" class="btn g" data-pfprev="${esc(perfBarb)}">Ver como ele vê</button></div></div></div>`}`;
+</div></div>`}`;
   }
   if(perfSub === 'ausentes'){
     const l = listaAusentes(), PRE = [[30, 45], [45, 60], [60, 90], [90, 180]];
@@ -3946,7 +4055,7 @@ function metaCom(I, mes){
   const mb = I.metaB || metaBarb(I.b.nome, mes), alvoN = mb ? { nome: 'combinada com você', pct: I.pct, min: Number(mb.fat) } : (I.prox || I.nivel), pct = mb ? I.pct : Math.max(alvoN.pct, Number(I.b.comissao_min || 0)), meta = mb ? (Number(mb.com) || Number(mb.fat) * I.pct / 100) : (alvoN.min || NIVEIS[1].min) * pct / 100;
   const agora = mes === anoMes(), esp = agora ? meta * Math.max(1, I.dp) / DIAS_TRAB_MES : meta, ok = I.comissao >= esp;
   const falta = Math.max(0, meta - I.comissao), porDia = agora ? falta / Math.max(1, I.resta) : 0;
-  return { meta, pct, alvoN, esp, ok, falta, porDia, agora, obs: mb ? mb.obs || '' : '' };
+  return { meta, pct, alvoN, esp, ok, falta, porDia, agora, obs: mb ? mb.obs || '' : '', ex: mb && mb.ex != null ? Number(mb.ex) : null, pr: mb && mb.pr != null ? Number(mb.pr) : null };
 }
 function viewMeu(nomeForcado, mesF){
   const nome = nomeForcado || meuBarb();
@@ -3964,7 +4073,8 @@ function viewMeu(nomeForcado, mesF){
   <div class="pf-meu">${chipNivel(I.nivel, I.pct)}</div>
   ${(() => { const MC = metaCom(I, mes), pr = Math.min(100, I.comissao / (MC.meta || 1) * 100);
     return `<div class="chart pf-com"><h3>Minha comissão em ${esc(nomeMes(mes, 1))}</h3><p class="pf-big"><b>${brl(I.comissao, 0)}</b>${agora ? ' até hoje' : ''} · ${I.pct}% ${seta(MC.ok)}</p>
-    <p class="pf-mc">Meta: <b>${brl(MC.meta, 0)}</b> (${esc(MC.alvoN.nome)}, ${MC.pct}%)${agora ? ` · para hoje: ${brl(MC.esp, 0)} ${seta(MC.ok)} <span class="${MC.ok ? 't-up' : 't-down'}">${MC.ok ? 'acima do ritmo' : 'abaixo do ritmo'}</span>` : ''}</p>${MC.obs ? `<p class="pf-sub"><b>Combinado:</b> ${esc(MC.obs)}</p>` : ''}
+    <p class="pf-mc">Meta: <b>${brl(MC.meta, 0)}</b> (${esc(MC.alvoN.nome)}, ${MC.pct}%)${agora ? ` · para hoje: ${brl(MC.esp, 0)} ${seta(MC.ok)} <span class="${MC.ok ? 't-up' : 't-down'}">${MC.ok ? 'acima do ritmo' : 'abaixo do ritmo'}</span>` : ''}</p>${MC.ex != null || MC.pr != null ? (() => { const q = (v, m, t) => { if(m == null) return ''; const e = agora ? m * Math.max(1, I.dp) / DIAS_TRAB_MES : m, ok = Number(v || 0) >= e; return `<span class="mb-qm"><b>${fmtNum(v || 0)}</b> de ${fmtNum(m)} ${t} ${seta(ok)}${agora && m > (v || 0) ? ` <small>faltam ${fmtNum(m - (v || 0))}, ${fmtNum((m - (v || 0)) / Math.max(1, I.resta), 1)} por dia</small>` : ''}</span>`; };
+      return `<p class="pf-sub mb-qms">${q(r.extras, MC.ex, 'extras')}${q(r.produtos_qtd, MC.pr, 'produtos')}</p>`; })() : ''}${MC.obs ? `<p class="pf-sub"><b>Combinado:</b> ${esc(MC.obs)}</p>` : ''}
     <div class="pf-barra"><i class="${MC.ok ? '' : 'down'}" style="width:${pr.toFixed(1)}%"></i></div>
     ${MC.falta && agora ? `<p class="pf-sub">Faltam <b>${brl(MC.falta, 0)}</b> de comissão para a meta · <b>${brl(MC.porDia, 0)} por dia</b> nos ${I.resta} dias que faltam.</p>` : !MC.falta ? '<p class="pf-sub t-up">Meta de comissão batida!</p>' : ''}
     ${comPartes(I)}<p class="pf-sub">${I.comReal ? 'Valores do Cash Barber.' : 'Partes marcadas com * são estimadas pela sua %.'}${I.comProx ? ` No ${esc(I.prox.nome)} (${I.prox.pct}%), com o mesmo trabalho, seria <b>${brl(I.comProx, 0)}</b>.` : ''}</p></div>`; })()}
