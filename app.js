@@ -46,6 +46,7 @@ const ICONES = {
   bold:'<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"/>',
   cashbarber:'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  contas:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18"/><path d="M12 12v6M14.2 13.2c-.4-.6-1.2-1-2.2-1-1.2 0-2 .6-2 1.4 0 1.9 4.4.9 4.4 2.8 0 .8-.9 1.5-2.2 1.5-1 0-1.9-.4-2.3-1"/>',
   admin:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
 };
 const $ = s => document.querySelector(s);
@@ -199,6 +200,7 @@ function tabs(){
   const G = g => { grupo = g; };
   let nHoje = 0; try{ if(hojeCarr){ const F = feitosHoje(); nHoje = acoesHoje().filter(a => !F[a.k]).length; } }catch(x){}
   add('hoje', 'Hoje', nHoje);
+  add(admin() ? ['painel','gestaodono','metas'] : ['painel','metas'], 'Dashboard', 0, 'painel');
   G('Clientes');
   add(['clientes','espera','novos'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
   add(['vmclub','indicacoes'], 'VM Club', assin.filter(a => /atras/i.test(a.status)).length + (indOk ? indic.filter(i => i.status === 'Veio').length : 0));
@@ -207,7 +209,6 @@ function tabs(){
   add('comprar', 'Comprar e consertar', compOk && admin() ? comprasAbertas().length : 0);
   add(ORDER, 'Ideias e reuniões', items.filter(x => ORDER.includes(x.secao) && pode(x.secao) && x.secao !== 'mensagens' && aberto(x)).length, 'ideias');
   G('Gestão');
-  add(admin() ? ['painel','gestaodono','metas'] : ['painel','metas'], admin() ? 'Dashboard' : 'Painel', 0, 'painel');
   add('financeiro', 'Financeiro', 0);
   if(soDono()) add('contas', 'Contas a pagar', contasOk ? contasAlerta().length : 0);
   if(admin()) add('performance', 'Bold Performance', 0);
@@ -242,10 +243,10 @@ function painel(){
   const nIde = by('ideias').filter(aberto).length, nEst = by('estrategias').filter(aberto).length, nMel = by('melhorias').filter(aberto).length;
   const pend = perfis.filter(p => !p.aprovado).length;
   const saud = new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite';
-  return `<div class="hd dash-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>${admin() ? 'Dash<em>board</em>' : 'Pai<em>nel</em>'}</h1></div><div class="dash-acts"><p class="saud">${saud}, <b>${esc((eu?.nome||'').split(' ')[0])}</b></p>${gestao() && rotinaOk ? `<button class="btn y dash-fb" type="button" data-fbnovo="${esc(hoje())}">${IC(ICONES.relatorio)}${fbDe(hoje()) ? 'Gerar feedback de novo' : 'Gerar feedback'}</button>` : ''}</div></div>${brush}
+  return `<div class="hd dash-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>Dash<em>board</em></h1></div><div class="dash-acts"><p class="saud">${saud}, <b>${esc((eu?.nome||'').split(' ')[0])}</b></p>${gestao() && rotinaOk ? `<button class="btn y dash-fb" type="button" data-fbnovo="${esc(hoje())}">${IC(ICONES.relatorio)}${fbDe(hoje()) ? 'Gerar feedback de novo' : 'Gerar feedback'}</button>` : ''}</div></div>${brush}
   ${admin() && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
   ${admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? `<button class="btn g bk-aviso" type="button" data-tab="admin">${IC(ICONES.admin)}${diasDesdeBackup() === null ? 'Faça o primeiro backup do app' : 'Faça o backup da semana: o último foi há ' + diasDesdeBackup() + ' dias'}</button>` : ''}
-  ${admin() ? dashDono() : ''}
+  ${admin() ? dashDono() : dashEquipe()}
   ${blocoAtualizar()}
   ${blocoFatDono()}
   ${pode('metas') && metasOk ? (metaDe(anoMes()) ? `<h2 class="s">Metas de ${esc(nomeMes(anoMes(), 1))} <button class="lnk" type="button" data-tab="metas">ver tudo</button></h2>${barrasMetas(anoMes(), true)}` : admin() ? `<button class="todo meta-def" type="button" data-tab="metas"><b>!</b><span>Defina as metas de ${esc(nomeMes(anoMes(), 1))}</span></button>` : '') : ''}
@@ -293,7 +294,7 @@ function render(){
   if(!cbCarr && tab === 'vmclub' && filtroClub === 'uso' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!barbsCarr && tab === 'equipe' && admin()){ barbsCarr = true; Promise.all([carregarBarbs(), finCarr || !pode('financeiro') ? 0 : (finCarr = true, carregarFin()), cbCarr || !gestao() ? 0 : (cbCarr = true, carregarCB())]).then(render); }
   if(!contasCarr && (tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()){ contasCarr = true; carregarContas().then(render); }
-  if(!perfCarr && (tab === 'performance' || tab === 'meudesempenho' || ((tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
+  if(!perfCarr && (tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   tabs();
@@ -3621,6 +3622,28 @@ function fluxoCaixaHTML(ini, fim, entradas){
   ${Object.keys(porCat).length ? `<div class="chart"><h3>Saídas por categoria (pagas + a pagar)</h3>${hbarras(Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => ({ rotulo: c, v: Math.round(v), t: brl(v, 0) })))}</div>` : ''}`;
 }
 // ================= DASHBOARD DO DONO =================
+// ---- Dashboard da recepção e do barbeiro: só o que cada um já acessa no app (recepção sem R$; barbeiro só os números dele) ----
+function dashEquipe(){
+  const m = anoMes(), cards = [], card = (tab, t, b, s, c, x) => cards.push(`<button type="button" class="db-c${c ? ' db-' + c : ''}" data-tab="${tab}" ${x || ''}><small>${esc(t)}</small><b>${b}</b><span>${s}</span></button>`);
+  let meu = '';
+  const nome = meuBarb();
+  if(nome && perfCarr){ const I = infoBarb(nome, m);
+    if(I.r){ const alvo = I.prox ? I.prox.min : I.nivel.min, falta = Math.max(0, alvo - I.fat), Z = mesaDe(nome, m), top = Z && Z.lev[0];
+      card('meudesempenho', 'Meu faturamento no mês', brl(I.fat, 0), `ritmo do mês: ${brl(I.proj, 0)}`, I.proj >= alvo ? 'up' : '');
+      card('meudesempenho', 'Minha comissão', brl(I.comissao, 0), `${I.nivel.nome} · ${I.pct}%${I.comReal ? '' : ' (estimada)'}`);
+      if(I.prox) card('meudesempenho', `Falta para o ${I.prox.nome}`, falta ? brl(falta, 0) : 'Meta batida!', falta ? `${brl(falta / Math.max(1, I.resta), 0)} por dia nos ${I.resta} dias que faltam` : `no ${I.prox.nome} a comissão vai para ${I.prox.pct}%`, falta ? 'mid' : 'up');
+      if(Z && Z.tot > 1) card('meudesempenho', 'Dinheiro na mesa', brl(Z.tot, 0), top ? `Comece por: ${esc(top.nome.toLowerCase())}` : '', 'down');
+      meu = `<div class="chart db-eq"><div>${relogio(I.nota, 'Minha Nota Bold', 'g')}</div><div class="db-al"><h3>Minha ação de hoje</h3>${top ? `<p class="db-a db-a-mid">${esc(top.acao)}</p>` : '<p class="vazio">Tudo na meta. Continue assim!</p>'}<button type="button" class="btn g" data-tab="meudesempenho">Ver meu desempenho</button></div></div>`; }
+    else card('meudesempenho', 'Meu desempenho', 'Em breve', 'Os números do mês aparecem quando o robô Bold importar.'); }
+  if(pode('rotina') && rotinaOk && tarefas.length){ const r = resumoDia(hoje()); card('rotina', 'Rotina de hoje', `${r.feitas} de ${r.total}`, r.total - r.feitas ? `${r.total - r.feitas} tarefa${r.total - r.feitas > 1 ? 's' : ''} para fazer` : 'tudo feito!', r.total - r.feitas ? 'mid' : 'up'); }
+  if(pode('espera')){ const n = clientes.filter(c => c.aguardando).length; card('espera', 'Aguardando horário', String(n), n ? 'clientes esperando encaixe' : 'ninguém na espera', n ? 'mid' : ''); }
+  if(pode('novos') && novosOk){ const sb2 = novos.filter(n => !n.barbeiro).length; card('novos', 'Clientes novos no mês', String(novosDoMes(m).length), sb2 ? `${sb2} sem barbeiro marcado` : 'todos com barbeiro', sb2 ? 'mid' : ''); }
+  if(pode('vmclub') && assinOk){ const inad = assin.filter(a => /atras/i.test(a.status)).length, ent = hist.filter(x => x.dia.slice(0, 7) === m).reduce((t, x) => t + x.entraram, 0); card('vmclub', 'VM Club', `${assin.length} assinantes`, `${ent} novos no mês · ${inad} atrasado${inad === 1 ? '' : 's'}`, inad ? 'mid' : ''); }
+  if(pode('indicacoes') && indOk){ const v = indic.filter(i => i.status === 'Veio').length; if(v) card('indicacoes', 'Indicações', String(v), 'vieram e ainda não fecharam plano', 'mid'); }
+  if(pode('comprar') && compOk){ const a = comprasAbertas(), u = a.filter(c => /urgente/i.test(c.urgencia || '')).length; card('comprar', 'Comprar e consertar', `${a.length} em aberto`, u ? `${u} urgente${u > 1 ? 's' : ''}` : 'nada urgente', u ? 'down' : ''); }
+  if(pode('clientes')){ const s = clientes.filter(sumido).length; card('clientes', 'Clientes sumidos', String(s), `mais de ${SUMIDO_DIAS} dias sem vir`, '', 'data-dfc="sumidos"'); }
+  return cards.length || meu ? `<div class="db-cards">${cards.join('')}</div>${meu}` : '';
+}
 function dashDono(){
   const h = hoje(), m = anoMes(), cards = [];
   // contas
