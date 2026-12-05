@@ -2451,14 +2451,26 @@ function listaUso(){
 }
 let usoSub = 'ranking';
 /* ================= MENSAGENS: página só de disparo (WhatsApp pronto por grupo) ================= */
-let dispCat = 'niver', dispPer = 'hoje', dispFalta = false, dispTxt = {};
+let dispCat = 'niver', dispPerC = {}, dispDe = '', dispAte = '', dispFalta = false, dispTxt = {};
+const DISP_PER0 = { niver: 'hoje', novos: '7d', cadastro: '30d', assinantes: '7d', upgrade: 'mes', naousou: 'mesant', inadimplentes: 'tudo', sumidos: 'tudo' };
+const dispPerDe = k => dispPerC[k] || DISP_PER0[k] || 'tudo';
+function dispRange(k){
+  const h = hoje(), per = dispPerDe(k), fut = k === 'niver', m = anoMes(), ma = addMes(m, -1), fimMes = x => iso(new Date(+x.slice(0, 4), +x.slice(5, 7), 0));
+  if(per === 'hoje') return { ini: h, fim: h, rot: 'hoje' };
+  if(per === '7d') return fut ? { ini: h, fim: addDias(h, 6), rot: 'nos próximos 7 dias' } : { ini: addDias(h, -6), fim: h, rot: 'nos últimos 7 dias' };
+  if(per === '30d') return { ini: addDias(h, -29), fim: h, rot: 'nos últimos 30 dias' };
+  if(per === 'mes') return { ini: m + '-01', fim: fimMes(m), rot: 'neste mês' };
+  if(per === 'mesant') return { ini: ma + '-01', fim: fimMes(ma), rot: 'no mês passado' };
+  if(per === 'datas'){ const a = dispDe || h, b = dispAte || h; return a <= b ? { ini: a, fim: b, rot: `de ${fmtData(a)} a ${fmtData(b)}` } : { ini: b, fim: a, rot: `de ${fmtData(b)} a ${fmtData(a)}` }; }
+  return { ini: '0000-01-01', fim: '9999-12-31', rot: '', tudo: true };
+}
 const DISP = [
   { k: 'niver', nome: 'Aniversariantes', ic: '🎂', link: true, d: 'Quem faz aniversário. Mande no dia, de manhã.', txt: 'Olá, {nome}! A VM BARBEARIA te deseja um feliz aniversário! 🎉 Que seu dia seja incrível. Vem comemorar com o visual em dia, a casa é sua.' },
-  { k: 'novos', nome: 'Clientes novos', ic: '👋', link: true, d: 'Vieram pela primeira vez nos últimos 7 dias. Agradeça a visita.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Muito obrigado pela visita! Foi um prazer te receber. Esperamos te ver de novo em breve.' },
-  { k: 'cadastro', nome: 'Só fizeram cadastro', ic: '📝', link: true, d: 'Se cadastraram nos últimos 30 dias e ainda não vieram.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você fez seu cadastro com a gente, obrigado! Que tal marcar seu primeiro horário? Vai ser um prazer te receber.' },
-  { k: 'assinantes', nome: 'Novos assinantes', ic: '⭐', link: true, d: 'Fecharam plano do VM Club nos últimos 7 dias. Boas-vindas com o que o plano inclui.', txt: 'Olá, {nome}! Seja muito bem-vindo ao VM Club! 🎉 Obrigado por confiar na VM BARBEARIA. Seu plano {plano} inclui {inclui}.' },
+  { k: 'novos', nome: 'Clientes novos', ic: '👋', link: true, d: 'Vieram pela primeira vez. Agradeça a visita.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Muito obrigado pela visita! Foi um prazer te receber. Esperamos te ver de novo em breve.' },
+  { k: 'cadastro', nome: 'Só fizeram cadastro', ic: '📝', link: true, d: 'Se cadastraram e ainda não vieram.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você fez seu cadastro com a gente, obrigado! Que tal marcar seu primeiro horário? Vai ser um prazer te receber.' },
+  { k: 'assinantes', nome: 'Novos assinantes', ic: '⭐', link: true, d: 'Fecharam plano do VM Club. Boas-vindas com o que o plano inclui.', txt: 'Olá, {nome}! Seja muito bem-vindo ao VM Club! 🎉 Obrigado por confiar na VM BARBEARIA. Seu plano {plano} inclui {inclui}.' },
   { k: 'upgrade', nome: 'Upgrade de plano', ic: '🚀', link: false, d: 'Assinantes que usam muito o plano: oferecer o plano acima.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você está aproveitando muito o seu plano {plano}, que bom! Tenho uma condição especial para você passar para o {novo}, com mais vantagens. Posso te explicar?' },
-  { k: 'naousou', nome: 'Assinantes que não vieram', ic: '💤', link: true, d: 'Têm plano ativo e não usaram no mês. Risco de cancelar.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Sentimos sua falta este mês! Seu plano VM Club está ativo, quer que eu já reserve um horário para você?' },
+  { k: 'naousou', nome: 'Assinantes que não vieram', ic: '💤', link: true, d: 'Têm plano ativo e não vieram no período. Risco de cancelar.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Sentimos sua falta este mês! Seu plano VM Club está ativo, quer que eu já reserve um horário para você?' },
   { k: 'inadimplentes', nome: 'Inadimplentes', ic: '💳', link: false, d: 'Mensalidade do VM Club em aberto. Cobre no mesmo dia, com jeito.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que a mensalidade do seu {plano} com vencimento em {vencimento} ainda não aparece como paga. Pode ter sido só um problema no cartão. Se precisar de ajuda pra regularizar, é só chamar aqui. Obrigado!' },
   { k: 'sumidos', nome: 'Clientes sumidos', ic: '📣', link: true, d: 'Não vêm há muito tempo (relatório de ausentes e planilha de clientes).', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Faz tempo que você não aparece por aqui! Bora marcar um horário para deixar o visual em dia?' }
 ];
@@ -2466,43 +2478,44 @@ const dispModelo = c => dispTxt[c.k] != null ? dispTxt[c.k] : (cfg && cfg.msg_di
 const dispFill = (t, p) => (p.venc ? t : t.replace(/\s*(com )?vencimento em \{vencimento\}/gi, '')).replace(/\{nome\}/gi, primeiro(p.nome) || '').replace(/\{plano\}/gi, p.plano || 'VM Club').replace(/\{novo\}/gi, p.novo || 'plano acima').replace(/\{inclui\}/gi, p.inclui || 'todos os benefícios do VM Club').replace(/\{vencimento\}/gi, p.venc || '').replace(/\s+([!?.,])/g, '$1');
 function dispLista(k){
   const L = [], vis = new Set(), add = p => { const t = soDig(p.tel || ''); if(!p.nome || vis.has(t || p.nome)) return; vis.add(t || p.nome); L.push(p); };
-  const h = hoje();
+  const h = hoje(), Rg = dispRange(k), noR = d => Rg.tudo || (d && d >= Rg.ini && d <= Rg.fim);
   if(k === 'niver'){
-    const ok = md => { if(!md) return false; if(dispPer === 'hoje') return md === h.slice(5); if(dispPer === 'mes') return md.slice(0, 2) === h.slice(5, 7);
-      for(let i = 0; i < 7; i++) if(addDias(h, i).slice(5) === md) return true; return false; };
+    const mds = new Set(); if(!Rg.tudo) for(let d = Rg.ini, i = 0; d <= Rg.fim && i < 370; d = addDias(d, 1), i++) mds.add(d.slice(5));
+    const ok = md => md && (Rg.tudo || mds.has(md));
     for(const c of clientes) if(c.nascimento && ok(c.nascimento.slice(5))) add({ nome: c.nome, tel: c.telefone, info: 'faz ' + fmtData(c.nascimento).slice(0, 5), ord: c.nascimento.slice(5) });
     for(const x of cbDe('aniversariantes')) if(x.dados.nasc && ok(x.dados.nasc.slice(5))) add({ nome: x.dados.nome, tel: x.dados.tel, info: 'faz ' + fmtData(x.dados.nasc).slice(0, 5), ord: x.dados.nasc.slice(5) });
     return L.sort((a, b) => a.ord.localeCompare(b.ord));
   }
   if(k === 'novos' || k === 'cadastro'){
-    const ini = addDias(h, k === 'novos' ? -7 : -30);
-    for(const n of novos.filter(n => n.primeiro_atendimento >= ini).sort((a, b) => (b.primeiro_atendimento || '').localeCompare(a.primeiro_atendimento || ''))){
+    for(const n of novos.filter(n => noR(n.primeiro_atendimento)).sort((a, b) => (b.primeiro_atendimento || '').localeCompare(a.primeiro_atendimento || ''))){
       const v = veioNovo(n); if(k === 'novos' ? !v : v) continue;
       add({ nome: n.nome, tel: n.telefone, info: v ? 'veio ' + fmtData(v) + (n.barbeiro ? ' com ' + n.barbeiro : '') : 'cadastro ' + fmtData(n.primeiro_atendimento) });
     }
     return L;
   }
   if(k === 'assinantes'){
-    for(const v of cbDe('vendas').filter(v => v.dia >= addDias(h, -7)).sort((a, b) => b.dia.localeCompare(a.dia))){ const f = familia(v.dados.plano);
+    for(const v of cbDe('vendas').filter(v => noR(v.dia)).sort((a, b) => b.dia.localeCompare(a.dia))){ const f = familia(v.dados.plano);
       add({ nome: v.dados.nome, tel: v.dados.tel, info: 'fechou ' + fmtData(v.dia) + ' · ' + (v.dados.plano || ''), plano: f !== 'Outros' && f !== 'Planos antigos' ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano, inclui: PLANO_INCLUI[f] }); }
     return L;
   }
   if(k === 'upgrade' || k === 'naousou'){
-    const U = usosClub(), meses = Object.keys(U).sort().reverse(), m = meses[0]; if(!m) return L;
-    const doMes = U[m];
-    for(const a of assin){ const u = doMes[normCab(a.nome)], n = u ? u.n : 0;
-      if(k === 'upgrade'){ const r = regraUp(a.plano, n); if(r) add({ nome: a.nome, tel: a.telefone, info: `${a.plano} · usou ${n} vezes em ${nomeMes(m)}`, plano: nivelPlano(a.plano), novo: r.para, ord: -n }); }
-      else if(!n && !/atras/i.test(a.status)) add({ nome: a.nome, tel: a.telefone, info: `${a.plano} · 0 usos em ${nomeMes(m)}` }); }
+    let ini = Rg.ini, fim = Rg.fim, rot = Rg.rot;
+    if(Rg.tudo){ const ms = cbDe('agendamentos').map(x => (x.dia || '').slice(0, 7)).filter(Boolean).sort(), m = ms[ms.length - 1]; if(!m) return L; ini = m + '-01'; fim = m + '-31'; rot = 'em ' + nomeMes(m); }
+    const doP = {}; for(const x of cbDe('agendamentos')){ if(!x.dia || x.dia < ini || x.dia > fim || !/finaliz/i.test(x.dados.status || '') || !/^s/i.test(x.dados.clube || '')) continue; const kk = normCab(x.dados.cliente || ''); if(kk) doP[kk] = (doP[kk] || 0) + 1; }
+    const esc30 = Math.max(1, Math.round((diasEntre(ini, fim > h ? h : fim) + 1) / 30));
+    for(const a of assin){ const n = doP[normCab(a.nome)] || 0;
+      if(k === 'upgrade'){ const r = UPGRADE.find(u => u.de.test(a.plano || '') && n >= u.min * esc30); if(r) add({ nome: a.nome, tel: a.telefone, info: `${a.plano} · usou ${n} vezes ${rot}`, plano: nivelPlano(a.plano), novo: r.para, ord: -n }); }
+      else if(!n && !/atras/i.test(a.status)) add({ nome: a.nome, tel: a.telefone, info: `${a.plano} · não veio ${rot}` }); }
     return L.sort((a, b) => (a.ord || 0) - (b.ord || 0));
   }
   if(k === 'inadimplentes'){
-    for(const a of assin.filter(a => /atras/i.test(a.status)).sort((a, b) => (a.vencimento || '').localeCompare(b.vencimento || '')))
+    for(const a of assin.filter(a => /atras/i.test(a.status) && (Rg.tudo || noR(a.vencimento))).sort((a, b) => (a.vencimento || '').localeCompare(b.vencimento || '')))
       add({ nome: a.nome, tel: a.telefone, info: a.plano + (a.vencimento ? ` · venceu ${fmtData(a.vencimento)}` : ''), plano: (a.plano || '').replace(/\s*\(ANTIGO\)/i, ''), venc: a.vencimento ? fmtData(a.vencimento) : '' });
     return L;
   }
   if(k === 'sumidos'){
-    for(const x of cbDe('ausentes').sort((a, b) => (b.dia || '').localeCompare(a.dia || ''))) add({ nome: x.dados.nome, tel: x.dados.tel, info: x.dia ? `última visita ${fmtData(x.dia)} · ${diasEntre(x.dia, h)} dias` : 'ausente' });
-    for(const c of clientes.filter(sumido).sort((a, b) => b.ultima_visita.localeCompare(a.ultima_visita))) add({ nome: c.nome, tel: c.telefone, info: `última visita ${fmtData(c.ultima_visita)} · ${diasAte(c.ultima_visita)} dias` });
+    for(const x of cbDe('ausentes').filter(x => Rg.tudo || noR(x.dia)).sort((a, b) => (b.dia || '').localeCompare(a.dia || ''))) add({ nome: x.dados.nome, tel: x.dados.tel, info: x.dia ? `última visita ${fmtData(x.dia)} · ${diasEntre(x.dia, h)} dias` : 'ausente' });
+    for(const c of clientes.filter(c => sumido(c) && noR(c.ultima_visita)).sort((a, b) => b.ultima_visita.localeCompare(a.ultima_visita))) add({ nome: c.nome, tel: c.telefone, info: `última visita ${fmtData(c.ultima_visita)} · ${diasAte(c.ultima_visita)} dias` });
     return L;
   }
   return L;
@@ -2515,7 +2528,8 @@ function viewDisparos(){
   const lista = dispLista(c.k), env = lista.filter(p => dispEnviado(c, p.tel)).length, mostra = dispFalta ? lista.filter(p => !dispEnviado(c, p.tel)) : lista;
   const modelo = dispModelo(c), txtDe = p => { const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
   const cats = `<div class="ds-cats">${tudo.map(([x, l]) => { const n = l ? l.length : lista.length; return `<button type="button" class="ds-cat" data-dcat="${x.k}" aria-pressed="${x.k === c.k}"><span class="ds-ic">${x.ic}</span><b>${esc(x.nome)}</b><small>${n} ${n === 1 ? 'pessoa' : 'pessoas'}</small></button>`; }).join('')}</div>`;
-  const per = c.k === 'niver' ? `<div class="filt">${[['hoje', 'Hoje'], ['semana', 'Próximos 7 dias'], ['mes', 'Este mês']].map(([k, t]) => `<button data-dper="${k}" aria-pressed="${dispPer === k}">${t}</button>`).join('')}</div>` : '';
+  const Rg = dispRange(c.k), pk = dispPerDe(c.k), rotP = { niver: 'Aniversário', novos: 'Primeira visita', cadastro: 'Data do cadastro', assinantes: 'Fechou o plano', upgrade: 'Uso do plano', naousou: 'Não veio', inadimplentes: 'Vencimento', sumidos: 'Última visita' }[c.k];
+  const per = `<div class="ds-per"><span>${esc(rotP)}:</span><div class="filt">${[['hoje', 'Hoje'], ['7d', c.k === 'niver' ? 'Próximos 7 dias' : 'Últimos 7 dias'], ...(c.k === 'niver' ? [] : [['30d', 'Últimos 30 dias']]), ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['datas', 'Escolher datas'], ['tudo', 'Tudo']].map(([k, t]) => `<button data-dper="${k}" aria-pressed="${pk === k}">${t}</button>`).join('')}</div>${pk === 'datas' ? `<div class="two"><label>De<input type="date" id="dsDe" value="${esc(Rg.ini)}"></label><label>Até<input type="date" id="dsAte" value="${esc(Rg.fim)}"></label></div>` : ''}</div>`;
   const vars = (c.txt.match(/\{\w+\}/g) || []).join(' ');
   return cab + `<p class="lead">Escolha o grupo, confira o texto e toque em <b>Enviar</b> em cada pessoa: o WhatsApp abre com a mensagem pronta e o app marca como enviado.</p>${cats}
   <div class="chart ds-box"><h3>${c.ic} ${esc(c.nome)}</h3><p class="count" style="margin:0 0 8px">${esc(c.d)}</p>${per}
@@ -2530,11 +2544,11 @@ function viewDisparos(){
     || `<div class="empty">${dispFalta && lista.length ? 'Tudo enviado neste grupo. 👏' : 'Ninguém neste grupo agora.'}</div>`}</div>`;
 }
 document.addEventListener('input', e => { if(e.target.id === 'dsTxt') dispTxt[dispCat] = e.target.value; });
-document.addEventListener('change', e => { if(e.target.id === 'dsTxt') render(); });
+document.addEventListener('change', e => { if(e.target.id === 'dsTxt') render(); if(e.target.id === 'dsDe' || e.target.id === 'dsAte'){ dispDe = $('#dsDe').value; dispAte = $('#dsAte').value; render(); } });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-dcat],[data-dper],[data-dfalta],[data-dsalva],[data-dpadrao],[data-dsenv]'); if(!b) return;
   if(b.dataset.dcat){ dispCat = b.dataset.dcat; dispFalta = false; render(); return; }
-  if(b.dataset.dper){ dispPer = b.dataset.dper; render(); return; }
+  if(b.dataset.dper){ dispPerC[dispCat] = b.dataset.dper; if(b.dataset.dper === 'datas' && !dispDe){ dispDe = addDias(hoje(), -6); dispAte = hoje(); } render(); return; }
   if(b.dataset.dfalta){ dispFalta = b.dataset.dfalta === '1'; render(); return; }
   if(b.dataset.dsenv){ setTimeout(render, 900); return; }
   if(b.dataset.dpadrao){ const c = DISP.find(x => x.k === dispCat); dispTxt[dispCat] = c.txt; if(!admin()) return render(); }

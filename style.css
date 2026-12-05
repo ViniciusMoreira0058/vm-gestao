@@ -1090,3 +1090,4 @@ dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .mb-qms{display:flex;flex-wrap:wrap;gap:6px 16px}.mb-qm small{color:#737373}
 .pf-topo{margin:0 0 14px}
 .mb-ref tr.mb-ref1 td{background:#F0FBF6;font-weight:600}
+.ds-per{margin:6px 0 4px}.ds-per>span{display:block;font-size:12px;font-weight:600;color:#737373;margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em}.ds-per .two{margin-top:8px}
