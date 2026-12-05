@@ -3750,7 +3750,7 @@ const SEMANA_PT = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 
 const FRASES_PAG = [['Resultados extraordinários nascem de atitudes comuns feitas com excelência.', 'Parabéns pelo resultado, vamos juntos!'], ['Constância vence talento quando o talento não é constante.', 'Mês forte. Bora manter o ritmo!']];
 const FRASES_PAG_QUEDA = ['Todo mês é uma chance nova de fazer melhor que o anterior.', 'Vamos juntos virar o jogo no próximo mês!'];
 async function pdfPagamento(mes, nome){
-  await garantePerf();
+  await garantePerf(); if(nome && gestao() && !cbCarr){ cbCarr = true; await carregarCB(); }
   const lista = (nome ? [nome] : nomesPag(mes)).map(n => pagDe(n, mes)).filter(Boolean);
   if(!lista.length) return toast('Sem comissões neste mês.');
   toast('Gerando o PDF…');
@@ -3819,19 +3819,31 @@ async function pdfPagamento(mes, nome){
         if(rot && (l.length <= 12 || i % 2 === 0)) { doc.setFont('X', 'normal'); doc.setFontSize(l.length > 12 ? 5.5 : 7); doc.setTextColor(...CZ); doc.text(rot(v), bx + bwd * 0.35, y0 + h + 3.6, { align: 'center' }); }
         if(fmtV && l.length <= 12){ doc.setFont('X', 'bold'); doc.setFontSize(6.5); doc.setTextColor(60, 60, 60); doc.text(fmtV(v), bx + bwd * 0.35, y0 + h - bh - 1.2, { align: 'center' }); } }); };
     // dia a dia
-    y = 64; const DB = diasBarb(nome, { ini: mes + '-01', fim: ultDia(mes) }, I.pct);
-    sec('SUA COMISSÃO DIA A DIA (SERVIÇOS E PRODUTOS)', y);
-    if(DB){ const top = new Set(DB.top.slice(0, 3).map(d => d.dia)), pi = new Set(DB.pior.slice(0, 3).map(d => d.dia)), L = DB.L.slice().sort((a, b) => a.dia.localeCompare(b.dia)).map(d => ({ ...d, v: d.com }));
+    y = 64; const DB0 = diasBarb(nome, { ini: mes + '-01', fim: ultDia(mes) }, I.pct), DB0ok = DB0 && DB0.ini >= mes + '-01' && DB0.fim <= ultDia(mes);
+    let DB = DB0ok ? DB0 : null, AG = null;
+    if(!DB){ const ag = cbDe('agendamentos').filter(x => x.dia && x.dia.slice(0, 7) === mes && /finaliz/i.test(x.dados.status || '') && canonBarb(x.dados.prof || '') === nome);
+      if(ag.length >= 10){ const pd = {}, ph = {}; for(const x of ag){ pd[x.dia] = (pd[x.dia] || 0) + 1; const h = +String(x.dados.dh || '').slice(11, 13); if(h >= 7 && h <= 22) ph[h] = (ph[h] || 0) + 1; }
+        const L = Object.keys(pd).sort().map(d => ({ dia: d, v: pd[d], dw: new Date(d + 'T12:00').getDay() })), ord = L.slice().sort((a, b) => b.v - a.v);
+        AG = { L, top: ord.slice(0, 3), pior: ord.slice(-3).reverse(), media: ag.length / L.length, sem: [1, 2, 3, 4, 5, 6].map(w => { const z = L.filter(d => d.dw === w); return { w, med: z.length ? z.reduce((t, d) => t + d.v, 0) / z.length : null }; }), ph }; } }
+    sec(DB ? 'SUA COMISSÃO DIA A DIA (SERVIÇOS E PRODUTOS)' : 'SEUS ATENDIMENTOS DIA A DIA', y);
+    if(!DB && AG){ const top = new Set(AG.top.map(d => d.dia)), pi = new Set(AG.pior.map(d => d.dia));
+      barras(AG.L, M, y + 4, W - 2 * M, 32, T3, d => d.dia.slice(8), null, d => top.has(d.dia) ? VD : pi.has(d.dia) ? [201, 54, 59] : null);
+      const leg = (c, t, xx) => { doc.setFillColor(...c); doc.rect(xx, y + 41.5, 2.6, 2.6, 'F'); tx(t, xx + 4, y + 43.8, { f: 7.5, c: CZ }); };
+      leg(VD, '3 dias mais cheios', M); leg([201, 54, 59], '3 dias mais vazios', M + 36); tx(`média ${fmtNum(AG.media, 1)} atendimentos por dia`, W - M, y + 43.8, { f: 7.5, r: true, c: CZ });
+      const lin = (t, l, yy) => { tx(t, M, yy, { b: true, f: 8 }); tx(l.map(d => `${fmtData(d.dia).slice(0, 5)} ${SEM3[d.dw]} ${d.v} atend.`).join('   ·   '), M + 32, yy, { f: 8, c: [60, 60, 60] }); };
+      lin('Mais cheios', AG.top, y + 51); lin('Mais vazios', AG.pior, y + 57); }
+    else if(DB){ const top = new Set(DB.top.slice(0, 3).map(d => d.dia)), pi = new Set(DB.pior.slice(0, 3).map(d => d.dia)), L = DB.L.slice().sort((a, b) => a.dia.localeCompare(b.dia)).map(d => ({ ...d, v: d.com }));
       barras(L, M, y + 4, W - 2 * M, 32, T3, d => d.dia.slice(8), null, d => top.has(d.dia) ? VD : pi.has(d.dia) ? [201, 54, 59] : null);
       const leg = (c, t, xx) => { doc.setFillColor(...c); doc.rect(xx, y + 41.5, 2.6, 2.6, 'F'); tx(t, xx + 4, y + 43.8, { f: 7.5, c: CZ }); };
       leg(VD, '3 melhores dias', M); leg([201, 54, 59], '3 dias mais fracos', M + 34); tx(`média ${R(DB.media)} por dia`, W - M, y + 43.8, { f: 7.5, r: true, c: CZ });
       const lin = (t, l, yy) => { tx(t, M, yy, { b: true, f: 8 }); tx(l.slice(0, 3).map(d => `${fmtData(d.dia).slice(0, 5)} ${SEM3[d.dw]} ${R(d.com)}`).join('   ·   '), M + 32, yy, { f: 8, c: [60, 60, 60] }); };
       lin('Melhores', DB.top, y + 51); lin('Mais fracos', DB.pior, y + 57);
-    } else tx('Sem números por dia neste mês.', M, y + 10, { f: 9, c: CZ });
+    } else if(!AG) tx('Sem números por dia neste mês.', M, y + 10, { f: 9, c: CZ });
     // dias da semana
-    y = 132; sec('EM QUE DIAS VOCÊ RENDE MAIS (COMISSÃO MÉDIA POR DIA)', y);
+    y = 132; sec(DB ? 'EM QUE DIAS VOCÊ RENDE MAIS (COMISSÃO MÉDIA POR DIA)' : 'EM QUE DIAS E HORÁRIOS SUA AGENDA ENCHE MAIS', y);
+    if(!DB && AG){ const L = AG.sem.map(s => ({ ...s, v: s.med || 0 })), mx = Math.max(...L.map(s => s.v)); tx('Atendimentos médios por dia da semana', M, y + 4, { f: 7.5, c: CZ }); barras(L, M, y + 6, (W - 2 * M) * 0.55, 26, T2, s => SEM3[s.w], s => s.med ? fmtNum(s.med, 1) : '', s => s.v === mx ? VD : null); }
     if(DB){ const L = DB.sem.map(s => ({ ...s, v: s.med || 0 })), mx = Math.max(...L.map(s => s.v)); barras(L, M, y + 4, (W - 2 * M) * 0.55, 28, T2, s => SEM3[s.w], s => s.med ? R(s.med).replace(',00', '').replace(/,\d\d$/, '') : '', s => s.v === mx ? VD : null); }
-    const hs = perfHora.filter(h => h.barbeiro === nome && h.mes === mes); if(hs.length){ const ph = {}; for(const h of hs) ph[h.hora] = (ph[h.hora] || 0) + Number(h.finalizados || 0); const L = Object.keys(ph).map(Number).sort((a, b) => a - b).map(h => ({ h, v: ph[h] })), mx = Math.max(...L.map(x => x.v)), x0 = M + (W - 2 * M) * 0.6;
+    const hs = perfHora.filter(h => h.barbeiro === nome && h.mes === mes); if(hs.length || (AG && Object.keys(AG.ph).length)){ const ph = {}; if(hs.length) for(const h of hs) ph[h.hora] = (ph[h.hora] || 0) + Number(h.finalizados || 0); else Object.assign(ph, AG.ph); const L = Object.keys(ph).map(Number).sort((a, b) => a - b).map(h => ({ h, v: ph[h] })), mx = Math.max(...L.map(x => x.v)), x0 = M + (W - 2 * M) * 0.6;
       tx('Atendimentos por horário', x0, y + 4, { f: 7.5, c: CZ }); barras(L, x0, y + 6, (W - 2 * M) * 0.4, 26, T3, x => x.h + 'h', null, x => x.v === mx ? VD : null); }
     // indicadores
     y = 178; sec('SEUS NÚMEROS DO MÊS', y);
