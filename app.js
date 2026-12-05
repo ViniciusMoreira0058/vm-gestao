@@ -46,6 +46,7 @@ const ICONES = {
   bold:'<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"/>',
   cashbarber:'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  servicos:'<path d="M6 3l6 9 6-9"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 15l3-3 3 3"/>',
   contas:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18"/><path d="M12 12v6M14.2 13.2c-.4-.6-1.2-1-2.2-1-1.2 0-2 .6-2 1.4 0 1.9 4.4.9 4.4 2.8 0 .8-.9 1.5-2.2 1.5-1 0-1.9-.4-2.3-1"/>',
   admin:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
 };
@@ -212,6 +213,7 @@ function tabs(){
   add('financeiro', 'Financeiro', 0);
   if(soDono()) add('contas', 'Contas a pagar', contasOk ? contasAlerta().length : 0);
   if(admin()) add('performance', 'Bold Performance', 0);
+  if(admin()) add('servicos', 'Serviços e preços', 0);
   else if(meuBarb()) add('meudesempenho', 'Meu desempenho', 0);
   add('cashbarber', 'Relatórios Cash Barber', cbOk && gestao() ? cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).length : 0);
   G('Configurações');
@@ -293,6 +295,7 @@ function render(){
   if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
   if(!cbCarr && tab === 'vmclub' && filtroClub === 'uso' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!barbsCarr && tab === 'equipe' && admin()){ barbsCarr = true; Promise.all([carregarBarbs(), finCarr || !pode('financeiro') ? 0 : (finCarr = true, carregarFin()), cbCarr || !gestao() ? 0 : (cbCarr = true, carregarCB())]).then(render); }
+  if(!servCarr && tab === 'servicos' && admin()) carregarServicos().then(render);
   if(!contasCarr && (tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()){ contasCarr = true; carregarContas().then(render); }
   if(!perfCarr && (tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
@@ -300,8 +303,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'contas' || tab === 'hoje' || tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='servicos' ? (admin() ? viewServicos() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'contas' || tab === 'servicos' || tab === 'hoje' || tab === 'novos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -2808,6 +2811,7 @@ async function carregarPerf(){
   for(const r of perfAus) r.ultimo_barbeiro = canonBarb(r.ultimo_barbeiro);
   if(a.error){ perfOk = !/does not exist|relation|schema cache/i.test(a.error.message); perf = []; } else { perfOk = true; perf = a.data; }
   perfDest = b.error ? [] : b.data;
+  if(!servCarr) await carregarServicos();
   try{ const r = await sb.from('config').select('*').eq('chave', 'perf_niveis'); const v = !r.error && r.data && r.data[0] ? r.data[0].valor : null; if(v) cfg.perf_niveis = v; aplicaNiveis(v); }catch(x){}
   try{ const r = await sb.rpc('recorde_casa'); recordeCasa = r.error ? null : r.data; }catch(x){ recordeCasa = null; }
   if(!barbsCarr){ barbsCarr = true; await carregarBarbs(); }
@@ -3002,7 +3006,38 @@ const AREA_NOME = { retorno: 'Taxa de retorno', extras: 'Extras', prod: 'Produto
 const notaArea = (x, r) => Math.round(avaliaInd(x, r).ratio * 100) / 10;
 const AREAS_G = ['extras', 'prod', 'retorno'].map(k => INDIC.find(x => x.k === k));
 // 3 relógios do barbeiro: Extras · Meta do mês · Produtos (pedido 03/12). Nota = % da meta ÷ 10.
-const PRECO_EXTRA = PRECOS_EXTRAS.reduce((t, x) => t + x[1], 0) / PRECOS_EXTRAS.length;
+// ---- Serviços e preços (pedido dele 05/12): o dono cadastra; fica em config.servicos e vale para todos ----
+// tipo: 'principal' (corte, barba…), 'extra' (vendido pelo barbeiro) ou 'rotina' (extra que o cliente já pede sozinho, ex. sobrancelha)
+const SERV_PADRAO = [['Sobrancelha', 20, 'rotina'], ['Pezinho', 20, 'extra'], ['Hidratação', 35, 'extra'], ['Limpeza facial', 48, 'extra'], ['Pigmentação da barba', 30, 'extra']].map(([nome, preco, tipo]) => ({ nome, preco, tipo }));
+let SERVICOS = SERV_PADRAO.map(x => ({ ...x })), servCarr = false;
+// preço usado para estimar extras enquanto o relatório por serviço não chega: o da rotina (o mais comum), senão a média dos extras
+const calcPrecoExtra = () => { const ex = SERVICOS.filter(x => x.tipo !== 'principal' && x.preco > 0), ro = ex.filter(x => x.tipo === 'rotina'); const l = ro.length ? ro : ex; return l.length ? l.reduce((t, x) => t + x.preco, 0) / l.length : 20; };
+let PRECO_EXTRA = calcPrecoExtra();
+function aplicaServicos(txt){ try{ const l = JSON.parse(txt || 'null'); if(Array.isArray(l) && l.length) SERVICOS = l.filter(x => x && x.nome).map(x => ({ nome: String(x.nome).slice(0, 60), preco: Number(x.preco) || 0, tipo: ['principal', 'extra', 'rotina'].includes(x.tipo) ? x.tipo : 'extra' })); }catch(x){} PRECO_EXTRA = calcPrecoExtra(); }
+async function carregarServicos(){ servCarr = true; try{ const r = await sb.from('config').select('*').eq('chave', 'servicos'); if(!r.error && r.data && r.data[0]) aplicaServicos(r.data[0].valor); }catch(x){} }
+const TIPO_SERV = { principal: 'Serviço principal', extra: 'Extra de venda', rotina: 'Extra de rotina' };
+function viewServicos(){
+  const linha = (x, i) => `<div class="sv-l" data-svi="${i}"><input class="sv-n" maxlength="60" value="${esc(x.nome)}" placeholder="Nome do serviço" aria-label="Nome"><label class="sv-p">R$<input type="number" min="0" step="0.01" inputmode="decimal" value="${x.preco || ''}" aria-label="Preço"></label><select aria-label="Tipo">${Object.entries(TIPO_SERV).map(([k, t]) => `<option value="${k}" ${x.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="btn g sv-x" data-svdel="${i}" aria-label="Tirar">×</button></div>`;
+  const grupos = ['principal', 'extra', 'rotina'].map(k => [k, SERVICOS.filter(x => x.tipo === k).length]);
+  return `<div class="hd"><h1>Serviços e <em>preços</em></h1></div>
+  <p class="count">Todos os serviços da casa com o preço de tabela. O Bold Performance usa estes preços para calcular os extras de cada barbeiro.</p>
+  <div class="sv-info"><p><b>Serviço principal:</b> corte, barba, corte e barba… não conta como extra.</p><p><b>Extra de venda:</b> o barbeiro precisa oferecer (pezinho, hidratação, limpeza…). É o que mostra quem sabe vender.</p><p><b>Extra de rotina:</b> o cliente já pede sozinho (ex.: sobrancelha). Conta, mas não é mérito de venda.</p>
+  <p class="sv-est">Enquanto o robô não traz o relatório por serviço, cada extra é estimado a <b>${brl(PRECO_EXTRA, 2)}</b> (${SERVICOS.some(x => x.tipo === 'rotina' && x.preco) ? 'preço do extra de rotina, o mais comum' : 'média dos extras'}).</p></div>
+  <div class="sv-lista">${SERVICOS.map(linha).join('')}</div>
+  <div class="pf-acts"><button type="button" class="btn g" data-svadd="1">+ Adicionar serviço</button><button type="button" class="btn pr" data-svsalva="1">Salvar preços</button></div>
+  <p class="count">${grupos.map(([k, n]) => `${n} ${n === 1 ? TIPO_SERV[k].toLowerCase() : { principal: 'serviços principais', extra: 'extras de venda', rotina: 'extras de rotina' }[k]}`).join(' · ')}</p>`;
+}
+const lerServicosTela = () => [...document.querySelectorAll('.sv-l')].map(l => ({ nome: l.querySelector('.sv-n').value.trim(), preco: Number(l.querySelector('input[type=number]').value) || 0, tipo: l.querySelector('select').value }));
+async function salvaServicos(){
+  const l = lerServicosTela().filter(x => x.nome); if(!l.length) return toast('Coloque pelo menos um serviço.');
+  const v = JSON.stringify(l), r = await sb.from('config').upsert({ chave: 'servicos', valor: v }, { onConflict: 'chave' });
+  if(r.error) return toast('Não salvou: ' + r.error.message);
+  aplicaServicos(v); toast('Preços salvos. Já vale no Bold Performance.'); render();
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-svadd],[data-svdel],[data-svsalva]'); if(!t || !admin()) return;
+  if(t.dataset.svsalva) return salvaServicos();
+  SERVICOS = lerServicosTela(); if(t.dataset.svadd) SERVICOS.push({ nome: '', preco: 0, tipo: 'principal' }); else SERVICOS.splice(+t.dataset.svdel, 1); render();
+  if(t.dataset.svadd){ const ns = document.querySelectorAll('.sv-n'); ns[ns.length - 1]?.focus(); } });
 function tresNums(I){
   const r = I.r || {}, at = Number(r.atendimentos || 0), alvo = I.metaFat || (I.prox ? I.prox.min : I.nivel.min) || NIVEIS[1].min;
   const temFx = r.fat_extras !== null && r.fat_extras !== undefined, exQ = r.extras ?? null;
@@ -3682,7 +3717,7 @@ function dashDono(){
       for(const I of Is){ const alvo = I.prox ? I.prox.min : I.nivel.min, r = I.r; if(alvo && I.proj < alvo * 0.9 && I.dp >= 5) al.push(['mid', `${I.n}: ritmo de ${brl(I.proj, 0)}, abaixo da meta de ${brl(alvo, 0)}`]);
         if((r.faltas_pct ?? 0) > 5) al.push(['down', `${I.n}: ${fmtNum(r.faltas_pct, 1)}% de faltas`]); if(r.retorno_pct !== null && r.retorno_pct !== undefined && r.retorno_pct < 60) al.push(['down', `${I.n}: retorno de ${fmtNum(r.retorno_pct, 1)}%`]); }
       equipe = `<div class="chart db-eq"><div>${relogio(nota, 'Nota da equipe', 'g')}</div><div class="db-al"><h3>Alertas dos barbeiros</h3>${al.length ? al.slice(0, 6).map(([c, t]) => `<p class="db-a db-a-${c}">${esc(t)}</p>`).join('') : '<p class="vazio">Ninguém fora da meta agora.</p>'}<button type="button" class="lnk" data-tab="performance">abrir Bold Performance</button></div></div>`; } }
-  const at = [['importar', 'Atualizar planilhas', ''], ['', 'Folha de pagamento', 'data-pffolha="1"'], ['performance', 'Bold Performance', ''], ...(soDono() ? [['contas', 'Contas a pagar', '']] : [])];
+  const at = [['importar', 'Atualizar planilhas', ''], ['', 'Folha de pagamento', 'data-pffolha="1"'], ['performance', 'Bold Performance', ''], ['servicos', 'Serviços e preços', ''], ...(soDono() ? [['contas', 'Contas a pagar', '']] : [])];
   return `<div class="db-cards">${cards.join('')}</div>${equipe}<div class="db-at">${at.map(([k, n, x]) => `<button type="button" class="btn g" ${k ? `data-tab="${k}"` : ''} ${x}>${n}</button>`).join('')}</div>`;
 }
 // ---- Celular do barbeiro: só os dados dele ----
