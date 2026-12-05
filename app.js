@@ -1809,7 +1809,7 @@ function viewFin(){
     <button type="button" class="drop" data-imptipo="financeiro">${IC(ICONES.importar)}<b>Importar relatório financeiro</b><span>CSV ou Excel, com ID da comanda, Profissional, Cliente, Tipo, Valor e Data</span></button>`;
   const [ini, fim, ant] = finIntervalo(finPer), l = fin.filter(f => f.dia >= ini && f.dia <= fim), s = finStats(l);
   const p = ant ? finStats(fin.filter(f => f.dia >= ant[0] && f.dia <= ant[1])) : null;
-  const dlt = (a, b) => { if(!p || !b) return ''; const d = Math.round((a - b) / b * 100); return d ? `<span class="${d > 0 ? 't-up' : 't-down'}">${d > 0 ? '+' : ''}${d}% vs período anterior</span>` : 'igual ao período anterior'; };
+  const dlt = (a, b) => { if(!p || !b) return ''; const d = Math.round((a - b) / b * 100); return d ? `<span class="${d > 0 ? 't-up' : 't-down'}">${seta(d > 0)} ${d > 0 ? '+' : ''}${d}% vs período anterior</span>` : 'igual ao período anterior'; };
   const kpi = (v, t, sub) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const mesAtual = finPer === 'mes', diaN = +hoje().slice(8, 10), diasMes = +ultDia(anoMes()).slice(8, 10), proj = mesAtual && diaN ? s.total / diaN * diasMes : 0;
   const mesesL = Object.keys(s.porMes).sort(), diasL = Object.keys(s.porDia).sort();
@@ -1889,7 +1889,7 @@ function barrasMetas(m, compacto){
   const d = metaDe(m); if(!d) return '';
   return `<div class="metas${compacto ? ' compacto' : ''}">${METAS.filter(x => d[x.k] !== undefined && d[x.k] !== null && d[x.k] !== '').map(x => {
     const meta = Number(d[x.k]), real = realMeta(x.k, m), a = avalia(x, meta, real, m), fmtN = v => v === null ? '-' : x.dec ? String(v).replace('.', ',') : v;
-    return `<div class="mt"><div class="mt-t"><b>${esc(x.nome)}</b><span>${fmtN(real)} <small>/ ${fmtN(meta)}</small></span></div>
+    return `<div class="mt"><div class="mt-t"><b>${esc(x.nome)}</b><span>${a.c === 'up' ? seta(true) : a.c === 'down' ? seta(false) : ''} ${fmtN(real)} <small>/ ${fmtN(meta)}</small></span></div>
       <div class="mt-bar"><i class="${a.c}" style="width:${a.pct.toFixed(1)}%"></i>${a.ritmo !== null && a.ritmo !== undefined ? `<s style="left:${a.ritmo.toFixed(1)}%" title="Onde deveria estar hoje"></s>` : ''}</div>
       <small class="${a.c ? 't-' + a.c : ''}">${esc(a.txt)}</small></div>`; }).join('')}</div>`;
 }
@@ -2468,6 +2468,7 @@ function blocoPush(){
 
 /* ================= BARBEIROS DA CASA (cadastro a partir dos relatórios) ================= */
 let barbs = [], barbsOk = true, barbsCarr = false;
+const BARB_OFICIAIS = ['Gabriel Lázaro', 'Gabriel Prado', 'Felipe', 'Matheus', 'Natan'];
 async function carregarBarbs(){
   const r = await sb.from('barbeiros').select('*').order('nome');
   if(r.error){ barbsOk = !/does not exist|relation|schema cache/i.test(r.error.message); barbs = []; return; } barbsOk = true; barbs = r.data;
@@ -2476,6 +2477,7 @@ async function carregarBarbs(){
 function canonBarb(n){
   n = consertaAcento(String(n || '').trim()); const k = normCab(n); if(!k) return n;
   let melhor = null; for(const b of barbs){ const c = normCab(b.nome); if((k === c || k.startsWith(c + ' ')) && (!melhor || c.length < normCab(melhor).length)) melhor = b.nome; }
+  if(!melhor) for(const o of BARB_OFICIAIS){ const c = normCab(o); if(k === c || k.startsWith(c + ' ')) melhor = o; }
   return melhor || n;
 }
 function nomesDosRelatorios(){
@@ -2693,7 +2695,7 @@ function blocoFatDono(){
   const PT = finStats(fin.filter(f => f.dia.slice(0, 7) === ma));
   const ultImp = fin.reduce((x, f) => f.dia > x ? f.dia : x, '');
   const proj = dia ? S.total / dia * diasMes : 0;
-  const dl = (a, b) => { if(!b) return ''; const d = Math.round((a - b) / b * 100); return d ? `<span class="${d > 0 ? 't-up' : 't-down'}">${d > 0 ? '+' : ''}${d}%</span> vs mesmo dia de ${esc(nomeMes(ma))}` : `igual a ${esc(nomeMes(ma))}`; };
+  const dl = (a, b) => { if(!b) return ''; const d = Math.round((a - b) / b * 100); return d ? `<span class="${d > 0 ? 't-up' : 't-down'}">${seta(d > 0)} ${d > 0 ? '+' : ''}${d}%</span> vs mesmo dia de ${esc(nomeMes(ma))}` : `igual a ${esc(nomeMes(ma))}`; };
   const k = (v, t, s) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
   return `<h2 class="s">Faturamento <button class="lnk" type="button" data-tab="financeiro">ver Financeiro</button></h2>
   <div class="kpis fat-dono">${k(brl(S.total, 0), `faturamento de ${esc(nomeMes(m, 1))}`, dl(S.total, P.total))}${k(brl(proj, 0), 'projeção do mês', `${esc(nomeMes(ma))} fechou em ${brl(PT.total, 0)}`)}${k(brl(S.comR, 0), 'comandas', `${S.pagas} avulsos · ${dl(S.comR, P.comR)}`)}${k(brl(S.assR, 0), 'assinaturas VM Club', dl(S.assR, P.assR))}${k(brl(S.ticket, 2), 'ticket médio do avulso', `${esc(nomeMes(ma))}: ${brl(PT.ticket, 2)}`)}</div>
@@ -2812,6 +2814,7 @@ async function carregarPerf(){
   if(gestao() && !cbCarr){ cbCarr = true; await carregarCB(); }
   const un = {}; for(const r of perf){ r.barbeiro = canonBarb(r.barbeiro); const k = r.mes + '|' + r.barbeiro; if(!un[k] || (r.atualizado_em || '') > (un[k].atualizado_em || '')) un[k] = r; } perf = Object.values(un);
   const uz = {}; for(const r of perfDia){ r.barbeiro = canonBarb(r.barbeiro); const k = r.dia + '|' + r.barbeiro; if(!uz[k] || (r.atualizado_em || '') > (uz[k].atualizado_em || '')) uz[k] = r; } perfDia = Object.values(uz);
+  const vale = n => ehDonoNome(n) || ehBarbValido(n); perf = perf.filter(r => vale(r.barbeiro)); perfDia = perfDia.filter(r => vale(r.barbeiro)); perfSem = perfSem.filter(r => vale(r.barbeiro)); perfHora = perfHora.filter(r => vale(r.barbeiro)); perfDest = perfDest.filter(d => vale(d.barbeiro));
   const ud = {}; for(const d of perfDest){ d.barbeiro = canonBarb(d.barbeiro); const k = d.tipo + '|' + d.barbeiro + '|' + d.dia; if(!ud[k] || d.valor > ud[k].valor) ud[k] = d; } perfDest = Object.values(ud);
 }
 const fmtNum = (v, dec) => v === null || v === undefined || isNaN(v) ? '–' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 });
@@ -2862,7 +2865,8 @@ function avaliaInd(x, r){
   else { ratio = Math.min(1, v / meta); c = ratio >= 1 ? 'up' : ratio >= 0.8 ? 'mid' : 'down'; }
   return { v, meta, pts: ratio * x.peso, c, ratio };
 }
-const notaBold = r => r ? Math.round(INDIC.reduce((s, x) => s + avaliaInd(x, r).pts, 0)) / 10 : 0; // de 0 a 10
+// de 0 a 10; indicador sem dado importado não conta como zero: a nota usa só os que têm número (pedido dele 05/12, "nota suja")
+const notaBold = r => { if(!r) return 0; let pts = 0, pesos = 0; for(const x of INDIC){ const a = avaliaInd(x, r); if(a.v === null) continue; pts += a.pts; pesos += x.peso; } return pesos ? Math.round(pts / pesos * 100) / 10 : 0; };
 const fmtNota = n => fmtNum(n, 1);
 const corNota = n => n >= 8 ? 'up' : n >= 6 ? 'mid' : 'down';
 function nivelBruto(r){
@@ -3008,8 +3012,10 @@ function tresNums(I){
 }
 const notaPct = p => p === null ? 0 : Math.max(0, Math.min(10, p / 10));
 const pctTxt = p => p === null ? 'sem dados' : Math.round(p) + '% da meta';
-function tresHTML(I, rotMeta){
+function tresHTML(I, rotMeta, com){
   const T = tresNums(I);
+  if(com){ const MC = metaCom(I, I.r && I.r.mes || anoMes()), pc = I.comissao / (MC.meta || 1) * 100, r = I.r || {};
+    return `<div class="pf-tres">${relogio(notaPct(T.ex.pct), 'Extras', 'p', `${r.extras ?? '–'} extras<br>${pctTxt(T.ex.pct)}`)}${relogio(notaPct(pc), rotMeta, 'g', `${brl(I.comissao, 0)} de ${brl(MC.meta, 0)} ${seta(MC.ok)}<br>${pctTxt(pc)}`)}${relogio(notaPct(T.pr.pct), 'Produtos', 'p', `${r.produtos_qtd ?? '–'} produtos<br>${pctTxt(T.pr.pct)}`)}</div>`; }
   return `<div class="pf-tres">${relogio(notaPct(T.ex.pct), 'Extras', 'p', `${T.ex.v === null ? '–' : (T.ex.est ? '≈ ' : '') + brl(T.ex.v, 0)}<br>${pctTxt(T.ex.pct)}`)}${relogio(notaPct(T.meta.pct), rotMeta || 'Meta do mês', 'g', `${brl(T.meta.v, 0)}<br>${pctTxt(T.meta.pct)}`)}${relogio(notaPct(T.pr.pct), 'Produtos', 'p', `${brl(T.pr.v, 0)}<br>${pctTxt(T.pr.pct)}`)}</div>`;
 }
 // todos os outros indicadores, com nota 0 a 10, do pior para o melhor (para a reunião)
@@ -3104,9 +3110,12 @@ function barraPeriodo(I){
   return `<div class="pf-barra"><i class="${pr >= 100 ? '' : pr >= 80 ? 'mid' : 'down'}" style="width:${p.toFixed(1)}%"></i></div><p class="pf-sub"><b>${pr}%</b> da meta do período (${brl(I.metaFat, 0)}, ritmo do ${esc((I.prox || I.nivel).nome)})${I.fatAnt ? ` · ${varTxt(I.fat, I.fatAnt)} sobre o período anterior` : ''}</p>`;
 }
 const ehDonoNome = n => /vin[ií]cius/i.test(n || ''); // o dono nunca entra no Bold Performance (pedido dele, 02/12)
+// só barbeiros de verdade entram no Bold (pedido dele 05/12): os 5 oficiais + quem o dono cadastrar em Barbeiros da casa; nunca linhas de total, recepção ou 'não identificado'
+const ehLixoBarb = n => { const k = normCab(n || ''); return !k || /total|identificad|recep|sem (profissional|vendedor|barbeiro)|avalia|^(\?|-|n\/?a)$/.test(k); };
+function ehBarbValido(n){ if(ehLixoBarb(n)) return false; const k = normCab(n); if(BARB_OFICIAIS.some(o => normCab(o) === k)) return true; const b = barbs.find(x => normCab(x.nome) === k); return !!b && b.ativo !== false; }
 function barbsPerf(){
   const nomes = [...new Set([...perf.map(r => r.barbeiro), ...perfDia.map(r => r.barbeiro)])];
-  return nomes.filter(n => { if(ehDonoNome(n)) return false; const b = barbs.find(x => x.nome === n); return b ? b.perf_aparece !== false && b.ativo !== false : true; });
+  return nomes.filter(n => { if(ehDonoNome(n) || !ehBarbValido(n)) return false; const b = barbs.find(x => x.nome === n); return b ? b.perf_aparece !== false && b.ativo !== false : true; });
 }
 function dicasPerf(I){
   const r = I.r; if(!r) return [];
@@ -3145,6 +3154,16 @@ const METAS_CASA = [
   { k: 'produtos', nome: 'Produtos vendidos (unidades)' },
   { k: 'extras', nome: 'Serviços extras (sobrancelha, pezinho…)' }
 ];
+// "se continuar assim, batemos a meta?" (pedido dele 05/12): projeção do mês da casa x meta de faturamento da aba Barbearia
+function ritmoCasaHTML(mes){
+  const D = dadosCasa(mes), meta = Number((metaDe(mes, 'casa') || {}).fat || 0), real = D.real.fat;
+  const assin = D.temFin ? fin.filter(f => (f.dia || '').slice(0, 7) === mes && f.tipo === 'Assinatura').reduce((t, f) => t + f.valor, 0) : 0;
+  const pj = D.agora ? assin + (real - assin) / D.dp * DIAS_TRAB_MES : real;
+  if(!meta) return `<div class="pf-rc"><small>${D.agora ? 'Se continuar assim, o mês fecha em' : 'O mês fechou em'}</small><b>${brl(pj, 0)}</b>${admin() ? '<span>Defina a meta de faturamento na aba Barbearia para saber se bate.</span>' : ''}</div>`;
+  const ok = pj >= meta, pr = Math.round(pj / meta * 100), falta = Math.max(0, meta - real);
+  if(!D.agora) return `<div class="pf-rc ${real >= meta ? 'ok' : 'nao'}"><small>Meta de ${brl(meta, 0)}</small><b>${seta(real >= meta)} ${real >= meta ? 'Batemos a meta' : 'Não batemos'}</b><span>Fechou em ${brl(real, 0)} (${Math.round(real / meta * 100)}%)</span></div>`;
+  return `<div class="pf-rc ${ok ? 'ok' : 'nao'}"><small>Se continuar assim, batemos a meta?</small><b>${seta(ok)} ${ok ? 'Sim, batemos' : 'Ainda não'}</b><span>Projeção ${brl(pj, 0)} de ${brl(meta, 0)} (${pr}%)${ok ? '' : ` · faltam ${brl(falta, 0)}, ${brl(falta / Math.max(1, D.resta), 0)} por dia`}</span></div>`;
+}
 function dadosCasa(mes){
   const nomes = barbsPerf(), Ms = nomes.map(n => ({ n, ...infoBarb(n, mes) })).filter(I => I.r);
   const S = k => Ms.reduce((t, I) => t + Number(I.r[k] || 0), 0), dp = Math.max(1, diasPassados(mes)), agora = mes === anoMes(), resta = agora ? Math.max(0, DIAS_TRAB_MES - dp) : 0;
@@ -3169,7 +3188,7 @@ function viewCasa(P){
     if(!m) return `<div class="cs-mt cs-sem"><div class="cs-mt-t"><b>${esc(x.nome)}</b><span>${fmtV(x, r)}</span></div><small>sem meta${D.agora ? ` · no ritmo atual fecha o mês em ${fmtV(x, pj)}` : ''}</small></div>`;
     const pr = Math.round(r / m * 100), esp = D.agora ? D.dp / DIAS_TRAB_MES : 1, c = r >= m || r >= m * esp ? 'up' : r >= m * esp * 0.85 ? 'mid' : 'down', falta = Math.max(0, m - r);
     const txt = r >= m ? 'meta batida!' : D.agora ? `faltam ${fmtV(x, falta)} · ${porDiaTxt(x, falta, D.resta)} · no ritmo atual fecha em ${fmtV(x, pj)} (${Math.round(pj / m * 100)}%)` : `faltaram ${fmtV(x, falta)}`;
-    return `<div class="cs-mt"><div class="cs-mt-t"><b>${esc(x.nome)}</b><span>${fmtV(x, r)} <small>/ ${fmtV(x, m)} · ${pr}%</small></span></div>
+    return `<div class="cs-mt"><div class="cs-mt-t"><b>${esc(x.nome)}</b><span>${seta(c === 'up')} ${fmtV(x, r)} <small>/ ${fmtV(x, m)} · ${pr}%</small></span></div>
       <div class="mt-bar"><i class="${c}" style="width:${Math.min(100, pr)}%"></i>${D.agora ? `<s style="left:${(esp * 100).toFixed(1)}%" title="Onde deveria estar hoje"></s>` : ''}</div><small class="t-${c}">${esc(txt)}</small></div>`;
   }).join('');
   let corpo = `<h2 class="s">Metas da barbearia · ${esc(nomeMes(mes, 1))}</h2><div class="chart cs-metas">${linhas}
@@ -3184,7 +3203,7 @@ function viewCasa(P){
     const pjB = D.proj(D.barbFat), pB = Math.round(pjB / best.fat * 100), retB = best.ret.length ? best.ret.reduce((t, v) => t + v, 0) / best.ret.length : null;
     const cmp = (rot, vB, vA, f) => `<p><span>${rot}</span><b>${f(vB)}</b><em>${vA === null ? '–' : f(vA)}</em></p>`;
     const atA = D.proj(D.at), retA = D.Ms.filter(I => I.r.retorno_pct != null), retAm = retA.length ? retA.reduce((t, I) => t + Number(I.r.retorno_pct), 0) / retA.length : null;
-    corpo += `<h2 class="s">Melhor mês dos barbeiros: ${esc(nomeMes(best.mes, 1))}</h2><div class="chart"><p class="pf-big"><b>${brl(best.fat, 0)}</b> · ${D.agora ? `este mês no ritmo atual: ${brl(pjB, 0)} (<b class="t-${pB >= 100 ? 'up' : pB >= 90 ? 'mid' : 'down'}">${pB}%</b>)` : `${esc(nomeMes(mes))}: ${brl(D.barbFat, 0)} (${pB}%)`}</p>
+    corpo += `<h2 class="s">Melhor mês dos barbeiros: ${esc(nomeMes(best.mes, 1))}</h2><div class="chart"><p class="pf-big"><b>${brl(best.fat, 0)}</b> · ${D.agora ? `este mês no ritmo atual: ${brl(pjB, 0)} (${seta(pB >= 100)} <b class="t-${pB >= 100 ? 'up' : pB >= 90 ? 'mid' : 'down'}">${pB}%</b>)` : `${esc(nomeMes(mes))}: ${brl(D.barbFat, 0)} (${pB}%)`}</p>
       <div class="cs-rk cs-cmp"><p><span></span><b>${esc(nomeMes(best.mes))}</b><em>${D.agora ? 'ritmo de agora' : esc(nomeMes(mes))}</em></p>${cmp('Barbeiros', best.n, nB, fmtNum)}${cmp('Atendimentos', best.at, Math.round(atA), fmtNum)}${cmp('Ticket por atendimento', best.at ? best.fat / best.at : 0, D.at ? D.barbFat / D.at : null, v => brl(v, 0))}${cmp('Extras a cada 100', best.at ? best.ex / best.at * 100 : 0, D.at ? D.real.extras / D.at * 100 : null, v => fmtNum(v, 0))}${cmp('Produtos a cada 100', best.at ? best.pr / best.at * 100 : 0, D.at ? D.real.produtos / D.at * 100 : null, v => fmtNum(v, 1))}${retB !== null ? cmp('Retorno médio', retB, retAm, v => fmtNum(v, 0) + '%') : ''}${best.club || D.real.assinantes ? cmp('Vendas do VM Club', best.club, Math.round(D.proj(D.real.assinantes)), fmtNum) : ''}</div>
       <p class="pf-sub">Use o melhor mês como piso da meta: repetir esses números já leva ao recorde. Faturamento só dos barbeiros (sem o dono), meses fechados.</p></div>`;
   }
@@ -3205,7 +3224,7 @@ function viewCasa(P){
     return { I, alvo, pr, fracos, falta: Math.max(0, alvo - I.fat), rb }; }).sort((a, b) => a.pr - b.pr);
   corpo += `<h2 class="s">Barbeiros x meta (próximo nível)</h2><div class="chart cs-bb">${bl.map(({ I, alvo, pr, fracos, falta, rb }) => { const c = pr >= 100 ? 'up' : pr >= 85 ? 'mid' : 'down';
     return `<button type="button" class="cs-b" data-pfver="${esc(I.n)}"><span class="cs-b-n"><b>${esc(I.n)}</b>${chipNivel(I.nivel)}<small>meta: ${esc((I.prox || I.nivel).nome)} ${brl(alvo, 0)}${rb ? ` · recorde dele: ${brl(fatDe(rb), 0)} (${esc(nomeMes(rb.mes))})` : ''}</small></span>
-      <span class="cs-b-m"><span class="pf-barra"><i class="${c === 'up' ? '' : c}" style="width:${Math.min(100, pr)}%"></i></span><small class="t-${c}">${pr >= 100 ? 'no ritmo' : 'abaixo do ritmo'} · ${pr}%${falta && D.agora ? ` · faltam ${brl(falta, 0)} (${brl(falta / Math.max(1, D.resta), 0)}/dia)` : ''}</small>
+      <span class="cs-b-m"><span class="pf-barra"><i class="${c === 'up' ? '' : c}" style="width:${Math.min(100, pr)}%"></i></span><small class="t-${c}">${seta(pr >= 100)} ${pr >= 100 ? 'no ritmo' : 'abaixo do ritmo'} · ${pr}%${falta && D.agora ? ` · faltam ${brl(falta, 0)} (${brl(falta / Math.max(1, D.resta), 0)}/dia)` : ''}</small>
       ${fracos.length ? `<small>Melhorar: ${fracos.map(esc).join(', ')}</small>` : '<small>Atitudes na meta</small>'}</span></button>`; }).join('')}</div>`;
   // 4) o que mais vende
   const finM = fin.filter(f => (f.dia || '').slice(0, 7) === mes), asR = finM.filter(f => /assin/i.test(f.tipo || '')).reduce((t, f) => t + f.valor, 0);
@@ -3291,12 +3310,12 @@ function viewPerf(){
     }
     const ord = { down: 0, mid: 1, up: 2 }; alertas.sort((a, b) => ord[a[0]] - ord[b[0]]);
     const cv = clubVendedor(P); if(cv && cv.sem) alertas.push([cv.pctSem > 30 ? 'down' : 'mid', `VM Club: ${cv.sem} de ${cv.tot} vendas sem vendedor (${Math.round(cv.pctSem)}%)`, 'Peça à recepção para marcar o barbeiro em toda venda do Club. Sem vendedor, a venda não conta para ninguém.']);
-    corpo = `${fatGeralHTML(P, tot)}<div class="pf-casa">${relogio(notaM, 'Nota da barbearia', 'g')}<div class="pf-gs">${Is.slice().sort((a, b) => b.nota - a.nota).map(I => `<button type="button" class="pf-gb" data-pfver="${esc(I.n)}">${relogio(I.nota, I.n, 'p')}</button>`).join('')}</div></div>
+    corpo = `${fatGeralHTML(P, tot)}<div class="pf-casa"><div class="pf-casa-g">${relogio(notaM, 'Nota da barbearia', 'g')}${P.mensal ? ritmoCasaHTML(P.mes) : ''}</div><div class="pf-gs">${Is.slice().sort((a, b) => b.nota - a.nota).map(I => `<button type="button" class="pf-gb" data-pfver="${esc(I.n)}">${relogio(I.nota, I.n, 'p')}</button>`).join('')}</div></div>
     <div class="kpis">${[[brl(tot, 0), 'faturamento dos barbeiros (sem o dono)', agoraM || !P.mensal ? `${Is[0] ? Is[0].dp : 0} ${agoraM ? 'de ' + DIAS_TRAB_MES + ' ' : ''}dias de trabalho` : ''], (agoraM ? [brl(proj, 0), 'projeção do mês', varP === null ? '' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}% sobre ${nomeMes(ant)}`] : [varP === null ? '–' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}%`, `sobre ${nomeAnt}`, totAnt ? `antes: ${brl(totAnt, 0)}` : '']), [fmtNota(notaM), 'Nota Bold média', 'de 0 a 10'], [Is.reduce((s, I) => s + I.comissao, 0) ? brl(Is.reduce((s, I) => s + I.comissao, 0), 0) : '–', P.mensal ? 'comissões do mês' : 'comissões do período', Is.some(I => !I.comReal) ? 'estimada' : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
     ${porNivel.length ? `<p class="pf-niveis"><span>Barbeiros por nível:</span> ${porNivel.map(([nv, q]) => `${chipNivel(nv)} <b>${q}</b>`).join(' ')}</p>` : ''}
     <h2 class="s">Metas e clientes por barbeiro</h2><div class="pf-res">${Is.slice().sort((a, b) => a.n.localeCompare(b.n)).map(I => { const rt = retorno40(I.n, P.fim), oc = ocupacao(I), vc = (viraClub || {})[I.n] || 0, mf = P.mensal ? (I.prox ? I.prox.min : I.nivel.min) : I.metaFat, pr = mf ? Math.round(I.fat / mf * 100) : 0;
       return `<button type="button" class="pf-rr" data-pfver="${esc(I.n)}"><span class="pf-rr-n"><b>${esc(I.n)}</b>${chipNivel(I.nivel)}</span>
-        <span class="pf-rr-m"><span class="pf-barra"><i class="${pr >= 100 ? '' : pr >= 80 ? 'mid' : 'down'}" style="width:${Math.min(100, pr)}%"></i></span><small>${pr}% ${P.mensal && I.prox ? 'do ' + esc(I.prox.nome) : 'da meta'}${P.mensal && I.prox && I.r.mes === anoMes() && I.fat < I.prox.min ? ` · faltam ${brl(I.prox.min - I.fat, 0)} (${brl((I.prox.min - I.fat) / I.resta, 0)}/dia)` : P.mensal && I.prox && I.fat < I.prox.min ? ` · faltaram ${brl(I.prox.min - I.fat, 0)}` : ''}</small></span>
+        <span class="pf-rr-m"><span class="pf-barra"><i class="${pr >= 100 ? '' : pr >= 80 ? 'mid' : 'down'}" style="width:${Math.min(100, pr)}%"></i></span><small>${seta(P.mensal && I.r.mes === anoMes() ? I.proj >= mf : pr >= 100)} ${pr}% ${P.mensal && I.prox ? 'do ' + esc(I.prox.nome) : 'da meta'}${P.mensal && I.prox && I.r.mes === anoMes() && I.fat < I.prox.min ? ` · faltam ${brl(I.prox.min - I.fat, 0)} (${brl((I.prox.min - I.fat) / I.resta, 0)}/dia)` : P.mensal && I.prox && I.fat < I.prox.min ? ` · faltaram ${brl(I.prox.min - I.fat, 0)}` : ''}</small></span>
         <span class="pf-rr-k"><b>${rt ? Math.round(rt.pct) + '%' : '–'}</b><small>voltaram em 40 dias</small></span>
         <span class="pf-rr-k"><b>${viraClub ? vc : '–'}</b><small>viraram VM Club</small></span>
         <span class="pf-rr-k"><b>${oc ? Math.round(oc.pct) + '%' : '–'}</b><small>${oc ? 'agenda ocupada' : 'ocupação: defina as vagas'}</small></span></button>`; }).join('')}</div>
@@ -3357,7 +3376,7 @@ function viewPerf(){
       <p class="count">O % mínimo de cada barbeiro (em Equipe) continua valendo: ele recebe o maior dos dois. Lembre de mudar a % também no Cash Barber.</p></div>` : ''}`;
   }
   if(perfSub === 'equipe'){
-    const dono = eu.papel === 'dono', l = [...new Set([...barbs.map(b => b.nome), ...perf.map(r => r.barbeiro)].map(canonBarb))].filter(n => !ehDonoNome(n)).sort();
+    const dono = eu.papel === 'dono', l = [...new Set([...barbs.map(b => b.nome), ...perf.map(r => r.barbeiro)].map(canonBarb))].filter(n => !ehDonoNome(n) && ehBarbValido(n)).sort();
     corpo = `${admin() ? `<div class="pf-acts" style="margin:0 0 12px"><button type="button" class="btn pr" data-pfpag="*">PDF de pagamento</button><button type="button" class="btn g" data-pffolha="1">Folha de pagamento do mês</button></div>` : ''}<p class="count">Escolha quem aparece no Bold Performance, o % mínimo de comissão (só você muda) e quantas vagas cada um tem por dia na agenda (para a ocupação). A conta do barbeiro é ligada em Equipe > Barbeiros da casa.</p>
     <div class="list">${l.map(n => { const b = barbs.find(x => x.nome === n); const ap = b ? b.perf_aparece !== false : !/vin[ií]cius/i.test(n);
       return `<div class="pessoa"><span><b>${esc(n)}</b> ${b ? '' : '<small class="count">sem cadastro em Barbeiros da casa</small>'}</span><div class="pf-eq">${b ? `<label class="chk"><input type="checkbox" data-pfaparece="${esc(n)}" ${ap ? 'checked' : ''}> Aparece</label><label>% mínimo <input type="number" min="30" max="60" step="1" value="${esc(String(b.comissao_min ?? 35))}" data-pfmin="${esc(n)}" ${dono ? '' : 'disabled'}></label><label>Vagas/dia <input type="number" min="0" max="40" step="1" value="${vagasDe(n) || ''}" placeholder="–" data-pfvagas="${esc(n)}"></label><label>Conta <select data-pfconta="${esc(n)}"><option value="">sem conta</option>${perfis.filter(p => p.aprovado && p.papel === 'equipe').map(p => `<option value="${esc(p.id)}" ${b.perfil_id === p.id ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select></label>` : ''}</div></div>`; }).join('')}</div>`;
@@ -3365,7 +3384,7 @@ function viewPerf(){
   return cab + topo + corpo;
 }
 // ---- Pagamento de comissões (pedido 03/12): avulso + produtos no dia 10, assinaturas no dia 25 do mês seguinte ----
-const nomesPag = mes => [...new Set(perf.filter(r => r.mes === mes).map(r => r.barbeiro))].sort((a, b) => ehDonoNome(a) - ehDonoNome(b) || a.localeCompare(b));
+const nomesPag = mes => [...new Set(perf.filter(r => r.mes === mes && (ehDonoNome(r.barbeiro) || ehBarbValido(r.barbeiro))).map(r => r.barbeiro))].sort((a, b) => ehDonoNome(a) - ehDonoNome(b) || a.localeCompare(b));
 const mesesPag = () => [...new Set(perf.map(r => r.mes))].sort().reverse();
 function pagDe(nome, mes){
   const I = infoBarb(nome, mes), r = rowMes(nome, mes); if(!r) return null;
@@ -3628,11 +3647,10 @@ function dashEquipe(){
   let meu = '';
   const nome = meuBarb();
   if(nome && perfCarr){ const I = infoBarb(nome, m);
-    if(I.r){ const alvo = I.prox ? I.prox.min : I.nivel.min, falta = Math.max(0, alvo - I.fat), Z = mesaDe(nome, m), top = Z && Z.lev[0];
-      card('meudesempenho', 'Meu faturamento no mês', brl(I.fat, 0), `ritmo do mês: ${brl(I.proj, 0)}`, I.proj >= alvo ? 'up' : '');
-      card('meudesempenho', 'Minha comissão', brl(I.comissao, 0), `${I.nivel.nome} · ${I.pct}%${I.comReal ? '' : ' (estimada)'}`);
-      if(I.prox) card('meudesempenho', `Falta para o ${I.prox.nome}`, falta ? brl(falta, 0) : 'Meta batida!', falta ? `${brl(falta / Math.max(1, I.resta), 0)} por dia nos ${I.resta} dias que faltam` : `no ${I.prox.nome} a comissão vai para ${I.prox.pct}%`, falta ? 'mid' : 'up');
-      if(Z && Z.tot > 1) card('meudesempenho', 'Dinheiro na mesa', brl(Z.tot, 0), top ? `Comece por: ${esc(top.nome.toLowerCase())}` : '', 'down');
+    if(I.r){ const MC = metaCom(I, m), Z = mesaDe(nome, m), top = Z && Z.lev[0];
+      card('meudesempenho', 'Minha comissão no mês', `${brl(I.comissao, 0)} ${seta(MC.ok)}`, `meta ${brl(MC.meta, 0)} (${esc(MC.alvoN.nome)}) · para hoje ${brl(MC.esp, 0)} · <b class="${MC.ok ? 't-up' : 't-down'}">${MC.ok ? 'acima' : 'abaixo'} do ritmo</b>`, MC.ok ? 'up' : 'down');
+      card('meudesempenho', MC.falta ? 'Falta de comissão para a meta' : 'Meta de comissão', MC.falta ? brl(MC.falta, 0) : 'Batida!', MC.falta ? `${brl(MC.porDia, 0)} por dia nos ${I.resta} dias que faltam` : `${I.nivel.nome} · ${I.pct}%`, MC.falta ? 'mid' : 'up');
+      if(Z && Z.tot > 1) card('meudesempenho', 'Comissão na mesa', brl(Z.com, 0), top ? `Comece por: ${esc(top.nome.toLowerCase())}` : '', 'down');
       meu = `<div class="chart db-eq"><div>${relogio(I.nota, 'Minha Nota Bold', 'g')}</div><div class="db-al"><h3>Minha ação de hoje</h3>${top ? `<p class="db-a db-a-mid">${esc(top.acao)}</p>` : '<p class="vazio">Tudo na meta. Continue assim!</p>'}<button type="button" class="btn g" data-tab="meudesempenho">Ver meu desempenho</button></div></div>`; }
     else card('meudesempenho', 'Meu desempenho', 'Em breve', 'Os números do mês aparecem quando o robô Bold importar.'); }
   if(pode('rotina') && rotinaOk && tarefas.length){ const r = resumoDia(hoje()); card('rotina', 'Rotina de hoje', `${r.feitas} de ${r.total}`, r.total - r.feitas ? `${r.total - r.feitas} tarefa${r.total - r.feitas > 1 ? 's' : ''} para fazer` : 'tudo feito!', r.total - r.feitas ? 'mid' : 'up'); }
@@ -3721,9 +3739,9 @@ function mesaDe(nome, mes){
 }
 function potHTML(Z, eu){
   const p = Z.pot, mx = Math.max(p.fatPot, 1), mc = Math.max(p.comPot, 1), per = Z.agora ? `em ${nomeMes(Z.mes)} até hoje` : `em ${nomeMes(Z.mes, 1)}`, bar = (t, v, m, c) => `<p><span>${t}</span><i><i class="${c}" style="width:${(v / m * 100).toFixed(1)}%"></i></i><b>${brl(v, 0)}</b></p>`;
-  return `<div class="cs-pot"><h3>${eu ? 'Quanto você fez x quanto poderia ter feito' : 'Quanto fez x quanto poderia ter feito'}</h3><p class="pf-sub">${esc(per)}, se ${eu ? 'você tivesse' : 'ele tivesse'} chegado no alvo de cada ponto abaixo:</p>
+  return `<div class="cs-pot"><h3>${eu ? 'Sua comissão x quanto poderia ganhar' : 'Quanto fez x quanto poderia ter feito'}</h3><p class="pf-sub">${esc(per)}, se ${eu ? 'você tivesse' : 'ele tivesse'} chegado no alvo de cada ponto abaixo:</p>
     <div class="cs-pot-n">${chipNivel(Z.I.nivel, Z.I.pct)}<span>→</span>${chipNivel(p.nivPot, p.pctPot)}</div>
-    <div class="cs-cmpb cs-potb"><small>Faturamento</small>${bar('Fez', p.fatHoje, mx, 'g')}${bar('Poderia', p.fatPot, mx, 'up')}<small>Comissão</small>${bar('Recebe', p.comHoje, mc, 'g')}${bar('Poderia', p.comPot, mc, 'up')}</div>
+    <div class="cs-cmpb cs-potb">${eu ? '' : `<small>Faturamento</small>${bar('Fez', p.fatHoje, mx, 'g')}${bar('Poderia', p.fatPot, mx, 'up')}`}<small>Comissão</small>${bar('Recebe', p.comHoje, mc, 'g')}${bar('Poderia', p.comPot, mc, 'up')}</div>
     <p class="pf-big cs-ganho"><b>+ ${brl(p.ganho, 0)}</b> a mais no bolso ${eu ? 'seu' : 'dele'} ${esc(per)} · cerca de <b>+ ${brl(p.ganho * Z.fator * 12, 0)}</b> por ano</p>
     ${p.liderTrav ? '<p class="pf-sub">Para o Líder ainda precisa de retorno acima de 75% e nota 4,9 nas avaliações.</p>' : ''}<p class="count">${Z.I.comReal ? 'Comissão de hoje do Cash Barber' : 'Comissão estimada pela %'}; a diferença usa a % do nível que ${eu ? 'você alcançaria' : 'ele alcançaria'}.</p></div>`;
 }
@@ -3731,16 +3749,26 @@ function mesaHTML(nome, mes, eu){
   const Z = mesaDe(nome, mes); if(!Z) return '';
   const { I } = Z, quem = eu ? 'você deixa' : `${esc(primeiro(nome))} deixa`, fv = (x, v) => v === null || v === undefined ? '–' : fmtNum(v, x.dec || 0) + (x.un === '%' ? '%' : '');
   if(!Z.lev.length) return `<div class="chart cs-mesa"><h3>Dinheiro na mesa</h3><p class="pf-big"><b>R$ 0</b></p><p class="pf-sub">Todos os indicadores estão na meta e acima da média da equipe. ${eu ? 'Continue assim!' : ''}</p></div>`;
+  const vv = v => eu ? v * I.pct / 100 : v; // barbeiro vê tudo em comissão
   const mxOf = x => Math.max(x.v || 0, x.ref || 0, x.eq || 0, x.best || 0, x.top || 0) * 1.1 || 1;
   const comp = x => `<div class="cs-cmpb">${[[eu ? 'Você' : primeiro(nome), x.v, x.inv ? (x.v <= x.ref ? 'up' : 'down') : (x.v >= x.ref ? 'up' : 'down')], ['Equipe', x.eq, 'g'], [eu ? 'Seu melhor mês' : 'Melhor mês dele', x.best, 'g'], ['25% melhores da equipe', x.top, 'g'], ['Alvo alcançável', x.ref, 'm']].filter(y => y[1] !== null && y[1] !== undefined).map(([t, v, c]) => `<p><span>${esc(t)}</span><i><i class="${c}" style="width:${Math.min(100, v / mxOf(x) * 100).toFixed(1)}%"></i></i><b>${fv(x, v)}</b></p>`).join('')}</div>`;
   return `<div class="chart cs-mesa"><h3>Dinheiro na mesa · ${esc(nomeMes(mes, 1))}</h3>
-    <p class="pf-big"><b>${brl(Z.tot, 0)}</b> que ${quem} de faturar ${Z.agora ? `em ${esc(nomeMes(mes))} até hoje` : `em ${esc(nomeMes(mes, 1))}`}</p>
-    <p class="pf-sub">${eu ? 'Na sua' : 'Na comissão dele'} (${I.pct}%): <b>${brl(Z.com, 0)} a mais</b>.${Z.falta ? ` Falta ${brl(Z.falta, 0)} para o ${esc(I.prox.nome)}${Z.chega ? `: ${Z.chega === 1 ? 'só a 1ª alavanca já resolve' : `as ${Z.chega} primeiras alavancas resolvem`}` : ''}.` : ''} Só conta o que depende ${eu ? 'de você' : 'dele'}. O alvo de cada ponto é alcançável: o melhor entre ${eu ? 'o seu melhor mês' : 'o melhor mês dele'} e os 25% melhores da equipe.</p>
+    <p class="pf-big"><b>${brl(vv(Z.tot), 0)}</b> ${eu ? 'de comissão que você deixa de ganhar' : `que ${quem} de faturar`} ${Z.agora ? `em ${esc(nomeMes(mes))} até hoje` : `em ${esc(nomeMes(mes, 1))}`}</p>
+    <p class="pf-sub">${eu ? '' : `Na comissão dele (${I.pct}%): <b>${brl(Z.com, 0)} a mais</b>.`}${Z.falta && !eu ? ` Falta ${brl(Z.falta, 0)} para o ${esc(I.prox.nome)}${Z.chega ? `: ${Z.chega === 1 ? 'só a 1ª alavanca já resolve' : `as ${Z.chega} primeiras alavancas resolvem`}` : ''}.` : ''} Só conta o que depende ${eu ? 'de você' : 'dele'}. O alvo de cada ponto é alcançável: o melhor entre ${eu ? 'o seu melhor mês' : 'o melhor mês dele'} e os 25% melhores da equipe.</p>
     ${potHTML(Z, eu)}
-    <h3 style="margin-top:6px">Onde está o dinheiro</h3>${hbarras(Z.lev.map(x => ({ rotulo: x.nome, v: Math.round(x.rs), t: brl(x.rs, 0), c: 'down' })))}
-    <div class="cs-lev">${Z.lev.map((x, i) => `<div class="cs-lv"><div class="cs-lv-t"><b>${i + 1}. ${esc(x.nome)}</b><span class="t-down">${brl(x.rs, 0)}</span></div>${comp(x)}<p class="cs-acao">${esc(x.acao)}</p></div>`).join('')}</div>
+    <h3 style="margin-top:6px">Onde está o dinheiro</h3>${hbarras(Z.lev.map(x => ({ rotulo: x.nome, v: Math.round(vv(x.rs)), t: brl(vv(x.rs), 0), c: 'down' })))}
+    <div class="cs-lev">${Z.lev.map((x, i) => `<div class="cs-lv"><div class="cs-lv-t"><b>${i + 1}. ${esc(x.nome)}</b><span class="t-down">${brl(vv(x.rs), 0)}${eu ? ' pra você' : ''}</span></div>${comp(x)}<p class="cs-acao">${esc(x.acao)}</p></div>`).join('')}</div>
     ${Z.semRS.length ? `<div class="cs-lv"><div class="cs-lv-t"><b>Também depende ${eu ? 'de você' : 'dele'}</b></div>${Z.semRS.map(([t, d]) => `<p class="pf-sub"><b>${esc(t)}:</b> ${esc(d)}</p>`).join('')}</div>` : ''}
-    <p class="count">Estimativa com os números do Cash Barber: ticket médio ${brl(Z.ticket, 0)} por atendimento, extras a ${brl(PRECO_EXTRA, 0)} e produtos pelo preço médio ${eu ? 'que você vende' : 'que ele vende'}.</p></div>`;
+    <p class="count">${eu ? `Estimativa da sua comissão (${I.pct}%) com os números do Cash Barber.` : `Estimativa com os números do Cash Barber: ticket médio ${brl(Z.ticket, 0)} por atendimento, extras a ${brl(PRECO_EXTRA, 0)} e produtos pelo preço médio que ele vende.`}</p></div>`;
+}
+// setinha verde (acima do ritmo/meta) ou vermelha (abaixo)
+const seta = ok => ok === null || ok === undefined ? '' : `<span class="seta ${ok ? 'su' : 'sd'}" aria-label="${ok ? 'acima' : 'abaixo'}">${ok ? '▲' : '▼'}</span>`;
+// meta do barbeiro em COMISSÃO: a comissão que ele ganha no próximo nível; ritmo = proporcional aos dias de trabalho
+function metaCom(I, mes){
+  const alvoN = I.prox || I.nivel, pct = Math.max(alvoN.pct, Number(I.b.comissao_min || 0)), meta = (alvoN.min || NIVEIS[1].min) * pct / 100;
+  const agora = mes === anoMes(), esp = agora ? meta * Math.max(1, I.dp) / DIAS_TRAB_MES : meta, ok = I.comissao >= esp;
+  const falta = Math.max(0, meta - I.comissao), porDia = agora ? falta / Math.max(1, I.resta) : 0;
+  return { meta, pct, alvoN, esp, ok, falta, porDia, agora };
 }
 function viewMeu(nomeForcado, mesF){
   const nome = nomeForcado || meuBarb();
@@ -3752,21 +3780,24 @@ function viewMeu(nomeForcado, mesF){
   const porDiaAt = r.atendimentos / Math.max(1, I.dp), ticket = r.atendimentos ? (Number(r.fat_avulso) + Number(r.pote)) / r.atendimentos : 0;
   const extrasDia = Math.max(1, Math.round(porDiaAt * 0.3 - r.extras / Math.max(1, I.dp))), feitoK = 'vm-meu-' + hoje();
   let F = {}; try{ F = JSON.parse(localStorage.getItem(feitoK) || '{}'); }catch(x){}
-  const tarefas = [['ag', `${Math.round(porDiaAt)} atendimentos na agenda`, brl(porDiaAt * ticket, 0)], ['ex', `Oferecer sobrancelha ou pezinho a ${extrasDia} cliente${extrasDia > 1 ? 's' : ''}`, '+ ' + brl(extrasDia * 20, 0)], ['pr', `Vender 1 ${PRODUTO_DICA[0]} (R$ ${PRODUTO_DICA[1]})`, '+ ' + brl(PRODUTO_DICA[1], 0)], ['cl', 'Oferecer o VM Club a 2 clientes avulsos', '+ Club']];
+  const tarefas = [['ag', `${Math.round(porDiaAt)} atendimentos na agenda`, brl(porDiaAt * ticket * I.pct / 100, 0) + ' pra você'], ['ex', `Oferecer sobrancelha ou pezinho a ${extrasDia} cliente${extrasDia > 1 ? 's' : ''}`, '+ ' + brl(extrasDia * 20 * I.pct / 100, 0) + ' pra você'], ['pr', `Vender 1 ${PRODUTO_DICA[0]}`, '+ ' + brl(PRODUTO_DICA[1] * (PROD_PCT[nome] || 10) / 100, 0) + ' pra você'], ['cl', 'Oferecer o VM Club a 2 clientes avulsos', '+ Club']];
   const selos = []; if((r.retorno_pct || 0) >= 75) selos.push(['up', 'Rei do retorno']); if(r.club_vendas >= 3) selos.push(['mid', `${r.club_vendas} vendas do Club`]); if((r.faltas_pct ?? 9) <= 1) selos.push(['', 'Agenda limpa']); if(I.nota >= 8) selos.push(['up', `Nota Bold ${fmtNota(I.nota)}`]);
   return `<div class="hd"><div><p class="eyebrow">${esc(nomeMes(mes, 1))}${agora ? ` · dia ${I.dp} de ${DIAS_TRAB_MES}` : ' · mês fechado'}</p><h1>Olá, <em>${esc(nomeTela(nome))}</em></h1></div></div>
   <div class="pf-meu">${chipNivel(I.nivel, I.pct)}</div>
-  <div class="chart pf-meta"><p class="pf-big"><b>${brl(I.fat, 0)}</b>${I.prox ? ` de ${brl(I.prox.min, 0)} (${esc(I.prox.nome)}) · <b>${Math.round(I.fat / I.prox.min * 100)}%</b>` : ''}</p>${barraNivel(I)}</div>
-  <div class="chart pf-com"><h3>Minha comissão em ${esc(nomeMes(mes, 1))}</h3><p class="pf-big"><b>${brl(I.comissao, 0)}</b>${agora ? ' até hoje' : ''} · ${I.pct}%</p>${comPartes(I)}<p class="pf-sub">${I.comReal ? 'Valores do Cash Barber.' : 'Partes marcadas com * são estimadas pela sua %.'}${I.comProx ? ` No ${esc(I.prox.nome)} (${I.prox.pct}%), com o mesmo faturamento, seria <b>${brl(I.comProx, 0)}</b>.` : ''}</p></div>
+  ${(() => { const MC = metaCom(I, mes), pr = Math.min(100, I.comissao / (MC.meta || 1) * 100);
+    return `<div class="chart pf-com"><h3>Minha comissão em ${esc(nomeMes(mes, 1))}</h3><p class="pf-big"><b>${brl(I.comissao, 0)}</b>${agora ? ' até hoje' : ''} · ${I.pct}% ${seta(MC.ok)}</p>
+    <p class="pf-mc">Meta: <b>${brl(MC.meta, 0)}</b> (${esc(MC.alvoN.nome)}, ${MC.pct}%)${agora ? ` · para hoje: ${brl(MC.esp, 0)} ${seta(MC.ok)} <span class="${MC.ok ? 't-up' : 't-down'}">${MC.ok ? 'acima do ritmo' : 'abaixo do ritmo'}</span>` : ''}</p>
+    <div class="pf-barra"><i class="${MC.ok ? '' : 'down'}" style="width:${pr.toFixed(1)}%"></i></div>
+    ${MC.falta && agora ? `<p class="pf-sub">Faltam <b>${brl(MC.falta, 0)}</b> de comissão para a meta · <b>${brl(MC.porDia, 0)} por dia</b> nos ${I.resta} dias que faltam.</p>` : !MC.falta ? '<p class="pf-sub t-up">Meta de comissão batida!</p>' : ''}
+    ${comPartes(I)}<p class="pf-sub">${I.comReal ? 'Valores do Cash Barber.' : 'Partes marcadas com * são estimadas pela sua %.'}${I.comProx ? ` No ${esc(I.prox.nome)} (${I.prox.pct}%), com o mesmo trabalho, seria <b>${brl(I.comProx, 0)}</b>.` : ''}</p></div>`; })()}
   ${mesaHTML(nome, mes, true)}
   ${agora ? `<h2 class="s">Para bater a meta hoje</h2><div class="pf-tar">${tarefas.map(([k, t, v]) => `<button type="button" class="pf-t${F[k] ? ' ok' : ''}" data-meut="${k}"><i></i><span>${esc(t)}</span><b>${esc(v)}</b></button>`).join('')}</div>` : `<p class="count">Os números de ${esc(nomeMes(anoMes(), 1))} aparecem aqui assim que o robô Bold importar.</p>`}
   ${dc[0] ? `<div class="pf-dica pf-d-${dc[0][0]}"><b>Dica do Bold: ${esc(dc[0][1])}</b><span>${esc(dc[0][2])}</span></div>` : ''}
-  <h2 class="s">Minhas metas</h2><div class="chart">${tresHTML(I)}</div>
+  <h2 class="s">Minhas metas</h2><div class="chart">${tresHTML(I, 'Meta de comissão', true)}</div>
   <h2 class="s">Todos os indicadores</h2><div class="chart">${todosHTML(I, nome, { ini: mes + '-01', fim: agora ? hoje() : ultDia(mes), mes, mensal: true })}</div>
   <h2 class="s">Minhas conquistas</h2><div class="pf-dest">
-    ${d.diaMes ? `<div><small>Meu melhor dia</small><b>${brl(d.diaMes.valor, 0)} · ${dtDest(d.diaMes)}</b><span>${d.diaMes.atend ? d.diaMes.atend + ' atendimentos · ' : ''}média ${brl(I.fat / Math.max(1, I.dp), 0)} por dia</span></div>` : ''}
-    ${d.comMes ? `<div><small>Minha maior comanda</small><b>${brl(d.comMes.valor, 0)} · ${dtDest(d.comMes)}</b></div>` : ''}
-    ${recordeCasa ? `<div class="pf-rec"><small>🏆 Recorde da casa</small><b>${brl(recordeCasa, 0)}</b><span>quem vai bater?</span></div>` : ''}
+    ${d.diaMes ? `<div><small>Meu melhor dia</small><b>${brl(d.diaMes.valor * I.pct / 100, 0)} de comissão · ${dtDest(d.diaMes)}</b><span>${d.diaMes.atend ? d.diaMes.atend + ' atendimentos · ' : ''}média ${brl(I.comissao / Math.max(1, I.dp), 0)} de comissão por dia</span></div>` : ''}
+    ${d.comMes ? `<div><small>Minha maior comanda</small><b>${brl(d.comMes.valor * I.pct / 100, 0)} de comissão · ${dtDest(d.comMes)}</b></div>` : ''}
     ${selos.length ? `<div><small>Selos do mês</small><p class="pf-selos">${selos.map(([c, t]) => `<span class="fc-s ${c ? 'fc-' + c : ''}">${esc(t)}</span>`).join('')}</p></div>` : ''}</div>`;
 }
 async function mudaBarbPerf(nome, campos){
