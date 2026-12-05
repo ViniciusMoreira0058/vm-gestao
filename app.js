@@ -3066,16 +3066,35 @@ function aplicaServicos(txt){ try{ const l = JSON.parse(txt || 'null'); if(Array
 async function carregarServicos(){ servCarr = true; try{ const r = await sb.from('config').select('*').eq('chave', 'servicos'); if(!r.error && r.data && r.data[0]) aplicaServicos(r.data[0].valor); }catch(x){} }
 const TIPO_SERV = { principal: 'Serviço principal', extra: 'Extra de venda', rotina: 'Extra de rotina' };
 function viewServicos(){
-  const linha = (x, i) => `<div class="sv-l" data-svi="${i}"><input class="sv-n" maxlength="60" value="${esc(x.nome)}" placeholder="Nome do serviço" aria-label="Nome"><label class="sv-p">R$<input type="number" min="0" step="0.01" inputmode="decimal" value="${x.preco || ''}" aria-label="Preço"></label><select aria-label="Tipo">${Object.entries(TIPO_SERV).map(([k, t]) => `<option value="${k}" ${x.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="btn g sv-x" data-svdel="${i}" aria-label="Tirar">×</button></div>`;
+  const linha = (x, i) => `<div class="sv-l" data-svi="${i}"><input class="sv-n" maxlength="60" value="${esc(x.nome)}" placeholder="Nome do serviço" aria-label="Nome"><label class="sv-p${x.preco ? '' : ' sv-sem'}">R$<input type="number" min="0" step="0.01" inputmode="decimal" value="${x.preco || ''}" aria-label="Preço"></label><select aria-label="Tipo">${Object.entries(TIPO_SERV).map(([k, t]) => `<option value="${k}" ${x.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="btn g sv-x" data-svdel="${i}" aria-label="Tirar">×</button></div>`;
   const grupos = ['principal', 'extra', 'rotina'].map(k => [k, SERVICOS.filter(x => x.tipo === k).length]);
   return `<div class="hd"><h1>Serviços e <em>preços</em></h1></div>
   <p class="count">Todos os serviços da casa com o preço de tabela. O Bold Performance usa estes preços para calcular os extras de cada barbeiro.</p>
   <div class="sv-info"><p><b>Serviço principal:</b> corte, barba, corte e barba… não conta como extra.</p><p><b>Extra de venda:</b> o barbeiro precisa oferecer (pezinho, hidratação, limpeza…). É o que mostra quem sabe vender.</p><p><b>Extra de rotina:</b> o cliente já pede sozinho (ex.: sobrancelha). Conta, mas não é mérito de venda.</p>
   <p class="sv-est">Enquanto o robô não traz o relatório por serviço, cada extra é estimado a <b>${brl(PRECO_EXTRA, 2)}</b> (${SERVICOS.some(x => x.tipo === 'rotina' && x.preco) ? 'preço do extra de rotina, o mais comum' : 'média dos extras'}).</p></div>
-  <div class="sv-lista">${SERVICOS.map(linha).join('')}</div>
-  <div class="pf-acts"><button type="button" class="btn g" data-svadd="1">+ Adicionar serviço</button><button type="button" class="btn pr" data-svsalva="1">Salvar preços</button></div>
+  ${SERVICOS.some(x => !x.preco) ? `<p class="sv-falta">${SERVICOS.filter(x => !x.preco).length} serviço(s) sem preço: digite o valor de tabela e salve.</p>` : ''}<div class="sv-lista">${SERVICOS.map(linha).join('')}</div>
+  <div class="pf-acts"><label class="btn g sv-imp">Importar lista do Cash Barber<input type="file" id="svArq" accept=".csv,.xlsx,.xls,text/csv" hidden></label><button type="button" class="btn g" data-svadd="1">+ Adicionar serviço</button><button type="button" class="btn pr" data-svsalva="1">Salvar preços</button></div>
   <p class="count">${grupos.map(([k, n]) => `${n} ${n === 1 ? TIPO_SERV[k].toLowerCase() : { principal: 'serviços principais', extra: 'extras de venda', rotina: 'extras de rotina' }[k]}`).join(' · ')}</p>`;
 }
+// importar a lista de serviços exportada do Cash Barber (colunas ID, Nome, Status…; ainda sem preço): mantém preços já digitados
+const tipoServAuto = n => { const k = normCab(n); return /^sobrancelha$/.test(k) ? 'rotina' : /^(corte|barba)\b|visagista/.test(k) ? 'principal' : 'extra'; };
+const chaveServ = n => normCab(n).replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(da|de|do|e)\b/g, ' ').replace(/\s+/g, ' ').trim();
+async function importaServicosCB(arq){
+  try{ await carregaSheetJS(); const wb = await abrePlanilha(arq), ls = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+    const cab = Object.keys(ls[0] || {}), cN = acha(cab, h => h === 'nome' || h.includes('servico')), cS = acha(cab, h => h === 'status'), cV = acha(cab, h => /valor|preco/.test(h));
+    if(!cN) return toast('Não achei a coluna Nome nesse arquivo.');
+    const atual = lerServicosTela().filter(x => x.nome), porK = new Map(atual.map(x => [chaveServ(x.nome), x])), livres = new Set(atual); let novos = 0;
+    for(const l of ls){ const nome = consertaAcento(String(l[cN] || '').trim()); if(!nome || ehDonoNome(nome) || (cS && String(l[cS]).trim() === '0')) continue;
+      const k = chaveServ(nome), v = cV ? Number(String(l[cV]).replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3})/g, '').replace(',', '.')) || 0 : 0;
+      const p2 = t => t.split(' ').slice(0, 2).join(' '), ja = [...livres].find(x => chaveServ(x.nome) === k) || [...livres].find(x => p2(chaveServ(x.nome)) === p2(k));
+      if(porK.get(k) && !livres.has(porK.get(k))) continue;
+      if(ja){ livres.delete(ja); ja.nome = nome; if(v) ja.preco = v; porK.set(k, ja); continue; }
+      const x = { nome, preco: v, tipo: tipoServAuto(nome) }; atual.push(x); porK.set(k, x); novos++; }
+    SERVICOS = atual.sort((a, b) => ({ principal: 0, rotina: 1, extra: 2 }[a.tipo] - { principal: 0, rotina: 1, extra: 2 }[b.tipo]) || a.nome.localeCompare(b.nome)); render();
+    toast(`${novos} serviço${novos === 1 ? '' : 's'} novo${novos === 1 ? '' : 's'} da lista do Cash Barber. Confira os tipos, coloque os preços e toque em Salvar.`);
+  }catch(x){ toast('Não consegui ler o arquivo: ' + x.message); }
+}
+document.addEventListener('change', e => { if(e.target.id === 'svArq' && e.target.files[0]){ importaServicosCB(e.target.files[0]); e.target.value = ''; } });
 const lerServicosTela = () => [...document.querySelectorAll('.sv-l')].map(l => ({ nome: l.querySelector('.sv-n').value.trim(), preco: Number(l.querySelector('input[type=number]').value) || 0, tipo: l.querySelector('select').value }));
 async function salvaServicos(){
   const l = lerServicosTela().filter(x => x.nome); if(!l.length) return toast('Coloque pelo menos um serviço.');
