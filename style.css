@@ -1052,9 +1052,9 @@ dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .sp-pincel{display:block;width:min(170px,44vw);height:3px;background:linear-gradient(90deg,transparent,#fff 18%,#fff 82%,transparent);border-radius:3px;opacity:.85;transform-origin:left;animation:spPin .9s .25s ease-out both}
 @keyframes spPin{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .sp-barra{width:min(200px,52vw);height:3px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:12px}
-.sp-barra b{display:block;height:100%;width:40%;background:#31BD9F;animation:spBar 1.2s ease-in-out infinite}
+.sp-barra b{display:block;height:100%;width:40%;background:#fff;animation:spBar 1.2s ease-in-out infinite}
 @keyframes spBar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
-.sp-t{margin:0;font-family:Plex,'IBM Plex Sans',system-ui,sans-serif;font-weight:600;font-size:19px;letter-spacing:0}.sp-t em{font-style:normal;color:#31BD9F}
+.sp-t{margin:0;font-family:Plex,'IBM Plex Sans',system-ui,sans-serif;font-weight:600;font-size:19px;letter-spacing:0}.sp-t em{font-style:normal;color:#fff;font-weight:700}
 .sp-rod{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:11px;color:rgba(255,255,255,.45);letter-spacing:.04em}
 #app:not([hidden])~.splash.ok,#auth:not([hidden])~.splash.ok{opacity:0;visibility:hidden;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.splash::before,.sp-barra b,.sp-in,.sp-pincel{animation:none}}
