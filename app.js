@@ -1139,7 +1139,7 @@ const niverHoje = c => c.nascimento && c.nascimento.slice(5) === hoje().slice(5)
 function barras(dados, rot){ // dados: [{rotulo, v, dica}] — barras verticais simples, uma série
   if(!dados.length) return '';
   const max = Math.max(...dados.map(d => d.v), 1);
-  return `<div class="vbars" role="img" aria-label="${esc(rot)}">${dados.map(d => `<div class="vb" title="${esc(d.dica || (d.rotulo + ': ' + d.v))}"><span class="vv">${d.v === null ? '' : (d.t ?? d.v)}</span><i class="${d.c || ''}" style="height:${d.v ? Math.max(4, d.v / max * 100) : 0}%"></i><span class="vl">${esc(d.rotulo)}</span></div>`).join('')}</div>`;
+  return `<div class="vbars" role="img" aria-label="${esc(rot)}">${dados.map(d => `<div class="vb" tabindex="0" data-dica="${esc(d.dica || (d.rotulo + ': ' + d.v))}"><span class="vv">${d.v === null ? '' : (d.t ?? d.v)}</span><i class="${d.c || ''}" style="height:${d.v ? Math.max(4, d.v / max * 100) : 0}%"></i><span class="vl">${esc(d.rotulo)}</span></div>`).join('')}</div>`;
 }
 function hbarras(dados){
   const max = Math.max(...dados.map(d => d.v), 1);

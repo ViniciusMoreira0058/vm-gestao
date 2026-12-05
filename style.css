@@ -1001,3 +1001,10 @@ dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .cs-ac{display:grid;gap:8px}
 @media(max-width:560px){.cs-b{grid-template-columns:1fr}}
 .cs-cmp p{border-top:1px solid var(--L-bd);padding-top:4px}.cs-cmp p:first-child{border-top:0;color:var(--L-mut);font-size:12px}.cs-cmp b,.cs-cmp em{min-width:90px;text-align:right}
+/* valor ao passar o mouse ou tocar na barra */
+.vb{position:relative;cursor:default;outline:none}
+.vb:hover::after,.vb:focus::after{content:attr(data-dica);position:absolute;bottom:calc(100% - 6px);left:50%;transform:translateX(-50%);background:#0A0A0A;color:#fff;font-size:12.5px;font-weight:600;padding:6px 9px;white-space:nowrap;z-index:6;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.vb:nth-child(-n+2)::after{left:0!important;transform:none!important}
+.vb:nth-last-child(-n+2)::after{left:auto!important;right:0;transform:none!important}
+.vb:hover i,.vb:focus i{filter:brightness(1.35)}
+.vbars{padding-top:28px;height:178px}
