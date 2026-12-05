@@ -46,6 +46,7 @@ const ICONES = {
   bold:'<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"/>',
   cashbarber:'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  comissoes:'<rect x="3" y="6" width="18" height="12" rx="1"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
   disparos:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h6M9 13h4"/>',
   servicos:'<path d="M6 3l6 9 6-9"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 15l3-3 3 3"/>',
   contas:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18"/><path d="M12 12v6M14.2 13.2c-.4-.6-1.2-1-2.2-1-1.2 0-2 .6-2 1.4 0 1.9 4.4.9 4.4 2.8 0 .8-.9 1.5-2.2 1.5-1 0-1.9-.4-2.3-1"/>',
@@ -215,6 +216,7 @@ function tabs(){
   add('financeiro', 'Financeiro', 0);
   if(soDono()) add('contas', 'Contas a pagar', contasOk ? contasAlerta().length : 0);
   if(admin()) add('performance', 'Bold Performance', 0);
+  if(admin()) add('comissoes', 'Comissões', 0);
   if(admin()) add('servicos', 'Serviços e preços', 0);
   else if(meuBarb()) add('meudesempenho', 'Meu desempenho', 0);
   add('cashbarber', 'Relatórios Cash Barber', cbOk && gestao() ? cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).length : 0);
@@ -289,7 +291,7 @@ function equipeAntiga(){
   <h2 class="s">Esperando aprovação</h2><div class="list">${esp.length ? esp.map(linha).join('') : '<div class="empty">Ninguém esperando.</div>'}</div>
   <h2 class="s" style="margin-top:22px">Com acesso</h2><div class="list">${ok.map(linha).join('')}</div>`;
 }
-let finCarr = false, cbCarr = false;
+let finCarr = false, cbCarr = false, comPedCarr = false;
 function render(){
   if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono' || tab === 'painel') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
   if(!bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar') && admin()){ bCmdCarr = true; carregarCmd().then(render); } else if(bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar')) vigiaCmd();
@@ -299,7 +301,8 @@ function render(){
   if(!barbsCarr && tab === 'equipe' && admin()){ barbsCarr = true; Promise.all([carregarBarbs(), finCarr || !pode('financeiro') ? 0 : (finCarr = true, carregarFin()), cbCarr || !gestao() ? 0 : (cbCarr = true, carregarCB())]).then(render); }
   if(!servCarr && tab === 'servicos' && admin()) carregarServicos().then(render);
   if(!contasCarr && (tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()){ contasCarr = true; carregarContas().then(render); }
-  if(!perfCarr && (tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
+  if(!comPedCarr && tab === 'comissoes' && admin()){ comPedCarr = true; carregarPedCom().then(render); }
+  if(!perfCarr && (tab === 'comissoes' || tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
@@ -307,8 +310,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='servicos' ? (admin() ? viewServicos() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'contas' || tab === 'servicos' || tab === 'hoje' || tab === 'novos' || tab === 'disparos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='servicos' ? (admin() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'contas' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'disparos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -2780,7 +2783,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', comissoes: 'Comissões', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
@@ -2868,9 +2871,9 @@ const LIMITE_MANUAL_DIA = 2;
 let bCmd = null, bCmdHoje = 0, bCmdOk = true, bCmdCarr = false, bCmdTimer = null;
 const cmdAtivo = c => c && (c.status === 'pendente' || c.status === 'rodando');
 async function carregarCmd(){
-  const r = await sb.from('bold_comandos').select('*').order('pedido_em', { ascending: false }).range(0, 4);
+  const r = await sb.from('bold_comandos').select('*').order('pedido_em', { ascending: false }).range(0, 9);
   if(r.error){ bCmdOk = !/does not exist|relation|schema cache/i.test(r.error.message); bCmd = null; return; }
-  bCmdOk = true; const ant = bCmd; bCmd = r.data[0] || null;
+  bCmdOk = true; const ant = bCmd; r.data = r.data.filter(x => !ehPedCom(x) && !(comPed && x.id === comPed.id)); bCmd = r.data[0] || null;
   const ini = new Date(hoje() + 'T00:00').getTime(); bCmdHoje = r.data.filter(x => new Date(x.pedido_em).getTime() >= ini && x.status !== 'cancelado').length;
   if(ant && cmdAtivo(ant) && bCmd && bCmd.id === ant.id && !cmdAtivo(bCmd)) toast(bCmd.status === 'ok' ? 'Planilhas atualizadas!' : bCmd.status === 'erro' ? 'Planilhas não atualizadas. Veja no Robô Bold.' : 'Planilhas atualizadas com erro. Veja no Robô Bold.');
   vigiaCmd();
@@ -2904,16 +2907,68 @@ async function pedirAtualizacao(){
 // 2) await window.vmBoldProgresso(p.id, 40, 'Baixando Agendamentos (3 de 11)')  → marca "rodando" e o %
 // 3) no fim: await window.vmBoldRegistrar({...rodada, pedido: p.id}) → fecha o pedido (100%) e manda a notificação
 window.vmBoldPedido = async () => {
-  try{ const r = await sb.from('bold_comandos').select('id,pedido_em,status').eq('status', 'pendente').order('pedido_em', { ascending: true }).range(0, 0);
+  try{ const r = await sb.from('bold_comandos').select('id,pedido_em,status,etapa').eq('status', 'pendente').order('pedido_em', { ascending: true }).range(0, 0);
     if(r.error) return null; const c = r.data[0]; if(!c) return null;
     if(Date.now() - new Date(c.pedido_em) > 6 * 36e5){ await sb.from('bold_comandos').update({ status: 'cancelado', etapa: 'Pedido expirou' }).eq('id', c.id); return null; }
-    return { id: c.id, pedido_em: c.pedido_em }; } catch(x){ return null; }
+    const mc = /^comissoes:(\d{4}-\d{2})/.exec(c.etapa || '');
+    return { id: c.id, pedido_em: c.pedido_em, tipo: mc ? 'comissoes' : 'completa', mes: mc ? mc[1] : null }; } catch(x){ return null; }
 };
 window.vmBoldProgresso = async (id, pct, etapa) => {
   try{ const o = { status: 'rodando', progresso: Math.max(0, Math.min(99, Math.round(Number(pct) || 0))), etapa: String(etapa || '').slice(0, 140) };
     if(o.progresso <= 1) o.iniciado_em = new Date().toISOString();
     const r = await sb.from('bold_comandos').update(o).eq('id', id); return r.error ? { ok: false, erro: r.error.message } : { ok: true }; } catch(x){ return { ok: false, erro: String(x.message || x) }; }
 };
+/* ================= COMISSÕES: número oficial do fechamento do Cash Barber (aba Gerar comissões > Ranking) ================= */
+// O botão "Atualizar comissões" cria um pedido em bold_comandos com etapa 'comissoes:AAAA-MM'. O Bold (no Mac) pega pelo vmBoldPedido(),
+// confere se o fechamento do mês já foi gerado no Cash Barber, grava com_pote/com_servicos/com_produtos em bold_perf_mes
+// e chama window.vmBoldComOficial(mes, { total, n }) para marcar o mês como oficial. Se não houver fechamento, fecha o pedido com o aviso.
+let comMes = '', comPed = null;
+const LIMITE_COM_DIA = 4;
+const ehPedCom = c => /^comissoes:/.test((c && c.etapa) || '');
+const comOficial = () => { try{ return JSON.parse((cfg && cfg.com_oficial) || '{}') || {}; }catch(x){ return {}; } };
+// fim do pedido de comissões: ok true/false e um texto curto (ex.: 'Fechamento de novembro ainda não foi gerado no Cash Barber')
+window.vmBoldComFim = async (id, ok, resumo, mes) => { try{ await sb.from('bold_comandos').update({ status: ok ? 'ok' : 'erro', progresso: 100, etapa: ('comissoes:' + (mes || '') + ' · ' + String(resumo || '')).slice(0, 140), fim: new Date().toISOString() }).eq('id', id); return { ok: true }; }catch(x){ return { ok: false, erro: String(x.message || x) }; } };
+window.vmBoldComOficial = async (mes, info) => {
+  try{ if(!/^\d{4}-\d{2}$/.test(mes || '')) return { ok: false, erro: 'mes inválido' };
+    const r0 = await sb.from('config').select('valor').eq('chave', 'com_oficial'); let o = {}; try{ o = JSON.parse((r0.data && r0.data[0] && r0.data[0].valor) || '{}') || {}; }catch(x){}
+    o[mes] = { em: new Date().toISOString(), total: Number((info && info.total) || 0), n: Number((info && info.n) || 0) };
+    const v = JSON.stringify(o), r = await sb.from('config').upsert({ chave: 'com_oficial', valor: v }, { onConflict: 'chave' }); if(!r.error) cfg.com_oficial = v;
+    return r.error ? { ok: false, erro: r.error.message } : { ok: true }; } catch(x){ return { ok: false, erro: String(x.message || x) }; }
+};
+async function carregarPedCom(){
+  const r2 = await sb.from('bold_comandos').select('*').order('pedido_em', { ascending: false }).range(0, 19);
+  comPed = (r2.data || []).filter(x => ehPedCom(x) || (comPed && x.id === comPed.id))[0] || null;
+  if(comPed && cmdAtivo(comPed)) setTimeout(() => { if(tab === 'comissoes') carregarPedCom().then(render); }, 15000);
+}
+async function pedirComissoes(mes){
+  const ini = new Date(hoje() + 'T00:00').getTime(), r0 = await sb.from('bold_comandos').select('pedido_em,etapa,status').gte('pedido_em', new Date(ini).toISOString()).range(0, 49);
+  if((r0.data || []).filter(x => /^comissoes:/.test(x.etapa || '')).length >= LIMITE_COM_DIA) return toast(`Você já pediu ${LIMITE_COM_DIA} atualizações de comissão hoje.`);
+  const r = await sb.from('bold_comandos').insert({ status: 'pendente', progresso: 0, etapa: 'comissoes:' + mes, pedido_em: new Date().toISOString() }).select();
+  if(r.error) return toast('Erro: ' + r.error.message);
+  comPed = r.data[0]; toast('Pedido enviado para o Bold.'); setTimeout(() => carregarPedCom().then(render), 15000); render();
+}
+function viewComissoes(){
+  const nmM = m => nomeMes(m, 1).replace(/ de \d{4}$/, ''), cab = `<div class="hd"><div><p class="eyebrow">Fechamento do Cash Barber · só você vê</p><h1><em>Comissões</em></h1></div></div>${brush}`;
+  if(!perfCarr || !perfPronto) return cab + carregandoHTML('Carregando as comissões');
+  const meses = [...new Set([anoMes(), ...perf.map(r => r.mes)])].sort().reverse().slice(0, 6);
+  if(!comMes || !meses.includes(comMes)) comMes = new Date().getDate() <= 15 ? addMes(anoMes(), -1) : anoMes();
+  const of = comOficial()[comMes], linhas = perf.filter(r => r.mes === comMes).map(r => { const C = partesCom(r, infoBarb(r.barbeiro, comMes).pct, r.barbeiro); return { n: r.barbeiro, ...C }; }).filter(x => x.total > 0).sort((a, b) => b.total - a.total);
+  const T = k => linhas.reduce((t, x) => t + x[k], 0), ped = comPed && ehPedCom(comPed) ? comPed : null, pedMes = ped ? ((ped.etapa || '').match(/comissoes:(\d{4}-\d{2})/) || [])[1] : '';
+  const pedTxt = !ped ? '' : cmdAtivo(ped) ? `<p class="cm-ped run">${ped.status === 'rodando' ? `O Bold está lendo o fechamento${ped.progresso ? ` (${ped.progresso}%)` : ''}…` : 'Pedido enviado. O Bold confere em até 10 minutos, com o seu Mac ligado.'}</p>`
+    : diasEntre((ped.pedido_em || '').slice(0, 10), hoje()) <= 1 ? `<p class="cm-ped ${ped.status === 'ok' ? 'ok' : 'er'}">Último pedido (${esc(nmM(pedMes || comMes))}): ${esc((ped.etapa || '').replace(/^comissoes:\d{4}-\d{2}\s*·?\s*/, '') || (ped.status === 'ok' ? 'comissões atualizadas' : 'não deu certo'))}</p>` : '';
+  return cab + `<div class="pf-acts pf-topo"><button type="button" class="btn t" data-compede="${comMes}" ${ped && cmdAtivo(ped) ? 'disabled' : ''}>Atualizar comissões de ${esc(nmM(comMes))}</button><button type="button" class="btn pr" data-pfpag="*">PDF de pagamento</button><button type="button" class="btn g" data-pffolha="1">Folha de pagamento do mês</button></div>
+  ${pedTxt}
+  <div class="filt">${meses.map(m => `<button data-commes="${m}" aria-pressed="${m === comMes}">${esc(nmM(m))}${comOficial()[m] ? ' ✓' : ''}</button>`).join('')}</div>
+  <div class="cm-fonte ${of ? 'ok' : 'pre'}">${of ? `<b>Oficial do Cash Barber.</b> Números lidos do fechamento (Gerar comissões > Ranking) em ${esc(new Date(of.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}. É o valor a pagar.`
+    : `<b>Prévia.</b> Conta feita pelos relatórios do dia a dia, pode diferir alguns reais do Cash Barber. Quando você gerar o fechamento de ${esc(nmM(comMes))} no Cash Barber, toque em <b>Atualizar comissões</b>.`}</div>
+  <div class="chart"><h3>Comissões de ${esc(nomeMes(comMes, 1))}</h3>${linhas.length ? `<div class="cm-tab"><table><thead><tr><th>Profissional</th><th>Assinatura</th><th>Comanda</th><th>Produtos</th><th>Total</th></tr></thead><tbody>
+    ${linhas.map(x => `<tr><td>${esc(nomeTela(x.n))}</td><td>${brl(x.pote, 2)}</td><td>${brl(x.av, 2)}</td><td>${brl(x.prod, 2)}</td><td><b>${brl(x.total, 2)}</b></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>Total</td><td>${brl(T('pote'), 2)}</td><td>${brl(T('av'), 2)}</td><td>${brl(T('prod'), 2)}</td><td><b>${brl(T('total'), 2)}</b></td></tr></tfoot></table></div>` : '<p class="vazio">Sem números deste mês ainda.</p>'}</div>
+  <p class="count">Como funciona: 1) no Cash Barber, gere o fechamento do mês (Gestão > Gerar comissões). 2) Aqui, toque em <b>Atualizar comissões</b>. O Bold confere se o fechamento existe, lê os valores de cada barbeiro e o app passa a usar esses números no PDF de pagamento e na folha. Se você lançar ajustes no Cash Barber depois, é só atualizar de novo.</p>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-commes],[data-compede]'); if(!b || !admin()) return;
+  if(b.dataset.commes){ comMes = b.dataset.commes; render(); return; }
+  if(b.dataset.compede){ b.disabled = true; pedirComissoes(b.dataset.compede); } });
 async function fechaPedido(id, st, resumo){
   try{ await sb.from('bold_comandos').update({ status: st, progresso: 100, etapa: String(resumo || '').slice(0, 140), fim: new Date().toISOString() }).eq('id', id); }catch(x){}
 }
@@ -3966,7 +4021,7 @@ function dashDono(){
       for(const I of Is){ const alvo = metaFatDe(I), r = I.r; if(alvo && I.proj < alvo * 0.9 && I.dp >= 5) al.push(['mid', `${I.n}: ritmo de ${brl(I.proj, 0)}, abaixo da meta de ${brl(alvo, 0)}`]);
         if((r.faltas_pct ?? 0) > 5) al.push(['down', `${I.n}: ${fmtNum(r.faltas_pct, 1)}% de faltas`]); if(r.retorno_pct !== null && r.retorno_pct !== undefined && r.retorno_pct < 60) al.push(['down', `${I.n}: retorno de ${fmtNum(r.retorno_pct, 1)}%`]); }
       equipe = `<div class="chart db-eq"><div>${relogio(nota, 'Nota da equipe', 'g')}</div><div class="db-al"><h3>Alertas dos barbeiros</h3>${al.length ? al.slice(0, 6).map(([c, t]) => `<p class="db-a db-a-${c}">${esc(t)}</p>`).join('') : '<p class="vazio">Ninguém fora da meta agora.</p>'}<button type="button" class="lnk" data-tab="performance">abrir Bold Performance</button></div></div>`; } }
-  const at = [['importar', 'Atualizar planilhas', ''], ['', 'Folha de pagamento', 'data-pffolha="1"'], ['performance', 'Bold Performance', ''], ['servicos', 'Serviços e preços', ''], ...(soDono() ? [['contas', 'Contas a pagar', '']] : [])];
+  const at = [['importar', 'Atualizar planilhas', ''], ['', 'Folha de pagamento', 'data-pffolha="1"'], ['comissoes', 'Comissões', ''], ['performance', 'Bold Performance', ''], ['servicos', 'Serviços e preços', ''], ...(soDono() ? [['contas', 'Contas a pagar', '']] : [])];
   return `<div class="db-cards">${cards.join('')}</div>${equipe}<div class="db-at">${at.map(([k, n, x]) => `<button type="button" class="btn g" ${k ? `data-tab="${k}"` : ''} ${x}>${n}</button>`).join('')}</div>`;
 }
 // ---- Celular do barbeiro: só os dados dele ----
