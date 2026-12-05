@@ -3681,7 +3681,19 @@ function mesaDe(nome, mes){
   const lev = L.filter(x => x.rs > 1).sort((a, b) => b.rs - a.rs), tot = lev.reduce((t, x) => t + x.rs, 0);
   const proj = agora ? I.proj : I.fat, falta = I.prox ? Math.max(0, I.prox.min - proj) : 0;
   let acum = 0, chega = 0; for(const x of lev){ if(acum >= falta) break; acum += x.rs; chega++; }
-  return { I, nome, mes, agora, L, lev, tot, com: tot * I.pct / 100, falta, chega: falta && acum >= falta ? chega : 0, ticket };
+  const fatPot = proj + tot, okLider = (r.retorno_pct || 0) > 75 && (r.aval_media || 0) >= 4.9;
+  let nivPot = NIVEIS[0]; for(const x of NIVEIS){ if(fatPot >= x.min && (x.k !== 'lider' || okLider)) nivPot = x; }
+  if(NIVEIS.indexOf(nivPot) < NIVEIS.indexOf(I.nivel)) nivPot = I.nivel;
+  const pctPot = Math.max(nivPot.pct, I.pct), comHoje = proj * I.pct / 100, comPot = fatPot * pctPot / 100;
+  return { I, nome, mes, agora, L, lev, tot, com: tot * I.pct / 100, falta, chega: falta && acum >= falta ? chega : 0, ticket, pot: { fatHoje: proj, fatPot, nivPot, pctPot, comHoje, comPot, ganho: comPot - comHoje, liderTrav: !okLider && fatPot >= NIVEIS[NIVEIS.length - 1].min } };
+}
+function potHTML(Z, eu){
+  const p = Z.pot, mx = Math.max(p.fatPot, 1), mc = Math.max(p.comPot, 1), bar = (t, v, m, c, x) => `<p><span>${t}</span><i><i class="${c}" style="width:${(v / m * 100).toFixed(1)}%"></i></i><b>${brl(v, 0)}</b></p>`;
+  return `<div class="cs-pot"><h3>${eu ? 'Seu potencial' : 'O potencial dele'}</h3><p class="pf-sub">Se ${eu ? 'você resolver' : 'ele resolver'} os pontos abaixo (todos na meta e na média da equipe):</p>
+    <div class="cs-pot-n">${chipNivel(Z.I.nivel, Z.I.pct)}<span>→</span>${chipNivel(p.nivPot, p.pctPot)}</div>
+    <div class="cs-cmpb cs-potb"><small>Faturamento por mês</small>${bar('Hoje', p.fatHoje, mx, 'g')}${bar('Potencial', p.fatPot, mx, 'up')}<small>Comissão por mês</small>${bar('Hoje', p.comHoje, mc, 'g')}${bar('Potencial', p.comPot, mc, 'up')}</div>
+    <p class="pf-big cs-ganho"><b>+ ${brl(p.ganho, 0)}</b> por mês no bolso ${eu ? 'seu' : 'dele'} · <b>+ ${brl(p.ganho * 12, 0)}</b> por ano</p>
+    ${p.liderTrav ? '<p class="pf-sub">Para o Líder ainda precisa de retorno acima de 75% e nota 4,9 nas avaliações.</p>' : ''}<p class="count">Comissão estimada pela % do nível sobre o faturamento${Z.agora ? ' do mês no ritmo atual' : ''}.</p></div>`;
 }
 function mesaHTML(nome, mes, eu){
   const Z = mesaDe(nome, mes); if(!Z) return '';
@@ -3692,7 +3704,8 @@ function mesaHTML(nome, mes, eu){
   return `<div class="chart cs-mesa"><h3>Dinheiro na mesa · ${esc(nomeMes(mes, 1))}</h3>
     <p class="pf-big"><b>${brl(Z.tot, 0)}</b> por mês que ${quem} de faturar</p>
     <p class="pf-sub">${eu ? 'Na sua' : 'Na comissão dele'} (${I.pct}%): <b>${brl(Z.com, 0)} a mais por mês</b>.${Z.falta ? ` Falta ${brl(Z.falta, 0)} para o ${esc(I.prox.nome)}${Z.chega ? `: ${Z.chega === 1 ? 'só a 1ª alavanca já resolve' : `as ${Z.chega} primeiras alavancas resolvem`}` : ''}.` : ''} Comparado com o maior entre a meta e a média da equipe${Z.agora ? ', no ritmo do mês' : ''}.</p>
-    ${hbarras(Z.lev.map(x => ({ rotulo: x.nome, v: Math.round(x.rs), t: brl(x.rs, 0), c: 'down' })))}
+    ${potHTML(Z, eu)}
+    <h3 style="margin-top:6px">Onde está o dinheiro</h3>${hbarras(Z.lev.map(x => ({ rotulo: x.nome, v: Math.round(x.rs), t: brl(x.rs, 0), c: 'down' })))}
     <div class="cs-lev">${Z.lev.map((x, i) => `<div class="cs-lv"><div class="cs-lv-t"><b>${i + 1}. ${esc(x.nome)}</b><span class="t-down">${brl(x.rs, 0)}/mês</span></div>${comp(x)}<p class="cs-acao">${esc(x.acao)}</p></div>`).join('')}</div>
     <p class="count">Estimativa com os números do Cash Barber: ticket médio ${brl(Z.ticket, 0)} por atendimento, extras a ${brl(PRECO_EXTRA, 0)} e produtos pelo preço médio ${eu ? 'que você vende' : 'que ele vende'}.</p></div>`;
 }
@@ -3811,13 +3824,20 @@ async function pdfReuniao(nomes){
       doc.setFont('X', 'bold'); doc.setFontSize(26); doc.setTextColor(...COR.down); doc.text(brl(Z.tot, 0), M, 42); const tw = doc.getTextWidth(brl(Z.tot, 0));
       doc.setFont('X', 'normal'); doc.setFontSize(11); doc.setTextColor(38, 38, 38); doc.text('por mês que ficam na mesa', M + tw + 3, 42);
       y = 50; doc.setFontSize(10.5); const lt = doc.splitTextToSize(`Na comissão (${Z.I.pct}%): ${brl(Z.com, 0)} a mais por mês.${Z.falta ? ` Falta ${brl(Z.falta, 0)} para o ${Z.I.prox.nome}${Z.chega ? (Z.chega === 1 ? ': só a 1ª alavanca já resolve.' : `: as ${Z.chega} primeiras alavancas resolvem.`) : '.'}` : ''}`, W - 2 * M); doc.text(lt, M, y); y += lt.length * 5 + 4;
+      { const pp = Z.pot; doc.setFillColor(246, 246, 246); doc.rect(M, y - 2, W - 2 * M, 46, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 10, 10); doc.text('POTENCIAL: se resolver os pontos abaixo', M + 4, y + 4);
+        const ch = (n, pc, x0) => { const t = `${n.nome} · ${pc}%`; doc.setFontSize(8.5); const w0 = doc.getTextWidth(t) + 5; doc.setFillColor(...(NIVEL_COR[n.k] || NIVEL_COR.base)); doc.rect(x0, y + 7, w0, 5.5, 'F'); doc.setTextColor(255, 255, 255); doc.text(t, x0 + 2.5, y + 10.8); return w0; };
+        const w1 = ch(Z.I.nivel, Z.I.pct, M + 4); doc.setTextColor(90, 90, 90); doc.setFontSize(10); doc.text('→', M + 7 + w1, y + 11); ch(pp.nivPot, pp.pctPot, M + 13 + w1);
+        const bx = M + 44, bl = W - 2 * M - 78; let yy = y + 18;
+        const pb = (t, v, m, c) => { doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(t, M + 4, yy + 2.8); doc.setFillColor(230, 230, 230); doc.rect(bx, yy, bl, 3.6, 'F'); doc.setFillColor(...c); doc.rect(bx, yy, v / m * bl, 3.6, 'F'); doc.setFont('X', 'bold'); doc.setTextColor(38, 38, 38); doc.text(brl(v, 0), W - M - 4, yy + 2.8, { align: 'right' }); yy += 5.4; };
+        pb('Faturamento hoje', pp.fatHoje, pp.fatPot, [189, 189, 189]); pb('Faturamento potencial', pp.fatPot, pp.fatPot, COR.up); pb('Comissão hoje', pp.comHoje, pp.comPot, [189, 189, 189]); pb('Comissão potencial', pp.comPot, pp.comPot, COR.up);
+        doc.setFont('X', 'bold'); doc.setFontSize(12); doc.setTextColor(...COR.up); doc.text(`+ ${brl(pp.ganho, 0)} por mês · + ${brl(pp.ganho * 12, 0)} por ano no bolso dele`, M + 4, yy + 4); y += 52; }
       const mxR = Math.max(...Z.lev.map(x => x.rs), 1), bw = W - 2 * M - 70;
-      for(const x of Z.lev){ doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(38, 38, 38); doc.text(x.nome, M, y + 3.6); doc.setFillColor(...COR.down); doc.rect(M + 42, y, Math.max(1, x.rs / mxR * bw), 5, 'F'); doc.setFont('X', 'bold'); doc.text(brl(x.rs, 0), W - M, y + 3.6, { align: 'right' }); y += 8; }
+      // (o valor de cada alavanca já aparece no título de cada bloco)
       y += 4; const mxOf = x => Math.max(x.v || 0, x.meta || 0, x.eq || 0, x.best || 0) * 1.1 || 1, fv = (x, v) => fmtNum(v, x.dec || 0) + (x.un === '/100' ? ' a cada 100' : '%');
-      Z.lev.forEach((x, i) => { if(y > 255){ rod(`${nome} · 3/3`); doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); y = 22; }
-        doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 7; doc.setFont('X', 'bold'); doc.setFontSize(11.5); doc.setTextColor(10, 10, 10); doc.text(`${i + 1}. ${x.nome}`, M, y); doc.setTextColor(...COR.down); doc.text(brl(x.rs, 0) + '/mês', W - M, y, { align: 'right' }); y += 6;
+      Z.lev.forEach((x, i) => { if(y > 262){ rod(`${nome} · 3/3`); doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); y = 22; }
+        doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6; doc.setFont('X', 'bold'); doc.setFontSize(11.5); doc.setTextColor(10, 10, 10); doc.text(`${i + 1}. ${x.nome}`, M, y); doc.setTextColor(...COR.down); doc.text(brl(x.rs, 0) + '/mês', W - M, y, { align: 'right' }); y += 6;
         if(x.k !== 'vagas') for(const [t, v, c] of [[primeiro(nome), x.v, (x.inv ? x.v <= x.ref : x.v >= x.ref) ? COR.up : COR.down], ['Equipe', x.eq, [189, 189, 189]], ['Melhor mês dele', x.best, [189, 189, 189]], ['Meta', x.meta, [10, 10, 10]]]){ if(v === null || v === undefined) continue;
-          doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(t, M, y + 2.8); doc.setFillColor(241, 241, 241); doc.rect(M + 34, y, W - 2 * M - 64, 3.6, 'F'); doc.setFillColor(...c); doc.rect(M + 34, y, Math.max(0.5, Math.min(1, v / mxOf(x)) * (W - 2 * M - 64)), 3.6, 'F'); doc.setTextColor(38, 38, 38); doc.text(fv(x, v), W - M, y + 2.8, { align: 'right' }); y += 5.2; }
+          doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(t, M, y + 2.8); doc.setFillColor(241, 241, 241); doc.rect(M + 34, y, W - 2 * M - 64, 3.6, 'F'); doc.setFillColor(...c); doc.rect(M + 34, y, Math.max(0.5, Math.min(1, v / mxOf(x)) * (W - 2 * M - 64)), 3.6, 'F'); doc.setTextColor(38, 38, 38); doc.text(fv(x, v), W - M, y + 2.8, { align: 'right' }); y += 4.6; }
         else { doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(x.extraTxt, M, y + 2.8); y += 5.2; }
         y += 1.5; doc.setFillColor(17, 167, 101); const al = doc.splitTextToSize('Ação: ' + x.acao, W - 2 * M - 6); doc.rect(M, y - 1, 1.4, al.length * 4.8 + 1, 'F'); doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(38, 38, 38); doc.text(al, M + 4, y + 2.8); y += al.length * 4.8 + 4; });
       rod(`${nome} · 3/3`);
