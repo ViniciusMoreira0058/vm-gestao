@@ -2075,7 +2075,7 @@ async function carregarAdmin(){
 const diasDesdeBackup = () => { const d = cfg.ultimo_backup; return d ? diasEntre(d.slice(0, 10), hoje()) : null; };
 function viewAdmin(){
   const cab = `<div class="hd"><div><p class="eyebrow">Só dono e admin</p><h1>Adminis<em>tração</em></h1></div></div>${brush}`;
-  if(!adm){ carregarAdmin(); return cab + '<div class="empty">Carregando…</div>'; }
+  if(!adm){ carregarAdmin(); return cab + carregandoHTML('Carregando'); }
   const ub = cfg.ultimo_backup, db = diasDesdeBackup(), mb = adm.tam ? adm.tam / 1048576 : null;
   const linhas = TABELAS.reduce((s, t) => s + (adm.cont[t] || 0), 0);
   const porPapel = k => perfis.filter(p => p.aprovado && p.papel === k).length;
@@ -2418,7 +2418,7 @@ function usosClub(){
   return m;
 }
 function listaUso(){
-  if(!cbCarr) return '<div class="empty">Carregando os atendimentos…</div>';
+  if(!cbCarr) return carregandoHTML('Carregando os atendimentos');
   if(!cbOk) return '<div class="empty">Falta preparar o banco dos relatórios do Cash Barber (schema-cashbarber.sql).</div>';
   const U = usosClub(), meses = Object.keys(U).sort().reverse();
   if(!meses.length) return '<div class="empty">Ainda não há atendimentos de assinante importados. Importe o Relatório 03 (Agendamentos) do Cash Barber.</div>';
@@ -2847,10 +2847,13 @@ const INDIC = [
 ];
 const PRECOS_EXTRAS = [['sobrancelha', 20], ['pezinho', 20], ['hidratação', 35], ['limpeza facial', 48], ['pigmentação da barba', 30]];
 const PRODUTO_DICA = ['pomada All Ways', 75];
-let perf = [], perfDest = [], perfDia = [], perfOk = true, perfCarr = false, perfSub = 'geral', perfMes = '', perfBarb = '', perfVerComo = '', recordeCasa = null;
+let perfPronto = false, perf = [], perfDest = [], perfDia = [], perfOk = true, perfCarr = false, perfSub = 'geral', perfMes = '', perfBarb = '', perfVerComo = '', recordeCasa = null;
 let perfPer = '', perfDe = '', perfAte = '', perfShow = -1;
 let perfSem = [], perfHora = [], perfClub = [], perfAus = [], ausDe = 45, ausAte = 60, ausBarb = '';
 async function carregarPerf(){
+  perfPronto = false; try{ await carregarPerf_(); } finally { perfPronto = true; }
+}
+async function carregarPerf_(){
   const [a, b, c] = await Promise.all([sb.from('bold_perf_mes').select('*').order('mes').range(0, 1999), sb.from('bold_perf_destaques').select('*').order('dia', { ascending: false }).range(0, 999), sb.from('bold_perf_dia').select('*').gte('dia', addDias(hoje(), -400)).order('dia').range(0, 4999)]);
   perfDia = c.error ? [] : c.data;
   const [d2, e2, f2, g2] = await Promise.all([sb.from('bold_perf_semana').select('*').gte('semana', String(+anoMes().slice(0, 4) - 1)).range(0, 4999), sb.from('bold_perf_hora').select('*').gte('mes', addMes(anoMes(), -12)).range(0, 19999), sb.from('bold_perf_club').select('*').gte('mes', addMes(anoMes(), -24)).range(0, 4999), gestao() ? tudo('bold_ausentes', 'codigo,ultima_visita,ultimo_barbeiro,visitas') : { data: [] }]);
@@ -2904,6 +2907,12 @@ function periodoPerf(){
   const mes = perfPer === 'mes' ? anoMes() : perfPer === 'mesAnt' ? addMes(anoMes(), -1) : perfPer.slice(2);
   return { k: perfPer, ini: mes + '-01', fim: mes === anoMes() ? h : ultDia(mes), rot: nomeMes(mes, true), txt: mes === anoMes() ? 'parcial' : 'mês fechado', mes, mensal: true, antIni: addMes(mes, -1) + '-01', antFim: ultDia(addMes(mes, -1)) };
 }
+// tela de carregando de alta performance (pedido dele 05/12): foguete subindo com chama e linhas de velocidade
+const carregandoHTML = (txt = 'Carregando os números') => `<div class="foguete" role="status" aria-live="polite"><div class="fg-ceu"><i></i><i></i><i></i><i></i><i></i></div>
+  <svg class="fg-svg" viewBox="0 0 64 120" aria-hidden="true"><g class="fg-corpo"><path d="M32 4C44 16 48 34 48 54v30H16V54C16 34 20 16 32 4z" fill="#0A0A0A"/><circle cx="32" cy="44" r="7" fill="#fff"/><circle cx="32" cy="44" r="4" fill="#0A0A0A"/>
+  <path d="M16 66 4 84v10l12-6zM48 66l12 18v10l-12-6z" fill="#0A0A0A"/><path d="M26 84h12v6H26z" fill="#737373"/></g>
+  <g class="fg-fogo"><path d="M24 90c0 10 4 18 8 26 4-8 8-16 8-26z" fill="#E5484D"/><path d="M28 90c0 7 2 12 4 17 2-5 4-10 4-17z" fill="#FFDE59"/></g></svg>
+  <p>${esc(txt)}<span class="fg-pt"><b>.</b><b>.</b><b>.</b></span></p></div>`;
 // faturamento do dono (pedido dele 05/12): entra em todo faturamento GERAL, mas nunca em ranking, nota ou média
 const fatDonoMes = mes => perf.filter(r => ehDonoNome(r.barbeiro) && r.mes === mes).reduce((t, r) => t + fatDe(r), 0);
 const fatDonoDias = (ini, fim) => perfDia.filter(d => ehDonoNome(d.barbeiro) && d.dia >= ini && d.dia <= fim).reduce((t, d) => t + Number(d.fat_avulso || 0) + Number(d.fat_produtos || 0), 0);
@@ -3383,7 +3392,7 @@ function abrirMetasCasa(){
 }
 function viewPerf(){
   const cab = `<div class="hd"><div><p class="eyebrow">Níveis, comissão e Nota Bold da equipe · só você vê</p><h1>Bold <em>Performance</em></h1></div></div>${brush}`;
-  if(!perfCarr) return cab + '<p class="lead">Carregando…</p>';
+  if(!perfCarr || !perfPronto) return cab + carregandoHTML();
   if(!perfOk) return cab + `<div class="empty">Falta preparar o banco: rode o arquivo <b>schema-bold-performance.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor</a>.</div>`;
   if(perfVerComo) return `<div class="pf-prev"><span>Prévia: assim o <b>${esc(primeiro(perfVerComo))}</b> vê no celular dele</span><button type="button" class="btn g" id="pfSaiPrev">Voltar</button></div><div class="pf-fone">${viewMeu(perfVerComo, perfMes)}</div>`;
   if(!perf.length && !perfDia.length) return cab + '<div class="empty">Ainda não há números dos barbeiros. O robô Bold vai importar os relatórios do mês do Cash Barber.</div>';
@@ -3607,7 +3616,7 @@ const contasAlerta = () => contasTodas().filter(c => !c.pago_em && c.vencimento 
 function viewContas(){
   const cab = `<div class="hd"><h1>Contas a <em>pagar</em></h1></div>`;
   if(!soDono()) return cab + '<div class="empty">Só o dono vê as contas.</div>';
-  if(!contasCarr) return cab + '<p class="lead">Carregando…</p>';
+  if(!contasCarr) return cab + carregandoHTML('Carregando as contas');
   if(!contasOk) return cab + '<div class="empty">Falta criar a tabela de contas no banco.<br>Rode o arquivo <b>schema-contas-pagar.sql</b> no SQL Editor do Supabase.</div>';
   const mes = contasMes || anoMes(), todas = contasTodas(mes), h = hoje(), semFim = addDias(segunda(h), 6);
   const F = { atrasadas: ['Atrasadas', c => !c.pago_em && c.vencimento < h], semana: ['Esta semana', c => !c.pago_em && c.vencimento >= h && c.vencimento <= semFim], mes: ['Este mês', c => c.vencimento.slice(0, 7) === mes], pagas: ['Pagas', c => c.pago_em && c.vencimento.slice(0, 7) === mes] };
@@ -3900,7 +3909,7 @@ function metaCom(I, mes){
 function viewMeu(nomeForcado, mesF){
   const nome = nomeForcado || meuBarb();
   if(!nome) return '<div class="empty">Sua conta ainda não está ligada ao seu nome de barbeiro. Peça ao Vinicius para ligar em Equipe.</div>';
-  if(!perfCarr) return '<p class="lead">Carregando…</p>';
+  if(!perfCarr || !perfPronto) return carregandoHTML();
   if(!perfOk) return '<div class="empty">Em breve.</div>';
   const ms = [...new Set([...perf.filter(x => x.barbeiro === nome).map(x => x.mes), ...perfDia.filter(x => x.barbeiro === nome).map(x => x.dia.slice(0, 7))])].sort(), mes = mesF || (ms.includes(anoMes()) ? anoMes() : ms[ms.length - 1] || anoMes()), agora = mes === anoMes(), I = infoBarb(nome, mes), r = I.r, d = destaquesDe(nome, mes), dc = dicasPerf(I);
   if(!r) return `<div class="hd"><h1>Olá, <em>${esc(nomeTela(nome))}</em></h1></div><div class="empty">Os números de ${esc(nomeMes(mes, 1))} ainda não chegaram. O robô Bold atualiza todo dia.</div>`;

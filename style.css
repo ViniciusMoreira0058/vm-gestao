@@ -1061,3 +1061,17 @@ dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .splash.fora{opacity:0;visibility:hidden;pointer-events:none}
 .splash{font-family:Plex,'IBM Plex Sans',system-ui,sans-serif}
 .cs-dia{background:#fff;border:1px solid var(--L-bd,#E5E5E5);border-left:3px solid #11A765;padding:10px 14px;margin:10px 0}.cs-dia h3{margin:0 0 4px}.cs-dia p{margin:2px 0}.cs-dia .pf-big b{color:#11A765}.cs-dia small{font-size:13px;color:#737373;font-weight:400}
+/* foguete de carregando */
+.foguete{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 16px 28px;position:relative;overflow:hidden;min-height:230px}
+.fg-svg{width:58px;height:auto;position:relative;z-index:1;animation:fgTreme .12s linear infinite alternate}
+@keyframes fgTreme{from{transform:translate(-.6px,0)}to{transform:translate(.6px,-1px)}}
+.fg-fogo{transform-origin:32px 90px;animation:fgFogo .14s ease-in-out infinite alternate}
+@keyframes fgFogo{from{transform:scaleY(.75)}to{transform:scaleY(1.15)}}
+.fg-ceu{position:absolute;inset:0;pointer-events:none}
+.fg-ceu i{position:absolute;top:-40px;width:2px;height:36px;background:linear-gradient(#0A0A0A00,#0A0A0A55);animation:fgRisco 0.9s linear infinite}
+.fg-ceu i:nth-child(1){left:calc(50% - 60px);animation-delay:0s}.fg-ceu i:nth-child(2){left:calc(50% + 48px);animation-delay:.3s;height:50px}.fg-ceu i:nth-child(3){left:calc(50% - 30px);animation-delay:.55s;height:24px}.fg-ceu i:nth-child(4){left:calc(50% + 78px);animation-delay:.15s;height:30px}.fg-ceu i:nth-child(5){left:calc(50% - 92px);animation-delay:.7s;height:44px}
+@keyframes fgRisco{from{transform:translateY(0)}to{transform:translateY(300px)}}
+.foguete p{margin:12px 0 0;font-size:14px;font-weight:600;color:#0A0A0A;position:relative;z-index:1}
+.fg-pt b{animation:fgPt 1.2s infinite;opacity:0}.fg-pt b:nth-child(2){animation-delay:.2s}.fg-pt b:nth-child(3){animation-delay:.4s}
+@keyframes fgPt{0%,20%{opacity:0}50%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fg-svg,.fg-fogo,.fg-ceu i,.fg-pt b{animation:none;opacity:1}}
