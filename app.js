@@ -3149,6 +3149,19 @@ function viewCasa(P){
   let corpo = `<h2 class="s">Metas da barbearia · ${esc(nomeMes(mes, 1))}</h2><div class="chart cs-metas">${linhas}
     ${temMeta ? '' : '<p class="pf-sub">Defina as metas do mês para ver quanto falta e o ritmo por dia. Sem meta, o app mostra só onde o mês vai fechar no ritmo atual.</p>'}
     <p class="pf-sub">${D.temFin ? 'Faturamento igual ao Cash Barber (Relatório Faturamento).' : 'Faturamento só dos barbeiros (importe o Financeiro para ver a casa toda).'} O tracinho mostra onde deveria estar hoje.</p></div>`;
+  // 1b) melhor mês como referência
+  const nomesR = barbsPerf(), porM = {};
+  for(const r of perf){ if(!nomesR.includes(r.barbeiro) || r.mes >= anoMes()) continue; const x = porM[r.mes] || (porM[r.mes] = { mes: r.mes, fat: 0, at: 0, ex: 0, pr: 0, n: 0, ret: [], club: 0 }); x.fat += fatDe(r); x.at += Number(r.atendimentos || 0); x.ex += Number(r.extras || 0); x.pr += Number(r.produtos_qtd || 0); x.n++; if(r.retorno_pct !== null && r.retorno_pct !== undefined) x.ret.push(Number(r.retorno_pct)); }
+  for(const x of Object.values(porM)) x.club = perfClub.filter(c => c.mes === x.mes).reduce((t, c) => t + Number(c.qtd || 0), 0);
+  const best = Object.values(porM).sort((a, b) => b.fat - a.fat)[0];
+  if(best && best.mes !== mes){
+    const pjB = D.proj(D.barbFat), pB = Math.round(pjB / best.fat * 100), retB = best.ret.length ? best.ret.reduce((t, v) => t + v, 0) / best.ret.length : null;
+    const cmp = (rot, vB, vA, f) => `<p><span>${rot}</span><b>${f(vB)}</b><em>${vA === null ? '–' : f(vA)}</em></p>`;
+    const atA = D.proj(D.at), retA = D.Ms.filter(I => I.r.retorno_pct != null), retAm = retA.length ? retA.reduce((t, I) => t + Number(I.r.retorno_pct), 0) / retA.length : null;
+    corpo += `<h2 class="s">Melhor mês dos barbeiros: ${esc(nomeMes(best.mes, 1))}</h2><div class="chart"><p class="pf-big"><b>${brl(best.fat, 0)}</b> · ${D.agora ? `este mês no ritmo atual: ${brl(pjB, 0)} (<b class="t-${pB >= 100 ? 'up' : pB >= 90 ? 'mid' : 'down'}">${pB}%</b>)` : `${esc(nomeMes(mes))}: ${brl(D.barbFat, 0)} (${pB}%)`}</p>
+      <div class="cs-rk cs-cmp"><p><span></span><b>${esc(nomeMes(best.mes))}</b><em>${D.agora ? 'ritmo de agora' : esc(nomeMes(mes))}</em></p>${cmp('Barbeiros', best.n, nB, fmtNum)}${cmp('Atendimentos', best.at, Math.round(atA), fmtNum)}${cmp('Ticket por atendimento', best.at ? best.fat / best.at : 0, D.at ? D.barbFat / D.at : null, v => brl(v, 0))}${cmp('Extras a cada 100', best.at ? best.ex / best.at * 100 : 0, D.at ? D.real.extras / D.at * 100 : null, v => fmtNum(v, 0))}${cmp('Produtos a cada 100', best.at ? best.pr / best.at * 100 : 0, D.at ? D.real.produtos / D.at * 100 : null, v => fmtNum(v, 1))}${retB !== null ? cmp('Retorno médio', retB, retAm, v => fmtNum(v, 0) + '%') : ''}${best.club || D.real.assinantes ? cmp('Vendas do VM Club', best.club, Math.round(D.proj(D.real.assinantes)), fmtNum) : ''}</div>
+      <p class="pf-sub">Use o melhor mês como piso da meta: repetir esses números já leva ao recorde. Faturamento só dos barbeiros (sem o dono), meses fechados.</p></div>`;
+  }
   // 2) como chegar lá
   const mf = Number(meta.fat || 0);
   if(D.agora && nB){
@@ -3162,9 +3175,10 @@ function viewCasa(P){
   // 3) barbeiros x próximo nível
   const bl = D.Ms.map(I => { const alvo = I.prox ? I.prox.min : I.nivel.min, esp = alvo * (D.agora ? D.dp / DIAS_TRAB_MES : 1), pr = esp ? Math.round(I.fat / esp * 100) : 100;
     const fracos = ['extras', 'prod', 'retorno'].map(k => INDIC.find(x => x.k === k)).filter(x => { const v = valorInd(I.r, x.k); return v !== null && v < x.meta; }).map(x => x.k === 'prod' ? 'produtos' : x.k);
-    return { I, alvo, pr, fracos, falta: Math.max(0, alvo - I.fat) }; }).sort((a, b) => a.pr - b.pr);
-  corpo += `<h2 class="s">Barbeiros x meta (próximo nível)</h2><div class="chart cs-bb">${bl.map(({ I, alvo, pr, fracos, falta }) => { const c = pr >= 100 ? 'up' : pr >= 85 ? 'mid' : 'down';
-    return `<button type="button" class="cs-b" data-pfver="${esc(I.n)}"><span class="cs-b-n"><b>${esc(I.n)}</b>${chipNivel(I.nivel)}<small>meta: ${esc((I.prox || I.nivel).nome)} ${brl(alvo, 0)}</small></span>
+    const rb = perf.filter(r => r.barbeiro === I.n && r.mes < anoMes()).sort((a, b) => fatDe(b) - fatDe(a))[0];
+    return { I, alvo, pr, fracos, falta: Math.max(0, alvo - I.fat), rb }; }).sort((a, b) => a.pr - b.pr);
+  corpo += `<h2 class="s">Barbeiros x meta (próximo nível)</h2><div class="chart cs-bb">${bl.map(({ I, alvo, pr, fracos, falta, rb }) => { const c = pr >= 100 ? 'up' : pr >= 85 ? 'mid' : 'down';
+    return `<button type="button" class="cs-b" data-pfver="${esc(I.n)}"><span class="cs-b-n"><b>${esc(I.n)}</b>${chipNivel(I.nivel)}<small>meta: ${esc((I.prox || I.nivel).nome)} ${brl(alvo, 0)}${rb ? ` · recorde dele: ${brl(fatDe(rb), 0)} (${esc(nomeMes(rb.mes))})` : ''}</small></span>
       <span class="cs-b-m"><span class="pf-barra"><i class="${c === 'up' ? '' : c}" style="width:${Math.min(100, pr)}%"></i></span><small class="t-${c}">${pr >= 100 ? 'no ritmo' : 'abaixo do ritmo'} · ${pr}%${falta && D.agora ? ` · faltam ${brl(falta, 0)} (${brl(falta / Math.max(1, D.resta), 0)}/dia)` : ''}</small>
       ${fracos.length ? `<small>Melhorar: ${fracos.map(esc).join(', ')}</small>` : '<small>Atitudes na meta</small>'}</span></button>`; }).join('')}</div>`;
   // 4) o que mais vende
