@@ -3821,14 +3821,16 @@ function mesaDe(nome, mes){
   const L = [];
   // alvo alcançável e que só depende dele: o melhor entre o melhor mês dele e os 25% melhores da equipe
   const add = (k, nome2, meta, inv, fn) => { const v = valorIndX(r, k); if(v === null || v === undefined || isNaN(v)) return; const e = media(k), b = melhor(k, inv), t = p75(k, inv);
-    const cands = [b, t].filter(x => x !== null && x !== undefined); const ref = cands.length ? (inv ? Math.min(...cands) : Math.max(...cands)) : meta, gap = inv ? v - ref : ref - v;
-    const o = { k, nome: nome2, v, meta, eq: e, best: b, top: t, ref, inv, gap: Math.max(0, gap) }; Object.assign(o, fn(o)); L.push(o); };
-  add('extras', 'Serviços extras', 30, false, o => { const un = o.gap / 100 * at; return { rs: un * PRECO_EXTRA, un: '/100', acao: `+${Math.max(1, Math.round(un / sem))} extras por semana: ofereça sobrancelha ou pezinho em todo corte (média ${brl(PRECO_EXTRA, 0)} cada).` }; });
-  add('prod', 'Produtos', 5, false, o => { const un = o.gap / 100 * at; return { rs: un * precoP, un: '/100', dec: 1, acao: `+${Math.max(1, Math.round(un / sem))} produto${Math.round(un / sem) > 1 ? 's' : ''} por semana: no fim do corte, passe a pomada no cliente e mostre o pote (média ${brl(precoP, 0)}).` }; });
-  add('retorno', 'Retorno de clientes', 70, false, o => { const cl = o.gap / 100 * at; return { rs: cl * ticket, un: '%', acao: `+${Math.max(1, Math.round(cl))} clientes voltando por mês: atendimento caprichado, mensagem no WhatsApp no 20º dia sem vir e chamar os ausentes de 35 dias.` }; });
-  add('faltas', 'Faltas de clientes', 3, true, o => { const f = o.gap / 100 * at; return { rs: f * ticket, un: '%', dec: 1, acao: `−${Math.max(1, Math.round(f))} faltas por mês: confirme no WhatsApp na véspera e mande lembrete 2 horas antes.` }; });
+    const cands = [b, t].filter(x => x !== null && x !== undefined); const cheio = cands.length ? (inv ? Math.min(...cands) : Math.max(...cands)) : meta;
+    // alvo do mês = metade do caminho até o alvo final (pedido dele 05/12: somar tudo no alvo cheio ficava exagerado)
+    const ref = (inv ? cheio < v : cheio > v) ? v + (cheio - v) / 2 : cheio, gap = inv ? v - ref : ref - v;
+    const o = { k, nome: nome2, v, meta, eq: e, best: b, top: t, ref, cheio, inv, gap: Math.max(0, gap) }; Object.assign(o, fn(o)); L.push(o); };
+  add('extras', 'Serviços extras', 30, false, o => { const un = o.gap / 100 * at; return { qtd: un, rs: un * PRECO_EXTRA, un: '/100', acao: `+${Math.max(1, Math.round(un / sem))} extras por semana: ofereça sobrancelha ou pezinho em todo corte (média ${brl(PRECO_EXTRA, 0)} cada).` }; });
+  add('prod', 'Produtos', 5, false, o => { const un = o.gap / 100 * at; return { qtd: un, rs: un * precoP, un: '/100', dec: 1, acao: `+${Math.max(1, Math.round(un / sem))} produto${Math.round(un / sem) > 1 ? 's' : ''} por semana: no fim do corte, passe a pomada no cliente e mostre o pote (média ${brl(precoP, 0)}).` }; });
+  add('retorno', 'Retorno de clientes', 70, false, o => { const cl = o.gap / 100 * at; return { qtd: cl, rs: cl * ticket, un: '%', acao: `+${Math.max(1, Math.round(cl))} clientes voltando por mês: atendimento caprichado, mensagem no WhatsApp no 20º dia sem vir e chamar os ausentes de 35 dias.` }; });
+  add('faltas', 'Faltas de clientes', 3, true, o => { const f = o.gap / 100 * at; return { qtd: f, rs: f * ticket, un: '%', dec: 1, acao: `−${Math.max(1, Math.round(f))} faltas por mês: confirme no WhatsApp na véspera e mande lembrete 2 horas antes.` }; });
   add('pordia', 'Atendimentos por dia (encaixes)', 12, false, o => { const un = o.gap * (Number(r.dias_trabalhados) || diasPassados(mes)); return { rs: un * ticket, un: '', dec: 1, acao: `+${fmtNum(Math.max(0.5, Math.round(o.gap * 2) / 2), 1)} atendimento por dia: aceite encaixes, comece na hora e mantenha o tempo do corte (${Math.round(un)} a mais no mês).` }; });
-  { const o = L.find(x => x.k === 'pordia'); if(o){ if(o.best === null || o.best === undefined) L.splice(L.indexOf(o), 1); else { const d = Number(r.dias_trabalhados) || diasPassados(mes); o.top = null; o.ref = o.best; o.gap = Math.max(0, o.best - o.v); o.rs = o.gap * d * ticket; o.acao = `+${fmtNum(Math.max(0.5, Math.round(o.gap * 2) / 2), 1)} atendimento por dia, como no melhor mês: aceite encaixes, comece na hora e mantenha o tempo do corte.`; } } }
+  { const o = L.find(x => x.k === 'pordia'); if(o){ if(o.best === null || o.best === undefined) L.splice(L.indexOf(o), 1); else { const d = Number(r.dias_trabalhados) || diasPassados(mes); o.top = null; o.cheio = o.best; o.ref = o.best > o.v ? o.v + (o.best - o.v) / 2 : o.best; o.gap = Math.max(0, o.ref - o.v); o.qtd = o.gap * d; o.rs = o.gap * d * ticket; o.acao = `+${fmtNum(Math.max(0.5, Math.round(o.gap * 2) / 2), 1)} atendimento por dia, como no melhor mês: aceite encaixes, comece na hora e mantenha o tempo do corte.`; } } }
   if(!agora) add('dias', 'Dias trabalhados (faltas e folgas extras)', DIAS_TRAB_MES, false, o => ({ rs: o.gap * (I.fat / Math.max(1, o.v)), un: ' dias', acao: `+${Math.round(o.gap)} dia${Math.round(o.gap) > 1 ? 's' : ''} de agenda no mês: evite folgas fora da escala e faltas.` }));
   const semRS = [], alvoU = k => { const c = [melhor(k), p75(k)].filter(x => x !== null && x !== undefined); return c.length ? Math.max(...c) : null; };
   const club = valorIndX(r, 'club'), cR = alvoU('club'); if(club !== null && club !== undefined && cR !== null && cR > club) semRS.push(['Vendas do VM Club', `${fmtNum(club)} no mês, alvo ${fmtNum(Math.round(cR))}. Ofereça o plano a todo avulso que veio 2 vezes no mês.`]);
@@ -3840,14 +3842,29 @@ function mesaDe(nome, mes){
   let nivPot = NIVEIS[0]; for(const x of NIVEIS){ if(fatPot * fator >= x.min && (x.k !== 'lider' || okLider)) nivPot = x; }
   if(NIVEIS.indexOf(nivPot) < NIVEIS.indexOf(I.nivel)) nivPot = I.nivel;
   const pctPot = Math.max(nivPot.pct, I.pct), comHoje = I.comissao, comPot = I.comissao + tot * pctPot / 100 + fatFez * (pctPot - I.pct) / 100;
-  return { I, nome, mes, agora, L, lev, tot, com: tot * I.pct / 100, falta, chega: falta && acum >= falta ? chega : 0, ticket, semRS, fator, pot: { fatHoje: fatFez, fatPot, nivPot, pctPot, comHoje, comPot, ganho: comPot - comHoje, liderTrav: !okLider && fatPot * fator >= NIVEIS[NIVEIS.length - 1].min } };
+  const diasT = Math.max(1, Number(r.dias_trabalhados) || diasPassados(mes));
+  return { I, nome, mes, agora, L, lev, tot, diasT, com: tot * I.pct / 100, falta, chega: falta && acum >= falta ? chega : 0, ticket, semRS, fator, pot: { fatHoje: fatFez, fatPot, nivPot, pctPot, comHoje, comPot, ganho: comPot - comHoje, liderTrav: !okLider && fatPot * fator >= NIVEIS[NIVEIS.length - 1].min } };
 }
+// "no dia a dia": o alvo do mês traduzido em ações por dia e comissão por dia
+function diaADia(Z){
+  const d = Z.diasT, q = k => (Z.lev.find(x => x.k === k) || {}).qtd || 0, it = [];
+  const ex = q('extras') / d, pr = q('prod') / d, at = q('pordia') / d, rt = q('retorno'), fa = q('faltas');
+  const fx = v => v >= 0.95 ? fmtNum(Math.round(v)) : fmtNum(Math.max(0.5, Math.round(v * 2) / 2), 1);
+  if(ex >= 0.2) it.push(`${fx(ex)} extra${ex >= 1.5 ? 's' : ''} a mais por dia`); else if(q('extras') >= 1) it.push(`${fmtNum(Math.ceil(q('extras') / (d / 6)))} extra${q('extras') / (d / 6) > 1 ? 's' : ''} a mais por semana`);
+  if(pr >= 0.2) it.push(`${fx(pr)} produto${pr >= 1.5 ? 's' : ''} a mais por dia`); else if(q('prod') >= 1) it.push(`${fmtNum(Math.ceil(q('prod') / (d / 6)))} produto${q('prod') / (d / 6) > 1 ? 's' : ''} a mais por semana`);
+  if(at >= 0.2) it.push(`${fx(at)} atendimento a mais por dia`);
+  if(rt >= 1) it.push(`${fmtNum(Math.round(rt))} cliente${Math.round(rt) > 1 ? 's' : ''} a mais voltando no mês`);
+  if(fa >= 1) it.push(`${fmtNum(Math.round(fa))} falta${Math.round(fa) > 1 ? 's' : ''} a menos no mês`);
+  return { it, comDia: Z.tot * Z.pot.pctPot / 100 / d, fatDia: Z.tot / d };
+}
+function diaHTML(Z, eu){ const D = diaADia(Z); if(!D.it.length) return '';
+  return `<div class="cs-dia"><h3>No dia a dia</h3><p>${D.it.map(esc).join(' · ')}</p><p class="pf-big"><b>+ ${brl(D.comDia, 0)}</b> de comissão por dia ${eu ? 'pra você' : 'pra ele'}${eu ? '' : ` <small>(+ ${brl(D.fatDia, 0)} de faturamento por dia)</small>`}</p></div>`; }
 function potHTML(Z, eu){
   const p = Z.pot, mx = Math.max(p.fatPot, 1), mc = Math.max(p.comPot, 1), per = Z.agora ? `em ${nomeMes(Z.mes)} até hoje` : `em ${nomeMes(Z.mes, 1)}`, bar = (t, v, m, c) => `<p><span>${t}</span><i><i class="${c}" style="width:${(v / m * 100).toFixed(1)}%"></i></i><b>${brl(v, 0)}</b></p>`;
-  return `<div class="cs-pot"><h3>${eu ? 'Sua comissão x quanto poderia ganhar' : 'Quanto fez x quanto poderia ter feito'}</h3><p class="pf-sub">${esc(per)}, se ${eu ? 'você tivesse' : 'ele tivesse'} chegado no alvo de cada ponto abaixo:</p>
+  return `<div class="cs-pot"><h3>${eu ? 'Sua comissão x quanto poderia ganhar' : 'Quanto fez x quanto poderia ter feito'}</h3><p class="pf-sub">${esc(per)}, se ${eu ? 'você tivesse' : 'ele tivesse'} chegado no alvo do mês de cada ponto abaixo (metade do caminho até o alvo final):</p>
     <div class="cs-pot-n">${chipNivel(Z.I.nivel, Z.I.pct)}<span>→</span>${chipNivel(p.nivPot, p.pctPot)}</div>
     <div class="cs-cmpb cs-potb">${eu ? '' : `<small>Faturamento</small>${bar('Fez', p.fatHoje, mx, 'g')}${bar('Poderia', p.fatPot, mx, 'up')}`}<small>Comissão</small>${bar('Recebe', p.comHoje, mc, 'g')}${bar('Poderia', p.comPot, mc, 'up')}</div>
-    <p class="pf-big cs-ganho"><b>+ ${brl(p.ganho, 0)}</b> a mais no bolso ${eu ? 'seu' : 'dele'} ${esc(per)} · cerca de <b>+ ${brl(p.ganho * Z.fator * 12, 0)}</b> por ano</p>
+    <p class="pf-big cs-ganho"><b>+ ${brl(p.ganho, 0)}</b> a mais no bolso ${eu ? 'seu' : 'dele'} ${esc(per)}</p>
     ${p.liderTrav ? '<p class="pf-sub">Para o Líder ainda precisa de retorno acima de 75% e nota 4,9 nas avaliações.</p>' : ''}<p class="count">${Z.I.comReal ? 'Comissão de hoje do Cash Barber' : 'Comissão estimada pela %'}; a diferença usa a % do nível que ${eu ? 'você alcançaria' : 'ele alcançaria'}.</p></div>`;
 }
 function mesaHTML(nome, mes, eu){
@@ -3855,12 +3872,12 @@ function mesaHTML(nome, mes, eu){
   const { I } = Z, quem = eu ? 'você deixa' : `${esc(primeiro(nome))} deixa`, fv = (x, v) => v === null || v === undefined ? '–' : fmtNum(v, x.dec || 0) + (x.un === '%' ? '%' : '');
   if(!Z.lev.length) return `<div class="chart cs-mesa"><h3>Dinheiro na mesa</h3><p class="pf-big"><b>R$ 0</b></p><p class="pf-sub">Todos os indicadores estão na meta e acima da média da equipe. ${eu ? 'Continue assim!' : ''}</p></div>`;
   const vv = v => eu ? v * I.pct / 100 : v; // barbeiro vê tudo em comissão
-  const mxOf = x => Math.max(x.v || 0, x.ref || 0, x.eq || 0, x.best || 0, x.top || 0) * 1.1 || 1;
-  const comp = x => `<div class="cs-cmpb">${[[eu ? 'Você' : primeiro(nome), x.v, x.inv ? (x.v <= x.ref ? 'up' : 'down') : (x.v >= x.ref ? 'up' : 'down')], ['Equipe', x.eq, 'g'], [eu ? 'Seu melhor mês' : 'Melhor mês dele', x.best, 'g'], ['25% melhores da equipe', x.top, 'g'], ['Alvo alcançável', x.ref, 'm']].filter(y => y[1] !== null && y[1] !== undefined).map(([t, v, c]) => `<p><span>${esc(t)}</span><i><i class="${c}" style="width:${Math.min(100, v / mxOf(x) * 100).toFixed(1)}%"></i></i><b>${fv(x, v)}</b></p>`).join('')}</div>`;
+  const mxOf = x => Math.max(x.v || 0, x.ref || 0, x.cheio || 0, x.eq || 0, x.best || 0, x.top || 0) * 1.1 || 1;
+  const comp = x => `<div class="cs-cmpb">${[[eu ? 'Você' : primeiro(nome), x.v, x.inv ? (x.v <= x.ref ? 'up' : 'down') : (x.v >= x.ref ? 'up' : 'down')], ['Equipe', x.eq, 'g'], [eu ? 'Seu melhor mês' : 'Melhor mês dele', x.best, 'g'], ['25% melhores da equipe', x.top, 'g'], ['Alvo final', x.cheio, 'g'], ['Alvo do mês', x.ref, 'm']].filter(y => y[1] !== null && y[1] !== undefined).map(([t, v, c]) => `<p><span>${esc(t)}</span><i><i class="${c}" style="width:${Math.min(100, v / mxOf(x) * 100).toFixed(1)}%"></i></i><b>${fv(x, v)}</b></p>`).join('')}</div>`;
   return `<div class="chart cs-mesa"><h3>Dinheiro na mesa · ${esc(nomeMes(mes, 1))}</h3>
     <p class="pf-big"><b>${brl(vv(Z.tot), 0)}</b> ${eu ? 'de comissão que você deixa de ganhar' : `que ${quem} de faturar`} ${Z.agora ? `em ${esc(nomeMes(mes))} até hoje` : `em ${esc(nomeMes(mes, 1))}`}</p>
-    <p class="pf-sub">${eu ? '' : `Na comissão dele (${I.pct}%): <b>${brl(Z.com, 0)} a mais</b>.`}${Z.falta && !eu ? ` Falta ${brl(Z.falta, 0)} para o ${esc(I.prox.nome)}${Z.chega ? `: ${Z.chega === 1 ? 'só a 1ª alavanca já resolve' : `as ${Z.chega} primeiras alavancas resolvem`}` : ''}.` : ''} Só conta o que depende ${eu ? 'de você' : 'dele'}. O alvo de cada ponto é alcançável: o melhor entre ${eu ? 'o seu melhor mês' : 'o melhor mês dele'} e os 25% melhores da equipe.</p>
-    ${potHTML(Z, eu)}
+    <p class="pf-sub">${eu ? '' : `Na comissão dele (${I.pct}%): <b>${brl(Z.com, 0)} a mais</b>.`}${Z.falta && !eu ? ` Falta ${brl(Z.falta, 0)} para o ${esc(I.prox.nome)}${Z.chega ? `: ${Z.chega === 1 ? 'só a 1ª alavanca já resolve' : `as ${Z.chega} primeiras alavancas resolvem`}` : ''}.` : ''} Só conta o que depende ${eu ? 'de você' : 'dele'}. O alvo do mês é <b>metade do caminho</b> até o alvo final (o melhor entre ${eu ? 'o seu melhor mês' : 'o melhor mês dele'} e os 25% melhores da equipe): dá para chegar em um mês.</p>
+    ${diaHTML(Z, eu)}${potHTML(Z, eu)}
     <h3 style="margin-top:6px">Onde está o dinheiro</h3>${hbarras(Z.lev.map(x => ({ rotulo: x.nome, v: Math.round(vv(x.rs)), t: brl(vv(x.rs), 0), c: 'down' })))}
     <div class="cs-lev">${Z.lev.map((x, i) => `<div class="cs-lv"><div class="cs-lv-t"><b>${i + 1}. ${esc(x.nome)}</b><span class="t-down">${brl(vv(x.rs), 0)}${eu ? ' pra você' : ''}</span></div>${comp(x)}<p class="cs-acao">${esc(x.acao)}</p></div>`).join('')}</div>
     ${Z.semRS.length ? `<div class="cs-lv"><div class="cs-lv-t"><b>Também depende ${eu ? 'de você' : 'dele'}</b></div>${Z.semRS.map(([t, d]) => `<p class="pf-sub"><b>${esc(t)}:</b> ${esc(d)}</p>`).join('')}</div>` : ''}
@@ -4024,7 +4041,7 @@ async function pdfReuniao(nomes){
       doc.setFont('X', 'bold'); doc.setFontSize(26); doc.setTextColor(...COR.down); doc.text(brl(Z.tot, 0), M, 42); const tw = doc.getTextWidth(brl(Z.tot, 0));
       doc.setFont('X', 'normal'); doc.setFontSize(11); doc.setTextColor(38, 38, 38); doc.text(Z.agora ? `ficaram na mesa em ${nomeMes(Z.mes)} até hoje` : `ficaram na mesa em ${nomeMes(Z.mes)}`, M + tw + 3, 42);
       y = 50; doc.setFontSize(10.5); const lt = doc.splitTextToSize(`Na comissão (${Z.I.pct}%): ${brl(Z.com, 0)} a mais.${Z.falta ? ` Falta ${brl(Z.falta, 0)} para o ${Z.I.prox.nome}${Z.chega ? (Z.chega === 1 ? ': só a 1ª alavanca já resolve.' : `: as ${Z.chega} primeiras alavancas resolvem.`) : '.'}` : ''}`, W - 2 * M); doc.text(lt, M, y); y += lt.length * 5 + 4;
-      { const pp = Z.pot; doc.setFillColor(246, 246, 246); doc.rect(M, y - 2, W - 2 * M, 46, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 10, 10); doc.text('FEZ x PODERIA TER FEITO (chegando no alvo de cada ponto abaixo)', M + 4, y + 4);
+      { const pp = Z.pot; doc.setFillColor(246, 246, 246); doc.rect(M, y - 2, W - 2 * M, 46, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 10, 10); doc.text('FEZ x PODERIA TER FEITO (alvo do mês: metade do caminho)', M + 4, y + 4);
         const ch = (n, pc, x0) => { const t = `${n.nome} · ${pc}%`; doc.setFontSize(8.5); const w0 = doc.getTextWidth(t) + 5; doc.setFillColor(...(NIVEL_COR[n.k] || NIVEL_COR.base)); doc.rect(x0, y + 7, w0, 5.5, 'F'); doc.setTextColor(255, 255, 255); doc.text(t, x0 + 2.5, y + 10.8); return w0; };
         const w1 = ch(Z.I.nivel, Z.I.pct, M + 4); doc.setTextColor(90, 90, 90); doc.setFontSize(10); doc.text('→', M + 7 + w1, y + 11); ch(pp.nivPot, pp.pctPot, M + 13 + w1);
         const bx = M + 44, bl = W - 2 * M - 78; let yy = y + 18;
@@ -4034,10 +4051,10 @@ async function pdfReuniao(nomes){
       const mxR = Math.max(...Z.lev.map(x => x.rs), 1), bw = W - 2 * M - 70;
       // (o valor de cada alavanca já aparece no título de cada bloco)
       y += 4; const mxOf = x => Math.max(x.v || 0, x.ref || 0, x.eq || 0, x.best || 0, x.top || 0) * 1.1 || 1, fv = (x, v) => fmtNum(v, x.dec || 0) + (x.un === '/100' ? ' a cada 100' : x.un === '%' ? '%' : x.un || '');
-      Z.lev.forEach((x, i) => { if(i >= 3){ doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6; doc.setFont('X', 'bold'); doc.setFontSize(10.5); doc.setTextColor(10, 10, 10); doc.text(`${i + 1}. ${x.nome}`, M, y); doc.setTextColor(...COR.down); doc.text(brl(x.rs, 0), W - M, y, { align: 'right' }); y += 5; doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(60, 60, 60); const al2 = doc.splitTextToSize(`${fv(x, x.v)} (alvo ${fv(x, x.ref)}). ${x.acao}`, W - 2 * M); doc.text(al2, M, y); y += al2.length * 4.4 + 2; return; }
+      Z.lev.forEach((x, i) => { if(i >= 3){ doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6; doc.setFont('X', 'bold'); doc.setFontSize(10.5); doc.setTextColor(10, 10, 10); doc.text(`${i + 1}. ${x.nome}`, M, y); doc.setTextColor(...COR.down); doc.text(brl(x.rs, 0), W - M, y, { align: 'right' }); y += 5; doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(60, 60, 60); const al2 = doc.splitTextToSize(`${fv(x, x.v)} (alvo do mês ${fv(x, x.ref)}). ${x.acao}`, W - 2 * M); doc.text(al2, M, y); y += al2.length * 4.4 + 2; return; }
         if(y > 262){ rod(`${nome} · ${pZ}/${tp}`); doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); y = 22; }
         doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6; doc.setFont('X', 'bold'); doc.setFontSize(11.5); doc.setTextColor(10, 10, 10); doc.text(`${i + 1}. ${x.nome}`, M, y); doc.setTextColor(...COR.down); doc.text(brl(x.rs, 0), W - M, y, { align: 'right' }); y += 6;
-        for(const [t, v, c] of [[primeiro(nome), x.v, (x.inv ? x.v <= x.ref : x.v >= x.ref) ? COR.up : COR.down], ['Equipe', x.eq, [189, 189, 189]], ['Melhor mês dele', x.best, [189, 189, 189]], ['Alvo alcançável', x.ref, [10, 10, 10]]]){ if(v === null || v === undefined) continue;
+        for(const [t, v, c] of [[primeiro(nome), x.v, (x.inv ? x.v <= x.ref : x.v >= x.ref) ? COR.up : COR.down], ['Equipe', x.eq, [189, 189, 189]], ['Melhor mês dele', x.best, [189, 189, 189]], ['Alvo do mês', x.ref, [10, 10, 10]]]){ if(v === null || v === undefined) continue;
           doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(t, M, y + 2.8); doc.setFillColor(241, 241, 241); doc.rect(M + 34, y, W - 2 * M - 64, 3.6, 'F'); doc.setFillColor(...c); doc.rect(M + 34, y, Math.max(0.5, Math.min(1, v / mxOf(x)) * (W - 2 * M - 64)), 3.6, 'F'); doc.setTextColor(38, 38, 38); doc.text(fv(x, v), W - M, y + 2.8, { align: 'right' }); y += 4.6; }
         y += 1.5; doc.setFillColor(17, 167, 101); const al = doc.splitTextToSize('Ação: ' + x.acao, W - 2 * M - 6); doc.rect(M, y - 1, 1.4, al.length * 4.8 + 1, 'F'); doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(38, 38, 38); doc.text(al, M + 4, y + 2.8); y += al.length * 4.8 + 4; });
       rod(`${nome} · ${pZ}/${tp}`);
