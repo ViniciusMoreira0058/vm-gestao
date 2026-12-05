@@ -3802,6 +3802,56 @@ async function pdfPagamento(mes, nome){
     doc.setDrawColor(...VD); doc.setLineWidth(0.4); doc.line(W / 2 - 8, y, W / 2 + 8, y); ct(`“${q}”`, y + 10, { f: 10, c: [60, 60, 60] }); ct(p, y + 17, { b: true, f: 10, c: VD }); }
   // rodapé
   doc.setDrawColor(230, 230, 230); doc.setLineWidth(0.3); doc.line(M, 282, W - M, 282); tx('VM Barbearia', M, 288, { b: true, f: 8, c: [80, 80, 80] }); tx(`Emitido em ${fmtData(hoje())}`, W - M, 288, { f: 8, c: CZ, r: true });
+  // ---- página 2 (só no PDF de um barbeiro): desempenho do mês, sem faturamento, foco na comissão ----
+  if(nome){ const SEM3 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], P0 = lista[0], I = infoBarb(nome, mes), r = P0.r, MC = metaCom(I, mes), at = Number(r.atendimentos || 0);
+    doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.setFillColor(...VD); doc.rect(0, 0, W, 2.2, 'F');
+    ct('SEU DESEMPENHO', 16, { b: true, f: 15, cs: 0.6, c: [17, 17, 17] }); ct(`${nome.toUpperCase()}  ·  ${mesUp} ${ano}`, 22.5, { f: 9, cs: 0.5, c: [90, 90, 90] });
+    const sec = (t, yy) => tx(t, M, yy, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] });
+    // meta
+    let y = 32; doc.setFillColor(...VC); doc.roundedRect(M, y, W - 2 * M, 22, 3, 3, 'F'); const pm = MC.meta ? P0.total / MC.meta * 100 : 0, okM = pm >= 100;
+    tx(`META DE COMISSÃO (${MC.alvoN.nome.toUpperCase()})`, M + 6, y + 7, { b: true, f: 7.5, cs: 0.4, c: VD }); tx(`${R(P0.total)} de ${R(MC.meta)}`, M + 6, y + 15.5, { b: true, f: 13 });
+    tx(`${fmtNum(pm, 0)}%`, W - M - 6, y + 14, { b: true, f: 18, r: true, c: okM ? VD : [201, 54, 59] }); tx(okM ? 'meta batida' : `faltaram ${R(Math.max(0, MC.meta - P0.total))}`, W - M - 6, y + 19, { f: 7.5, r: true, c: CZ });
+    const bw = W - 2 * M - 70; doc.setFillColor(225, 232, 220); doc.roundedRect(M + 6, y + 18, bw, 1.8, .9, .9, 'F'); doc.setFillColor(...(okM ? VD : [201, 54, 59])); doc.roundedRect(M + 6, y + 18, bw * Math.min(1, pm / 100), 1.8, .9, .9, 'F');
+    // barras genéricas
+    const barras = (l, x0, y0, w, h, cor, rot, fmtV, dest) => { const mx = Math.max(1, ...l.map(v => v.v)), bwd = w / l.length;
+      doc.setDrawColor(230, 230, 230); doc.setLineWidth(0.2); doc.line(x0, y0 + h, x0 + w, y0 + h);
+      l.forEach((v, i) => { const bh = h * v.v / mx, bx = x0 + i * bwd + bwd * 0.15; doc.setFillColor(...(dest && dest(v) ? dest(v) : cor)); if(bh > 0) doc.rect(bx, y0 + h - bh, bwd * 0.7, bh, 'F');
+        if(rot && (l.length <= 12 || i % 2 === 0)) { doc.setFont('X', 'normal'); doc.setFontSize(l.length > 12 ? 5.5 : 7); doc.setTextColor(...CZ); doc.text(rot(v), bx + bwd * 0.35, y0 + h + 3.6, { align: 'center' }); }
+        if(fmtV && l.length <= 12){ doc.setFont('X', 'bold'); doc.setFontSize(6.5); doc.setTextColor(60, 60, 60); doc.text(fmtV(v), bx + bwd * 0.35, y0 + h - bh - 1.2, { align: 'center' }); } }); };
+    // dia a dia
+    y = 64; const DB = diasBarb(nome, { ini: mes + '-01', fim: ultDia(mes) }, I.pct);
+    sec('SUA COMISSÃO DIA A DIA (SERVIÇOS E PRODUTOS)', y);
+    if(DB){ const top = new Set(DB.top.slice(0, 3).map(d => d.dia)), pi = new Set(DB.pior.slice(0, 3).map(d => d.dia)), L = DB.L.slice().sort((a, b) => a.dia.localeCompare(b.dia)).map(d => ({ ...d, v: d.com }));
+      barras(L, M, y + 4, W - 2 * M, 32, T3, d => d.dia.slice(8), null, d => top.has(d.dia) ? VD : pi.has(d.dia) ? [201, 54, 59] : null);
+      const leg = (c, t, xx) => { doc.setFillColor(...c); doc.rect(xx, y + 41.5, 2.6, 2.6, 'F'); tx(t, xx + 4, y + 43.8, { f: 7.5, c: CZ }); };
+      leg(VD, '3 melhores dias', M); leg([201, 54, 59], '3 dias mais fracos', M + 34); tx(`média ${R(DB.media)} por dia`, W - M, y + 43.8, { f: 7.5, r: true, c: CZ });
+      const lin = (t, l, yy) => { tx(t, M, yy, { b: true, f: 8 }); tx(l.slice(0, 3).map(d => `${fmtData(d.dia).slice(0, 5)} ${SEM3[d.dw]} ${R(d.com)}`).join('   ·   '), M + 32, yy, { f: 8, c: [60, 60, 60] }); };
+      lin('Melhores', DB.top, y + 51); lin('Mais fracos', DB.pior, y + 57);
+    } else tx('Sem números por dia neste mês.', M, y + 10, { f: 9, c: CZ });
+    // dias da semana
+    y = 132; sec('EM QUE DIAS VOCÊ RENDE MAIS (COMISSÃO MÉDIA POR DIA)', y);
+    if(DB){ const L = DB.sem.map(s => ({ ...s, v: s.med || 0 })), mx = Math.max(...L.map(s => s.v)); barras(L, M, y + 4, (W - 2 * M) * 0.55, 28, T2, s => SEM3[s.w], s => s.med ? R(s.med).replace(',00', '').replace(/,\d\d$/, '') : '', s => s.v === mx ? VD : null); }
+    const hs = perfHora.filter(h => h.barbeiro === nome && h.mes === mes); if(hs.length){ const ph = {}; for(const h of hs) ph[h.hora] = (ph[h.hora] || 0) + Number(h.finalizados || 0); const L = Object.keys(ph).map(Number).sort((a, b) => a - b).map(h => ({ h, v: ph[h] })), mx = Math.max(...L.map(x => x.v)), x0 = M + (W - 2 * M) * 0.6;
+      tx('Atendimentos por horário', x0, y + 4, { f: 7.5, c: CZ }); barras(L, x0, y + 6, (W - 2 * M) * 0.4, 26, T3, x => x.h + 'h', null, x => x.v === mx ? VD : null); }
+    // indicadores
+    y = 178; sec('SEUS NÚMEROS DO MÊS', y);
+    const ok = r => r && r.extras != null && r.produtos_qtd != null && Number(r.atendimentos) > 0, pm2 = {};
+    for(const q of perf){ if(q.mes >= anoMes() || ehDonoNome(q.barbeiro) || !ok(q)) continue; const z = pm2[q.mes] || (pm2[q.mes] = { f: 0, at: 0, ex: 0, pr: 0 }); z.f += fatDe(q); z.at += Number(q.atendimentos); z.ex += Number(q.extras); z.pr += Number(q.produtos_qtd); }
+    const bm = Object.values(pm2).sort((a, b) => b.f - a.f)[0];
+    const ind = [['Atendimentos', fmtNum(at), null, null], ['Extras a cada 100', at && r.extras != null ? fmtNum(r.extras / at * 100, 0) : '–', bm ? fmtNum(bm.ex / bm.at * 100, 0) : null, at && bm && r.extras != null ? r.extras / at >= bm.ex / bm.at : null],
+      ['Produtos a cada 100', at && r.produtos_qtd != null ? fmtNum(r.produtos_qtd / at * 100, 1) : '–', bm ? fmtNum(bm.pr / bm.at * 100, 1) : null, at && bm && r.produtos_qtd != null ? r.produtos_qtd / at >= bm.pr / bm.at : null],
+      ['Retorno dos clientes', r.retorno_pct != null ? fmtNum(r.retorno_pct, 0) + '%' : '–', '70%', r.retorno_pct != null ? r.retorno_pct >= 70 : null], ['Faltas de clientes', r.faltas_pct != null ? fmtNum(r.faltas_pct, 1) + '%' : '–', 'até 3%', r.faltas_pct != null ? r.faltas_pct <= 3 : null],
+      ['Avaliações', r.aval_qtd ? `${fmtNum(r.aval_qtd)} · nota ${fmtNum(r.aval_media, 1)}` : '–', null, null]];
+    const cw2 = (W - 2 * M - 8) / 3; ind.forEach(([t, v, ref, bom], i) => { const xx = M + (i % 3) * (cw2 + 4), yy = y + 4 + Math.floor(i / 3) * 24; doc.setDrawColor(225, 225, 225); doc.setLineWidth(0.3); doc.roundedRect(xx, yy, cw2, 20, 2.5, 2.5, 'S');
+      tx(t.toUpperCase(), xx + 4, yy + 6, { b: true, f: 6.5, cs: 0.3, c: CZ }); tx(v, xx + 4, yy + 13.5, { b: true, f: 12, c: bom === null ? [17, 17, 17] : bom ? VD : [201, 54, 59] });
+      if(ref) tx(`referência: ${ref}`, xx + 4, yy + 17.5, { f: 6.8, c: CZ }); });
+    // 6 meses
+    y = 236; sec('SUA COMISSÃO NOS ÚLTIMOS 6 MESES', y);
+    const ms = []; for(let k = 5; k >= 0; k--){ const m = addMes(mes, -k), q = pagDe(nome, m); ms.push({ m, v: q ? q.total : 0 }); }
+    barras(ms, M, y + 4, W - 2 * M, 26, T2, x => nomeMes(x.m), x => x.v ? R(x.v).replace(/,\d\d$/, '') : '', x => x.m === mes ? VD : null);
+    doc.setDrawColor(230, 230, 230); doc.setLineWidth(0.3); doc.line(M, 282, W - M, 282); tx('VM Barbearia', M, 288, { b: true, f: 8, c: [80, 80, 80] }); tx('Página 2 · desempenho', W - M, 288, { f: 8, c: CZ, r: true });
+    doc.setPage(1);
+  }
   doc.save(`${nome ? 'comissoes-' + nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '-') : 'folha-de-pagamento'}-${mes}.pdf`);
 }
 // ================= CONTAS A PAGAR (03/12) =================
