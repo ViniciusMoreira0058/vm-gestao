@@ -4348,7 +4348,9 @@ function fortesFracos(nome, mes){
   const Z = mesaDe(nome, mes); if(!Z) return null; const venda = x => x.k === 'extras' || x.k === 'prod';
   const rel = x => x.eq === null || x.eq === undefined || !x.eq ? null : (x.inv ? (x.eq - x.v) / x.eq : (x.v - x.eq) / x.eq);
   const ok = Z.L.filter(x => rel(x) !== null && x.k !== 'dias'), bonus = x => venda(x) ? 0.05 : 0;
-  const forte = ok.filter(x => rel(x) > 0).sort((a, b) => (rel(b) + bonus(b)) - (rel(a) + bonus(a)))[0] || null;
+  // ponto forte nunca pode ser algo que o relógio mostra abaixo da meta dele (pedido 07/12: "produtos ruim no relógio e ponto forte produtos")
+  const Tg = tresNums(Z.I), rg = { extras: Tg.ex, prod: Tg.pr }, ruimRel = x => { const g = rg[x.k]; if(!g) return false; const v = notaPct(g.nq ?? g.pct); return v !== null && !isNaN(v) && v < 7.5; };
+  const forte = ok.filter(x => rel(x) > 0 && !ruimRel(x)).sort((a, b) => (rel(b) + bonus(b)) - (rel(a) + bonus(a)))[0] || null;
   // fraco: primeiro o que está ABAIXO da equipe; entre esses, o que mais tira comissão (empate de 10% favorece vendas)
   const abaixo = ok.filter(x => rel(x) < 0 && x !== forte), perde = abaixo.length ? abaixo : Z.L.filter(x => !x.stretch && x.rs > 1 && x !== forte), mx = Math.max(0, ...perde.map(x => x.com || 0));
   let fraco = perde.filter(x => (x.com || 0) >= mx * 0.9).sort((a, b) => (venda(b) - venda(a)) || (b.com - a.com))[0] || ok.filter(x => x !== forte).sort((a, b) => rel(a) - rel(b))[0] || null;
@@ -4723,7 +4725,7 @@ async function pdfResumoBarb(nome, C = {}){
   linha('Nível no plano de carreira', `${I.nivel.nome} · ${I.pct}%`);
   // 2. forte e melhorar
   tit('SEU PONTO FORTE');
-  if(F && F.forte) caixa('PARABÉNS', COR.up, `${F.forte.nome}: ${vx(F.forte)}, ${Math.round(Math.abs(F.rel(F.forte)) * 100)}% acima da média da equipe. Continue assim e mostre o seu jeito para a equipe.`); else caixa('PARABÉNS', COR.up, pt.forte);
+  if(F && F.forte) caixa('PARABÉNS', COR.up, `${F.forte.nome}: ${vx(F.forte)}, ${Math.round(Math.abs(F.rel(F.forte)) * 100)}% acima da média da equipe. Continue assim e mostre o seu jeito para a equipe.`); else caixa('VAMOS CONSTRUIR', COR.up, 'Este mês ainda nenhum ponto está acima da equipe e da sua meta ao mesmo tempo. Com as ações abaixo, o primeiro vem rápido.');
   tit('O QUE VAMOS MELHORAR');
   if(F && F.fraco){ const x = F.fraco; caixa(x.nome.toUpperCase(), COR.down, `Hoje: ${vx(x)}${x.meta ? ` (meta ${x.meta}%)${x.PV ? `, ${x.PV.volta} de ${x.PV.n} clientes novos voltaram` : ''}` : ''}.${x.com > 1 ? ` Chegando no alvo você ganha +${brl(x.com, 0)} de comissão.` : ''}`); caixa('COMO FAZER', [232, 185, 0], x.acao); }
   // 3. meta
