@@ -3906,7 +3906,7 @@ function viewPerf(){
     corpo = `<div class="pf-chips">${nomes.map(n => `<button type="button" data-pfbarb="${esc(n)}" aria-pressed="${n === perfBarb}">${esc(n)}</button>`).join('')}</div>
     ${!I.r ? '<div class="empty">Sem números deste barbeiro no período.</div>' : `
     <div class="pf-cab"><div><h2>${esc(perfBarb)}</h2>${chipNivel(I.nivel, I.pct)} <span class="pf-sub">${I.r.atendimentos} atendimentos${I.b.desde ? ' · na casa desde ' + esc(fmtData(I.b.desde)) : ''}</span></div></div>
-    <div class="pf-acts pf-topo">${admin() ? `<button type="button" class="btn t" data-pfmetab="${esc(perfBarb)}">${I.metaB ? 'Mudar a meta combinada' : 'Definir a meta com ele'}</button>` : ''}<button type="button" class="btn pr" data-pfpdf="${esc(perfBarb)}">Roteiro da reunião</button><button type="button" class="btn t" data-pfres="${esc(perfBarb)}">Resumo para ${esc(primeiro(perfBarb))}</button>${admin() ? `<button type="button" class="btn g" data-pfpag="${esc(perfBarb)}">PDF de pagamento</button>` : ''}${I.b.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt({ telefone: I.b.telefone }, `Fala, ${primeiro(perfBarb)}! Seu resumo (${P.mensal ? nomeMes(perfMes, 1) : P.txt}): ${brl(I.fat, 0)} de faturamento, ${I.nivel.nome} (${I.pct}%), Nota Bold ${fmtNota(I.nota)}. ${I.prox ? `Faltam ${brl(Math.max(0, I.prox.min - I.fat), 0)} para o ${I.prox.nome}.` : ''} Veja tudo no app, em Meu desempenho.`))}">Enviar no WhatsApp</a>` : ''}<button type="button" class="btn g" data-pfprev="${esc(perfBarb)}">Ver como ele vê</button></div>
+    <div class="pf-acts pf-topo">${admin() ? `<button type="button" class="btn t" data-pfmetab="${esc(perfBarb)}">${I.metaB ? 'Mudar a meta combinada' : 'Definir a meta com ele'}</button>` : ''}<button type="button" class="btn pr" data-pfpdf="${esc(perfBarb)}">Roteiro da reunião</button><button type="button" class="btn t" data-pfres="${esc(perfBarb)}">Resumo para ${esc(primeiro(perfBarb))}</button>${admin() ? `<button type="button" class="btn g" data-pfpag="${esc(perfBarb)}">PDF de pagamento</button><button type="button" class="btn g" data-pfcons="${esc(perfBarb)}">Consumo (desconto)</button>` : ''}${I.b.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt({ telefone: I.b.telefone }, `Fala, ${primeiro(perfBarb)}! Seu resumo (${P.mensal ? nomeMes(perfMes, 1) : P.txt}): ${brl(I.fat, 0)} de faturamento, ${I.nivel.nome} (${I.pct}%), Nota Bold ${fmtNota(I.nota)}. ${I.prox ? `Faltam ${brl(Math.max(0, I.prox.min - I.fat), 0)} para o ${I.prox.nome}.` : ''} Veja tudo no app, em Meu desempenho.`))}">Enviar no WhatsApp</a>` : ''}<button type="button" class="btn g" data-pfprev="${esc(perfBarb)}">Ver como ele vê</button></div>
     <div class="chart">${tresHTML(I, P.mensal ? 'Meta do mês' : 'Meta do período')}${(() => { const X = P.mensal ? proxDaMeta(I, planoMeta(I, P.mes)) : null; if(!X) return ''; return `<p class="pf-sub pm-niv">Se ele bater a meta (${brl(planoMeta(I, P.mes).f, 0)}), fica no <b>${esc(X.nv.nome)} (${X.pctN}%)</b>${X.sobe ? ' <span class="t-up">▲ sobe de nível</span>' : ''}. ${X.prox ? `Para o <b>${esc(X.prox.n.nome)} (${X.prox.pct}%)</b> faltariam mais <b>${brl(X.prox.gap, 0)}</b> de faturamento${X.prox.atDia ? ` (≈ ${fmtNum(X.prox.atDia, 1)} atendimentos por dia a mais)` : ''}; a comissão dele iria para ${brl(X.prox.com, 0)} por mês.` : 'Já é o nível mais alto.'}</p>`; })()}</div>
     ${fortesHTML(perfBarb, P.mes, false)}
     <div class="kpis">${[[brl(I.fat, 0), P.mensal ? 'faturamento' : 'faturamento no período', `avulso ${brl(I.r.fat_avulso, 0)} · produtos ${brl(I.r.fat_produtos, 0)}${P.mensal ? ' · assinaturas ' + brl(I.r.pote, 0) : ''}`], [brl(I.comissao, 0), `comissão (${I.pct}%)`, (I.comReal ? 'do Cash Barber' : 'estimada') + (I.comProx ? ` · no ${I.prox.nome} seria ${brl(I.comProx, 0)}` : '')], P.mensal ? [I.r.mes === anoMes() ? brl(I.proj, 0) : I.nivel.nome, I.r.mes === anoMes() ? 'projeção do mês' : 'nível no mês', I.r.mes === anoMes() ? 'ritmo do ' + I.ritmoNivel.nome : ''] : [varTxt(I.fat, I.fatAnt), 'sobre o período anterior', I.fatAnt ? 'antes: ' + brl(I.fatAnt, 0) : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
@@ -3943,10 +3943,35 @@ function viewPerf(){
 // ---- Pagamento de comissões (pedido 03/12): avulso + produtos no dia 10, assinaturas no dia 25 do mês seguinte ----
 const nomesPag = mes => [...new Set(perf.filter(r => r.mes === mes && (ehDonoNome(r.barbeiro) || ehBarbValido(r.barbeiro))).map(r => r.barbeiro))].sort((a, b) => ehDonoNome(a) - ehDonoNome(b) || a.localeCompare(b));
 const mesesPag = () => [...new Set(perf.map(r => r.mes))].sort().reverse();
+// consumo do barbeiro (produtos e bebidas que ele pega): descontado no pagamento do dia 10 (pedido 07/12). Guardado em metas alvo 'barb:<nome>|consumo' (só o dono lê)
+const consAlvo = nome => 'barb:' + nome + '|consumo';
+const consDe = (nome, mes) => { const m = (metas || []).find(x => x.mes === mes && x.alvo === consAlvo(nome)); return m && m.dados && Array.isArray(m.dados.itens) ? m.dados.itens : []; };
+const consTot = (nome, mes) => Math.round(consDe(nome, mes).reduce((t, x) => t + (Number(x.v) || 0), 0) * 100) / 100;
 function pagDe(nome, mes){
   const I = infoBarb(nome, mes), r = rowMes(nome, mes); if(!r) return null;
-  const C = partesCom(r, I.pct, nome);
-  return { nome, mes, nivel: I.nivel, pct: I.pct, r, C, d10: C.av + C.prod, d25: C.pote, total: C.total };
+  const C = partesCom(r, I.pct, nome), cons = consTot(nome, mes);
+  return { nome, mes, nivel: I.nivel, pct: I.pct, r, C, cons, d10bruto: C.av + C.prod, d10: C.av + C.prod - cons, d25: C.pote, total: C.total, liq: C.total - cons };
+}
+function dlgConsumo(nome, mes){
+  if(!admin()) return; mes = mes || anoMes(); let L = consDe(nome, mes).map(x => ({ ...x }));
+  const ms = [anoMes(), addMes(anoMes(), -1), addMes(anoMes(), -2)]; if(!ms.includes(mes)) ms.push(mes);
+  const QS = sel => [...document.querySelectorAll(sel)];
+  const desenha = () => { const tot = L.reduce((t, x) => t + (Number(x.v) || 0), 0);
+    $('#frm').innerHTML = `<h2>Consumo de ${esc(primeiro(nome))}</h2><p class="count">Produtos e bebidas que ele pegou. O total sai como desconto no pagamento do dia 10/${addMes(mes, 1).slice(5, 7)}, junto com a comissão de ${esc(nomeMes(mes, 1))}.</p>
+      <label>Mês da comissão<select id="csMes">${ms.map(m => `<option value="${m}" ${m === mes ? 'selected' : ''}>${esc(nomeMes(m, 1))}</option>`).join('')}</select></label>
+      <div class="cs-l">${L.map((x, i) => `<div class="two" style="grid-template-columns:150px 1fr 100px 40px;align-items:end"><label>Data<input type="date" data-csd="${i}" value="${esc(x.d || '')}"></label><label>Item<input data-csi="${i}" maxlength="80" value="${esc(x.item || '')}" placeholder="Ex.: pomada, refrigerante"></label><label>Valor (R$)<input type="number" min="0" step="0.01" inputmode="decimal" data-csv="${i}" value="${x.v || ''}"></label><button type="button" class="btn g" data-csx="${i}" aria-label="Tirar">×</button></div>`).join('') || '<p class="vazio">Nenhum consumo lançado neste mês.</p>'}</div>
+      <p><button type="button" class="btn g" id="csAdd">+ Adicionar item</button></p><p class="pf-sub">Total a descontar: <b id="csTot">${brl(tot, 2)}</b></p>
+      <div class="acts"><button type="button" class="btn pr" id="csOk">Salvar</button><button type="button" class="btn g" id="pfPdfX">Fechar</button></div>`;
+    const le = () => { QS('[data-csd]').forEach(e => L[+e.dataset.csd].d = e.value); QS('[data-csi]').forEach(e => L[+e.dataset.csi].item = e.value.trim()); QS('[data-csv]').forEach(e => L[+e.dataset.csv].v = Math.round((Number(e.value) || 0) * 100) / 100); };
+    $('#csAdd').onclick = () => { le(); L.push({ d: hoje(), item: '', v: 0 }); desenha(); };
+    QS('[data-csx]').forEach(b => b.onclick = () => { le(); L.splice(+b.dataset.csx, 1); desenha(); });
+    QS('[data-csv]').forEach(e => e.oninput = () => { le(); $('#csTot').textContent = brl(L.reduce((a, x) => a + (Number(x.v) || 0), 0), 2); });
+    $('#csMes').onchange = () => { mes = $('#csMes').value; L = consDe(nome, mes).map(x => ({ ...x })); desenha(); };
+    $('#csOk').onclick = async () => { le(); const itens = L.filter(x => x.item || x.v > 0).map(x => ({ d: x.d || '', item: x.item || 'consumo', v: Number(x.v) || 0 }));
+      const q = sb.from('metas'), r = itens.length ? await q.upsert({ mes, alvo: consAlvo(nome), dados: { itens }, atualizado_em: new Date().toISOString() }, { onConflict: 'mes,alvo' }).select() : await q['del' + 'ete']().eq('mes', mes).eq('alvo', consAlvo(nome));
+      if(r.error) return toast('Não consegui salvar: ' + r.error.message);
+      await carregarMetas(); $('#dlg').close(); toast(`Consumo salvo: ${brl(itens.reduce((t, x) => t + x.v, 0), 2)} a descontar no dia 10.`); render(); }; };
+  desenha(); $('#dlg').showModal();
 }
 const diaPag = (mes, d) => { const m = addMes(mes, 1); return `${String(d).padStart(2, '0')}/${m.slice(5, 7)}/${m.slice(0, 4)}`; };
 async function garantePerf(){ if(!perfCarr){ perfCarr = true; await carregarPerf(); } }
@@ -3982,7 +4007,8 @@ async function pdfPagamento(mes, nome){
   const tx = (t, x, y, o = {}) => { doc.setFont('X', o.b ? 'bold' : 'normal'); doc.setFontSize(o.f || 10); doc.setTextColor(...(o.c || [20, 20, 20])); doc.text(t, x, y, { align: o.r ? 'right' : 'left', charSpace: o.cs || 0 }); };
   const dia = d => { const m = addMes(mes, 1), dt = new Date(`${m}-${String(d).padStart(2, '0')}T12:00`); return `${String(d).padStart(2, '0')}/${m.slice(5, 7)} · ${SEMANA_PT[dt.getDay()]}`; };
   const soma = k => lista.reduce((t, x) => t + (k === 'av' ? x.C.av : k === 'prod' ? x.C.prod : k === 'pote' ? x.C.pote : x.total), 0);
-  const totFX = FX.reduce((t, f) => t + f.total, 0), tot = soma('t') + totFX, ant = (nome ? [nome] : nomesPag(antM)).map(n => pagDe(n, antM)).filter(Boolean).reduce((t, x) => t + x.total, 0) + (nome ? 0 : fixosMes(antM).reduce((t, f) => t + f.total, 0));
+  const somaCons = lista.reduce((t, x) => t + (x.cons || 0), 0);
+  const totFX = FX.reduce((t, f) => t + f.total, 0), tot = soma('t') + totFX - somaCons, ant = (nome ? [nome] : nomesPag(antM)).map(n => pagDe(n, antM)).filter(Boolean).reduce((t, x) => t + x.liq, 0) + (nome ? 0 : fixosMes(antM).reduce((t, f) => t + f.total, 0));
   // topo
   doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.setFillColor(...VD); doc.rect(0, 0, W, 2.2, 'F');
   doc.addImage(A.logoP, 'PNG', W / 2 - 16, 12, 32, 32 * 258 / 533, 'logoVMp', 'FAST');
@@ -3990,24 +4016,28 @@ async function pdfPagamento(mes, nome){
   ct(`${(nome || 'VM BARBEARIA').toUpperCase()}  ·  ${mesUp} ${ano}`, 48, { f: 10, cs: 0.55, c: [90, 90, 90] });
   // card total
   let y = 56; doc.setFillColor(...VC); doc.roundedRect(M, y, W - 2 * M, 34, 4, 4, 'F');
-  ct(`${nome ? 'TOTAL DE COMISSÕES' : 'TOTAL A PAGAR'} · ${mesUp}`, y + 9, { b: true, f: 8, cs: 0.5, c: VD });
+  ct(`${nome ? (somaCons ? 'TOTAL A RECEBER' : 'TOTAL DE COMISSÕES') : 'TOTAL A PAGAR'} · ${mesUp}`, y + 9, { b: true, f: 8, cs: 0.5, c: VD });
   ct(R(tot), y + 22, { b: true, f: 28, c: VD });
   if(ant){ const v = (tot / ant - 1) * 100, up = v >= 0, t = `${fmtNum(Math.abs(v), 1)}% em relação a ${nomeMes(antM, 1).replace(/ de \d+$/, '')} (${R(ant)})`; doc.setFont('X', 'normal'); doc.setFontSize(8.5); const w = doc.getTextWidth(t) + 4, x0 = W / 2 - w / 2;
     doc.setFillColor(...(up ? VD : [201, 54, 59])); doc.triangle(x0, y + 29.3, x0 + 2.6, y + 29.3, x0 + 1.3, y + 27, 'F'); if(!up) { doc.setFillColor(...VC); doc.rect(x0 - .2, y + 26.8, 3, 2.7, 'F'); doc.setFillColor(201, 54, 59); doc.triangle(x0, y + 27, x0 + 2.6, y + 27, x0 + 1.3, y + 29.3, 'F'); }
     tx(t, x0 + 4, y + 29.3, { f: 8.5, c: up ? VD : [201, 54, 59] }); }
   // cronograma
   y += 46; tx('CRONOGRAMA DE PAGAMENTO', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 4;
-  const cw = (W - 2 * M - 8) / 2, cards = [[dia(10), soma('av') + soma('prod'), [['Avulso / extras', soma('av')], ['Produtos', soma('prod')]]], [dia(25), soma('pote'), [['Assinatura', soma('pote')]]]];
-  cards.forEach(([d, v, ls], k) => { const x = M + k * (cw + 8); doc.setDrawColor(225, 225, 225); doc.setLineWidth(0.3); doc.roundedRect(x, y, cw, 46, 3.5, 3.5, 'S');
+  const cw = (W - 2 * M - 8) / 2, cards = [[dia(10), soma('av') + soma('prod') - somaCons, [['Avulso / extras', soma('av')], ['Produtos', soma('prod')], ...(somaCons ? [['Desconto de consumo', -somaCons]] : [])]], [dia(25), soma('pote'), [['Assinatura', soma('pote')]]]];
+  const chg = somaCons ? 52 : 46;
+  cards.forEach(([d, v, ls], k) => { const x = M + k * (cw + 8); doc.setDrawColor(225, 225, 225); doc.setLineWidth(0.3); doc.roundedRect(x, y, cw, chg, 3.5, 3.5, 'S');
     tx(d, x + 7, y + 9, { b: true, f: 8, cs: 0.5, c: VD }); tx(R(v), x + 7, y + 19, { b: true, f: 17, c: [17, 17, 17] }); doc.setDrawColor(225, 225, 225); doc.line(x + 7, y + 24.5, x + cw - 7, y + 24.5);
-    ls.forEach(([t, val], i) => { tx(t, x + 7, y + 31.5 + i * 6.5, { f: 9, c: CZ }); tx(R(val), x + cw - 7, y + 31.5 + i * 6.5, { f: 9, r: true, c: [30, 30, 30] }); }); });
-  y += 58; if(FX.length){ tx(`+ Outros da folha (salários e bônus): ${R(totFX)} · dias na tabela abaixo`, M, y - 5, { f: 8.5, c: CZ }); y += 3; }
+    ls.forEach(([t, val], i) => { tx(t, x + 7, y + 31.5 + i * 6.5, { f: 9, c: val < 0 ? [201, 54, 59] : CZ }); tx(val < 0 ? '− ' + R(-val) : R(val), x + cw - 7, y + 31.5 + i * 6.5, { f: 9, r: true, c: val < 0 ? [201, 54, 59] : [30, 30, 30] }); }); });
+  y += chg + 12;
+  if(nome && somaCons){ const it = consDe(nome, mes); tx('CONSUMO DESCONTADO NO DIA 10', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 6;
+    for(const c of it){ tx(`${c.d ? fmtData(c.d).slice(0, 5) + '  ' : ''}${c.item}`, M, y, { f: 9, c: [50, 50, 50] }); tx('− ' + R(Number(c.v) || 0), W - M, y, { f: 9, r: true, c: [201, 54, 59] }); y += 5.2; if(y > 250) break; }
+    doc.setDrawColor(225, 225, 225); doc.line(M, y - 2, W - M, y - 2); tx('Total do consumo', M, y + 3, { b: true, f: 9 }); tx('− ' + R(somaCons), W - M, y + 3, { b: true, f: 9, r: true, c: [201, 54, 59] }); y += 12; } if(FX.length){ tx(`+ Outros da folha (salários e bônus): ${R(totFX)} · dias na tabela abaixo`, M, y - 5, { f: 8.5, c: CZ }); y += 3; }
   // tabela (folha)
   if(!nome){
     tx('POR BARBEIRO', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 7; const cx = [M, M + 70, M + 100, M + 135, W - M];
-    [['Barbeiro', 0], ['Avulso / extras', 1], ['Produtos', 2], ['Assinatura', 3], ['Total', 4]].forEach(([t, i]) => tx(t, cx[i], y, { f: 8.5, c: CZ, r: i > 0 })); y += 2.5; doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6;
+    [['Barbeiro', 0], ['Avulso / extras', 1], ['Produtos', 2], ['Assinatura', 3], [somaCons ? 'Total líquido' : 'Total', 4]].forEach(([t, i]) => tx(t, cx[i], y, { f: 8.5, c: CZ, r: i > 0 })); y += 2.5; doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6;
     for(const x of lista){ tx(x.nome + (x.C.est.length ? ' *' : ''), cx[0], y, { b: true, f: 9.5 }); tx(`${x.nivel.nome} · ${x.pct}%`, cx[0], y + 4, { f: 7.5, c: CZ });
-      tx(R(x.C.av), cx[1], y, { f: 9.5, r: true }); tx(R(x.C.prod), cx[2], y, { f: 9.5, r: true }); tx(R(x.C.pote), cx[3], y, { f: 9.5, r: true }); tx(R(x.total), cx[4], y, { b: true, f: 9.5, r: true }); y += 7; doc.line(M, y, W - M, y); y += 6; }
+      tx(R(x.C.av), cx[1], y, { f: 9.5, r: true }); tx(R(x.C.prod), cx[2], y, { f: 9.5, r: true }); tx(R(x.C.pote), cx[3], y, { f: 9.5, r: true }); tx(R(x.liq), cx[4], y, { b: true, f: 9.5, r: true }); if(x.cons) tx(`consumo − ${R(x.cons)} (dia 10)`, cx[4], y + 4, { f: 7, r: true, c: [201, 54, 59] }); y += 7; doc.line(M, y, W - M, y); y += 6; }
     y += 4;
     if(FX.length){ tx('OUTROS DA FOLHA', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 7; const cf = [M, M + 85, M + 115, M + 140, W - M];
       [['Nome', 0], ['Salário', 1], ['Bônus', 2], ['Paga no dia', 3], ['Total', 4]].forEach(([t, i]) => tx(t, cf[i], y, { f: 8.5, c: CZ, r: i > 0 })); y += 2.5; doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6;
@@ -4828,7 +4858,7 @@ document.addEventListener('keydown', e => { if(perfShow < 0 || !document.getElem
 document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && perfShow >= 0 && document.getElementById('pfShowBox') && window.__pfFs) abreShow(-1); window.__pfFs = !!document.fullscreenElement; });
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-pfsub],[data-pfmes],[data-pfbarb],[data-pfver],[data-pfprev],#pfSaiPrev,[data-pfpdf],[data-pfres],#pfResGo,[data-meut],#pfShow,#pfPdfSem,#pfShX,#pfShPrev,#pfShNext,[data-pfpdfq],#pfPdfX,[data-ausfx],[data-pfpag],[data-pffolha],#pagGo'); if(!t) return;
+  const t = e.target.closest('[data-pfsub],[data-pfmes],[data-pfbarb],[data-pfver],[data-pfprev],#pfSaiPrev,[data-pfpdf],[data-pfres],#pfResGo,[data-meut],#pfShow,#pfPdfSem,#pfShX,#pfShPrev,#pfShNext,[data-pfpdfq],[data-pfcons],#pfPdfX,[data-ausfx],[data-pfpag],[data-pffolha],#pagGo'); if(!t) return;
   const d = t.dataset;
   if(d.pfsub){ perfSub = d.pfsub; render(); }
   else if(d.pfmes){ perfPer = d.pfmes; render(); }
@@ -4848,6 +4878,7 @@ document.addEventListener('click', e => {
     if(ag && C.prox){ const tit = 'Reunião individual · ' + nomeTela(n); if(!items.some(i => i.secao === 'reunioes' && i.titulo === tit && i.data === C.prox)) salvar(null, { secao: 'reunioes', titulo: tit, data: C.prox, hora: hr || null, status: 'Agendada', detalhe: `Acompanhamento da conversa de ${fmtData(hoje())}.${a ? '\nAção dele: ' + a : ''}` }).then(() => toast('Marcada na agenda de Reuniões: ' + fmtData(C.prox) + (hr ? ' às ' + hr : ''))).catch(() => {}); } }
   else if(t.dataset.pfpdfq){ const { Is } = slidesPerf(); $('#dlg').close(); pdfReuniao(t.dataset.pfpdfq === '*' ? Is.map(I => I.n) : [t.dataset.pfpdfq]).catch(x => toast('Erro no PDF: ' + x.message)); }
   else if(t.id === 'pfPdfX') $('#dlg').close();
+  else if(d.pfcons) dlgConsumo(d.pfcons, perfMes || anoMes());
   else if(d.pfpag) dlgPag(false, d.pfpag === '*' ? '' : d.pfpag);
   else if(d.pffolha) dlgPag(true);
   else if(t.id === 'pagGo'){ const m = $('#pagMes').value, n = d.folha ? '' : ($('#pagNome') || {}).value; $('#dlg').close(); pdfPagamento(m, n).catch(x => toast('Erro no PDF: ' + x.message)); }
