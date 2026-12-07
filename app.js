@@ -4419,19 +4419,23 @@ document.addEventListener('click', e => { const t = e.target.closest('[data-meua
 function planoMeuHTML(I, mes){
   const agora = mes === anoMes(), r = I.r || {}, PM = planoMeta(I, mes), MC = metaCom(I, mes), D = DIAS_TRAB_MES, dp = agora ? Math.max(1, I.dp) : D, resta = agora ? Math.max(1, I.resta) : 0, fr = dp / D;
   if(!PM) return `<div class="chart"><h3>Para ganhar ${brl(MC.meta, 0)} de comissão</h3><p class="vazio">Ainda não há um mês seu com atendimentos importados para montar o plano.</p></div>`;
-  const n1 = v => fmtNum(v, 1), n0 = v => fmtNum(Math.round(v)), linhas = [['Atendimentos', PM.at, r.atendimentos, n1, n0], ['Serviços extras', PM.ex, r.extras, n1, n0], ['Produtos vendidos', PM.pq, r.produtos_qtd, n1, n0], ['Comissão pra você', MC.meta, I.comissao, v => brl(v, 0), v => brl(v, 0)]].filter(x => x[1] != null && x[1] > 0);
-  const cel = ([t, m, feito, fm, fM]) => { const f = Number(feito || 0), esp = m * fr, ok = f >= esp - 1e-9, falta = Math.max(0, m - f), pc = Math.min(100, f / m * 100);
-    return `<div class="pm-c"><small>${esc(t)}</small><b>${fm(m / D)} <i>por dia</i></b><span>Meta do mês: ${fM(m)}</span>
-      ${agora ? `<div class="pf-barra"><i class="${ok ? '' : 'down'}" style="width:${pc.toFixed(1)}%"></i><u style="left:${Math.min(100, fr * 100).toFixed(1)}%" title="esperado até hoje"></u></div>
-      <span>Até hoje: <b>${fM(f)}</b> de ${fM(esp)} esperado ${seta(ok)}</span>${falta ? `<em class="${ok ? 't-up' : 't-down'}">${fm(falta / resta)} por dia nos ${resta} dias que faltam</em>` : '<em class="t-up">Meta batida!</em>'}` : `<span>Você fez: <b>${fM(f)}</b> ${seta(f >= m)}</span>`}</div>`; };
+  const n1 = v => fmtNum(v, 1), n0 = v => fmtNum(Math.round(v)), R = v => brl(v, 0);
+  // um cartão por linha no celular, 2x2 no PC; comissão primeiro e em destaque (pedido 07/12)
+  const linhas = [['com', 'Comissão pra você', MC.meta, I.comissao, R, R], ['at', 'Atendimentos', PM.at, r.atendimentos, n1, n0], ['ex', 'Serviços extras', PM.ex, r.extras, n1, n0], ['pr', 'Produtos vendidos', PM.pq, r.produtos_qtd, n1, n0]].filter(x => x[2] != null && x[2] > 0);
+  const cel = ([k, t, m, feito, fm, fM]) => { const f = Number(feito || 0), esp = m * fr, ok = f >= esp - 1e-9, falta = Math.max(0, m - f), pc = Math.min(100, f / m * 100), pd = falta / Math.max(1, resta);
+    return `<div class="pm2${k === 'com' ? ' pm2-com' : ''}"><div class="pm2-t"><span>${esc(t)}</span><b>${fm(m / D)}<small> por dia</small></b></div>
+      ${agora ? `<div class="pm2-bar"><i class="${ok ? '' : 'down'}" style="width:${pc.toFixed(1)}%"></i><u style="left:${Math.min(100, fr * 100).toFixed(1)}%"></u></div>
+      <p class="pm2-s">Até hoje <b>${fM(f)}</b> de ${fM(esp)} esperado · meta do mês ${fM(m)}</p>
+      <p class="pm2-a ${!falta || ok ? 't-up' : 't-down'}">${!falta ? '▲ Meta batida!' : ok ? `▲ No ritmo: mantenha ${fm(pd)} por dia` : `▼ Precisa de ${fm(pd)} por dia nos ${resta} dias que faltam`}</p>`
+      : `<p class="pm2-s">Você fez <b>${fM(f)}</b> de ${fM(m)} ${seta(f >= m)}</p>`}</div>`; };
   const proj = agora ? I.comissao / dp * D : I.comissao;
   return `<div class="chart pf-plano"><h3>Para ganhar <b>${brl(MC.meta, 0)}</b> de comissão em ${esc(nomeMes(mes, 1))}</h3>
     <p class="pf-sub">Sua meta ${PM.combinada ? 'combinada com o Vinicius' : `do ${esc(MC.alvoN.nome)}`} (${MC.pct}%). Isso é o que você precisa fazer em cada um dos ${D} dias de trabalho:</p>
-    <div class="pm-g">${linhas.map(cel).join('')}</div>
+    <div class="pm2-g">${linhas.map(cel).join('')}</div>
     ${agora ? `<p class="pf-sub">No ritmo de hoje você fecha o mês com <b class="${proj >= MC.meta ? 't-up' : 't-down'}">${brl(proj, 0)}</b> de comissão ${seta(proj >= MC.meta)}${proj < MC.meta ? ` · faltariam ${brl(MC.meta - proj, 0)}` : ''}.</p>` : ''}
     ${(() => { const X = proxDaMeta(I, PM); if(!X) return ''; return `<div class="pm-niv"><b>Plano de carreira</b>${X.sobe ? `<p class="t-up">▲ Batendo essa meta 2 meses seguidos você sobe para o ${esc(X.nv.nome)} (${X.pctN}%) e o mesmo trabalho passa a render ${brl(X.comN, 0)} por mês.</p>` : `<p>Batendo essa meta você fica no ${esc(X.nv.nome)} (${X.pctN}%).</p>`}${X.prox ? `<p>Para chegar ao <b>${esc(X.prox.n.nome)} (${X.prox.pct}%)</b>: ${X.prox.atDia ? `mais <b>${fmtNum(X.prox.atDia, 1)} atendimento${X.prox.atDia >= 1.05 ? 's' : ''} por dia</b> além dessa meta` : 'um pouco mais além dessa meta'}. Lá sua comissão seria de <b class="t-up">${brl(X.prox.com, 0)}</b> por mês (+${brl(Math.max(0, X.prox.com - MC.meta), 0)}).</p>` : '<p class="t-up">Essa meta já é do nível mais alto do plano de carreira.</p>'}</div>`; })()}
     ${MC.obs ? `<p class="pf-sub"><b>Combinado:</b> ${esc(MC.obs)}</p>` : ''}
-    <small class="mb-pds">Conta feita com o seu valor médio por atendimento e o seu jeito de vender em ${esc(nomeMes(PM.rB.mes, 1))}. A linha cinza na barra marca onde você deveria estar hoje.</small></div>
+    <small class="mb-pds">Conta feita com o seu valor médio por atendimento e o seu jeito de vender em ${esc(nomeMes(PM.rB.mes, 1))}. O tracinho preto na barra marca onde você deveria estar hoje.</small></div>
     <h2 class="s">Como estou na minha meta</h2><div class="chart">${tresHTML(I, 'Meta de comissão', true)}</div>`;
 }
 function viewMeu(nomeForcado, mesF){

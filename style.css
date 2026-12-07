@@ -1156,3 +1156,12 @@ dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .pd-up{border-color:#11A765}.pd-mid{border-color:#E8B900}.pd-down{border-color:#E5484D}
 .pd-tag{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#525252}
 .pd-bs{border-top:1px solid #EDEDED;padding-top:10px;font-size:13px}.pd-bs p{display:grid;grid-template-columns:110px 1fr 44px;align-items:center;gap:8px;margin:6px 0}.pd-bs em{font-style:normal;font-weight:700;text-align:right}.pd-bs small{color:#737373}
+/* Plano da comissão: cartão por linha no celular, 2x2 no PC (07/12) */
+.pm2-g{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+@media (min-width:900px){.pm2-g{grid-template-columns:1fr 1fr}}
+.pm2{border:1px solid #E5E5E5;background:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.pm2-com{border:2px solid #11A765;background:#F4FBF7}
+.pm2-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.pm2-t span{font-weight:600;font-size:14px}.pm2-t b{font-size:24px;white-space:nowrap}.pm2-t b small{font-size:12px;font-weight:500;color:#737373}
+.pm2-com .pm2-t b{font-size:28px;color:#0E8A53}
+.pm2-bar{position:relative;height:12px;background:#EDEDED}.pm2-bar i{position:absolute;inset:0 auto 0 0;background:#11A765}.pm2-bar i.down{background:#E5484D}.pm2-bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#0A0A0A}
+.pm2-s{margin:0;font-size:13px;color:#404040}.pm2-a{margin:0;font-size:13px;font-weight:700}
