@@ -4012,15 +4012,15 @@ async function pdfPagamento(mes, nome){
       if(ag.length >= 10){ const pd = {}, ph = {}; for(const x of ag){ pd[x.dia] = (pd[x.dia] || 0) + 1; const h = +String(x.dados.dh || '').slice(11, 13); if(h >= 7 && h <= 22) ph[h] = (ph[h] || 0) + 1; }
         const L = Object.keys(pd).sort().map(d => ({ dia: d, v: pd[d], dw: new Date(d + 'T12:00').getDay() })), ord = L.slice().sort((a, b) => b.v - a.v);
         AG = { L, top: ord.slice(0, 3), pior: ord.slice(-3).reverse(), media: ag.length / L.length, sem: [1, 2, 3, 4, 5, 6].map(w => { const z = L.filter(d => d.dw === w); return { w, med: z.length ? z.reduce((t, d) => t + d.v, 0) / z.length : null }; }), ph }; } }
-    y = 68; sec(DB ? 'EM QUE DIAS VOCÊ RENDE MAIS (COMISSÃO MÉDIA POR DIA)' : 'EM QUE DIAS E HORÁRIOS SUA AGENDA ENCHE MAIS', y);
-    const hsW = perfHora.filter(h => h.barbeiro === nome && h.mes === mes);
+    const hsW = perfHora.filter(h => h.barbeiro === nome && h.mes === mes), semDia = !DB && !AG && !hsW.length, dY = semDia ? -52 : 0; // sem números por dia no mês: tira o gráfico e sobe o resto (sem buraco)
+    y = 68; if(!semDia) sec(DB ? 'EM QUE DIAS VOCÊ RENDE MAIS (COMISSÃO MÉDIA POR DIA)' : 'EM QUE DIAS E HORÁRIOS SUA AGENDA ENCHE MAIS', y);
     if(!DB && !AG && hsW.length){ const pw = {}; for(const h of hsW) pw[h.dia_semana] = (pw[h.dia_semana] || 0) + Number(h.finalizados || 0); const L = [1, 2, 3, 4, 5, 6].map(w => ({ w, v: pw[w] || 0 })), mx = Math.max(...L.map(x => x.v)); tx('Atendimentos no mês por dia da semana', M, y + 4, { f: 7.5, c: CZ }); barras(L, M, y + 6, (W - 2 * M) * 0.55, 26, T2, x => SEM3[x.w], x => x.v ? fmtNum(x.v) : '', x => x.v === mx ? VD : null); }
     if(!DB && AG){ const L = AG.sem.map(s => ({ ...s, v: s.med || 0 })), mx = Math.max(...L.map(s => s.v)); tx('Atendimentos médios por dia da semana', M, y + 4, { f: 7.5, c: CZ }); barras(L, M, y + 6, (W - 2 * M) * 0.55, 26, T2, s => SEM3[s.w], s => s.med ? fmtNum(s.med, 1) : '', s => s.v === mx ? VD : null); }
     if(DB){ const L = DB.sem.map(s => ({ ...s, v: s.med || 0 })), mx = Math.max(...L.map(s => s.v)); barras(L, M, y + 4, (W - 2 * M) * 0.55, 28, T2, s => SEM3[s.w], s => s.med ? R(s.med).replace(',00', '').replace(/,\d\d$/, '') : '', s => s.v === mx ? VD : null); }
     const hs = perfHora.filter(h => h.barbeiro === nome && h.mes === mes); if(hs.length || (AG && Object.keys(AG.ph).length)){ const ph = {}; if(hs.length) for(const h of hs) ph[h.hora] = (ph[h.hora] || 0) + Number(h.finalizados || 0); else Object.assign(ph, AG.ph); const L = Object.keys(ph).map(Number).sort((a, b) => a - b).map(h => ({ h, v: ph[h] })), mx = Math.max(...L.map(x => x.v)), x0 = M + (W - 2 * M) * 0.6;
       tx('Atendimentos por horário', x0, y + 4, { f: 7.5, c: CZ }); barras(L, x0, y + 6, (W - 2 * M) * 0.4, 26, T3, x => x.h + 'h', null, x => x.v === mx ? VD : null); }
     // indicadores
-    y = 120; sec('SEUS NÚMEROS DO MÊS', y);
+    y = 120 + dY; sec('SEUS NÚMEROS DO MÊS', y);
     const ok = r => r && r.extras != null && r.produtos_qtd != null && Number(r.atendimentos) > 0, pm2 = {};
     for(const q of perf){ if(q.mes >= anoMes() || ehDonoNome(q.barbeiro) || !ok(q)) continue; const z = pm2[q.mes] || (pm2[q.mes] = { f: 0, at: 0, ex: 0, pr: 0 }); z.f += fatDe(q); z.at += Number(q.atendimentos); z.ex += Number(q.extras); z.pr += Number(q.produtos_qtd); }
     const bm = Object.values(pm2).sort((a, b) => b.f - a.f)[0];
@@ -4032,7 +4032,7 @@ async function pdfPagamento(mes, nome){
       tx(t.toUpperCase(), xx + 4, yy + 6, { b: true, f: 6.5, cs: 0.3, c: CZ }); tx(v, xx + 4, yy + 13.5, { b: true, f: 12, c: bom === null ? [17, 17, 17] : bom ? VD : [201, 54, 59] });
       if(ref) tx(`referência: ${ref}`, xx + 4, yy + 17.5, { f: 6.8, c: CZ }); });
     // 6 meses
-    y = 178; sec('SUA COMISSÃO NOS ÚLTIMOS 6 MESES', y);
+    y = 178 + dY; sec('SUA COMISSÃO NOS ÚLTIMOS 6 MESES', y);
     const ms = []; for(let k = 5; k >= 0; k--){ const m = addMes(mes, -k), q = pagDe(nome, m); ms.push({ m, v: q ? q.total : 0 }); }
     barras(ms, M, y + 6, W - 2 * M, 40, T2, x => nomeMes(x.m), x => x.v ? R(x.v).replace(/,\d\d$/, '') : '', x => x.m === mes ? VD : null);
     doc.setDrawColor(230, 230, 230); doc.setLineWidth(0.3); doc.line(M, 282, W - M, 282); tx('VM Barbearia', M, 288, { b: true, f: 8, c: [80, 80, 80] }); tx('Página 2 · desempenho', W - M, 288, { f: 8, c: CZ, r: true });
