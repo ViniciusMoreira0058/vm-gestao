@@ -3292,15 +3292,19 @@ function tresNums(I){
   const temFx = r.fat_extras !== null && r.fat_extras !== undefined, exQ = r.extras ?? null;
   const exR = temFx ? Number(r.fat_extras) : exQ === null ? null : exQ * PRECO_EXTRA, exMeta = at * 0.30 * (temFx && exQ ? Number(r.fat_extras) / exQ : PRECO_EXTRA);
   const pR = Number(r.fat_produtos || 0), pq = r.produtos_qtd, pMeta = at * 0.05 * (pq ? pR / pq : PRODUTO_DICA[1]);
-  return { meta: { v: I.fat, pct: alvo ? I.fat / alvo * 100 : 0, alvo }, ex: { v: exR, pct: exR === null || !exMeta ? null : exR / exMeta * 100, est: !temFx }, pr: { v: pR, pct: pMeta ? pR / pMeta * 100 : null } };
+  const mesI = (I.P && I.P.mes) || r.mes || anoMes(), fr = (!I.P || I.P.mensal) && mesI === anoMes() ? Math.min(1, Math.max(1, diasPassados(mesI)) / DIAS_TRAB_MES) : 1, pm = alvo ? I.fat / alvo * 100 : 0;
+  return { meta: { v: I.fat, pct: pm, alvo, esp: fr < 1 ? fr * 100 : null, nota: pm / fr }, ex: { v: exR, pct: exR === null || !exMeta ? null : exR / exMeta * 100, est: !temFx }, pr: { v: pR, pct: pMeta ? pR / pMeta * 100 : null } };
 }
 const notaPct = p => p === null ? 0 : Math.max(0, Math.min(10, p / 10));
 const pctTxt = p => p === null ? 'sem dados' : Math.round(p) + '% da meta';
+// relógio de meta do mês: compara com o esperado até hoje (pedido dele 07/12), não com o mês inteiro
+const espDe = mes => mes === anoMes() ? Math.min(1, Math.max(1, diasPassados(mes)) / DIAS_TRAB_MES) : 1;
+const espTxt = (p, e) => e && e < 100 ? `${Math.round(p)}% da meta · esperado até hoje ${Math.round(e)}% ${seta(p >= e)}` : pctTxt(p);
 function tresHTML(I, rotMeta, com){
   const T = tresNums(I);
-  if(com){ const MC = metaCom(I, I.r && I.r.mes || anoMes()), pc = I.comissao / (MC.meta || 1) * 100, r = I.r || {};
-    return `<div class="pf-tres">${relogio(notaPct(T.ex.pct), 'Extras', 'p', `${r.extras ?? '–'} extras<br>${pctTxt(T.ex.pct)}`)}${relogio(notaPct(pc), rotMeta, 'g', `${brl(I.comissao, 0)} de ${brl(MC.meta, 0)} ${seta(MC.ok)}<br>${pctTxt(pc)}`)}${relogio(notaPct(T.pr.pct), 'Produtos', 'p', `${r.produtos_qtd ?? '–'} produtos<br>${pctTxt(T.pr.pct)}`)}</div>`; }
-  return `<div class="pf-tres">${relogio(notaPct(T.ex.pct), 'Extras', 'p', `${T.ex.v === null ? '–' : (T.ex.est ? '≈ ' : '') + brl(T.ex.v, 0)}<br>${pctTxt(T.ex.pct)}`)}${relogio(notaPct(T.meta.pct), rotMeta || 'Meta do mês', 'g', `${brl(T.meta.v, 0)}<br>${pctTxt(T.meta.pct)}`)}${relogio(notaPct(T.pr.pct), 'Produtos', 'p', `${brl(T.pr.v, 0)}<br>${pctTxt(T.pr.pct)}`)}</div>`;
+  if(com){ const mC = I.r && I.r.mes || anoMes(), MC = metaCom(I, mC), pc = I.comissao / (MC.meta || 1) * 100, r = I.r || {}, fC = espDe(mC);
+    return `<div class="pf-tres">${relogio(notaPct(T.ex.pct), 'Extras', 'p', `${r.extras ?? '–'} extras<br>${pctTxt(T.ex.pct)}`)}${relogio(notaPct(pc / fC), rotMeta, 'g', `${brl(I.comissao, 0)} de ${brl(MC.meta, 0)} ${seta(MC.ok)}<br>${espTxt(pc, fC < 1 ? fC * 100 : null)}`)}${relogio(notaPct(T.pr.pct), 'Produtos', 'p', `${r.produtos_qtd ?? '–'} produtos<br>${pctTxt(T.pr.pct)}`)}</div>`; }
+  return `<div class="pf-tres">${relogio(notaPct(T.ex.pct), 'Extras', 'p', `${T.ex.v === null ? '–' : (T.ex.est ? '≈ ' : '') + brl(T.ex.v, 0)}<br>${pctTxt(T.ex.pct)}`)}${relogio(notaPct(T.meta.nota), rotMeta || 'Meta do mês', 'g', `${brl(T.meta.v, 0)}<br>${espTxt(T.meta.pct, T.meta.esp)}`)}${relogio(notaPct(T.pr.pct), 'Produtos', 'p', `${brl(T.pr.v, 0)}<br>${pctTxt(T.pr.pct)}`)}</div>`;
 }
 // todos os outros indicadores, com nota 0 a 10, do pior para o melhor (para a reunião)
 function todosInd(I, nome, P){
@@ -4263,8 +4267,8 @@ async function pdfReuniao(nomes){
     doc.setFillColor(...nc); doc.rect(M, 44, nw, 6, 'F'); doc.setTextColor(255, 255, 255); doc.text(nt, M + 3, 48.2);
     doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${quando} · Nota Bold ${fmtNota(I.nota)} de 10`, M + nw + 4, 48.4);
     const T = tresNums(I), gs = [[T.ex, 'Extras', 34], [T.meta, P.mensal ? 'Meta do mês' : 'Meta do período', 46], [T.pr, 'Produtos', 34]];
-    gs.forEach(([g, rot, gw], k) => { const w = (W - 2 * M) / 3, cx = M + k * w + w / 2, top = 54 + (46 - gw) * 0.83; doc.addImage(relogioPNG(notaPct(g.pct), rot), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
-      doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(`${g.v === null ? '–' : (g.est ? 'cerca de ' : '') + brl(g.v, 0)} · ${pctTxt(g.pct)}`, cx, 54 + 46 * 300 / 360 + 4, { align: 'center' }); });
+    gs.forEach(([g, rot, gw], k) => { const w = (W - 2 * M) / 3, cx = M + k * w + w / 2, top = 54 + (46 - gw) * 0.83; doc.addImage(relogioPNG(notaPct(g.nota ?? g.pct), rot), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
+      doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(`${g.v === null ? '–' : (g.est ? 'cerca de ' : '') + brl(g.v, 0)} · ${pctTxt(g.pct)}${g.esp ? ` (esperado ${Math.round(g.esp)}%)` : ''}`, cx, 54 + 46 * 300 / 360 + 4, { align: 'center' }); });
     let y = 54 + 46 * 300 / 360 + 10; const linha = (k, v, cor) => { doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(k, M, y); doc.setFont('X', 'bold'); doc.setTextColor(...(cor || COR[''])); doc.text(v, W - M, y, { align: 'right' }); doc.setDrawColor(235, 235, 235); doc.line(M, y + 2.5, W - M, y + 2.5); y += 7.5; };
     const tit = t => { y += 3; doc.setFont('X', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 10, 10); doc.text(t, M, y); y += 7; };
     tit(P.mensal ? 'NÚMEROS DO MÊS' : 'NÚMEROS DO PERÍODO');
