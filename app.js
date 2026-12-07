@@ -2539,6 +2539,7 @@ function viewAusentes(){
       <div class="pf-chips" style="margin:0">${PRE.map(([a, b]) => `<button type="button" data-ausfx="${a}-${b}" aria-pressed="${ausDe === a && ausAte === b}">${a}–${b}</button>`).join('')}</div>
       <label class="pf-mes">Barbeiro <select id="ausBarbSel"><option value="">Todos</option>${nomes.map(n => `<option ${ausBarb === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
     <div class="kpis">${[[l.length, 'clientes ausentes', `de ${ausDe} a ${ausAte} dias sem vir`], ...Object.entries(porB).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([b, q]) => [q, esc(b), 'último barbeiro'])].map(([v, t, s2]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s2}</small></div>`).join('')}</div>
+    ${listaAusentes.fora ? `<p class="count">${listaAusentes.fora} cliente${listaAusentes.fora > 1 ? 's' : ''} desse intervalo já ${listaAusentes.fora > 1 ? 'têm' : 'tem'} horário marcado e não ${listaAusentes.fora > 1 ? 'aparecem' : 'aparece'} na lista.</p>` : ''}
     ${semB ? `<p class="count">${semB} sem o último barbeiro identificado (a visita não está nos agendamentos importados).</p>` : ''}
     <div class="list">${l.slice(0, 300).map(x => `<div class="pessoa"><span><b data-ficha="${esc(x.c.nome)}" data-fichatel="${esc(x.c.telefone || '')}" style="cursor:pointer">${esc(x.c.nome)}</b> <small class="count">${x.dias} dias · última vez ${esc(fmtData(x.uv))}${x.barb ? ' · ' + esc(x.barb) : ''}</small></span>${x.c.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt(x.c, ausMsg(x)))}">WhatsApp</a>` : '<small class="count">sem telefone</small>'}</div>`).join('') || '<div class="empty">Ninguém nesse intervalo.</div>'}</div>
     ${l.length > 300 ? `<p class="count">Mostrando 300 de ${l.length}. A planilha e o PDF trazem todos.</p>` : ''}`;
@@ -3480,13 +3481,17 @@ function clubVendedor(P){
   return { por, tot, sem, pctSem: tot ? sem / tot * 100 : 0 };
 }
 // ausentes de X a Y dias (último barbeiro do cliente)
+// quem já tem horário marcado de hoje em diante (agenda do Cash Barber) não entra em ausentes (pedido 07/12)
+function comHorarioFuturo(){ const h = hoje(), S = new Set(); for(const x of cbDe('agendamentos')){ if(x.dia >= h && !/cancel|finaliz/i.test(x.dados.status || '') && !/faltou|cancel/i.test(x.dados.scli || '')) S.add(normCab(x.dados.cliente || '')); } S.delete(''); return S; }
 function listaAusentes(){
+  const fut = comHorarioFuturo(); listaAusentes.fora = 0;
   const porCod = Object.fromEntries(perfAus.map(a => [a.codigo, a])), A = agsFin(), ultBarb = {};
   for(const a of A) ultBarb[a.cli] = a.prof;
   const out = [];
   for(const c of clientes){
     const a = porCod[c.codigo], uv = a ? a.ultima_visita : c.ultima_visita; if(!uv) continue;
     const dias = diasAte(uv); if(dias < ausDe || dias > ausAte) continue;
+    if(fut.has(normCab(c.nome))){ listaAusentes.fora++; continue; }
     const barb = (a && a.ultimo_barbeiro) || ultBarb[normCab(c.nome)] || (c.barbeiro ? canonBarb(c.barbeiro) : '');
     if(ausBarb && barb !== ausBarb) continue; if(ehDonoNome(barb) && ausBarb) continue;
     out.push({ c, dias, barb, uv });
