@@ -3175,19 +3175,14 @@ function nivelBruto(r){
   for(const x of NIVEIS){ if(f < x.min) continue; if(x.k === 'lider' && !((r.retorno_pct || 0) > 75 && (r.aval_media || 0) >= 4.9)) continue; n = x; }
   return n;
 }
-const travaSubida = r => r.retorno_pct !== null && r.retorno_pct !== undefined && r.retorno_pct < 60;
-function historicoNivel(nome){ // nível que vale em cada mês: sobe ou cai depois de 2 meses seguidos no nível novo
+function historicoNivel(nome){ // regra (pedido dele 07/12): o nível de cada mês é o do faturamento que ele bateu no mês anterior
   const meses = perf.filter(r => r.barbeiro === nome && r.mes < anoMes()).sort((a, b) => a.mes.localeCompare(b.mes));
-  let cur = null, pend = null; const out = {};
-  for(const r of meses){
-    const raw = nivelBruto(r), iR = NIVEIS.indexOf(raw);
-    if(!cur){ cur = raw; out[r.mes] = cur; continue; }
-    const iC = NIVEIS.indexOf(cur);
-    if(iR === iC || (iR > iC && travaSubida(r))) pend = null;
-    else if(pend === raw){ cur = raw; pend = null; } else pend = raw;
-    out[r.mes] = cur;
-  }
-  return { porMes: out, atual: cur || NIVEIS[0], pendente: pend };
+  const out = {}, bateu = {};
+  for(const r of meses) bateu[r.mes] = nivelBruto(r);
+  for(const r of meses){ const ant = bateu[addMes(r.mes, -1)]; out[r.mes] = ant || bateu[r.mes]; }
+  const ult = meses.length ? meses[meses.length - 1] : null;
+  const atual = ult ? bateu[ult.mes] : NIVEIS[0];
+  return { porMes: out, atual, bateu };
 }
 // comissão em 3 partes: serviços avulsos, assinaturas (pote) e produtos. Usa o valor do Cash Barber quando existe; senão estima pelo nível.
 const PROD_PCT = { 'Gabriel Lázaro': 20 };
@@ -3212,7 +3207,7 @@ function infoBarb(nome, mes){
   const C = partesCom(r, pct, nome), comReal = C.real, comissao = C.total;
   const comProx = prox && r && prox.pct > pct ? (Number(r.fat_avulso || 0) + Number(r.pote || 0)) * prox.pct / 100 + C.prod : null;
   const ritmoNivel = nivelBruto({ ...(r || {}), fat_avulso: proj, fat_produtos: 0, pote: 0 });
-  const ant = historicoNivel(nome).porMes[addMes(anoMes(), -2)];
+  const ant = h.porMes[addMes(anoMes(), -1)];
   return { b, r, nivel, prox, pct, fat, dp, resta, proj, comissao, comReal, comProx, C, nota: notaBold(r), ritmoNivel, h, mudou: ant && ant !== h.atual, metaB: metaBarb(nome, mes) };
 }
 // números de um período qualquer (semana, datas escolhidas); o nível continua sendo o do mês
@@ -3532,7 +3527,7 @@ const chipNivel = (n, pct) => `<span class="pf-nivel pf-${n.k}">${esc(n.nome)}${
 function barraNivel(I){
   if(!I.prox) return `<p class="pf-sub">Nível máximo. ${I.nivel.k === 'lider' ? 'Parabéns!' : ''}</p>`;
   const de = I.nivel.min, ate = I.prox.min, p = Math.max(0, Math.min(100, (I.fat - 0) / ate * 100)), falta = Math.max(0, ate - I.fat);
-  return `<div class="pf-barra"><i style="width:${p.toFixed(1)}%"></i></div><p class="pf-sub">${falta ? `Faltam <b>${brl(falta, 0)}</b> para o ${esc(I.prox.nome)}${I.r && I.r.mes === anoMes() ? ` · <b>${brl(falta / I.resta, 0)} por dia</b> nos ${I.resta} dias que faltam` : ''}` : `Bateu o faturamento do ${esc(I.prox.nome)}${I.prox.extra ? ' (o Líder também pede ' + esc(I.prox.extra) + ')' : ''}. Sobe de nível depois de 2 meses seguidos.`}</p>`;
+  return `<div class="pf-barra"><i style="width:${p.toFixed(1)}%"></i></div><p class="pf-sub">${falta ? `Faltam <b>${brl(falta, 0)}</b> para o ${esc(I.prox.nome)}${I.r && I.r.mes === anoMes() ? ` · <b>${brl(falta / I.resta, 0)} por dia</b> nos ${I.resta} dias que faltam` : ''}` : `Bateu o faturamento do ${esc(I.prox.nome)}${I.prox.extra ? ' (o Líder também pede ' + esc(I.prox.extra) + ')' : ''}. Se fechar o mês assim, ele fica no ${esc(I.prox.nome)} no mês que vem.`}</p>`;
 }
 function indicadoresHTML(r){
   return `<div class="pf-ind">${INDIC.map(x => { const a = avaliaInd(x, r), w = a.v === null ? 0 : x.inv ? Math.min(100, a.v / 6 * 100) : Math.min(100, a.v / (a.meta * 1.25) * 100), mk = x.inv ? x.meta / 6 * 100 : 80;
@@ -3808,7 +3803,7 @@ function abrirMetaBarb(nome){
     el.innerHTML = `<p class="mb-pdt">Em cada um dos ${D} dias de trabalho:</p><div class="mb-pdg">${cel('Faturamento', f / D, rB ? fA : null, v => brl(v, 0))}${cel('Atendimentos', at == null ? null : at / D, atA, v => v == null ? '–' : fmtNum(v, 1))}${cel('Produtos vendidos', pq == null ? null : pq / D, pqA, v => v == null ? '–' : fmtNum(v, 1))}${cel('Comissão pra ele', com / D, rB ? partesCom(rB, I.pct, nome).total / D : null, v => brl(v, 0))}</div>
       ${rB ? `<small class="mb-pds">Conta feita com o ticket (${brl(ticket, 0)}) e o mix de ${esc(nomeMes(rB.mes, 1))} dele. Extras e produtos do mês você define logo abaixo (opcional).</small>` : ''}`;
     eg.innerHTML = `<p>No mês ele ganha <b>${brl(com, 0)}</b> de comissão (${I.pct}%).</p>
-      <p>Batendo essa meta, ele fica no <b>${esc(nv.nome)} (${pctN}%)</b>.${sobe ? ` <span class="t-up">▲ Mantendo 2 meses, ele sobe e a mesma meta passa a render ${brl(comN, 0)} (+${brl(comN - com, 0)} por mês).</span>` : ''}</p>
+      <p>Batendo essa meta, ele fica no <b>${esc(nv.nome)} (${pctN}%)</b>.${sobe ? ` <span class="t-up">▲ No mês seguinte ele já fica nesse nível e a mesma meta passa a render ${brl(comN, 0)} (+${brl(comN - com, 0)} por mês).</span>` : ''}</p>
       ${pN ? `<p>Para o <b>${esc(pN.nome)} (${pP}%)</b> faltariam mais <b>${brl(gap, 0)}</b> de faturamento${ticket ? ` (≈ ${fmtNum(gap / ticket / D, 1)} atendimentos por dia a mais)` : ''}. Lá a comissão dele seria de <b class="t-up">${brl(pN.min * pP / 100, 0)}</b> por mês.</p>` : '<p class="t-up">Essa meta já é do nível mais alto do plano de carreira.</p>'}`; };
   const fOld = fat.oninput; fat.oninput = () => { fOld(); porDiaMeta(); }; const cOld = com.oninput; com.oninput = () => { cOld(); porDiaMeta(); }; porDiaMeta();
   const porDia = () => { const e = Number($('#mbEx').value || 0), p = Number($('#mbPr').value || 0); $('#mbDia').textContent = e || p ? `Por dia (${DIAS_TRAB_MES} dias de trabalho): ${e ? fmtNum(e / DIAS_TRAB_MES, 1) + ' extras' : ''}${e && p ? ' e ' : ''}${p ? fmtNum(p / DIAS_TRAB_MES, 1) + ' produtos' : ''}.` : ''; };
@@ -3931,7 +3926,7 @@ function viewPerf(){
   if(perfSub === 'carreira'){
     const atual = nomes.map(n => ({ n, ...infoBarb(n, anoMes()) }));
     corpo = `<div class="pf-carr">${NIVEIS.slice().reverse().map(nv => `<div class="pf-cn"><div class="pf-cn-t">${chipNivel(nv)}<b>${nv.min ? 'a partir de ' + brl(nv.min, 0) : 'até ' + brl(NIVEIS[1].min - 1, 0)}</b><span>${nv.pct}% de comissão${nv.extra ? ' · ' + esc(nv.extra) : ''}</span></div><div class="pf-cn-p">${atual.filter(I => I.nivel === nv).map(I => `<span>${esc(I.n)}</span>`).join('') || '<small>ninguém ainda</small>'}</div></div>`).join('')}</div>
-    <div class="chart"><h3>Regras</h3><ul class="pf-reg"><li>Faturamento do mês = serviços avulsos + produtos + parte das assinaturas do VM Club.</li><li>Sobe ou cai de nível depois de <b>2 meses seguidos</b> no nível novo.</li><li>Taxa de retorno abaixo de 60% ou faltas acima de 5% no mês seguram a subida.</li><li>A comissão é a maior entre a do nível e o % mínimo do barbeiro.</li><li>Quando o nível muda, o app avisa para atualizar a % no Cash Barber.</li></ul></div>
+    <div class="chart"><h3>Regras</h3><ul class="pf-reg"><li>Faturamento do mês = serviços avulsos + produtos + parte das assinaturas do VM Club.</li><li>O nível do mês é o do <b>faturamento que ele bateu no mês anterior</b>. Bateu o Nível 2 este mês, fica no Nível 2 no mês que vem. Se não bater de novo, no outro mês volta para o nível que bateu.</li><li>O Líder também pede taxa de retorno acima de 75% e avaliação 4,9.</li><li>A comissão é a maior entre a do nível e o % mínimo do barbeiro.</li><li>Quando o nível muda, o app avisa para atualizar a % no Cash Barber.</li></ul></div>
     ${soDono() ? `<div class="chart pf-nved"><h3>Mudar os níveis</h3><p class="pf-sub">Mude o faturamento mínimo e a % de comissão de cada nível. Ao salvar, vale na hora para todos os barbeiros (inclusive na tela deles e nos PDFs de pagamento).</p>
       <div class="pf-nvl">${NIVEIS.map(nv => `<div class="pf-nvr">${chipNivel(nv)}<label>A partir de R$ <input type="number" min="0" step="500" inputmode="numeric" data-nvmin="${nv.k}" value="${nv.min}" ${nv.k === 'base' ? 'disabled' : ''}></label><label>Comissão <input type="number" min="20" max="60" step="1" inputmode="numeric" data-nvpct="${nv.k}" value="${nv.pct}"> %</label></div>`).join('')}</div>
       <div class="pf-acts"><button type="button" class="btn pr" data-nvsalva="1">Salvar níveis</button><button type="button" class="btn g" data-nvpadrao="1">Voltar ao padrão</button></div>
@@ -4523,7 +4518,7 @@ function planoMeuHTML(I, mes){
     <p class="pf-sub">Sua meta ${PM.combinada ? 'combinada com o Vinicius' : `do ${esc(MC.alvoN.nome)}`} (${MC.pct}%). Isso é o que você precisa fazer em cada um dos ${D} dias de trabalho:</p>
     <div class="pm2-g">${linhas.map(cel).join('')}</div>
     ${agora ? `<p class="pf-sub">No ritmo de hoje você fecha o mês com <b class="${proj >= MC.meta ? 't-up' : 't-down'}">${brl(proj, 0)}</b> de comissão ${seta(proj >= MC.meta)}${proj < MC.meta ? ` · faltariam ${brl(MC.meta - proj, 0)}` : ''}.</p>` : ''}
-    ${(() => { const X = proxDaMeta(I, PM); if(!X) return ''; return `<div class="pm-niv"><b>Plano de carreira</b>${X.sobe ? `<p class="t-up">▲ Batendo essa meta 2 meses seguidos você sobe para o ${esc(X.nv.nome)} (${X.pctN}%) e o mesmo trabalho passa a render ${brl(X.comN, 0)} por mês.</p>` : `<p>Batendo essa meta você fica no ${esc(X.nv.nome)} (${X.pctN}%).</p>`}${X.prox ? `<p>Para chegar ao <b>${esc(X.prox.n.nome)} (${X.prox.pct}%)</b>: ${X.prox.atDia ? `mais <b>${fmtNum(X.prox.atDia, 1)} atendimento${X.prox.atDia >= 1.05 ? 's' : ''} por dia</b> além dessa meta` : 'um pouco mais além dessa meta'}. Lá sua comissão seria de <b class="t-up">${brl(X.prox.com, 0)}</b> por mês (+${brl(Math.max(0, X.prox.com - MC.meta), 0)}).</p>` : '<p class="t-up">Essa meta já é do nível mais alto do plano de carreira.</p>'}</div>`; })()}
+    ${(() => { const X = proxDaMeta(I, PM); if(!X) return ''; return `<div class="pm-niv"><b>Plano de carreira</b>${X.sobe ? `<p class="t-up">▲ Batendo essa meta você sobe no mês seguinte para o ${esc(X.nv.nome)} (${X.pctN}%) e o mesmo trabalho passa a render ${brl(X.comN, 0)} por mês.</p>` : `<p>Batendo essa meta você fica no ${esc(X.nv.nome)} (${X.pctN}%).</p>`}${X.prox ? `<p>Para chegar ao <b>${esc(X.prox.n.nome)} (${X.prox.pct}%)</b>: ${X.prox.atDia ? `mais <b>${fmtNum(X.prox.atDia, 1)} atendimento${X.prox.atDia >= 1.05 ? 's' : ''} por dia</b> além dessa meta` : 'um pouco mais além dessa meta'}. Lá sua comissão seria de <b class="t-up">${brl(X.prox.com, 0)}</b> por mês (+${brl(Math.max(0, X.prox.com - MC.meta), 0)}).</p>` : '<p class="t-up">Essa meta já é do nível mais alto do plano de carreira.</p>'}</div>`; })()}
     ${MC.obs ? `<p class="pf-sub"><b>Combinado:</b> ${esc(MC.obs)}</p>` : ''}
     <small class="mb-pds">Conta feita com o seu valor médio por atendimento e o seu jeito de vender em ${esc(nomeMes(PM.rB.mes, 1))}. O tracinho preto na barra marca onde você deveria estar hoje.</small></div>
     <h2 class="s">Como estou na minha meta</h2><div class="chart">${tresHTML(I, 'Meta de comissão', true)}</div>`;
@@ -4760,7 +4755,7 @@ async function pdfReuniaoEtapas(nome){
   etapa(5, 'Plano e meta', 5, 'Combinar a meta junto com ele e mostrar o que ela vira por dia. Meta que ele entende é meta que ele persegue.');
   if(PM){ const D = DIAS_TRAB_MES; linha('Meta do mês (faturamento)', brl(PM.f, 0)); linha('Comissão se bater a meta', brl(PM.com, 0), COR.up);
     if(PM.at) linha('Atendimentos por dia', fmtNum(PM.at / D, 1)); if(PM.ex != null) linha('Extras por dia', fmtNum(PM.ex / D, 1)); if(PM.pq) linha('Produtos por dia', fmtNum(PM.pq / D, 1)); linha('Comissão por dia', brl(PM.com / D, 0), COR.up);
-    if(PX){ caixa('PRÓXIMO NÍVEL', NIVEL_COR[(PX.prox || {}).n ? PX.prox.n.k : PX.nv.k] || COR.up, PX.prox ? `Batendo esta meta ele fica no ${PX.nv.nome} (${PX.pctN}%). Para chegar no ${PX.prox.n.nome} (${PX.prox.pct}%) faltariam ${brl(PX.prox.gap, 0)} por mês${PX.prox.atDia ? `, cerca de ${fmtNum(PX.prox.atDia, 1)} atendimento a mais por dia` : ''}. No ${PX.prox.n.nome} a comissão vai para ${brl(PX.prox.com, 0)} por mês (mantendo 2 meses).` : `Batendo esta meta ele fica no ${PX.nv.nome}, o nível mais alto.`); } }
+    if(PX){ caixa('PRÓXIMO NÍVEL', NIVEL_COR[(PX.prox || {}).n ? PX.prox.n.k : PX.nv.k] || COR.up, PX.prox ? `Batendo esta meta ele fica no ${PX.nv.nome} (${PX.pctN}%). Para chegar no ${PX.prox.n.nome} (${PX.prox.pct}%) faltariam ${brl(PX.prox.gap, 0)} por mês${PX.prox.atDia ? `, cerca de ${fmtNum(PX.prox.atDia, 1)} atendimento a mais por dia` : ''}. No ${PX.prox.n.nome} a comissão vai para ${brl(PX.prox.com, 0)} por mês, a partir do mês seguinte ao que ele bater.` : `Batendo esta meta ele fica no ${PX.nv.nome}, o nível mais alto.`); } }
   perg(['Essa meta é possível para você? O que faria ela ficar mais fácil?']);
   anotar(1, 'META COMBINADA: R$');
   // 6
@@ -4811,7 +4806,7 @@ async function pdfResumoBarb(nome, C = {}){
   tit('SUA META');
   if(PM){ const D = DIAS_TRAB_MES; linha('Comissão se bater a meta', brl(PM.com, 0), COR.up); linha('Isso dá por dia', brl(PM.com / D, 0), COR.up);
     if(PM.at) linha('Atendimentos por dia', fmtNum(PM.at / D, 1)); if(PM.ex != null) linha('Extras por dia', fmtNum(PM.ex / D, 1)); if(PM.pq) linha('Produtos por dia', fmtNum(PM.pq / D, 1));
-    if(PX && PX.prox) caixa('PRÓXIMO NÍVEL', NIVEL_COR[PX.prox.n.k] || COR.up, `No ${PX.prox.n.nome} sua comissão vai para ${PX.prox.pct}%, cerca de ${brl(PX.prox.com, 0)} por mês (mantendo 2 meses).${PX.prox.atDia ? ` Dá para chegar com uns ${fmtNum(PX.prox.atDia, 1)} atendimento a mais por dia, além da meta.` : ''}`); }
+    if(PX && PX.prox) caixa('PRÓXIMO NÍVEL', NIVEL_COR[PX.prox.n.k] || COR.up, `No ${PX.prox.n.nome} sua comissão vai para ${PX.prox.pct}%, cerca de ${brl(PX.prox.com, 0)} por mês, a partir do mês seguinte ao que você bater.${PX.prox.atDia ? ` Dá para chegar com uns ${fmtNum(PX.prox.atDia, 1)} atendimento a mais por dia, além da meta.` : ''}`); }
   // 4. combinados
   tit('O QUE COMBINAMOS');
   const base = (C.acoes && C.acoes.length ? C.acoes : pt.acoes).map(semMsg).filter(Boolean), extra = [`Oferecer ${sugExtras()} a pelo menos 2 clientes por dia.`, `Finalizar com a ${PRODUTO_DICA[0]} e mostrar como usar em casa: 1 venda por dia.`, 'Oferecer o VM Club a quem vem toda semana ou a cada 15 dias.'];
