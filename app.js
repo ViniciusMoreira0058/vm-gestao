@@ -1869,7 +1869,7 @@ function viewFin(){
   const p = ant ? finStats(fin.filter(f => f.dia >= ant[0] && f.dia <= ant[1])) : null;
   const dlt = (a, b) => { if(!p || !b) return ''; const d = Math.round((a - b) / b * 100); return d ? `<span class="${d > 0 ? 't-up' : 't-down'}">${seta(d > 0)} ${d > 0 ? '+' : ''}${d}% vs período anterior</span>` : 'igual ao período anterior'; };
   const kpi = (v, t, sub) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  const mesAtual = finPer === 'mes', diaN = +hoje().slice(8, 10), diasMes = +ultDia(anoMes()).slice(8, 10), proj = mesAtual && diaN ? s.total / diaN * diasMes : 0;
+  const mesAtual = finPer === 'mes', diaN = +hoje().slice(8, 10), diasMes = +ultDia(anoMes()).slice(8, 10), proj = mesAtual ? projCasa(anoMes()).proj : 0;
   const mesesL = Object.keys(s.porMes).sort(), diasL = Object.keys(s.porDia).sort();
   const porDiaG = finPer === 'mes' || finPer === 'ant' || (finPer === 'per' && diasEntre(ini, fim) <= 62);
   const serie = porDiaG ? diasL.map(d => ({ rotulo: d.slice(8, 10), v: Math.round(s.porDia[d]), t: '', dica: `${fmtData(d)}: ${brl(s.porDia[d])}` }))
@@ -1886,7 +1886,7 @@ function viewFin(){
     ${kpi(brl(s.ticket), 'ticket médio do avulso', dlt(s.ticket, p?.ticket))}
     ${kpi(s.zero, 'atendimentos de assinante', s.comN ? `${Math.round(s.zero / s.comN * 100)}% dos atendimentos (comanda R$ 0,00 / convênio)` : 'comanda R$ 0,00 / convênio')}
     ${kpi(s.extN, 'pagamentos externos', s.extN ? brl(s.extR) : 'nenhum')}
-    ${mesAtual ? kpi(brl(proj, 0), 'projeção do mês', `no ritmo de ${brl(s.total / (diaN || 1), 0)} por dia`) : ''}
+    ${mesAtual ? kpi(brl(proj, 0), 'projeção do mês', `dia ${projCasa(anoMes()).dp} de ${DIAS_TRAB_MES} de trabalho · mesma conta em todo o app`) : ''}
   </div>
   <div class="charts">
     ${(() => { const MD = porDiaG && ini.slice(0, 7) === fim.slice(0, 7) ? metaDiaria(ini.slice(0, 7)) : null; if(!MD) return '';
@@ -2858,7 +2858,7 @@ function blocoFatDono(){
   const P = finStats(fin.filter(f => f.dia >= ma + '-01' && f.dia <= ma + '-' + String(Math.min(dia, +ultDia(ma).slice(8, 10))).padStart(2, '0')));
   const PT = finStats(fin.filter(f => f.dia.slice(0, 7) === ma));
   const ultImp = fin.reduce((x, f) => f.dia > x ? f.dia : x, '');
-  const proj = dia ? S.total / dia * diasMes : 0;
+  const proj = projCasa(m).proj; // mesma conta em todo o app
   const dl = (a, b) => { if(!b) return ''; const d = Math.round((a - b) / b * 100); return d ? `<span class="${d > 0 ? 't-up' : 't-down'}">${seta(d > 0)} ${d > 0 ? '+' : ''}${d}%</span> vs mesmo dia de ${esc(nomeMes(ma))}` : `igual a ${esc(nomeMes(ma))}`; };
   const k = (v, t, s) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
   return `<h2 class="s">Faturamento <button class="lnk" type="button" data-tab="financeiro">ver Financeiro</button></h2>
@@ -3492,23 +3492,26 @@ const METAS_CASA = [
   { k: 'produtos', nome: 'Produtos vendidos (unidades)' },
   { k: 'extras', nome: 'Serviços extras (hidratação, limpeza, selagem…)' }
 ];
-// projeção do faturamento da casa no mês
-function projFatCasa(D, mes){
-  const real = D.real.fat, assin = D.temFin ? fin.filter(f => (f.dia || '').slice(0, 7) === mes && f.tipo === 'Assinatura').reduce((t, f) => t + f.valor, 0) : 0;
-  // assinaturas caem ao longo do mês (cada uma no dia da renovação), não de uma vez: espera-se pelo menos o total do mês passado (correção 07/12, projeção vinha baixa)
-  const assinAnt = D.temFin ? fin.filter(f => (f.dia || '').slice(0, 7) === addMes(mes, -1) && f.tipo === 'Assinatura').reduce((t, f) => t + f.valor, 0) : 0;
-  const assinPj = D.agora ? Math.max(assin, assinAnt || assin / D.dp * DIAS_TRAB_MES) : assin;
-  return D.agora ? assinPj + (real - assin) / D.dp * DIAS_TRAB_MES : real;
+// UMA conta de faturamento e projeção para o app todo (pedido 07/12: "todos os números têm que bater")
+// casa = tudo do Relatório Faturamento do Cash Barber (serviços, assinaturas, produtos, bar e o dono), por dias de trabalho (seg a sáb) até o último dia importado;
+// assinaturas caem ao longo do mês, então se espera no mínimo o total de assinaturas do mês passado
+function projCasa(mes){
+  const l = fin.filter(f => (f.dia || '').slice(0, 7) === mes), real = l.reduce((t, f) => t + f.valor, 0), assinDe = m => fin.filter(f => (f.dia || '').slice(0, 7) === m && f.tipo === 'Assinatura').reduce((t, f) => t + f.valor, 0);
+  if(mes !== anoMes()) return { real, proj: real, dp: DIAS_TRAB_MES, resta: 0, ritmoDia: real / DIAS_TRAB_MES, ate: ultDia(mes), agora: false };
+  const ate = l.reduce((m, f) => f.dia > m ? f.dia : m, '') || hoje(), dp = Math.max(1, Math.min(DIAS_TRAB_MES, diasUteis(mes + '-01', ate)));
+  const assin = assinDe(mes), assinAnt = assinDe(addMes(mes, -1)), assinPj = Math.max(assin, assinAnt || assin / dp * DIAS_TRAB_MES), outros = real - assin;
+  return { real, proj: assinPj + outros / dp * DIAS_TRAB_MES, dp, resta: Math.max(0, DIAS_TRAB_MES - dp), ritmoDia: outros / dp, assinPj, assin, ate, agora: true };
 }
+const projFatCasa = (D, mes) => fin.some(f => (f.dia || '').slice(0, 7) === mes) ? projCasa(mes).proj : D.proj(D.real.fat);
 
 // "se continuar assim, batemos a meta?" (pedido dele 05/12): projeção do mês da casa x meta de faturamento da aba Barbearia
 function ritmoCasaHTML(mes){
   const D = dadosCasa(mes), meta = Number((metaDe(mes, 'casa') || {}).fat || 0), real = D.real.fat;
   const pj = projFatCasa(D, mes);
   if(!meta) return `<div class="pf-rc"><small>${D.agora ? 'Se continuar assim, o mês fecha em' : 'O mês fechou em'}</small><b>${brl(pj, 0)}</b>${admin() ? '<span>Defina a meta de faturamento na aba Barbearia para saber se bate.</span>' : ''}</div>`;
-  const ok = pj >= meta, pr = Math.round(pj / meta * 100), falta = Math.max(0, meta - real);
+  const ok = pj >= meta, pr = Math.round(pj / meta * 100), PC = projCasa(mes), resta = Math.max(1, PC.resta || D.resta), aMais = Math.max(0, meta - pj) / resta;
   if(!D.agora) return `<div class="pf-rc ${real >= meta ? 'ok' : 'nao'}"><small>Meta de ${brl(meta, 0)}</small><b>${seta(real >= meta)} ${real >= meta ? 'Batemos a meta' : 'Não batemos'}</b><span>Fechou em ${brl(real, 0)} (${Math.round(real / meta * 100)}%)</span></div>`;
-  return `<div class="pf-rc ${ok ? 'ok' : 'nao'}"><small>Se continuar assim, batemos a meta?</small><b>${seta(ok)} ${ok ? 'Sim, batemos' : 'Ainda não'}</b><span>Projeção ${brl(pj, 0)} de ${brl(meta, 0)} (${pr}%)${ok ? '' : ` · faltam ${brl(falta, 0)}, ${brl(falta / Math.max(1, D.resta), 0)} por dia`}</span></div>`;
+  return `<div class="pf-rc ${ok ? 'ok' : 'nao'}"><small>Se continuar assim, batemos a meta?</small><b>${seta(ok)} ${ok ? 'Sim, batemos' : 'Ainda não'}</b><span>Até agora ${brl(real, 0)} (dia ${PC.dp || D.dp} de ${DIAS_TRAB_MES}). No ritmo, fecha em <b>${brl(pj, 0)}</b>: ${pr}% da meta de ${brl(meta, 0)}.${ok ? '' : ` Faltariam ${brl(meta - pj, 0)}: são ${brl(aMais, 0)} a mais por dia nos ${resta} dias que faltam.`}</span></div>`;
 }
 function dadosCasa(mes){
   const nomes = barbsPerf(), Ms = nomes.map(n => ({ n, ...infoBarb(n, mes) })).filter(I => I.r);
@@ -3592,22 +3595,26 @@ function viewCasa(P){
   const nomesR = barbsPerf(), porM = {};
   for(const r of perf){ const dn = ehDonoNome(r.barbeiro); if((!nomesR.includes(r.barbeiro) && !dn) || r.mes >= anoMes()) continue; const x = porM[r.mes] || (porM[r.mes] = { mes: r.mes, fat: 0, at: 0, ex: 0, pr: 0, n: 0, ret: [], club: 0 }); x.fat += fatDe(r); x.at += Number(r.atendimentos || 0); if(dn) continue; if(r.extras !== null && r.extras !== undefined){ x.ex += Number(r.extras); x.temEx = 1; } if(r.produtos_qtd !== null && r.produtos_qtd !== undefined){ x.pr += Number(r.produtos_qtd); x.temPr = 1; } x.n++; if(r.retorno_pct !== null && r.retorno_pct !== undefined) x.ret.push(Number(r.retorno_pct)); }
   for(const x of Object.values(porM)) x.club = dadosCasa(x.mes).real.assinantes || null; // sem dado importado = '–', não zero
-  const best = Object.values(porM).sort((a, b) => b.fat - a.fat)[0];
+  let best = Object.values(porM).sort((a, b) => b.fat - a.fat)[0];
+  // melhor mês e ritmo na MESMA conta da projeção da casa (tudo do Relatório Faturamento), quando o financeiro existe (07/12)
+  const fMes = {}; for(const f of fin){ const m2 = (f.dia || '').slice(0, 7); if(m2 && m2 < anoMes()) fMes[m2] = (fMes[m2] || 0) + f.valor; }
+  const bc = Object.entries(fMes).sort((a, b) => b[1] - a[1])[0], casaB = !!(bc && D.temFin);
+  if(casaB) best = porM[bc[0]] || { mes: bc[0], fat: bc[1], at: 0, n: 0, ret: [] };
   if(best && best.mes !== mes){
-    const fDm = fatDonoMes(mes) || fatDonoDias(mes + '-01', ultDia(mes)), pjB = D.proj(D.barbFat + fDm), pB = Math.round(pjB / best.fat * 100), retB = best.ret.length ? best.ret.reduce((t, v) => t + v, 0) / best.ret.length : null;
+    const fDm = fatDonoMes(mes) || fatDonoDias(mes + '-01', ultDia(mes)), fB = casaB ? bc[1] : best.fat, pjB = casaB ? projFatCasa(D, mes) : D.proj(D.barbFat + fDm), pB = Math.round(pjB / fB * 100), retB = best.ret.length ? best.ret.reduce((t, v) => t + v, 0) / best.ret.length : null;
     const cmp = (rot, vB, vA, f) => `<p><span>${rot}</span><b>${vB === null || vB === undefined ? '–' : f(vB)}</b><em>${vA === null || vA === undefined ? '–' : f(vA)}</em></p>`;
     const atA = D.proj(D.at), retA = D.Ms.filter(I => I.r.retorno_pct != null), retAm = retA.length ? retA.reduce((t, I) => t + Number(I.r.retorno_pct), 0) / retA.length : null;
-    corpo += `<h2 class="s">Melhor mês dos barbeiros: ${esc(nomeMes(best.mes, 1))}</h2><div class="chart"><p class="pf-big"><b>${brl(best.fat, 0)}</b> · ${D.agora ? `este mês no ritmo atual: ${brl(pjB, 0)} (${seta(pB >= 100)} <b class="t-${pB >= 100 ? 'up' : pB >= 90 ? 'mid' : 'down'}">${pB}%</b>)` : `${esc(nomeMes(mes))}: ${brl(D.barbFat + fDm, 0)} (${pB}%)`}</p>
+    corpo += `<h2 class="s">Melhor mês ${casaB ? 'da barbearia' : 'dos barbeiros'}: ${esc(nomeMes(best.mes, 1))}</h2><div class="chart"><p class="pf-big"><b>${brl(fB, 0)}</b> · ${D.agora ? `este mês no ritmo: ${brl(pjB, 0)} (${seta(pB >= 100)} <b class="t-${pB >= 100 ? 'up' : pB >= 90 ? 'mid' : 'down'}">${pB}%</b>)` : `${esc(nomeMes(mes))}: ${brl(casaB ? D.real.fat : D.barbFat + fDm, 0)} (${Math.round((casaB ? D.real.fat : D.barbFat + fDm) / fB * 100)}%)`}</p>
       <div class="cs-rk cs-cmp"><p><span></span><b>${esc(nomeMes(best.mes))}</b><em>${D.agora ? 'ritmo de agora' : esc(nomeMes(mes))}</em></p>${cmp('Barbeiros', best.n, nB, fmtNum)}${cmp('Atendimentos', best.at, Math.round(atA), fmtNum)}${cmp('Ticket por atendimento', best.at ? best.fat / best.at : 0, D.at ? (D.barbFat + fDm) / D.at : null, v => brl(v, 0))}${cmp('Extras a cada 100', best.at && best.temEx ? best.ex / best.at * 100 : null, D.at ? D.real.extras / D.at * 100 : null, v => fmtNum(v, 0))}${cmp('Produtos a cada 100', best.at && best.temPr ? best.pr / best.at * 100 : null, D.at ? D.real.produtos / D.at * 100 : null, v => fmtNum(v, 1))}${retB !== null ? cmp('Retorno médio', retB, D.agora ? null : retAm, v => fmtNum(v, 0) + '%') : ''}${best.club || D.real.assinantes ? cmp('Vendas do VM Club', best.club, Math.round(D.proj(D.real.assinantes)), fmtNum) : ''}</div>
-      <p class="pf-sub">Use o melhor mês como piso da meta: repetir esses números já leva ao recorde. Faturamento dos barbeiros com você, meses fechados. “–” = esse dado não foi importado naquele mês${D.agora ? '; o retorno só dá para comparar com o mês fechado' : ''}.</p></div>`;
+      <p class="pf-sub">Use o melhor mês como piso da meta: repetir esses números já leva ao recorde. ${casaB ? 'Valor de cima: faturamento da barbearia (tudo), na mesma conta da projeção. A tabela é dos barbeiros.' : 'Faturamento dos barbeiros com você, meses fechados.'} “–” = esse dado não foi importado naquele mês${D.agora ? '; o retorno só dá para comparar com o mês fechado' : ''}.</p></div>`;
   }
   // 2) como chegar lá
   const mf = Number(meta.fat || 0);
   if(D.agora && nB){
-    const gap = mf ? Math.max(0, mf - D.proj(D.real.fat)) : 0, dias = Math.max(1, D.resta);
+    const gap = mf ? Math.max(0, mf - projFatCasa(D, mes)) : 0, dias = Math.max(1, D.resta);
     const alav = [['1 produto a mais por barbeiro por dia', nB * dias * D.precoProd, `preço médio ${brl(D.precoProd, 0)}`], ['2 extras a mais por barbeiro por dia', nB * dias * 2 * PRECO_EXTRA, `${sugExtras()}… média ${brl(PRECO_EXTRA, 0)}`], ['1 atendimento a mais por barbeiro por dia', nB * dias * D.ticket, `ticket médio ${brl(D.ticket, 0)}`]];
     corpo += `<h2 class="s">Como chegar lá</h2><div class="chart">
-      ${mf ? (gap ? `<p class="pf-big"><b>${brl(gap, 0)}</b> abaixo da meta no ritmo atual</p><p class="pf-sub">Para fechar essa diferença nos ${dias} dias que faltam, cada alavanca rende até o fim do mês:</p>` : `<p class="pf-big"><b>No ritmo da meta</b></p><p class="pf-sub">Mantendo o ritmo, o mês fecha em ${brl(D.proj(D.real.fat), 0)}. Para passar da meta:</p>`) : `<p class="pf-sub">Quanto cada alavanca rende até o fim do mês (${dias} dias, ${nB} barbeiros):</p>`}
+      ${mf ? (gap ? `<p class="pf-big"><b>${brl(gap, 0)}</b> abaixo da meta no ritmo atual</p><p class="pf-sub">Para fechar essa diferença nos ${dias} dias que faltam, cada alavanca rende até o fim do mês:</p>` : `<p class="pf-big"><b>No ritmo da meta</b></p><p class="pf-sub">Mantendo o ritmo, o mês fecha em ${brl(projFatCasa(D, mes), 0)}. Para passar da meta:</p>`) : `<p class="pf-sub">Quanto cada alavanca rende até o fim do mês (${dias} dias, ${nB} barbeiros):</p>`}
       <div class="cs-alav">${alav.map(([t, v, s]) => `<div><b>+ ${brl(v, 0)}</b><span>${esc(t)}</span><small>${esc(s)}</small>${gap ? `<i class="pf-barra"><i style="width:${Math.min(100, v / gap * 100).toFixed(0)}%"></i></i>` : ''}</div>`).join('')}</div>
       <p class="pf-sub">Se todos os barbeiros baterem o próximo nível: <b>${brl(somaProx, 0)}</b> só dos barbeiros${D.outros ? ` + cerca de ${brl(D.proj(D.outros), 0)} do resto da casa (parte da casa nas assinaturas, bar e o dono)` : ''}${mf ? ` = ${Math.round((somaProx + D.proj(D.outros)) / mf * 100)}% da meta` : ''}.</p></div>`;
   }
@@ -3780,8 +3787,8 @@ function viewPerf(){
     }
     const ord = { down: 0, mid: 1, up: 2 }; alertas.sort((a, b) => ord[a[0]] - ord[b[0]]);
     const cv = clubVendedor(P); if(cv && cv.sem) alertas.push([cv.pctSem > 30 ? 'down' : 'mid', `VM Club: ${cv.sem} de ${cv.tot} vendas sem vendedor (${Math.round(cv.pctSem)}%)`, 'Peça à recepção para marcar o barbeiro em toda venda do Club. Sem vendedor, a venda não conta para ninguém.']);
-    corpo = `${fatGeralHTML(P, tot)}<div class="pf-casa"><div class="pf-casa-g">${relogio(notaM, 'Nota da barbearia', 'g')}${P.mensal ? ritmoCasaHTML(P.mes) : ''}</div><div class="pf-gs">${Is.slice().sort((a, b) => b.nota - a.nota).map(I => `<button type="button" class="pf-gb" data-pfver="${esc(I.n)}">${relogio(I.nota, I.n, 'p')}</button>`).join('')}</div></div>
-    <div class="kpis">${[[brl(tot, 0), 'faturamento dos barbeiros (com você)', agoraM || !P.mensal ? `${Is[0] ? Is[0].dp : 0} ${agoraM ? 'de ' + DIAS_TRAB_MES + ' ' : ''}dias de trabalho` : ''], (agoraM ? [brl(proj, 0), 'projeção do mês', varP === null ? '' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}% sobre ${nomeMes(ant)}`] : [varP === null ? '–' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}%`, `sobre ${nomeAnt}`, totAnt ? `antes: ${brl(totAnt, 0)}` : '']), [fmtNota(notaM), 'Nota Bold média', 'de 0 a 10'], [Is.reduce((s, I) => s + I.comissao, 0) ? brl(Is.reduce((s, I) => s + I.comissao, 0), 0) : '–', P.mensal ? 'comissões do mês' : 'comissões do período', Is.some(I => !I.comReal) ? 'estimada' : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
+    corpo = `${fatGeralHTML(P, tot)}<div class="pf-casa"><div class="pf-casa-g">${(() => { const mt = P.mensal ? Number((metaDe(P.mes, 'casa') || {}).fat || 0) : 0, pj = mt ? projFatCasa(dadosCasa(P.mes), P.mes) : 0; return mt ? relogio(Math.min(10, pj / mt * 10), 'Meta da barbearia', 'g', `no ritmo: ${brl(pj, 0)} de ${brl(mt, 0)}`) : relogio(notaM, 'Nota de qualidade da equipe', 'g'); })()}${P.mensal ? ritmoCasaHTML(P.mes) : ''}<p class="pf-sub pf-qual"><b>Nota de qualidade da equipe: ${fmtNota(notaM)}</b> (${faixaNota(notaM)[0].toLowerCase()}). Ela mede como os barbeiros trabalham (retorno, extras, produtos, VM Club, avaliações e atendimentos), não o dinheiro. O dinheiro está no relógio e na projeção acima.</p></div><div class="pf-gs">${Is.slice().sort((a, b) => b.nota - a.nota).map(I => `<button type="button" class="pf-gb" data-pfver="${esc(I.n)}">${relogio(I.nota, I.n, 'p')}</button>`).join('')}</div></div>
+    <div class="kpis">${[[brl(tot, 0), 'faturamento dos barbeiros (com você)', agoraM || !P.mensal ? `${Is[0] ? Is[0].dp : 0} ${agoraM ? 'de ' + DIAS_TRAB_MES + ' ' : ''}dias de trabalho` : ''], (agoraM ? (fin.some(f => (f.dia || '').slice(0, 7) === P.mes) ? [brl(projCasa(P.mes).proj, 0), 'projeção da barbearia (tudo)', 'mesma conta em todo o app'] : [brl(proj, 0), 'projeção dos barbeiros', varP === null ? '' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}% sobre ${nomeMes(ant)}`]) : [varP === null ? '–' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}%`, `sobre ${nomeAnt}`, totAnt ? `antes: ${brl(totAnt, 0)}` : '']), [fmtNota(notaM), 'nota de qualidade da equipe', 'de 0 a 10, não é dinheiro'], [Is.reduce((s, I) => s + I.comissao, 0) ? brl(Is.reduce((s, I) => s + I.comissao, 0), 0) : '–', P.mensal ? 'comissões do mês' : 'comissões do período', Is.some(I => !I.comReal) ? 'estimada' : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
     ${porNivel.length ? `<p class="pf-niveis"><span>Barbeiros por nível:</span> ${porNivel.map(([nv, q]) => `${chipNivel(nv)} <b>${q}</b>`).join(' ')}</p>` : ''}
     <h2 class="s">Metas e clientes por barbeiro</h2><div class="pf-res">${Is.slice().sort((a, b) => a.n.localeCompare(b.n)).map(I => { const rt = retorno40(I.n, P.fim), oc = ocupacao(I), vc = (viraClub || {})[I.n] || 0, mf = P.mensal ? metaFatDe(I) : I.metaFat, pr = mf ? Math.round(I.fat / mf * 100) : 0;
       return `<button type="button" class="pf-rr" data-pfver="${esc(I.n)}"><span class="pf-rr-n"><b>${esc(I.n)}</b>${chipNivel(I.nivel)}</span>
@@ -4232,7 +4239,7 @@ function fatGeralHTML(P, totBarb){
   const antFim = parcial ? addMes(P.mes, -1) + '-' + String(Math.min(+hoje().slice(8, 10), +ultDia(addMes(P.mes, -1)).slice(8, 10))).padStart(2, '0') : P.antFim;
   const v = soma(P.ini, P.fim), va = soma(P.antIni, antFim), vr = va ? Math.round((v / va - 1) * 100) : null;
   return `<div class="chart pf-fg"><small>Faturamento da barbearia · ${esc(P.mensal ? nomeMes(P.mes, 1) : P.txt)}</small><p class="pf-big"><b>${brl(v, 0)}</b>${vr === null ? '' : ` <span class="pf-t-${vr >= 0 ? 'up' : 'down'}">${vr >= 0 ? '↑' : '↓'} ${Math.abs(vr)}%</span>`}</p>
-    <p class="pf-sub">${va ? `${parcial ? 'Mesmos dias de ' + esc(nomeMes(addMes(P.mes, -1))) : P.mensal ? esc(nomeMes(addMes(P.mes, -1), 1)) : 'Período anterior'}: ${brl(va, 0)} · ` : ''}Tudo: serviços, assinaturas, produtos, bar e o dono. Barbeiros (sem o dono): ${brl(totBarb, 0)}.</p>
+    <p class="pf-sub">${va ? `${parcial ? 'Mesmos dias de ' + esc(nomeMes(addMes(P.mes, -1))) : P.mensal ? esc(nomeMes(addMes(P.mes, -1), 1)) : 'Período anterior'}: ${brl(va, 0)} · ` : ''}Tudo: serviços, assinaturas, produtos, bar e o dono. Barbeiros (com você): ${brl(totBarb, 0)}.</p>
     <p class="pf-conf">Igual ao Cash Barber · Relatório Faturamento${ult ? ` (dados até ${fmtData(ult).slice(0, 5)})` : ''}</p></div>`;
 }
 /* ---- Dinheiro na mesa: quanto cada barbeiro deixa de ganhar por indicador e o que fazer (mês) ---- */
