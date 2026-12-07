@@ -3311,7 +3311,8 @@ let SERVICOS = SERV_PADRAO.map(x => ({ ...x })), servCarr = false;
 const calcPrecoExtra = () => { const ex = SERVICOS.filter(x => x.tipo !== 'principal' && x.preco > 0), ro = ex.filter(x => x.tipo === 'rotina'); const l = ro.length ? ro : ex; return l.length ? l.reduce((t, x) => t + x.preco, 0) / l.length : 20; };
 let PRECO_EXTRA = calcPrecoExtra();
 // extras para o barbeiro oferecer (pedido 07/12): os de venda mais caros do cardápio (maior comissão); pezinho não é extra
-const sugExtras = () => { const l = SERVICOS.filter(x => x.tipo === 'extra' && !/pezinho/i.test(x.nome)).sort((a, b) => b.preco - a.preco).slice(0, 3).map(x => x.nome.toLowerCase()); return l.length ? (l.length > 1 ? l.slice(0, -1).join(', ') + ' ou ' + l[l.length - 1] : l[0]) : 'hidratação, limpeza facial ou selagem'; };
+const EXTRA_PRIO = /hidrata|limpeza facial|selagem/i, EXTRA_FORA = /pezinho|luzes/i;
+const sugExtras = () => { const l = SERVICOS.filter(x => x.tipo === 'extra' && !EXTRA_FORA.test(x.nome)).sort((a, b) => (EXTRA_PRIO.test(b.nome) - EXTRA_PRIO.test(a.nome)) || (b.preco - a.preco)).slice(0, 3).map(x => x.nome.toLowerCase()); return l.length ? (l.length > 1 ? l.slice(0, -1).join(', ') + ' ou ' + l[l.length - 1] : l[0]) : 'hidratação, limpeza facial ou selagem'; };
 function aplicaServicos(txt){ try{ const l = JSON.parse(txt || 'null'); if(Array.isArray(l) && l.length) SERVICOS = l.filter(x => x && x.nome).map(x => ({ nome: String(x.nome).slice(0, 60), preco: Number(x.preco) || 0, tipo: /pezinho/i.test(x.nome) ? 'principal' : ['principal', 'extra', 'rotina'].includes(x.tipo) ? x.tipo : 'extra' })); }catch(x){} PRECO_EXTRA = calcPrecoExtra(); }
 async function carregarServicos(){ servCarr = true; try{ const r = await sb.from('config').select('*').eq('chave', 'servicos'); if(!r.error && r.data && r.data[0]) aplicaServicos(r.data[0].valor); }catch(x){} }
 const TIPO_SERV = { principal: 'Serviço principal', extra: 'Extra de venda', rotina: 'Extra de rotina' };
@@ -4751,6 +4752,7 @@ async function pdfResumoBarb(nome, C = {}){
   const tit = t => { cabe(20); y += 4; doc.setFont('X', 'bold'); doc.setFontSize(11.5); doc.setTextColor(10, 10, 10); doc.text(t, M, y); doc.setDrawColor(10, 10, 10); doc.setLineWidth(0.5); doc.line(M, y + 2, M + 12, y + 2); doc.setLineWidth(0.2); y += 9; };
   const linha = (k, v, cor) => { cabe(8); doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(k, M, y); doc.setFont('X', 'bold'); doc.setTextColor(...(cor || COR[''])); doc.text(v, W - M, y, { align: 'right' }); doc.setDrawColor(235, 235, 235); doc.line(M, y + 2.5, W - M, y + 2.5); y += 7.5; };
   const caixa = (tag, cor, corpo) => { doc.setFontSize(10.5); const ls = doc.splitTextToSize(corpo, CW - 8), h = ls.length * 5 + 9; cabe(h); doc.setFillColor(...cor); doc.rect(M, y - 4, 1.6, h, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...cor); doc.text(tag, M + 5, y); y += 5; doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(ls, M + 5, y); y += ls.length * 5 + 5; };
+  const semMsg = t => (t || '').split(/(?<=\.)\s+/).filter(f => !/mensag|whats|ausentes|avis[ae]r|chamar/i.test(f)).join(' ');
   const vx = x => x.un === '/100' ? fmtNum(x.v, x.dec || 0) + ' a cada 100 atendimentos' : fmtNum(x.v, x.dec || 0) + (x.un === '%' ? '%' : '');
   pagina();
   doc.addImage(A.logoP, 'PNG', M, 12, 34, 34 * 258 / 533, 'logoVMp', 'FAST'); y = 38;
@@ -4769,7 +4771,7 @@ async function pdfResumoBarb(nome, C = {}){
   tit('SEU PONTO FORTE');
   if(F && F.forte) caixa('PARABÉNS', COR.up, `${F.forte.nome}: ${vx(F.forte)}, ${Math.round(Math.abs(F.rel(F.forte)) * 100)}% acima da média da equipe. Continue assim e mostre o seu jeito para a equipe.`); else caixa('VAMOS CONSTRUIR', COR.up, 'Este mês ainda nenhum ponto está acima da equipe e da sua meta ao mesmo tempo. Com as ações abaixo, o primeiro vem rápido.');
   tit('O QUE VAMOS MELHORAR');
-  if(F && F.fraco){ const x = F.fraco; caixa(x.nome.toUpperCase(), COR.down, `Hoje: ${vx(x)}${x.k === 'retorno' ? ` (meta ${x.meta}%)` : ''}.${x.com > 1 ? ` Chegando no alvo você ganha +${brl(x.com, 0)} de comissão.` : ''}`); caixa('COMO FAZER', [232, 185, 0], x.acao); }
+  if(F && F.fraco){ const x = F.fraco; caixa(x.nome.toUpperCase(), COR.down, `Hoje: ${vx(x)}${x.k === 'retorno' ? ` (meta ${x.meta}%)` : ''}.${x.com > 1 ? ` Chegando no alvo você ganha +${brl(x.com, 0)} de comissão.` : ''}`); caixa('COMO FAZER', [232, 185, 0], semMsg(x.acao) || `Ofereça ${sugExtras()} a quem está na cadeira.`); }
   // 3. meta
   tit('SUA META');
   if(PM){ const D = DIAS_TRAB_MES; linha('Comissão se bater a meta', brl(PM.com, 0), COR.up); linha('Isso dá por dia', brl(PM.com / D, 0), COR.up);
@@ -4777,7 +4779,8 @@ async function pdfResumoBarb(nome, C = {}){
     if(PX && PX.prox) caixa('PRÓXIMO NÍVEL', NIVEL_COR[PX.prox.n.k] || COR.up, `No ${PX.prox.n.nome} sua comissão vai para ${PX.prox.pct}%, cerca de ${brl(PX.prox.com, 0)} por mês (mantendo 2 meses).${PX.prox.atDia ? ` Dá para chegar com uns ${fmtNum(PX.prox.atDia, 1)} atendimento a mais por dia, além da meta.` : ''}`); }
   // 4. combinados
   tit('O QUE COMBINAMOS');
-  const acs = (C.acoes && C.acoes.length ? C.acoes : pt.acoes).concat(C.acaoDele ? [C.acaoDele] : []);
+  const base = (C.acoes && C.acoes.length ? C.acoes : pt.acoes).map(semMsg).filter(Boolean), extra = [`Oferecer ${sugExtras()} a pelo menos 2 clientes por dia.`, `Finalizar com a ${PRODUTO_DICA[0]} e mostrar como usar em casa: 1 venda por dia.`, 'Oferecer o VM Club a quem vem toda semana ou a cada 15 dias.'];
+  const acs = [...base, ...extra].filter((v, i, l) => l.indexOf(v) === i).slice(0, 3).concat(C.acaoDele ? [C.acaoDele] : []);
   acs.forEach((a, i) => { doc.setFontSize(10.5); const ls = doc.splitTextToSize(a, CW - 8); cabe(ls.length * 5 + 3); doc.setDrawColor(...COR.up); doc.setLineWidth(0.4); doc.rect(M, y - 3.6, 4, 4); doc.setLineWidth(0.2); doc.setFont('X', 'normal'); doc.setTextColor(38, 38, 38); doc.text(ls, M + 7, y); y += ls.length * 5 + 2.5; });
   if(C.prox) { y += 2; linha('Próxima conversa', fmtData(C.prox)); }
   y += 4; caixa('', [10, 10, 10], 'Acompanhe tudo no app, em Meu desempenho. Qualquer dúvida, me chama.');
