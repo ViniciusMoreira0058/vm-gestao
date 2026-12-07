@@ -4310,6 +4310,32 @@ function fortesFracos(nome, mes){
   const fraco = perde.filter(x => (x.com || 0) >= mx * 0.9).sort((a, b) => (venda(b) - venda(a)) || (b.com - a.com))[0] || ok.filter(x => x !== forte).sort((a, b) => rel(a) - rel(b))[0] || null;
   return { Z, forte, fraco, rel, lista: ok.slice().sort((a, b) => rel(b) - rel(a)) };
 }
+// 1ª vez com ele: dos clientes que cortaram pela 1ª vez com o barbeiro, quantos voltaram em até 45 dias (termômetro do atendimento, pedido 07/12)
+// usa o histórico de agendamentos; só conta como "1ª vez" quem não aparece nos 60 primeiros dias do histórico (para não confundir com cliente antigo)
+function primeiraVez(nome, fim){
+  const A = agsFin(); if(!A.length) return null; const ini0 = addDias(A[0].dia, 60), ate = addDias(fim < hoje() ? fim : hoje(), -45), de = addDias(ate, -120), porCli = {};
+  for(const a of A) (porCli[a.cli] = porCli[a.cli] || []).push(a);
+  let n = 0, volta = 0, mesmo = 0;
+  for(const vs of Object.values(porCli)){ const p = vs[0]; if(p.prof !== nome || p.dia < ini0 || p.dia < de || p.dia > ate) continue; n++;
+    const prox = vs.find(o => o.dia > p.dia && o.dia <= addDias(p.dia, 45)); if(prox){ volta++; if(prox.prof === nome) mesmo++; } }
+  return n >= 3 ? { n, volta, mesmo, pct: volta / n * 100, pctMesmo: mesmo / n * 100 } : null;
+}
+// números que ele resolve, comparados com a equipe
+function numerosBarb(nome, mes){
+  const fim = mes === anoMes() ? hoje() : ultDia(mes), dp = Math.max(1, diasPassados(mes));
+  const um = n => { const r = rowMes(n, mes); if(!r || !Number(r.atendimentos)) return null; const at = Number(r.atendimentos), d = Number(r.dias_trabalhados) || dp, pv = primeiraVez(n, fim), rt = retorno40(n, fim);
+    return { atDia: at / d, ex: r.extras != null ? r.extras / at * 100 : null, pr: r.produtos_qtd != null ? r.produtos_qtd / at * 100 : null, ret: r.retorno_pct ?? (rt ? rt.pct : null), mesmo: rt ? rt.pctMesmo : null, pv: pv ? pv.pct : null, pvMesmo: pv ? pv.pctMesmo : null, PV: pv, club: r.club_vendas ?? null }; };
+  const eu = um(nome); if(!eu) return null; const eq = barbsPerf().filter(n => n !== nome).map(um).filter(Boolean);
+  const med = k => { const v = eq.map(x => x[k]).filter(v => v !== null && v !== undefined && !isNaN(v)); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
+  const L = [['pv', '1ª vez com ele e voltou', '%', 'De cada 100 clientes que cortaram pela 1ª vez com ele, quantos voltaram em até 45 dias. Mostra se ele atende bem.'], ['pvMesmo', '1ª vez e voltou COM ELE', '%', 'Voltaram e escolheram ele de novo.'], ['ret', 'Retorno (fidelização)', '%', 'Clientes dele que voltaram.'], ['mesmo', 'Voltam com ele', '%', 'Dos clientes dele, quantos voltaram com ele mesmo (40 dias).'], ['atDia', 'Atendimentos por dia', '', 'Quanto ele atende.'], ['ex', 'Extras a cada 100 atendimentos', '', 'É bom em extras?'], ['pr', 'Produtos a cada 100 atendimentos', '', 'Vende produtos?'], ['club', 'Vendas do VM Club', '', 'Planos vendidos no mês.']];
+  return { eu, L: L.map(([k, t, u, d]) => ({ k, t, u, d, v: eu[k], e: med(k) })).filter(x => x.v !== null && x.v !== undefined && !isNaN(x.v)) };
+}
+function numerosHTML(nome, mes, eu){
+  const N = numerosBarb(nome, mes); if(!N) return ''; const f = (v, u) => v === null || v === undefined ? '–' : fmtNum(v, u === '%' ? 0 : 1) + u;
+  const temPV = N.L.some(x => x.k === 'pv');
+  return `<h3 style="margin-top:14px">${eu ? 'Seus números' : 'Números dele'} x equipe</h3><div class="nb-g">${N.L.map(x => { const ok = x.e === null ? null : x.v >= x.e; return `<div class="nb-c${x.k === 'pv' ? ' nb-dest' : ''}"><small>${esc(x.t)}</small><b>${f(x.v, x.u)} ${seta(ok)}</b><span>equipe ${f(x.e, x.u)}</span>${x.k === 'pv' && N.eu.PV ? `<em>${N.eu.PV.volta} de ${N.eu.PV.n} clientes voltaram</em>` : ''}<i>${esc(x.d)}</i></div>`; }).join('')}</div>
+  ${temPV ? '' : '<p class="count">"1ª vez com ele e voltou" aparece quando o histórico de agendamentos tiver uns 4 meses: precisa saber quem é cliente novo e esperar 45 dias para ver se voltou.</p>'}`;
+}
 function fortesHTML(nome, mes, eu){
   const F = fortesFracos(nome, mes); if(!F || (!F.forte && !F.fraco)) return '<div class="chart"><p class="vazio">Ainda não há números suficientes para comparar com a equipe.</p></div>';
   const fv = x => x.un === '/100' ? `${fmtNum(x.v, x.dec || 0)} a cada 100 atendimentos` : x.un === '%' ? fmtNum(x.v, x.dec || 0) + '%' : fmtNum(x.v, x.dec || 1), fe = x => x.un === '/100' ? fmtNum(x.eq, 1) : x.un === '%' ? fmtNum(x.eq, 1) + '%' : fmtNum(x.eq, 1);
@@ -4318,7 +4344,7 @@ function fortesHTML(nome, mes, eu){
   const fr = F.fraco, fraco = fr ? `<div class="ff-c ff-down"><small>PONTO FRACO</small><b>${esc(fr.nome)}</b><p>${esc(fv(fr))}${fr.eq != null ? ` (equipe ${esc(fe(fr))})` : ''}.${fr.com > 1 ? ` ${fr.stretch ? 'Vendendo mais aqui' : 'Chegando no alvo'}, ${eu ? 'você ganha' : 'ele ganha'} <b class="t-up">+${brl(fr.com, 0)}</b> de comissão ${F.Z.agora ? 'até hoje' : 'no mês'}.` : ''}</p></div>` : '';
   const acao = fr ? `<div class="ff-ac"><small>O QUE FAZER ESTA SEMANA</small><p>${esc(fr.acao)}</p></div>` : '';
   const tab = `<table class="ff-t"><tr><th>Ponto</th><th>${eu ? 'Você' : esc(primeiro(nome))}</th><th>Equipe</th><th></th></tr>${F.lista.map(x => `<tr${x === F.forte ? ' class="ff-f"' : x === F.fraco ? ' class="ff-w"' : ''}><td>${venda2(x) ? '★ ' : ''}${esc(x.nome)}</td><td>${esc(x.un === '/100' ? fmtNum(x.v, x.dec || 0) : fv(x))}</td><td>${esc(fe(x))}</td><td>${seta(F.rel(x) >= 0)}</td></tr>`).join('')}</table><p class="count">Extras e produtos contam a cada 100 atendimentos. ★ = vendas.</p>`;
-  return `<div class="chart ff"><h3>Pontos fortes e fracos ${eu ? '' : 'de ' + esc(primeiro(nome)) + ' '}· ${esc(nomeMes(mes, 1))}</h3><div class="ff-g">${forte}${fraco}</div>${acao}${tab}</div>`;
+  return `<div class="chart ff"><h3>Pontos fortes e fracos ${eu ? '' : 'de ' + esc(primeiro(nome)) + ' '}· ${esc(nomeMes(mes, 1))}</h3><div class="ff-g">${forte}${fraco}</div>${acao}${numerosHTML(nome, mes, eu)}</div>`;
 }
 const venda2 = x => x.k === 'extras' || x.k === 'prod';
 function mesaHTML(nome, mes, eu){
