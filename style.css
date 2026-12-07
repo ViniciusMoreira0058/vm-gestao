@@ -1132,3 +1132,13 @@ dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .nb-c.nb-dest{border:2px solid #0A0A0A}
 @media (max-width:760px){.nb-g{grid-template-columns:1fr 1fr}}
 .pf-qual{margin-top:8px;font-size:12.5px}
+
+/* abertura: foguetinho deitado como linha de carregamento (pedido 07/12) */
+.sp-trilho{position:relative;width:min(260px,64vw);height:28px;margin-top:18px}
+.sp-trilho::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:rgba(255,255,255,.14)}
+.sp-rastro{position:absolute;left:0;top:50%;height:2px;margin-top:-1px;background:linear-gradient(90deg,rgba(255,255,255,.1),#fff);animation:spRastro 1.8s cubic-bezier(.45,.05,.35,1) infinite}
+.sp-fog{position:absolute;top:50%;width:40px;height:auto;margin-top:-11px;left:0;transform:translateX(-50%);animation:spFog 1.8s cubic-bezier(.45,.05,.35,1) infinite}
+.sp-fogo{transform-origin:14px 32px;animation:fgFogo .14s ease-in-out infinite alternate}
+@keyframes spRastro{0%{width:0;opacity:1}85%{width:100%;opacity:1}100%{width:100%;opacity:0}}
+@keyframes spFog{0%{left:0;opacity:0}8%{opacity:1}85%{left:100%;opacity:1}100%{left:100%;opacity:0}}
+@media (prefers-reduced-motion:reduce){.sp-rastro{animation:none;width:60%}.sp-fog{animation:none;left:60%}}
