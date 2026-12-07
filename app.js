@@ -2547,7 +2547,7 @@ function viewDisparos(){
     || `<div class="empty">${dispFalta && lista.length ? 'Tudo enviado neste grupo. 👏' : 'Ninguém neste grupo agora.'}</div>`}</div>`;
 }
 document.addEventListener('input', e => { if(e.target.id === 'dsTxt') dispTxt[dispCat] = e.target.value; });
-document.addEventListener('change', e => { if(e.target.id === 'dsTxt') render(); if(e.target.id === 'dsDe' || e.target.id === 'dsAte'){ dispDe = $('#dsDe').value; dispAte = $('#dsAte').value; render(); } });
+document.addEventListener('change', e => { if(e.target.id === 'ctCat'){ const f = /^funcion/i.test(e.target.value); $('#ctDescL').textContent = f ? 'Nome do funcionário' : 'Descrição'; $('#ctDesc').placeholder = f ? 'Ex.: Ana' : 'Ex.: Aluguel'; $('#ctFuncDica').hidden = !f; } if(e.target.id === 'dsTxt') render(); if(e.target.id === 'dsDe' || e.target.id === 'dsAte'){ dispDe = $('#dsDe').value; dispAte = $('#dsAte').value; render(); } });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-dcat],[data-dper],[data-dfalta],[data-dsalva],[data-dpadrao],[data-dsenv]'); if(!b) return;
   if(b.dataset.dcat){ dispCat = b.dataset.dcat; dispFalta = false; render(); return; }
@@ -2954,6 +2954,15 @@ async function pedirComissoes(mes){
   if(r.error) return toast('Erro: ' + r.error.message);
   comPed = r.data[0]; toast('Pedido enviado para o Bold.'); setTimeout(() => carregarPedCom().then(render), 8000); render();
 }
+// ---- outros da folha (recepção etc.), pedido 07/12: vêm de Contas a pagar, categoria "funcionário · salário" ou "funcionário · bônus";
+// a descrição é o nome da pessoa. Folha do mês M = contas de funcionário que vencem no mês seguinte (como as comissões). Fora do Bold Performance.
+const ehCatFunc = c => /^funcion/i.test((c && c.categoria) || '');
+function fixosMes(mes){
+  const prox = addMes(mes, 1), g = {};
+  for(const c of contas.filter(c => ehCatFunc(c) && (c.vencimento || '').slice(0, 7) === prox)){ const k = c.descricao.trim(), x = g[k] || (g[k] = { nome: k, funcao: '', salario: 0, bonus: 0, dia: 28 });
+    const v = Number(c.valor_pago ?? c.valor ?? 0); if(/b[oô]nus/i.test(c.categoria)) x.bonus += v; else x.salario += v; x.dia = Math.min(x.dia, +c.vencimento.slice(8, 10)); if(c.obs && !x.funcao) x.funcao = c.obs.slice(0, 40); }
+  return Object.values(g).map(x => ({ ...x, total: x.salario + x.bonus })).filter(x => x.total > 0).sort((a, b) => a.nome.localeCompare(b.nome));
+}
 function viewComissoes(){
   const nmM = m => nomeMes(m, 1).replace(/ de \d{4}$/, ''), cab = `<div class="hd"><div><p class="eyebrow">Fechamento do Cash Barber · só você vê</p><h1><em>Comissões</em></h1></div></div>${brush}`;
   if(!perfCarr || !perfPronto) return cab + carregandoHTML('Carregando as comissões');
@@ -2971,6 +2980,7 @@ function viewComissoes(){
   <div class="chart"><h3>Comissões de ${esc(nomeMes(comMes, 1))}</h3>${linhas.length ? `<div class="cm-tab"><table><thead><tr><th>Profissional</th><th>Assinatura</th><th>Comanda</th><th>Produtos</th><th>Total</th></tr></thead><tbody>
     ${linhas.map(x => `<tr><td>${esc(nomeTela(x.n))}</td><td>${brl(x.pote, 2)}</td><td>${brl(x.av, 2)}</td><td>${brl(x.prod, 2)}</td><td><b>${brl(x.total, 2)}</b></td></tr>`).join('')}</tbody>
     <tfoot><tr><td>Total</td><td>${brl(T('pote'), 2)}</td><td>${brl(T('av'), 2)}</td><td>${brl(T('prod'), 2)}</td><td><b>${brl(T('total'), 2)}</b></td></tr></tfoot></table></div>` : '<p class="vazio">Sem números deste mês ainda.</p>'}</div>
+  ${soDono() ? (() => { const fx = fixosMes(comMes); return `<div class="chart"><h3>Outros da folha (recepção e outros)</h3>${fx.length ? `<div class="cm-tab"><table><thead><tr><th>Nome</th><th>Salário</th><th>Bônus</th><th>Total</th></tr></thead><tbody>${fx.map(f => `<tr><td>${esc(f.nome)}</td><td>${brl(f.salario, 2)}</td><td>${f.bonus ? brl(f.bonus, 2) : '–'}</td><td><b>${brl(f.total, 2)}</b></td></tr>`).join('')}</tbody></table></div>` : ''}<p class="pf-sub">Cadastre em <button type="button" class="lnk" data-tab="contas">Contas a pagar</button> com a categoria <b>funcionário · salário</b> ou <b>funcionário · bônus</b> e o nome da pessoa na descrição. Entra na folha de ${esc(nmM(comMes))} o que vence em ${esc(nmM(addMes(comMes, 1)))}.</p></div>`; })() : ''}
   <p class="count">Como funciona: 1) no Cash Barber, gere o fechamento do mês (Gestão > Gerar comissões). 2) Aqui, toque em <b>Atualizar comissões</b>. O Bold confere se o fechamento existe, lê os valores de cada barbeiro e o app passa a usar esses números no PDF de pagamento e na folha. Se você lançar ajustes no Cash Barber depois, é só atualizar de novo.</p>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-commes],[data-compede]'); if(!b || !admin()) return;
@@ -3763,7 +3773,9 @@ const FRASES_PAG_QUEDA = ['Todo mês é uma chance nova de fazer melhor que o an
 async function pdfPagamento(mes, nome){
   await garantePerf(); if(nome && gestao() && !cbCarr){ cbCarr = true; await carregarCB(); }
   const lista = (nome ? [nome] : nomesPag(mes)).map(n => pagDe(n, mes)).filter(Boolean);
-  if(!lista.length) return toast('Sem comissões neste mês.');
+  if(!nome && soDono() && !contasCarr){ contasCarr = true; await carregarContas(); }
+  const FX = nome ? [] : fixosMes(mes);
+  if(!lista.length && !FX.length) return toast('Sem comissões neste mês.');
   toast('Gerando o PDF…');
   const A = await pdfAssets(), { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
   doc.addFileToVFS('B.ttf', A.ls); doc.addFont('B.ttf', 'X', 'bold'); doc.addFileToVFS('R.ttf', A.p4); doc.addFont('R.ttf', 'X', 'normal');
@@ -3773,7 +3785,7 @@ async function pdfPagamento(mes, nome){
   const tx = (t, x, y, o = {}) => { doc.setFont('X', o.b ? 'bold' : 'normal'); doc.setFontSize(o.f || 10); doc.setTextColor(...(o.c || [20, 20, 20])); doc.text(t, x, y, { align: o.r ? 'right' : 'left', charSpace: o.cs || 0 }); };
   const dia = d => { const m = addMes(mes, 1), dt = new Date(`${m}-${String(d).padStart(2, '0')}T12:00`); return `${String(d).padStart(2, '0')}/${m.slice(5, 7)} · ${SEMANA_PT[dt.getDay()]}`; };
   const soma = k => lista.reduce((t, x) => t + (k === 'av' ? x.C.av : k === 'prod' ? x.C.prod : k === 'pote' ? x.C.pote : x.total), 0);
-  const tot = soma('t'), ant = (nome ? [nome] : nomesPag(antM)).map(n => pagDe(n, antM)).filter(Boolean).reduce((t, x) => t + x.total, 0);
+  const totFX = FX.reduce((t, f) => t + f.total, 0), tot = soma('t') + totFX, ant = (nome ? [nome] : nomesPag(antM)).map(n => pagDe(n, antM)).filter(Boolean).reduce((t, x) => t + x.total, 0) + (nome ? 0 : fixosMes(antM).reduce((t, f) => t + f.total, 0));
   // topo
   doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.setFillColor(...VD); doc.rect(0, 0, W, 2.2, 'F');
   doc.addImage(A.logoP, 'PNG', W / 2 - 16, 12, 32, 32 * 258 / 533, 'logoVMp', 'FAST');
@@ -3792,7 +3804,7 @@ async function pdfPagamento(mes, nome){
   cards.forEach(([d, v, ls], k) => { const x = M + k * (cw + 8); doc.setDrawColor(225, 225, 225); doc.setLineWidth(0.3); doc.roundedRect(x, y, cw, 46, 3.5, 3.5, 'S');
     tx(d, x + 7, y + 9, { b: true, f: 8, cs: 0.5, c: VD }); tx(R(v), x + 7, y + 19, { b: true, f: 17, c: [17, 17, 17] }); doc.setDrawColor(225, 225, 225); doc.line(x + 7, y + 24.5, x + cw - 7, y + 24.5);
     ls.forEach(([t, val], i) => { tx(t, x + 7, y + 31.5 + i * 6.5, { f: 9, c: CZ }); tx(R(val), x + cw - 7, y + 31.5 + i * 6.5, { f: 9, r: true, c: [30, 30, 30] }); }); });
-  y += 58;
+  y += 58; if(FX.length){ tx(`+ Outros da folha (salários e bônus): ${R(totFX)} · dias na tabela abaixo`, M, y - 5, { f: 8.5, c: CZ }); y += 3; }
   // tabela (folha)
   if(!nome){
     tx('POR BARBEIRO', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 7; const cx = [M, M + 70, M + 100, M + 135, W - M];
@@ -3800,13 +3812,20 @@ async function pdfPagamento(mes, nome){
     for(const x of lista){ tx(x.nome + (x.C.est.length ? ' *' : ''), cx[0], y, { b: true, f: 9.5 }); tx(`${x.nivel.nome} · ${x.pct}%`, cx[0], y + 4, { f: 7.5, c: CZ });
       tx(R(x.C.av), cx[1], y, { f: 9.5, r: true }); tx(R(x.C.prod), cx[2], y, { f: 9.5, r: true }); tx(R(x.C.pote), cx[3], y, { f: 9.5, r: true }); tx(R(x.total), cx[4], y, { b: true, f: 9.5, r: true }); y += 7; doc.line(M, y, W - M, y); y += 6; }
     y += 4;
+    if(FX.length){ tx('OUTROS DA FOLHA', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 7; const cf = [M, M + 85, M + 115, M + 140, W - M];
+      [['Nome', 0], ['Salário', 1], ['Bônus', 2], ['Paga no dia', 3], ['Total', 4]].forEach(([t, i]) => tx(t, cf[i], y, { f: 8.5, c: CZ, r: i > 0 })); y += 2.5; doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6;
+      for(const f of FX){ tx(f.nome, cf[0], y, { b: true, f: 9.5 }); tx(f.funcao || '', cf[0], y + 4, { f: 7.5, c: CZ }); tx(R(f.salario), cf[1], y, { f: 9.5, r: true }); tx(f.bonus ? R(f.bonus) : '–', cf[2], y, { f: 9.5, r: true }); tx(String(f.dia).padStart(2, '0') + '/' + addMes(mes, 1).slice(5, 7), cf[3], y, { f: 9.5, r: true }); tx(R(f.total), cf[4], y, { b: true, f: 9.5, r: true }); y += 7; doc.line(M, y, W - M, y); y += 6; }
+      y += 4; }
   }
-  // composição
-  tx('COMPOSIÇÃO DO MÊS', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 5;
+  // composição (só comissões)
+  if(y > 238){ doc.setDrawColor(230, 230, 230); doc.setLineWidth(0.3); doc.line(M, 282, W - M, 282); tx('VM Barbearia', M, 288, { b: true, f: 8, c: [80, 80, 80] }); doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.setFillColor(...VD); doc.rect(0, 0, W, 2.2, 'F'); y = 20; }
+  { const tot = soma('t');
+  tx(FX.length ? 'COMPOSIÇÃO DAS COMISSÕES' : 'COMPOSIÇÃO DO MÊS', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 5;
   const partes = [['Assinatura', soma('pote'), T1], ['Avulso / extras', soma('av'), T2], ['Produtos', soma('prod'), T3]], bw = W - 2 * M;
   doc.setFillColor(240, 240, 240); doc.roundedRect(M, y, bw, 4.5, 2.25, 2.25, 'F'); let x = M;
   partes.forEach(([, v, c], i) => { const w = tot ? bw * v / tot : 0; if(w <= 0) return; doc.setFillColor(...c); if(i === 0) doc.roundedRect(x, y, w, 4.5, 2.25, 2.25, 'F'); else if(x + w >= M + bw - .5) doc.roundedRect(x, y, w, 4.5, 2.25, 2.25, 'F'); doc.rect(i === 0 ? x + 2.25 : x, y, i === 0 ? Math.max(0, w - 2.25) : (x + w >= M + bw - .5 ? Math.max(0, w - 2.25) : w), 4.5, 'F'); x += w; });
   y += 11; x = M; partes.forEach(([t, v, c]) => { doc.setFillColor(...c); doc.circle(x + 1.3, y - 1.1, 1.3, 'F'); tx(t, x + 4, y, { f: 8.5, c: CZ }); const w = doc.getTextWidth(t); tx(`${tot ? Math.round(v / tot * 100) : 0}%`, x + 6 + w, y, { b: true, f: 8.5 }); x += w + 22; });
+  }
   const est = lista.some(x => x.C.est.length); if(est){ y += 8; doc.setFont('X', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CZ); doc.text(doc.splitTextToSize(`* Parte estimada pela % do nível, porque o Cash Barber ainda não enviou esse valor. Confira antes de pagar.`, W - 2 * M), M, y); }
   // frase
   if(nome){ y = Math.max(y + 22, 205); const [q, p] = ant && tot < ant ? FRASES_PAG_QUEDA : FRASES_PAG[+mes.slice(5, 7) % FRASES_PAG.length];
@@ -3867,7 +3886,7 @@ async function pdfPagamento(mes, nome){
 }
 // ================= CONTAS A PAGAR (03/12) =================
 let contas = [], contasOk = true, contasCarr = false, contasMes = '', contasFiltro = 'mes', contasDia = '';
-const CAT_CONTA = ['aluguel', 'energia', 'água', 'internet', 'sistema', 'produtos', 'impostos', 'salários', 'outros'];
+const CAT_CONTA = ['aluguel', 'energia', 'água', 'internet', 'sistema', 'produtos', 'impostos', 'funcionário · salário', 'funcionário · bônus', 'salários', 'outros'];
 async function carregarContas(){
   const r = await tudo('contas_pagar', '*', 'vencimento');
   if(r.error){ contasOk = !/does not exist|relation|schema cache/i.test(r.error.message); contas = []; return; }
@@ -3918,8 +3937,9 @@ function viewContas(){
 function formConta(c){
   c = c || { descricao: '', categoria: 'outros', valor: '', vencimento: hoje(), repeticao: 'unica', obs: '' };
   $('#frm').innerHTML = `<h2>${c.id ? 'Editar conta' : 'Nova conta'}</h2>
-    <label>Descrição<input id="ctDesc" value="${esc(c.descricao)}" maxlength="120" placeholder="Ex.: Aluguel"></label>
+    <label><span id="ctDescL">${ehCatFunc(c) ? 'Nome do funcionário' : 'Descrição'}</span><input id="ctDesc" value="${esc(c.descricao)}" maxlength="120" placeholder="${ehCatFunc(c) ? 'Ex.: Ana' : 'Ex.: Aluguel'}"></label>
     <label>Categoria<select id="ctCat">${CAT_CONTA.map(x => `<option ${x === c.categoria ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    <p class="pf-sub" id="ctFuncDica" ${ehCatFunc(c) ? '' : 'hidden'}>Entra sozinho na Folha de pagamento do mês anterior ao vencimento (ex.: vence em dezembro = folha de novembro). Na observação, coloque a função (ex.: Recepção).</p>
     <label>Valor (R$)<input id="ctVal" type="number" step="0.01" min="0" value="${esc(String(c.valor))}"></label>
     <label>Vencimento<input id="ctVenc" type="date" value="${esc(c.vencimento)}"></label>
     ${c.id ? '' : `<label>Repetição<select id="ctRep"><option value="unica">Única</option><option value="mensal">Todo mês</option><option value="anual">Todo ano</option></select></label>`}
