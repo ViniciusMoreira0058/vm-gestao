@@ -1474,7 +1474,7 @@ async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
   for(const c of S.compAnot.slice(0, 40)) texto(`${c.urgencia}  ·  ${c.tipo}: ${c.descricao}`, { s: 9 });
   // Pendências e ideias
   if(S.itensCriados.length){ titulo('Pendências e', 'ideias'); for(const i of S.itensCriados.slice(0, 40)) texto(`${SEC[i.secao].nome.replace(/s$/, '')}: ${i.titulo}`, { s: 9 }); }
-  const nomeArq = `VM-relatorio-${per.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}-${ini}${pessoa ? '-' + primeiro(pessoa.nome).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'') : ''}.pdf`;
+  const nomeArq = nomePdf(`VM-relatorio-${per.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}-${ini}${pessoa ? '-' + primeiro(pessoa.nome) : ''}.pdf`);
   const blob = doc.output('blob');
   relUltimo = { blob, nome: nomeArq, per, ini, fim };
   // cópia para o dono
@@ -1674,7 +1674,12 @@ function pode(k){
 const SQL_LINK = 'https://supabase.com/dashboard/project/ivdehgxtwsewgapkieac/sql/new';
 const SQL_NOVO = 'schema-perfis-financeiro-metas-admin.sql';
 const faltaSQL = (o) => `<div class="empty">Falta preparar ${o} no banco.<br>Rode o arquivo <b>${SQL_NOVO}</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
-const baixarBlob = (blob, nome) => { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+// nome dos PDFs baixados: MAIÚSCULO, sem traço, mês por extenso (pedido 07/12): "PAGAMENTO GABRIEL PRADO DEZEMBRO 2026.pdf"
+const MESES_UP = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+function nomePdf(n){ if(!/\.pdf$/i.test(n || '')) return n; let b = n.replace(/\.pdf$/i, '');
+  b = b.replace(/(\d{4})-(\d{2})-(\d{2})/g, (_, a, m, d) => `${d}.${m}.${a}`).replace(/(\d{4})-(\d{2})(?!\d)/g, (_, a, m) => `${MESES_UP[+m - 1] || m} ${a}`);
+  return b.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + '.pdf'; }
+const baixarBlob = (blob, nome) => { nome = nomePdf(nome); const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
 async function tudo(tabela, sel = '*', ordem){
   let out = [];
   for(let i = 0; ; i += 1000){
@@ -2548,7 +2553,7 @@ async function ausXls(){
   const l = listaAusentes(); await carregaSheetJS(); const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.json_to_sheet(l.map(x => ({ Nome: x.c.nome, Telefone: x.c.telefone || '', 'Dias sem vir': x.dias, 'Última visita': fmtData(x.uv), 'Último barbeiro': x.barb || '' })));
   ws['!cols'] = [{ wch: 34 }, { wch: 16 }, { wch: 12 }, { wch: 13 }, { wch: 18 }];
-  XLSX.utils.book_append_sheet(wb, ws, 'Ausentes'); XLSX.writeFile(wb, `clientes-ausentes-${ausDe}-a-${ausAte}-dias${ausBarb ? '-' + normCab(ausBarb).replace(/\s+/g, '-') : ''}.xlsx`);
+  XLSX.utils.book_append_sheet(wb, ws, 'Ausentes'); XLSX.writeFile(wb, `CLIENTES AUSENTES ${ausDe} A ${ausAte} DIAS${ausBarb ? ' ' + ausBarb.toUpperCase() : ''}.xlsx`);
 }
 async function ausPdf(){
   toast('Gerando o PDF…'); const l = listaAusentes(), A = await pdfAssets(), { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -2564,7 +2569,7 @@ async function ausPdf(){
   l.forEach((x, i) => { if(y > 280) pagina(); if(i % 2){ doc.setFillColor(244, 244, 245); doc.rect(M, y - 4.4, W - 2 * M, 6.6, 'F'); }
     doc.setFont('X', 'normal'); doc.setFontSize(8.8); doc.setTextColor(30, 30, 30); const nm = doc.splitTextToSize(x.c.nome || '', 76)[0];
     doc.text(nm, M + 2, y); doc.text(x.c.telefone ? fmtTel(x.c.telefone) : '–', 94, y); doc.setTextColor(...(x.dias > 60 ? [229, 72, 77] : x.dias > 40 ? [161, 118, 0] : [30, 30, 30])); doc.text(String(x.dias), 130, y); doc.setTextColor(30, 30, 30); doc.text(fmtData(x.uv), 144, y); doc.text(x.barb || '–', 169, y); y += 6.6; });
-  rod(); baixarBlob(doc.output('blob'), `clientes-ausentes-${ausDe}-a-${ausAte}-dias.pdf`);
+  rod(); baixarBlob(doc.output('blob'), `clientes ausentes ${ausDe} a ${ausAte} dias${ausBarb ? ' ' + ausBarb : ''}.pdf`);
 }
 document.addEventListener('click', e => { const t = e.target.closest('#ausXls,#ausPdf'); if(!t) return; (t.id === 'ausXls' ? ausXls() : ausPdf()).catch(x => toast('Erro: ' + x.message)); });
 function viewDisparos(){
@@ -4106,7 +4111,7 @@ async function pdfPagamento(mes, nome){
     doc.setDrawColor(230, 230, 230); doc.setLineWidth(0.3); doc.line(M, 282, W - M, 282); tx('VM Barbearia', M, 288, { b: true, f: 8, c: [80, 80, 80] }); tx('Página 2 · desempenho', W - M, 288, { f: 8, c: CZ, r: true });
     doc.setPage(1);
   }
-  doc.save(`${nome ? 'comissoes-' + nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '-') : 'folha-de-pagamento'}-${mes}.pdf`);
+  baixarBlob(doc.output('blob'), `${nome ? 'pagamento ' + nome : 'folha de pagamento'} ${mes}.pdf`);
 }
 // ================= CONTAS A PAGAR (03/12) =================
 let contas = [], contasOk = true, contasCarr = false, contasMes = '', contasFiltro = 'mes', contasDia = '';
@@ -4268,7 +4273,7 @@ async function expContas(fmt){
   y += 4; if(y > 240){ fundo(); y = 24; }
   tx('POR CATEGORIA', M, y, { b: true, f: 9 }); y += 6; const tot = tPago + tAberto;
   for(const [k, v] of Object.entries(porCat).sort((a, b) => b[1] - a[1])){ if(y > 278){ fundo(); y = 24; } tx(k, M, y); doc.setFillColor(17, 167, 101); doc.rect(M + 30, y - 2.8, Math.max(0.5, 100 * v / tot), 3.2, 'F'); tx(`${R(v)} · ${Math.round(v / tot * 100)}%`, W - M, y, { r: true }); y += 6.5; }
-  doc.save(arq + '.pdf');
+  baixarBlob(doc.output('blob'), arq + '.pdf');
 }
 // ---- Fluxo de caixa no Financeiro (só o dono): entradas do faturamento × contas ----
 function fluxoCaixaHTML(ini, fim, entradas){
@@ -4689,7 +4694,7 @@ async function pdfReuniao(nomes){
       rod(`${nome} · ${pZ}/${tp}`);
     }
   });
-  baixarBlob(doc.output('blob'), `reuniao-${nomes.length > 1 ? 'equipe' : normCab(nomes[0]).replace(/\s+/g, '-')}-${P.mensal ? P.mes : P.ini}.pdf`);
+  baixarBlob(doc.output('blob'), `reunião ${nomes.length > 1 ? 'equipe' : nomes[0]} ${P.mensal ? P.mes : P.ini}.pdf`);
 }
 // ---- PDF da reunião individual POR ETAPAS (prévia 07/12) ----
 async function pdfReuniaoEtapas(nome){
@@ -4762,7 +4767,7 @@ async function pdfReuniaoEtapas(nome){
   cabe(40); linha('Próxima conversa (acompanhamento)', '____/____/______');
   y += 16; doc.setDrawColor(120, 120, 120); doc.line(M, y, M + 70, y); doc.line(W - M - 70, y, W - M, y); doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(nome, M, y + 5); doc.text('Vinicius Moreira · VM Barbearia', W - M - 70, y + 5);
   rod();
-  baixarBlob(doc.output('blob'), `reuniao-etapas-${normCab(nome).replace(/\s+/g, '-')}-${mes}.pdf`);
+  baixarBlob(doc.output('blob'), `roteiro da reunião ${nome} ${mes}.pdf`);
 }
 // ---- Resumo da reunião PARA O BARBEIRO (mandar depois): só comissão, sem faturamento (prévia 07/12) ----
 async function pdfResumoBarb(nome, C = {}){
@@ -4812,7 +4817,7 @@ async function pdfResumoBarb(nome, C = {}){
   if(C.prox) { y += 2; linha('Próxima conversa', fmtData(C.prox)); }
   y += 4; caixa('', [10, 10, 10], 'Acompanhe tudo no app, em Meu desempenho. Qualquer dúvida, me chama.');
   rod();
-  baixarBlob(doc.output('blob'), `resumo-${normCab(nome).replace(/\s+/g, '-')}-${mes}.pdf`);
+  baixarBlob(doc.output('blob'), `resumo da reunião ${nome} ${mes}.pdf`);
 }
 const pdfPerf = nome => pdfReuniaoEtapas(nome);
 // ---- Modo apresentação (celular ou TV): um barbeiro por vez ----
