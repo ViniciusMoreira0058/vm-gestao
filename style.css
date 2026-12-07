@@ -1123,3 +1123,7 @@ dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .ff-t{width:100%;border-collapse:collapse;font-size:13px}.ff-t th{text-align:left;color:#737373;font-weight:500;font-size:12px;padding:4px}.ff-t td{padding:6px 4px;border-top:1px solid #F0F0F0}
 .ff-t tr.ff-f td{background:#F0FBF6;font-weight:600}.ff-t tr.ff-w td{background:#FDF1F1;font-weight:600}
 @media (max-width:640px){.ff-g{grid-template-columns:1fr}}
+/* Dinheiro na mesa da barbearia (07/12) */
+.cm-l{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.cm-i{border:1px solid #E5E5E5;padding:10px 12px;display:flex;flex-direction:column;gap:5px}.cm-i .btn{align-self:flex-start;padding:6px 12px}
+.cm-t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.cm-t span{font-weight:700;white-space:nowrap}.cm-i small{color:#737373}
