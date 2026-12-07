@@ -2868,12 +2868,19 @@ function blocoFatDono(){
 
 /* ================= ATUALIZAR PLANILHAS AGORA (Painel do dono → Bold no Mac) ================= */
 const LIMITE_MANUAL_DIA = 2;
-let bCmd = null, bCmdHoje = 0, bCmdOk = true, bCmdCarr = false, bCmdTimer = null;
+let bCmd = null, bCmdHoje = 0, bCmdOk = true, bCmdCarr = false, bCmdTimer = null, bCmdUlt = null, bCmdVisto = {};
+// horário em que o Bold (Mac) atende os pedidos; fora disso o pedido fica na fila
+const BOLD_HORA_INI = 6, BOLD_HORA_FIM = 22;
+const boldNoHorario = (d = new Date()) => d.getHours() >= BOLD_HORA_INI && d.getHours() < BOLD_HORA_FIM;
+const hhmm = d => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const dataHora = d => { const x = new Date(d), dd = diasEntre(iso(x), hoje()); return (dd === 0 ? 'hoje' : dd === 1 ? 'ontem' : x.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })) + ' às ' + hhmm(x); };
 const cmdAtivo = c => c && (c.status === 'pendente' || c.status === 'rodando');
 async function carregarCmd(){
   const r = await sb.from('bold_comandos').select('*').order('pedido_em', { ascending: false }).range(0, 9);
   if(r.error){ bCmdOk = !/does not exist|relation|schema cache/i.test(r.error.message); bCmd = null; return; }
   bCmdOk = true; const ant = bCmd; r.data = r.data.filter(x => !ehPedCom(x) && !(comPed && x.id === comPed.id)); bCmd = r.data[0] || null;
+  bCmdUlt = r.data.find(x => (x.status === 'ok' || x.status === 'parcial') && x.fim) || bCmdUlt;
+  if(bCmd && bCmd.status === 'rodando'){ const v = bCmdVisto[bCmd.id]; if(!v || v.p !== bCmd.progresso || v.e !== bCmd.etapa) bCmdVisto[bCmd.id] = { p: bCmd.progresso, e: bCmd.etapa, t: Date.now() }; }
   const ini = new Date(hoje() + 'T00:00').getTime(); bCmdHoje = r.data.filter(x => new Date(x.pedido_em).getTime() >= ini && x.status !== 'cancelado').length;
   if(ant && cmdAtivo(ant) && bCmd && bCmd.id === ant.id && !cmdAtivo(bCmd)) toast(bCmd.status === 'ok' ? 'Planilhas atualizadas!' : bCmd.status === 'erro' ? 'Planilhas não atualizadas. Veja no Robô Bold.' : 'Planilhas atualizadas com erro. Veja no Robô Bold.');
   vigiaCmd();
@@ -2887,20 +2894,24 @@ function blocoAtualizar(){
   if(!admin() || !bCmdCarr) return '';
   if(!bCmdOk) return `<div class="chart cmd" id="cmdBox"><div class="cmd-top"><div><b>Atualizar planilhas agora</b><p>Falta preparar o banco: rode o arquivo <b>schema-bold-atualizar.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor</a>.</p></div></div></div>`;
   const c = bCmd, ativo = cmdAtivo(c), resta = Math.max(0, LIMITE_MANUAL_DIA - bCmdHoje);
-  const parado = ativo && c.status === 'pendente' && Date.now() - new Date(c.pedido_em) > 15 * 60000;
+  const pedT = c ? new Date(c.pedido_em) : null, foraH = ativo && c.status === 'pendente' && !boldNoHorario();
+  const parado = ativo && c.status === 'pendente' && !foraH && Date.now() - Math.max(pedT.getTime(), (() => { const d = new Date(); d.setHours(BOLD_HORA_INI, 0, 0, 0); return pedT < d ? d.getTime() : 0; })()) > 12 * 60000;
+  const vis = c && bCmdVisto[c.id], travou = ativo && c.status === 'rodando' && ((vis && Date.now() - vis.t > 10 * 60000) || (c.iniciado_em && Date.now() - new Date(c.iniciado_em) > 45 * 60000));
   const pct = ativo ? (c.status === 'pendente' ? 0 : c.progresso) : c && !cmdAtivo(c) && new Date(c.fim || c.pedido_em).getTime() > Date.now() - 3 * 36e5 ? 100 : null;
   const cor = c && !ativo ? (c.status === 'ok' ? 'up' : c.status === 'erro' ? 'down' : 'mid') : 'up';
-  const txt = !c ? '' : ativo ? (c.status === 'pendente' ? (parado ? 'O Bold ainda não pegou o pedido. Confira se o Mac está ligado e com o app do Bold aberto.' : 'Pedido enviado. O Bold confere a cada 10 minutos (das 7h às 19h), então pode levar até 10 minutos para começar.') : (c.etapa || 'Atualizando…'))
+  const txt = !c ? '' : ativo ? (c.status === 'pendente' ? (foraH ? `O robô atende das ${BOLD_HORA_INI}h às ${BOLD_HORA_FIM}h. Seu pedido está na fila e roda às ${BOLD_HORA_INI}h.` : parado ? 'O robô não respondeu. O Mac pode estar desligado, dormindo ou sem internet. Abra a tela do Mac e deixe ele acordado.' : 'Pedido enviado. O robô confere a cada 10 minutos, então pode levar até 10 minutos para começar.') : travou ? `O robô travou em "${c.etapa || 'atualizando'}". Pode ser login expirado no Cash Barber ou no app: abra a janela do robô no Mac.` : (c.etapa || 'Atualizando…'))
     : pct === 100 ? (c.status === 'ok' ? 'Planilhas atualizadas às ' + new Date(c.fim || c.pedido_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : c.status === 'erro' ? 'Deu erro: ' + (c.etapa || 'veja no Robô Bold') : 'Atualizadas com erro em alguma planilha. ' + (c.etapa || '')) : '';
   return `<div class="chart cmd" id="cmdBox"><div class="cmd-top"><div><b>Atualizar planilhas agora</b><p>O Bold abre o Cash Barber no seu Mac, baixa tudo e avisa no celular quando terminar. ${resta ? `Você ainda pode pedir ${resta} vez${resta > 1 ? 'es' : ''} hoje.` : 'Você já usou as 2 atualizações de hoje.'}</p></div>
-    ${ativo ? (parado ? '<button type="button" class="btn g" id="cmdCancela">Cancelar pedido</button>' : '') : `<button type="button" class="btn y" id="cmdPedir" ${resta ? '' : 'disabled'}>Atualizar agora</button>`}</div>
-    ${pct !== null ? `<div class="cmd-bar"><i class="cmd-${cor}${ativo ? ' cmd-anda' : ''}" style="width:${Math.max(pct, ativo ? 3 : 0)}%"></i></div><div class="cmd-info"><span>${esc(txt)}</span><b>${pct}%</b></div>` : ''}</div>`;
+    ${ativo ? (parado || travou || foraH ? '<button type="button" class="btn g" id="cmdCancela">Cancelar pedido</button>' : '') : `<button type="button" class="btn y" id="cmdPedir" ${resta ? '' : 'disabled'}>Atualizar agora</button>`}</div>
+    ${pct !== null ? `<div class="cmd-bar"><i class="cmd-${cor}${ativo ? ' cmd-anda' : ''}" style="width:${Math.max(pct, ativo ? 3 : 0)}%"></i></div><div class="cmd-info${parado || travou ? ' cmd-alerta' : ''}"><span>${esc(txt)}</span><b>${pct}%</b></div>` : ''}
+    <p class="cmd-ult">${bCmdUlt ? `Última atualização concluída: <b>${esc(dataHora(bCmdUlt.fim))}</b>${bCmdUlt.status === 'parcial' ? ' (com erro em alguma planilha)' : ''}.` : 'Ainda não há atualização concluída pelo botão.'}</p></div>`;
 }
 async function pedirAtualizacao(){
   if(bCmdHoje >= LIMITE_MANUAL_DIA) return toast('Você já usou as 2 atualizações de hoje.');
+  if(!boldNoHorario()) toast(`O robô atende das ${BOLD_HORA_INI}h às ${BOLD_HORA_FIM}h. Seu pedido fica na fila e roda às ${BOLD_HORA_INI}h.`);
   const r = await sb.from('bold_comandos').insert({ status: 'pendente', progresso: 0, etapa: '', pedido_em: new Date().toISOString() });
   if(r.error) return toast('Erro: ' + r.error.message);
-  toast('Pedido enviado para o Bold.'); await carregarCmd(); render();
+  if(boldNoHorario()) toast('Pedido enviado para o robô.'); await carregarCmd(); render();
 }
 // ---- para o Bold (no Mac, dentro da página do app logada) ----
 // 1) const p = await window.vmBoldPedido()  → {id} do pedido pendente mais antigo, ou null
