@@ -3099,9 +3099,12 @@ const fatDonoMes = mes => perf.filter(r => ehDonoNome(r.barbeiro) && r.mes === m
 const fatDonoDias = (ini, fim) => perfDia.filter(d => ehDonoNome(d.barbeiro) && d.dia >= ini && d.dia <= fim).reduce((t, d) => t + Number(d.fat_avulso || 0) + Number(d.fat_produtos || 0), 0);
 const fatDonoP = P => P.mensal ? fatDonoMes(P.mes) || fatDonoDias(P.ini, P.fim) : fatDonoDias(P.ini, P.fim);
 const fatDonoAnt = P => P.mensal ? fatDonoMes(addMes(P.mes, -1)) || fatDonoDias(P.antIni, P.antFim) : fatDonoDias(P.antIni, P.antFim);
+// taxa de retorno: no mês em andamento o Pump ainda está baixo (só conta quem já voltou), então vale o último mês FECHADO (pedido 07/12)
+function retFech(r){ if(!r) return null; const m = r.mes, b = r.barbeiro; if(m === anoMes() && b){ const pr = rowMes(b, addMes(m, -1)); if(pr && pr.retorno_pct != null) return Number(pr.retorno_pct); } return r.retorno_pct ?? null; }
+const retMesTxt = r => r && r.mes === anoMes() && r.barbeiro && (rowMes(r.barbeiro, addMes(r.mes, -1)) || {}).retorno_pct != null ? ` (${nomeMes(addMes(r.mes, -1))}, último mês fechado)` : '';
 function valorInd(r, k){
   if(!r) return null; const at = Number(r.atendimentos || 0);
-  return k === 'retorno' ? (r.retorno_pct ?? null) : k === 'extras' ? (at && r.extras !== null && r.extras !== undefined ? r.extras / at * 100 : null) : k === 'prod' ? (at && r.produtos_qtd !== null && r.produtos_qtd !== undefined ? r.produtos_qtd / at * 100 : null)
+  return k === 'retorno' ? retFech(r) : k === 'extras' ? (at && r.extras !== null && r.extras !== undefined ? r.extras / at * 100 : null) : k === 'prod' ? (at && r.produtos_qtd !== null && r.produtos_qtd !== undefined ? r.produtos_qtd / at * 100 : null)
     : k === 'club' ? r.club_vendas : k === 'faltas' ? (r.faltas_pct ?? null) : k === 'aval' ? r.aval_qtd : k === 'atend' ? at : null;
 }
 function avaliaInd(x, r){
@@ -3544,7 +3547,7 @@ function planoDono(mes){
   if(tPr !== null && tPr < 5) A.push(['camp', tPr < 3 ? 'down' : 'mid', 'Campanha de produtos', `A casa vende ${fmtNum(tPr, 1)} produtos a cada 100 atendimentos (meta 5). Faça uma campanha da semana: produto em destaque na recepção, pomada no fim de todo corte e um prêmio para quem vender mais.`]);
   const rets = r.map(x => x.retorno_pct).filter(v => v != null), ret = rets.length ? rets.reduce((t, v) => t + Number(v), 0) / rets.length : null;
   if(ret !== null && ret < 70) A.push(['atend', ret < 60 ? 'down' : 'mid', 'Treinamento de atendimento', `A taxa de retorno média está em ${fmtNum(ret, 0)}% (meta 70%). Treine o padrão de atendimento e a mensagem do 20º dia. Veja quem está abaixo de 70% em Fortes e fracos.`]);
-  { const pr = Bs.map(b => ({ n: b.n, p: b.I.r && b.I.r.retorno_pct != null ? { v: Number(b.I.r.retorno_pct) } : null })).filter(x => x.p && x.p.v < RET_META).sort((a, b) => a.p.v - b.p.v);
+  { const pr = Bs.map(b => ({ n: b.n, p: retFech(b.I.r) !== null ? { v: retFech(b.I.r) } : null })).filter(x => x.p && x.p.v < RET_META).sort((a, b) => a.p.v - b.p.v);
     if(pr.length) A.push(['pv', 'down', 'Taxa de retorno', `${pr.map(x => `${nomeTela(x.n)} ${Math.round(x.p.v)}%`).join(', ')}: abaixo da meta de ${RET_META}% de clientes voltando (taxa de retorno RUIM). Converse com ${pr.length > 1 ? 'cada um' : primeiro(pr[0].n)} sobre consulta, acabamento e o convite para voltar.`, pr.length === 1 ? pr[0].n : undefined]); }
   const C = casaMesa(mes); if(C.lista[0]) A.push(['mesa', 'mid', 'Dinheiro na mesa', `O maior valor parado é "${C.lista[0].t.toLowerCase()}" (${brl(C.lista[0].rs, 0)} por mês). ${C.lista[0].acao}`]);
   if(acima.length) A.push(['elogio', 'up', 'Reconhecimento', `${acima.map(b => nomeTela(b.n)).join(', ')} ${acima.length > 1 ? 'estão' : 'está'} acima do ritmo. Elogie em público na reunião e peça para ${acima.length > 1 ? 'eles mostrarem' : 'ele mostrar'} como faz.`]);
@@ -4354,8 +4357,8 @@ function fortesFracos(nome, mes){
   // fraco: primeiro o que está ABAIXO da equipe; entre esses, o que mais tira comissão (empate de 10% favorece vendas)
   const abaixo = ok.filter(x => rel(x) < 0 && x !== forte), perde = abaixo.length ? abaixo : Z.L.filter(x => !x.stretch && x.rs > 1 && x !== forte), mx = Math.max(0, ...perde.map(x => x.com || 0));
   let fraco = perde.filter(x => (x.com || 0) >= mx * 0.9).sort((a, b) => (venda(b) - venda(a)) || (b.com - a.com))[0] || ok.filter(x => x !== forte).sort((a, b) => rel(a) - rel(b))[0] || null;
-  const rtv = Z.I.r && Z.I.r.retorno_pct != null ? Number(Z.I.r.retorno_pct) : null;
-  if(rtv !== null && rtv < RET_META) fraco = { k: 'retorno', nome: 'Taxa de retorno', v: rtv, un: '%', meta: RET_META, com: (Z.L.find(x => x.k === 'retorno') || {}).com || 0, acao: `Cliente tem que querer voltar com você: capriche na consulta (perguntar como ele gosta), no acabamento e no "te espero daqui a 20 dias". Mande mensagem no 20º dia sem vir. Meta: ${RET_META}% dos clientes voltando.` };
+  const rtv = retFech(Z.I.r);
+  if(rtv !== null && rtv < RET_META) fraco = { k: 'retorno', nome: 'Taxa de retorno' + retMesTxt(Z.I.r), v: rtv, un: '%', meta: RET_META, com: (Z.L.find(x => x.k === 'retorno') || {}).com || 0, acao: `Cliente tem que querer voltar com você: capriche na consulta (perguntar como ele gosta), no acabamento e no "te espero daqui a 20 dias". Mande mensagem no 20º dia sem vir. Meta: ${RET_META}% dos clientes voltando.` };
   return { Z, forte, fraco, rel, lista: ok.slice().sort((a, b) => rel(b) - rel(a)) };
 }
 // 1ª vez com ele: dos clientes que cortaram pela 1ª vez com o barbeiro, quantos voltaram em até 45 dias (termômetro do atendimento, pedido 07/12)
@@ -4377,7 +4380,7 @@ function numerosBarb(nome, mes){
   const um = n => { const r = rowMes(n, mes); if(!r || !Number(r.atendimentos)) return null; const at = Number(r.atendimentos), d = Number(r.dias_trabalhados) || dp, rt = retorno40(n, fim);
     // 1ª vez que voltou: do robô (relatório Novos clientes x agenda: novos_voltaram ÷ novos); sem a coluna, cai na conta pelo histórico
     const rN = [r, rowMes(n, addMes(mes, -1))].find(x => x && Number(x.novos) > 0 && x.novos_voltaram !== null && x.novos_voltaram !== undefined), pv = rN ? { n: Number(rN.novos), volta: Number(rN.novos_voltaram), pct: Number(rN.novos_voltaram) / Number(rN.novos) * 100, pctMesmo: null, mes: rN.mes } : primeiraVez(n, fim);
-    return { atDia: at / d, ex: r.extras != null ? r.extras / at * 100 : null, pr: r.produtos_qtd != null ? r.produtos_qtd / at * 100 : null, ret: r.retorno_pct ?? (rt ? rt.pct : null), mesmo: rt ? rt.pctMesmo : null, pv: pv ? pv.pct : null, pvMesmo: pv ? pv.pctMesmo : null, PV: pv, club: r.club_vendas ?? null }; };
+    return { atDia: at / d, ex: r.extras != null ? r.extras / at * 100 : null, pr: r.produtos_qtd != null ? r.produtos_qtd / at * 100 : null, ret: retFech(r) ?? (rt ? rt.pct : null), mesmo: rt ? rt.pctMesmo : null, pv: pv ? pv.pct : null, pvMesmo: pv ? pv.pctMesmo : null, PV: pv, club: r.club_vendas ?? null }; };
   const eu = um(nome); if(!eu) return null; const eq = barbsPerf().filter(n => n !== nome).map(um).filter(Boolean);
   const med = k => { const v = eq.map(x => x[k]).filter(v => v !== null && v !== undefined && !isNaN(v)); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
   const L = [['pv', 'Retorno de clientes novos', '%', 'Dos clientes que cortaram pela 1ª vez com ele, quantos voltaram.'], ['pvMesmo', 'Novos que voltaram com ele', '%', 'Voltaram e escolheram ele de novo.'], ['ret', 'Taxa de retorno', '%', 'Dos clientes que cortaram com ele, quantos voltaram (mesma conta do Cash Barber). Meta 70%.'], ['mesmo', 'Voltam com ele', '%', 'Dos clientes dele, quantos voltaram com ele mesmo (40 dias).'], ['atDia', 'Atendimentos por dia', '', 'Quanto ele atende.'], ['ex', 'Extras a cada 100 atendimentos', '', 'É bom em extras?'], ['pr', 'Produtos a cada 100 atendimentos', '', 'Vende produtos?'], ['club', 'Vendas do VM Club', '', 'Planos vendidos no mês.']];
@@ -4669,7 +4672,7 @@ async function pdfReuniaoEtapas(nome){
   linha(`Comissão (${I.pct}%)`, `${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}${MC.agora ? ` · esperado hoje ${brl(MC.esp, 0)}` : ''}`, cr(pcC));
   linha(`Faturamento x meta (${nomeMetaDe(I)})`, `${brl(I.fat, 0)} de ${brl(I.metaFat, 0)}${MC.agora ? ` · esperado hoje ${brl(I.metaFat * fe, 0)}` : ''}`, cr(pcF));
   if(!MC.agora) linha('Sobre o mês anterior', varTxt(I.fat, I.fatAnt));
-  { const rv = I.r && I.r.retorno_pct != null ? Number(I.r.retorno_pct) : null; if(rv !== null) linha('Taxa de retorno (clientes que voltaram)', `${fmtNum(rv, 0)}% · meta ${RET_META}%`, rv >= RET_META ? COR.up : COR.down); }
+  { const rv = retFech(I.r); if(rv !== null) linha('Taxa de retorno' + retMesTxt(I.r), `${fmtNum(rv, 0)}% · meta ${RET_META}%`, rv >= RET_META ? COR.up : COR.down); }
   linha('Nível no plano de carreira', `${I.nivel.nome} · ${I.pct}%`);
   perg(['Olhando os relógios: onde você acha que dá para melhorar mais rápido?']);
   // 4
@@ -4721,7 +4724,7 @@ async function pdfResumoBarb(nome, C = {}){
     gs.forEach(([v, rot, gw, mt, g], k) => { const w = CW / 3, cx = M + k * w + w / 2, top = y + (46 - gw) * 0.83; doc.addImage(relogioPNG(v, rot, mt), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
       doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(g ? (g.mq ? [`${fmtNum(g.q)} de ${fmtNum(Math.round(g.mq))}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${fmtNum(Math.round(g.mq * g.fe))}`] : [])] : ['sem meta']) : [`${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}`, ...(MC.agora ? [`esperado hoje ${brl(MC.esp, 0)}`] : [])], cx, y + 46 * 300 / 360 + 4, { align: 'center' }); });
     y += 46 * 300 / 360 + 16; }
-  { const rv = I.r && I.r.retorno_pct != null ? Number(I.r.retorno_pct) : null; if(rv !== null) linha('Taxa de retorno (clientes que voltaram)', `${fmtNum(rv, 0)}% · meta ${RET_META}%`, rv >= RET_META ? COR.up : COR.down); }
+  { const rv = retFech(I.r); if(rv !== null) linha('Taxa de retorno' + retMesTxt(I.r), `${fmtNum(rv, 0)}% · meta ${RET_META}%`, rv >= RET_META ? COR.up : COR.down); }
   linha('Nível no plano de carreira', `${I.nivel.nome} · ${I.pct}%`);
   // 2. forte e melhorar
   tit('SEU PONTO FORTE');
