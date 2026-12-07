@@ -4034,16 +4034,19 @@ async function pdfPagamento(mes, nome){
     linhaR('Total sem desconto', R(bruto)); linhaR('Desconto de consumo (dia 10)', '− ' + R(somaCons), { c: [201, 54, 59] });
     doc.setDrawColor(225, 225, 225); doc.setLineWidth(0.3); doc.line(M, y - 3.5, W - M, y - 3.5); y += 1; linhaR('Total com desconto', R(bruto - somaCons), { b: true, c: VD }); y += 6; }
  if(FX.length){ tx(`+ Outros da folha (salários e bônus): ${R(totFX)} · dias na tabela abaixo`, M, y - 5, { f: 8.5, c: CZ }); y += 3; }
+  // quebra de página sem cortar linha (pedido 07/12: folha bagunçada)
+  const quebra = need => { if(y + need <= 276) return false; doc.setDrawColor(230, 230, 230); doc.setLineWidth(0.3); doc.line(M, 282, W - M, 282); tx('VM Barbearia', M, 288, { b: true, f: 8, c: [80, 80, 80] });
+    doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.setFillColor(...VD); doc.rect(0, 0, W, 2.2, 'F'); y = 20; return true; };
   // tabela (folha)
   if(!nome){
     tx('POR BARBEIRO', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 7; const cx = somaCons ? [M, M + 56, M + 78, M + 100, M + 124, M + 147, W - M] : [M, M + 70, M + 100, M + 135, W - M];
     (somaCons ? [['Barbeiro', 0], ['Avulso', 1], ['Produtos', 2], ['Assinatura', 3], ['Sem desconto', 4], ['Consumo', 5], ['Com desconto', 6]] : [['Barbeiro', 0], ['Avulso / extras', 1], ['Produtos', 2], ['Assinatura', 3], ['Total', 4]]).forEach(([t, i]) => tx(t, cx[i], y, { f: somaCons ? 7.5 : 8.5, c: CZ, r: i > 0 })); y += 2.5; doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6;
-    for(const x of lista){ tx(x.nome + (x.C.est.length ? ' *' : ''), cx[0], y, { b: true, f: 9.5 }); tx(`${x.nivel.nome} · ${x.pct}%`, cx[0], y + 4, { f: 7.5, c: CZ });
+    for(const x of lista){ quebra(13); tx(x.nome + (x.C.est.length ? ' *' : ''), cx[0], y, { b: true, f: 9.5 }); tx(`${x.nivel.nome} · ${x.pct}%`, cx[0], y + 4, { f: 7.5, c: CZ });
       tx(R(x.C.av), cx[1], y, { f: 9.5, r: true }); tx(R(x.C.prod), cx[2], y, { f: 9.5, r: true }); tx(R(x.C.pote), cx[3], y, { f: 9.5, r: true }); if(somaCons){ const fz = 8.5; tx(R(x.total), cx[4], y, { f: fz, r: true }); tx(x.cons ? '− ' + R(x.cons) : '–', cx[5], y, { f: fz, r: true, c: x.cons ? [201, 54, 59] : CZ }); tx(R(x.liq), cx[6], y, { b: true, f: fz, r: true }); } else tx(R(x.total), cx[4], y, { b: true, f: 9.5, r: true }); y += 7; doc.line(M, y, W - M, y); y += 6; }
     y += 4;
-    if(FX.length){ tx('OUTROS DA FOLHA', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 7; const cf = [M, M + 85, M + 115, M + 140, W - M];
+    if(FX.length){ quebra(30); tx('OUTROS DA FOLHA', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 7; const cf = [M, M + 85, M + 115, M + 140, W - M];
       [['Nome', 0], ['Salário', 1], ['Bônus', 2], ['Paga no dia', 3], ['Total', 4]].forEach(([t, i]) => tx(t, cf[i], y, { f: 8.5, c: CZ, r: i > 0 })); y += 2.5; doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6;
-      for(const f of FX){ tx(f.nome, cf[0], y, { b: true, f: 9.5 }); tx(f.funcao || '', cf[0], y + 4, { f: 7.5, c: CZ }); tx(R(f.salario), cf[1], y, { f: 9.5, r: true }); tx(f.bonus ? R(f.bonus) : '–', cf[2], y, { f: 9.5, r: true }); tx(String(f.dia).padStart(2, '0') + '/' + addMes(mes, 1).slice(5, 7), cf[3], y, { f: 9.5, r: true }); tx(R(f.total), cf[4], y, { b: true, f: 9.5, r: true }); y += 7; doc.line(M, y, W - M, y); y += 6; }
+      for(const f of FX){ quebra(13); const nm = doc.splitTextToSize(f.nome, cf[1] - cf[0] - 26)[0]; tx(nm, cf[0], y, { b: true, f: 9.5 }); if(f.funcao) tx(doc.splitTextToSize(f.funcao, 60)[0], cf[0], y + 4, { f: 7.5, c: CZ }); tx(R(f.salario), cf[1], y, { f: 9.5, r: true }); tx(f.bonus ? R(f.bonus) : '–', cf[2], y, { f: 9.5, r: true }); tx(String(f.dia).padStart(2, '0') + '/' + addMes(mes, 1).slice(5, 7), cf[3], y, { f: 9.5, r: true }); tx(R(f.total), cf[4], y, { b: true, f: 9.5, r: true }); y += 7; doc.line(M, y, W - M, y); y += 6; }
       y += 4; }
   }
   // composição (só comissões)
