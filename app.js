@@ -3574,6 +3574,7 @@ function abrirMetaBarb(nome){
   <div class="mb-sug">${sug.map(([t, v, d]) => `<button type="button" class="mb-s" data-mbv="${v}"><b>${brl(v, 0)}</b><span>${esc(t)}</span><small>${esc(d)} · comissão ${brl(v * I.pct / 100, 0)}</small></button>`).join('')}</div>
   <div class="mb-pas"><span>Ajustar:</span>${[-10,-5,5,10,15].map(x => `<button type="button" class="btn g" data-mbp="${x}">${x > 0 ? '+' : '−'}${Math.abs(x)}%</button>`).join('')}</div>
   <div class="mb-av" id="mbAv"></div>
+  <div class="mb-pd" id="mbPd"></div>
   <div class="two"><label>Meta de faturamento do mês (R$)<input id="mbFat" type="number" min="0" step="100" inputmode="numeric" value="${v0}"></label><label>Em comissão pra ele<input id="mbCom" type="number" min="0" step="10" inputmode="numeric" value="${Math.round(v0 * I.pct / 100)}"></label></div>
   ${(() => { const okQ = r => r && r.extras != null && r.produtos_qtd != null, rbQ = perf.filter(r => r.barbeiro === nome && r.mes < mes && okQ(r)), melhor = rbQ.slice().sort((a, b) => fatDe(b) - fatDe(a))[0],
       topE = rbQ.slice().sort((a, b) => b.extras - a.extras)[0], topP = rbQ.slice().sort((a, b) => b.produtos_qtd - a.produtos_qtd)[0], ul = okQ(rowMes(nome, ant)) ? rowMes(nome, ant) : null;
@@ -3597,6 +3598,18 @@ function abrirMetaBarb(nome){
   com.oninput = () => { fat.value = Math.round(Number(com.value || 0) / I.pct * 100); aval(); };
   document.querySelectorAll('[data-mbp]').forEach(b => b.onclick = () => { const f = Number(fat.value || 0) || base; fat.value = Math.round(f * (1 + Number(b.dataset.mbp) / 100) / 50) * 50; fat.oninput(); });
   aval();
+  // por dia: o que a meta pede (faturamento, atendimentos, produtos) e quanto vira de comissão; usa ticket e mix reais dele (pedido 07/12)
+  const rB = [rowMes(nome, ant), rb].find(x => x && Number(x.atendimentos) > 0 && fatDe(x) > 0) || null;
+  const porDiaMeta = () => { const f = Number(fat.value || 0), el = $('#mbPd'); if(!f){ el.innerHTML = ''; return; }
+    const D = DIAS_TRAB_MES, ft = rB ? fatDe(rB) : 0, shP = ft ? Number(rB.fat_produtos || 0) / ft : 0.04, ticket = rB ? (Number(rB.fat_avulso || 0) + Number(rB.pote || 0)) / Number(rB.atendimentos) : 0, precoP = rB && rB.produtos_qtd ? Number(rB.fat_produtos || 0) / rB.produtos_qtd : PRODUTO_DICA[1];
+    const fP = f * shP, at = ticket ? (f - fP) / ticket : null, pq = precoP ? fP / precoP : null, com = f * I.pct / 100, nv = nivelBruto({ fat_avulso: f, fat_produtos: 0, pote: 0, retorno_pct: rB ? rB.retorno_pct : null, aval_media: rB ? rB.aval_media : null });
+    const pctN = Math.max(nv.pct, Number(I.b.comissao_min || 0)), sobe = pctN > I.pct, comN = f * pctN / 100;
+    const atA = rB ? Number(rB.atendimentos) / D : null, pqA = rB && rB.produtos_qtd != null ? rB.produtos_qtd / D : null, fA = ft / D;
+    const cel = (t, v, a, fmt) => `<div class="mb-pdc"><small>${t}</small><b>${fmt(v)}</b>${a != null && v != null ? `<em class="${fmt(v) !== fmt(a) && v > a ? 't-up' : 't-mid'}">${fmt(v) !== fmt(a) && v > a ? '▲ +' + fmt(v - a) : 'igual'} vs ${esc(nomeMes(rB.mes))}</em>` : ''}</div>`;
+    el.innerHTML = `<b class="mb-pdt">Para bater essa meta, por dia (${D} dias de trabalho):</b><div class="mb-pdg">${cel('Faturamento', f / D, rB ? fA : null, v => brl(v, 0))}${cel('Atendimentos', at == null ? null : at / D, atA, v => v == null ? '–' : fmtNum(v, 1))}${cel('Produtos vendidos', pq == null ? null : pq / D, pqA, v => v == null ? '–' : fmtNum(v, 1))}${cel('Comissão pra ele', com / D, rB ? partesCom(rB, I.pct, nome).total / D : null, v => brl(v, 0))}</div>
+      <p class="mb-pdf">No mês: <b>${brl(com, 0)} de comissão</b> (${I.pct}%)${sobe ? `. <span class="t-up">▲ Essa meta é do ${esc(nv.nome)}: mantendo 2 meses ele sobe para ${pctN}% e a mesma meta passa a render ${brl(comN, 0)} (+${brl(comN - com, 0)} por mês).</span>` : I.prox ? `. Mais ${brl(Math.max(0, I.prox.min - f), 0)} na meta e ele entra no ${esc(I.prox.nome)} (${Math.max(I.prox.pct, Number(I.b.comissao_min || 0))}%).` : ''}</p>
+      ${rB ? `<small class="mb-pds">Conta feita com o ticket (${brl(ticket, 0)}) e o mix de ${esc(nomeMes(rB.mes, 1))} dele.</small>` : ''}`; };
+  const fOld = fat.oninput; fat.oninput = () => { fOld(); porDiaMeta(); }; const cOld = com.oninput; com.oninput = () => { cOld(); porDiaMeta(); }; porDiaMeta();
   const porDia = () => { const e = Number($('#mbEx').value || 0), p = Number($('#mbPr').value || 0); $('#mbDia').textContent = e || p ? `Por dia (${DIAS_TRAB_MES} dias de trabalho): ${e ? fmtNum(e / DIAS_TRAB_MES, 1) + ' extras' : ''}${e && p ? ' e ' : ''}${p ? fmtNum(p / DIAS_TRAB_MES, 1) + ' produtos' : ''}.` : ''; };
   $('#mbEx').oninput = porDia; $('#mbPr').oninput = porDia; porDia();
   document.querySelectorAll('[data-mbq]').forEach(b => b.onclick = () => { const [e, p] = b.dataset.mbq.split('|'); $('#mbEx').value = e; $('#mbPr').value = p; porDia(); });
