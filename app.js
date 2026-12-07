@@ -3044,6 +3044,8 @@ async function carregarPerf_(){
   for(const r of perfAus) r.ultimo_barbeiro = canonBarb(r.ultimo_barbeiro);
   if(a.error){ perfOk = !/does not exist|relation|schema cache/i.test(a.error.message); perf = []; } else { perfOk = true; perf = a.data; }
   perfDest = b.error ? [] : b.data;
+  // barbeiro só recebe as linhas dele (RLS); para comparar com a equipe, o banco devolve as taxas dos colegas sem nome e sem R$ (perf_equipe, 07/12)
+  if(!admin() && perfOk){ try{ const q = await sb.rpc('perf_equipe'); if(!q.error && q.data) perf = perf.concat(q.data.map(x => ({ ...x, _eq: true }))); }catch(x){} }
   if(!servCarr) await carregarServicos();
   try{ const r = await sb.from('config').select('*').eq('chave', 'perf_niveis'); const v = !r.error && r.data && r.data[0] ? r.data[0].valor : null; if(v) cfg.perf_niveis = v; aplicaNiveis(v); }catch(x){}
   try{ const r = await sb.rpc('recorde_casa'); recordeCasa = r.error ? null : r.data; }catch(x){ recordeCasa = null; }
@@ -3457,7 +3459,7 @@ function barraPeriodo(I){
 const ehDonoNome = n => /vin[ií]cius/i.test(n || ''); // o dono nunca entra no Bold Performance (pedido dele, 02/12)
 // só barbeiros de verdade entram no Bold (pedido dele 05/12): os 5 oficiais + quem o dono cadastrar em Barbeiros da casa; nunca linhas de total, recepção ou 'não identificado'
 const ehLixoBarb = n => { const k = normCab(n || ''); return !k || /total|identificad|recep|sem (profissional|vendedor|barbeiro)|avalia|^(\?|-|n\/?a)$/.test(k); };
-function ehBarbValido(n){ if(ehLixoBarb(n)) return false; const k = normCab(n); if(BARB_OFICIAIS.some(o => normCab(o) === k)) return true; const b = barbs.find(x => normCab(x.nome) === k); return !!b && b.ativo !== false; }
+function ehBarbValido(n){ if(/^Equipe \d+$/.test(n || '')) return true; if(ehLixoBarb(n)) return false; const k = normCab(n); if(BARB_OFICIAIS.some(o => normCab(o) === k)) return true; const b = barbs.find(x => normCab(x.nome) === k); return !!b && b.ativo !== false; }
 function barbsPerf(){
   const nomes = [...new Set([...perf.map(r => r.barbeiro), ...perfDia.map(r => r.barbeiro)])];
   return nomes.filter(n => { if(ehDonoNome(n) || !ehBarbValido(n)) return false; const b = barbs.find(x => x.nome === n); return b ? b.perf_aparece !== false && b.ativo !== false : true; });
@@ -4399,7 +4401,7 @@ function fortesHTML(nome, mes, eu){
   const fv = x => x.un === '/100' ? `${fmtNum(x.v, x.dec || 0)} a cada 100 atendimentos` : x.un === '%' ? fmtNum(x.v, x.dec || 0) + '%' : fmtNum(x.v, x.dec || 1), fe = x => x.un === '/100' ? fmtNum(x.eq, 1) : x.un === '%' ? fmtNum(x.eq, 1) + '%' : fmtNum(x.eq, 1);
   const pc = x => Math.round(Math.abs(F.rel(x)) * 100), ele = eu ? 'você' : primeiro(nome), dEle = eu ? 'seu' : 'dele';
   const forte = F.forte ? `<div class="ff-c ff-up"><small>PONTO FORTE</small><b>${esc(F.forte.nome)}</b><p>${esc(fv(F.forte))}: <b>${pc(F.forte)}% ${F.forte.inv ? 'melhor' : 'acima'}</b> da média da equipe (${esc(fe(F.forte))}).${F.forte.best != null && (F.forte.inv ? F.forte.v <= F.forte.best : F.forte.v >= F.forte.best) ? ` É ${eu ? 'o seu' : 'o'} melhor mês ${eu ? 'nisso' : 'dele nisso'}.` : ''}</p><p class="pf-sub">${eu ? 'Continue assim e ensine o seu jeito para a equipe.' : 'Elogie na reunião e peça para ele mostrar como faz para a equipe.'}</p></div>` : `<div class="ff-c"><small>PONTO FORTE</small><p>Ainda não está acima da equipe em nenhum ponto este mês.</p></div>`;
-  const fr = F.fraco, fraco = fr ? `<div class="ff-c ff-down"><small>PONTO FRACO</small><b>${esc(fr.nome)}</b><p>${esc(fv(fr))}${fr.meta ? ` · ${faixaRet(fr.v)[0]} (meta ${fr.meta}%, excelente 80%)` : fr.eq != null ? ` (equipe ${esc(fe(fr))})` : ''}.${fr.com > 1 ? ` ${fr.stretch ? 'Vendendo mais aqui' : 'Chegando no alvo'}, ${eu ? 'você ganha' : 'ele ganha'} <b class="t-up">+${brl(fr.com, 0)}</b> de comissão ${F.Z.agora ? 'até hoje' : 'no mês'}.` : ''}</p></div>` : '';
+  const fr = F.fraco, fraco = fr ? `<div class="ff-c ff-down"><small>PONTO FRACO</small><b>${esc(fr.nome)}</b><p>${esc(fv(fr))}${fr.k === 'retorno' ? ` · ${faixaRet(fr.v)[0]} (meta ${fr.meta}%, excelente 80%)` : fr.eq != null ? ` (equipe ${esc(fe(fr))})` : ''}.${fr.com > 1 ? ` ${fr.stretch ? 'Vendendo mais aqui' : 'Chegando no alvo'}, ${eu ? 'você ganha' : 'ele ganha'} <b class="t-up">+${brl(fr.com, 0)}</b> de comissão ${F.Z.agora ? 'até hoje' : 'no mês'}.` : ''}</p></div>` : '';
   const acao = fr ? `<div class="ff-ac"><small>O QUE FAZER ESTA SEMANA</small><p>${esc(fr.acao)}</p></div>` : '';
   const tab = `<table class="ff-t"><tr><th>Ponto</th><th>${eu ? 'Você' : esc(primeiro(nome))}</th><th>Equipe</th><th></th></tr>${F.lista.map(x => `<tr${x === F.forte ? ' class="ff-f"' : x === F.fraco ? ' class="ff-w"' : ''}><td>${venda2(x) ? '★ ' : ''}${esc(x.nome)}</td><td>${esc(x.un === '/100' ? fmtNum(x.v, x.dec || 0) : fv(x))}</td><td>${esc(fe(x))}</td><td>${seta(F.rel(x) >= 0)}</td></tr>`).join('')}</table><p class="count">Extras e produtos contam a cada 100 atendimentos. ★ = vendas.</p>`;
   return `<div class="chart ff"><h3>Pontos fortes e fracos ${eu ? '' : 'de ' + esc(primeiro(nome)) + ' '}· ${esc(nomeMes(mes, 1))}</h3><div class="ff-g">${forte}${fraco}</div>${acao}${numerosHTML(nome, mes, eu)}</div>`;
@@ -4679,7 +4681,7 @@ async function pdfReuniaoEtapas(nome){
   perg(['Olhando os relógios: onde você acha que dá para melhorar mais rápido?']);
   // 4
   etapa(4, 'Ponto de melhoria', 6, 'Escolher UM ponto só. Mostrar quanto ele deixou de ganhar e ouvir o motivo antes de dar a solução.');
-  if(F && F.fraco){ const x = F.fraco; caixa('PONTO A MELHORAR', COR.down, `${x.nome}: ${x.un === '/100' ? fmtNum(x.v, x.dec || 0) + ' a cada 100 atendimentos' : fmtNum(x.v, x.dec || 0) + (x.un === '%' ? '%' : '')}${x.meta ? ` (meta ${x.meta}%)` : x.eq != null ? ` (equipe ${fmtNum(x.eq, 1)})` : ''}.`); caixa('SUGESTÃO', [232, 185, 0], x.acao); }
+  if(F && F.fraco){ const x = F.fraco; caixa('PONTO A MELHORAR', COR.down, `${x.nome}: ${x.un === '/100' ? fmtNum(x.v, x.dec || 0) + ' a cada 100 atendimentos' : fmtNum(x.v, x.dec || 0) + (x.un === '%' ? '%' : '')}${x.k === 'retorno' ? ` (meta ${x.meta}%)` : x.eq != null ? ` (equipe ${fmtNum(x.eq, 1)})` : ''}.`); caixa('SUGESTÃO', [232, 185, 0], x.acao); }
   if(Z && Z.tot > 1){ cabe(16); doc.setFont('X', 'bold'); doc.setFontSize(20); doc.setTextColor(...COR.down); doc.text(brl(Z.com, 0), M, y + 3); const w0 = doc.getTextWidth(brl(Z.com, 0)); doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(`de comissão ficaram na mesa em ${nomeMes(mes)}${Z.agora ? ' até hoje' : ''} (extras, produtos, retorno e encaixes).`, M + w0 + 3, y + 3); y += 11; }
   perg(['Por que você acha que isso está acontecendo?', 'O que você precisa de mim para melhorar isso (treino, produto, agenda)?']);
   anotar(2, 'O QUE ELE DISSE');
@@ -4732,7 +4734,7 @@ async function pdfResumoBarb(nome, C = {}){
   tit('SEU PONTO FORTE');
   if(F && F.forte) caixa('PARABÉNS', COR.up, `${F.forte.nome}: ${vx(F.forte)}, ${Math.round(Math.abs(F.rel(F.forte)) * 100)}% acima da média da equipe. Continue assim e mostre o seu jeito para a equipe.`); else caixa('VAMOS CONSTRUIR', COR.up, 'Este mês ainda nenhum ponto está acima da equipe e da sua meta ao mesmo tempo. Com as ações abaixo, o primeiro vem rápido.');
   tit('O QUE VAMOS MELHORAR');
-  if(F && F.fraco){ const x = F.fraco; caixa(x.nome.toUpperCase(), COR.down, `Hoje: ${vx(x)}${x.meta ? ` (meta ${x.meta}%)` : ''}.${x.com > 1 ? ` Chegando no alvo você ganha +${brl(x.com, 0)} de comissão.` : ''}`); caixa('COMO FAZER', [232, 185, 0], x.acao); }
+  if(F && F.fraco){ const x = F.fraco; caixa(x.nome.toUpperCase(), COR.down, `Hoje: ${vx(x)}${x.k === 'retorno' ? ` (meta ${x.meta}%)` : ''}.${x.com > 1 ? ` Chegando no alvo você ganha +${brl(x.com, 0)} de comissão.` : ''}`); caixa('COMO FAZER', [232, 185, 0], x.acao); }
   // 3. meta
   tit('SUA META');
   if(PM){ const D = DIAS_TRAB_MES; linha('Comissão se bater a meta', brl(PM.com, 0), COR.up); linha('Isso dá por dia', brl(PM.com / D, 0), COR.up);
