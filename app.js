@@ -3082,7 +3082,7 @@ const mesesComDados = () => [...new Set([...perf.map(r => r.mes), ...perfDia.map
 const segunda = d => { const w = new Date(d + 'T12:00').getDay(); return addDias(d, -((w + 6) % 7)); };
 function periodoPerf(){
   const h = hoje(), seg = segunda(h);
-  if(!perfPer) perfPer = perfDia.some(x => x.dia >= addDias(h, -14)) ? 'semana' : 'm:' + (mesesComDados()[0] || anoMes());
+  if(!perfPer) perfPer = (mesesComDados().includes(anoMes()) || perfDia.some(x => x.dia.slice(0, 7) === anoMes())) ? 'mes' : 'm:' + (mesesComDados()[0] || anoMes()); // abre no mês atual (pedido 07/12)
   const P = { semana: [seg, h, 'Esta semana'], semanaAnt: [addDias(seg, -7), addDias(seg, -1), 'Semana passada'], custom: [perfDe || seg, perfAte || h, 'Período escolhido'] }[perfPer];
   if(P){ const [ini, fim] = P[0] <= P[1] ? [P[0], P[1]] : [P[1], P[0]], len = diasEntre(ini, fim) + 1; return { k: perfPer, ini, fim, rot: P[2], txt: `${fmtData(ini).slice(0, 5)} a ${fmtData(fim).slice(0, 5)}`, mes: fim.slice(0, 7), mensal: false, antIni: addDias(ini, -len), antFim: addDias(ini, -1) }; }
   const mes = perfPer === 'mes' ? anoMes() : perfPer === 'mesAnt' ? addMes(anoMes(), -1) : perfPer.slice(2);
