@@ -4017,11 +4017,12 @@ async function pdfPagamento(mes, nome){
     tx(t, x0 + 4, y + 29.3, { f: 8.5, c: up ? VD : [201, 54, 59] }); }
   // cronograma
   y += 46; tx('CRONOGRAMA DE PAGAMENTO', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 4;
-  const cw = (W - 2 * M - 8) / 2, cards = [[dia(10), soma('av') + soma('prod') - somaCons, [['Avulso / extras', soma('av')], ['Produtos', soma('prod')], ...(somaCons ? [['Desconto de consumo', -somaCons]] : [])]], [dia(25), soma('pote'), [['Assinatura', soma('pote')]]]];
-  const chg = somaCons ? 52 : 46;
+  const cw = (W - 2 * M - 8) / 2, cards = [[dia(10), soma('av') + soma('prod'), [['Avulso / extras', soma('av')], ['Produtos', soma('prod')], ...(somaCons ? [['Desconto de consumo', -somaCons], ['Valor com desconto', soma('av') + soma('prod') - somaCons, 1]] : [])]], [dia(25), soma('pote'), [['Assinatura', soma('pote')]]]];
+  const chg = somaCons ? 59 : 46;
   cards.forEach(([d, v, ls], k) => { const x = M + k * (cw + 8); doc.setDrawColor(225, 225, 225); doc.setLineWidth(0.3); doc.roundedRect(x, y, cw, chg, 3.5, 3.5, 'S');
     tx(d, x + 7, y + 9, { b: true, f: 8, cs: 0.5, c: VD }); tx(R(v), x + 7, y + 19, { b: true, f: 17, c: [17, 17, 17] }); doc.setDrawColor(225, 225, 225); doc.line(x + 7, y + 24.5, x + cw - 7, y + 24.5);
-    ls.forEach(([t, val], i) => { tx(t, x + 7, y + 31.5 + i * 6.5, { f: 9, c: val < 0 ? [201, 54, 59] : CZ }); tx(val < 0 ? '− ' + R(-val) : R(val), x + cw - 7, y + 31.5 + i * 6.5, { f: 9, r: true, c: val < 0 ? [201, 54, 59] : [30, 30, 30] }); }); });
+    ls.forEach(([t, val, fim], i) => { const yy = y + 31.5 + i * 6.5 + (fim ? 1.5 : 0); if(fim){ doc.setDrawColor(225, 225, 225); doc.line(x + 7, yy - 4.2, x + cw - 7, yy - 4.2); }
+      tx(t, x + 7, yy, { f: 9, b: !!fim, c: fim ? VD : val < 0 ? [201, 54, 59] : CZ }); tx(val < 0 ? '− ' + R(-val) : R(val), x + cw - 7, yy, { f: 9, b: !!fim, r: true, c: fim ? VD : val < 0 ? [201, 54, 59] : [30, 30, 30] }); }); });
   y += chg + 12;
   if(somaCons){ const bruto = soma('t'), linhaR = (t, v, o = {}) => { tx(t, M, y, { f: 9.5, b: o.b, c: o.c || [50, 50, 50] }); tx(v, W - M, y, { f: 9.5, b: o.b, r: true, c: o.c || [30, 30, 30] }); y += 6; };
     tx(nome ? 'SEU PAGAMENTO' : 'COMISSÕES DOS BARBEIROS', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 6.5;
