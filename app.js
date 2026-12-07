@@ -3113,7 +3113,7 @@ function avaliaInd(x, r){
   let ratio, c;
   if(x.inv){ ratio = v <= x.meta ? 1 : v >= 6 ? 0 : (6 - v) / (6 - x.meta); c = v <= x.meta ? 'up' : v <= 5 ? 'mid' : 'down'; }
   else if(x.k === 'aval'){ const q = Math.min(1, v / meta), m = r.aval_media ? Math.min(1, r.aval_media / 4.9) : (v ? 1 : 0); ratio = q * m; c = ratio >= 1 ? 'up' : ratio >= 0.8 ? 'mid' : 'down'; }
-  else { ratio = Math.min(1, v / meta); c = ratio >= 1 ? 'up' : ratio >= 0.8 ? 'mid' : 'down'; }
+  else { ratio = Math.min(1, v / meta); c = x.k === 'retorno' ? faixaRet(v)[1] : ratio >= 1 ? 'up' : ratio >= 0.8 ? 'mid' : 'down'; }
   return { v, meta, pts: ratio * x.peso, c, ratio };
 }
 // de 0 a 10; indicador sem dado importado não conta como zero: a nota usa só os que têm número (pedido dele 05/12, "nota suja")
@@ -3368,7 +3368,7 @@ function tresHTML(I, rotMeta, com){
 function todosInd(I, nome, P){
   const r = I.r || {}, L = [], n1 = (v, d) => fmtNum(v, d ?? 0);
   const ind = k => { const x = INDIC.find(z => z.k === k), a = avaliaInd(x, r); return { x, a }; };
-  { const { a } = ind('retorno'); if(a.v !== null) L.push({ t: 'Taxa de retorno', nota: a.ratio * 10, atual: n1(a.v, 1) + '%', meta: '70%', falta: a.v >= 70 ? 'meta batida' : `faltam ${n1(70 - a.v, 1)} pontos` }); }
+  { const { a } = ind('retorno'); if(a.v !== null) L.push({ t: 'Taxa de retorno', nota: a.v >= 80 ? 10 : a.v >= 70 ? 7.5 + (a.v - 70) / 10 * 2.4 : a.v >= 60 ? 6 + (a.v - 60) / 10 * 1.4 : Math.max(0, a.v / 60 * 5.9), atual: n1(a.v, 1) + '% · ' + faixaRet(a.v)[0], meta: '70% (excelente 80%)', falta: a.v >= 70 ? 'meta batida' : `faltam ${n1(70 - a.v, 1)} pontos` }); }
   { const pv = null; if(pv) L.push({ t: 'Retorno de clientes novos', nota: pv.v >= PV_META ? 10 : Math.min(5.9, pv.v / PV_META * 6), atual: `${n1(pv.v)}%${pv.PV ? ` (${pv.PV.volta} de ${pv.PV.n})` : ''}`, meta: PV_META + '%', falta: pv.v >= PV_META ? 'meta batida' : pv.PV ? `faltam ${Math.ceil(PV_META / 100 * pv.PV.n - pv.PV.volta)} clientes novos voltando` : `faltam ${n1(PV_META - pv.v)} pontos` }); }
   { const u = P ? umaVez(nome, P) : null; if(u) L.push({ t: 'Clientes que só vieram 1 vez', nota: u.pct <= 30 ? 10 : Math.max(0, (70 - u.pct) / 40 * 10), atual: `${n1(u.pct)}% (${u.um} de ${u.u})`, meta: 'até 30%', falta: u.pct <= 30 ? 'meta batida' : `${Math.ceil(u.um - 0.3 * u.u)} clientes a mais precisam voltar` }); }
   for(const [k, t] of [['club', 'VM Club (vendas com vendedor)'], ['aval', 'Avaliações'], ['atend', 'Atendimentos']]){ const { x, a } = ind(k); if(a.v === null) continue; const m = a.meta < 10 ? n1(a.meta, 1) : n1(a.meta), fl = Math.ceil(a.meta - a.v);
@@ -3548,7 +3548,7 @@ function planoDono(mes){
   const rets = r.map(x => x.retorno_pct).filter(v => v != null), ret = rets.length ? rets.reduce((t, v) => t + Number(v), 0) / rets.length : null;
   if(ret !== null && ret < 70) A.push(['atend', ret < 60 ? 'down' : 'mid', 'Treinamento de atendimento', `A taxa de retorno média está em ${fmtNum(ret, 0)}% (meta 70%). Treine o padrão de atendimento e a mensagem do 20º dia. Veja quem está abaixo de 70% em Fortes e fracos.`]);
   { const pr = Bs.map(b => ({ n: b.n, p: retFech(b.I.r) !== null ? { v: retFech(b.I.r) } : null })).filter(x => x.p && x.p.v < RET_META).sort((a, b) => a.p.v - b.p.v);
-    if(pr.length) A.push(['pv', 'down', 'Taxa de retorno', `${pr.map(x => `${nomeTela(x.n)} ${Math.round(x.p.v)}%`).join(', ')}: abaixo da meta de ${RET_META}% de clientes voltando (taxa de retorno RUIM). Converse com ${pr.length > 1 ? 'cada um' : primeiro(pr[0].n)} sobre consulta, acabamento e o convite para voltar.`, pr.length === 1 ? pr[0].n : undefined]); }
+    if(pr.length) A.push(['pv', pr.some(x => x.p.v < 60) ? 'down' : 'mid', 'Taxa de retorno', `${pr.map(x => `${nomeTela(x.n)} ${Math.round(x.p.v)}%`).join(', ')}: abaixo da meta de ${RET_META}% de clientes voltando (${pr.some(x => x.p.v < 60) ? 'abaixo de 60% é RUIM' : 'REGULAR'}). Converse com ${pr.length > 1 ? 'cada um' : primeiro(pr[0].n)} sobre consulta, acabamento e o convite para voltar.`, pr.length === 1 ? pr[0].n : undefined]); }
   const C = casaMesa(mes); if(C.lista[0]) A.push(['mesa', 'mid', 'Dinheiro na mesa', `O maior valor parado é "${C.lista[0].t.toLowerCase()}" (${brl(C.lista[0].rs, 0)} por mês). ${C.lista[0].acao}`]);
   if(acima.length) A.push(['elogio', 'up', 'Reconhecimento', `${acima.map(b => nomeTela(b.n)).join(', ')} ${acima.length > 1 ? 'estão' : 'está'} acima do ritmo. Elogie em público na reunião e peça para ${acima.length > 1 ? 'eles mostrarem' : 'ele mostrar'} como faz.`]);
   // meta do próximo mês: sempre um pouco acima do maior entre a projeção e o recorde
@@ -4029,7 +4029,7 @@ async function pdfPagamento(mes, nome){
     const bm = Object.values(pm2).sort((a, b) => b.f - a.f)[0];
     const ind = [['Atendimentos', fmtNum(at), null, null], ['Extras a cada 100', at && r.extras != null ? fmtNum(r.extras / at * 100, 0) : '–', bm ? fmtNum(bm.ex / bm.at * 100, 0) : null, at && bm && r.extras != null ? r.extras / at >= bm.ex / bm.at : null],
       ['Produtos a cada 100', at && r.produtos_qtd != null ? fmtNum(r.produtos_qtd / at * 100, 1) : '–', bm ? fmtNum(bm.pr / bm.at * 100, 1) : null, at && bm && r.produtos_qtd != null ? r.produtos_qtd / at >= bm.pr / bm.at : null],
-      ['Taxa de retorno', r.retorno_pct != null ? fmtNum(r.retorno_pct, 0) + '%' : '–', '70%', r.retorno_pct != null ? r.retorno_pct >= 70 : null],
+      ['Taxa de retorno', retFech(r) != null ? fmtNum(retFech(r), 0) + '% · ' + faixaRet(retFech(r))[0] : '–', '70% (excelente 80%)', retFech(r) != null ? retFech(r) >= 70 : null],
       ['Avaliações', r.aval_qtd ? `${fmtNum(r.aval_qtd)} · nota ${fmtNum(r.aval_media, 1)}` : '–', null, null]];
     const cw2 = (W - 2 * M - 8) / 3; ind.forEach(([t, v, ref, bom], i) => { const xx = M + (i % 3) * (cw2 + 4), yy = y + 4 + Math.floor(i / 3) * 24; doc.setDrawColor(225, 225, 225); doc.setLineWidth(0.3); doc.roundedRect(xx, yy, cw2, 20, 2.5, 2.5, 'S');
       tx(t.toUpperCase(), xx + 4, yy + 6, { b: true, f: 6.5, cs: 0.3, c: CZ }); tx(v, xx + 4, yy + 13.5, { b: true, f: 12, c: bom === null ? [17, 17, 17] : bom ? VD : [201, 54, 59] });
@@ -4372,6 +4372,8 @@ function primeiraVez(nome, fim){
   return n >= 3 ? { n, volta, mesmo, pct: volta / n * 100, pctMesmo: mesmo / n * 100 } : null;
 }
 // meta da "1ª vez com ele e voltou" (pedido 07/12): no mínimo 70%; abaixo é RUIM e vira ponto fraco
+// faixas da taxa de retorno (pedido 07/12): <60 RUIM, 60-69 REGULAR, 70-79 BOM (meta mínima), 80+ ÓTIMO (excelência)
+const faixaRet = v => v >= 80 ? ['ÓTIMO', 'up'] : v >= 70 ? ['BOM', 'up'] : v >= 60 ? ['REGULAR', 'mid'] : ['RUIM', 'down'];
 const PV_META = 70, RET_META = 70; // taxa de retorno = Pump/Cash Barber (pedido 07/12); 1ª vez = secundário, sem meta
 const pvDe = (nome, mes) => { const N = numerosBarb(nome, mes); return N && N.eu.pv !== null && N.eu.pv !== undefined ? { v: N.eu.pv, PV: N.eu.PV, e: (N.L.find(x => x.k === 'pv') || {}).e ?? null } : null; };
 // números que ele resolve, comparados com a equipe
@@ -4389,7 +4391,7 @@ function numerosBarb(nome, mes){
 function numerosHTML(nome, mes, eu){
   const N = numerosBarb(nome, mes); if(!N) return ''; const f = (v, u) => v === null || v === undefined ? '–' : fmtNum(v, u === '%' ? 0 : 1) + u;
   const temPV = N.L.some(x => x.k === 'pv');
-  return `<h3 style="margin-top:14px">${eu ? 'Seus números' : 'Números dele'} x equipe</h3><div class="nb-g">${N.L.map(x => { const ok = x.k === 'ret' ? x.v >= RET_META : x.e === null ? null : x.v >= x.e; return `<div class="nb-c${x.k === 'ret' ? ' nb-dest' + (x.v < RET_META ? ' nb-ruim' : '') : ''}"><small>${esc(x.t)}</small><b>${f(x.v, x.u)} ${seta(ok)}</b><span>${x.k === 'ret' ? `meta ${RET_META}% · ${x.v >= RET_META ? 'BOM' : 'RUIM'} · equipe ${f(x.e, x.u)}` : 'equipe ' + f(x.e, x.u)}</span>${x.k === 'pv' && N.eu.PV ? `<em>${N.eu.PV.volta} de ${N.eu.PV.n} clientes voltaram${N.eu.PV.mes ? ' (' + esc(nomeMes(N.eu.PV.mes)) + ')' : ''}</em>` : ''}<i>${esc(x.d)}</i></div>`; }).join('')}</div>
+  return `<h3 style="margin-top:14px">${eu ? 'Seus números' : 'Números dele'} x equipe</h3><div class="nb-g">${N.L.map(x => { const ok = x.k === 'ret' ? x.v >= RET_META : x.e === null ? null : x.v >= x.e; return `<div class="nb-c${x.k === 'ret' ? ' nb-dest' + (x.v < 60 ? ' nb-ruim' : x.v < 70 ? ' nb-reg' : '') : ''}"><small>${esc(x.t)}</small><b>${f(x.v, x.u)} ${seta(ok)}</b><span>${x.k === 'ret' ? `${faixaRet(x.v)[0]} · meta ${RET_META}%, excelente 80% · equipe ${f(x.e, x.u)}` : 'equipe ' + f(x.e, x.u)}</span>${x.k === 'pv' && N.eu.PV ? `<em>${N.eu.PV.volta} de ${N.eu.PV.n} clientes voltaram${N.eu.PV.mes ? ' (' + esc(nomeMes(N.eu.PV.mes)) + ')' : ''}</em>` : ''}<i>${esc(x.d)}</i></div>`; }).join('')}</div>
   ${temPV ? '' : '<p class="count">O retorno de clientes novos aparece quando o histórico de agendamentos tiver uns 4 meses: precisa saber quem é cliente novo e esperar 45 dias para ver se voltou.</p>'}`;
 }
 function fortesHTML(nome, mes, eu){
@@ -4397,7 +4399,7 @@ function fortesHTML(nome, mes, eu){
   const fv = x => x.un === '/100' ? `${fmtNum(x.v, x.dec || 0)} a cada 100 atendimentos` : x.un === '%' ? fmtNum(x.v, x.dec || 0) + '%' : fmtNum(x.v, x.dec || 1), fe = x => x.un === '/100' ? fmtNum(x.eq, 1) : x.un === '%' ? fmtNum(x.eq, 1) + '%' : fmtNum(x.eq, 1);
   const pc = x => Math.round(Math.abs(F.rel(x)) * 100), ele = eu ? 'você' : primeiro(nome), dEle = eu ? 'seu' : 'dele';
   const forte = F.forte ? `<div class="ff-c ff-up"><small>PONTO FORTE</small><b>${esc(F.forte.nome)}</b><p>${esc(fv(F.forte))}: <b>${pc(F.forte)}% ${F.forte.inv ? 'melhor' : 'acima'}</b> da média da equipe (${esc(fe(F.forte))}).${F.forte.best != null && (F.forte.inv ? F.forte.v <= F.forte.best : F.forte.v >= F.forte.best) ? ` É ${eu ? 'o seu' : 'o'} melhor mês ${eu ? 'nisso' : 'dele nisso'}.` : ''}</p><p class="pf-sub">${eu ? 'Continue assim e ensine o seu jeito para a equipe.' : 'Elogie na reunião e peça para ele mostrar como faz para a equipe.'}</p></div>` : `<div class="ff-c"><small>PONTO FORTE</small><p>Ainda não está acima da equipe em nenhum ponto este mês.</p></div>`;
-  const fr = F.fraco, fraco = fr ? `<div class="ff-c ff-down"><small>PONTO FRACO</small><b>${esc(fr.nome)}</b><p>${esc(fv(fr))}${fr.meta ? ` (meta ${fr.meta}%, abaixo disso é RUIM)` : fr.eq != null ? ` (equipe ${esc(fe(fr))})` : ''}.${fr.com > 1 ? ` ${fr.stretch ? 'Vendendo mais aqui' : 'Chegando no alvo'}, ${eu ? 'você ganha' : 'ele ganha'} <b class="t-up">+${brl(fr.com, 0)}</b> de comissão ${F.Z.agora ? 'até hoje' : 'no mês'}.` : ''}</p></div>` : '';
+  const fr = F.fraco, fraco = fr ? `<div class="ff-c ff-down"><small>PONTO FRACO</small><b>${esc(fr.nome)}</b><p>${esc(fv(fr))}${fr.meta ? ` · ${faixaRet(fr.v)[0]} (meta ${fr.meta}%, excelente 80%)` : fr.eq != null ? ` (equipe ${esc(fe(fr))})` : ''}.${fr.com > 1 ? ` ${fr.stretch ? 'Vendendo mais aqui' : 'Chegando no alvo'}, ${eu ? 'você ganha' : 'ele ganha'} <b class="t-up">+${brl(fr.com, 0)}</b> de comissão ${F.Z.agora ? 'até hoje' : 'no mês'}.` : ''}</p></div>` : '';
   const acao = fr ? `<div class="ff-ac"><small>O QUE FAZER ESTA SEMANA</small><p>${esc(fr.acao)}</p></div>` : '';
   const tab = `<table class="ff-t"><tr><th>Ponto</th><th>${eu ? 'Você' : esc(primeiro(nome))}</th><th>Equipe</th><th></th></tr>${F.lista.map(x => `<tr${x === F.forte ? ' class="ff-f"' : x === F.fraco ? ' class="ff-w"' : ''}><td>${venda2(x) ? '★ ' : ''}${esc(x.nome)}</td><td>${esc(x.un === '/100' ? fmtNum(x.v, x.dec || 0) : fv(x))}</td><td>${esc(fe(x))}</td><td>${seta(F.rel(x) >= 0)}</td></tr>`).join('')}</table><p class="count">Extras e produtos contam a cada 100 atendimentos. ★ = vendas.</p>`;
   return `<div class="chart ff"><h3>Pontos fortes e fracos ${eu ? '' : 'de ' + esc(primeiro(nome)) + ' '}· ${esc(nomeMes(mes, 1))}</h3><div class="ff-g">${forte}${fraco}</div>${acao}${numerosHTML(nome, mes, eu)}</div>`;
@@ -4672,7 +4674,7 @@ async function pdfReuniaoEtapas(nome){
   linha(`Comissão (${I.pct}%)`, `${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}${MC.agora ? ` · esperado hoje ${brl(MC.esp, 0)}` : ''}`, cr(pcC));
   linha(`Faturamento x meta (${nomeMetaDe(I)})`, `${brl(I.fat, 0)} de ${brl(I.metaFat, 0)}${MC.agora ? ` · esperado hoje ${brl(I.metaFat * fe, 0)}` : ''}`, cr(pcF));
   if(!MC.agora) linha('Sobre o mês anterior', varTxt(I.fat, I.fatAnt));
-  { const rv = retFech(I.r); if(rv !== null) linha('Taxa de retorno' + retMesTxt(I.r), `${fmtNum(rv, 0)}% · meta ${RET_META}%`, rv >= RET_META ? COR.up : COR.down); }
+  { const rv = retFech(I.r); if(rv !== null) linha('Taxa de retorno' + retMesTxt(I.r), `${fmtNum(rv, 0)}% · ${faixaRet(rv)[0]} · meta ${RET_META}%`, COR[faixaRet(rv)[1]]); }
   linha('Nível no plano de carreira', `${I.nivel.nome} · ${I.pct}%`);
   perg(['Olhando os relógios: onde você acha que dá para melhorar mais rápido?']);
   // 4
@@ -4724,7 +4726,7 @@ async function pdfResumoBarb(nome, C = {}){
     gs.forEach(([v, rot, gw, mt, g], k) => { const w = CW / 3, cx = M + k * w + w / 2, top = y + (46 - gw) * 0.83; doc.addImage(relogioPNG(v, rot, mt), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
       doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(g ? (g.mq ? [`${fmtNum(g.q)} de ${fmtNum(Math.round(g.mq))}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${fmtNum(Math.round(g.mq * g.fe))}`] : [])] : ['sem meta']) : [`${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}`, ...(MC.agora ? [`esperado hoje ${brl(MC.esp, 0)}`] : [])], cx, y + 46 * 300 / 360 + 4, { align: 'center' }); });
     y += 46 * 300 / 360 + 16; }
-  { const rv = retFech(I.r); if(rv !== null) linha('Taxa de retorno' + retMesTxt(I.r), `${fmtNum(rv, 0)}% · meta ${RET_META}%`, rv >= RET_META ? COR.up : COR.down); }
+  { const rv = retFech(I.r); if(rv !== null) linha('Taxa de retorno' + retMesTxt(I.r), `${fmtNum(rv, 0)}% · ${faixaRet(rv)[0]} · meta ${RET_META}%`, COR[faixaRet(rv)[1]]); }
   linha('Nível no plano de carreira', `${I.nivel.nome} · ${I.pct}%`);
   // 2. forte e melhorar
   tit('SEU PONTO FORTE');
