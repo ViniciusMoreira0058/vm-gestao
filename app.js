@@ -3366,6 +3366,7 @@ function todosInd(I, nome, P){
   const r = I.r || {}, L = [], n1 = (v, d) => fmtNum(v, d ?? 0);
   const ind = k => { const x = INDIC.find(z => z.k === k), a = avaliaInd(x, r); return { x, a }; };
   { const { a } = ind('retorno'); if(a.v !== null) L.push({ t: 'Taxa de retorno', nota: a.ratio * 10, atual: n1(a.v, 1) + '%', meta: '70%', falta: a.v >= 70 ? 'meta batida' : `faltam ${n1(70 - a.v, 1)} pontos` }); }
+  { const pv = pvDe(nome, r.mes || anoMes()); if(pv) L.push({ t: '1ª vez com ele e voltou', nota: pv.v >= PV_META ? 10 : Math.min(5.9, pv.v / PV_META * 6), atual: `${n1(pv.v)}%${pv.PV ? ` (${pv.PV.volta} de ${pv.PV.n})` : ''}`, meta: PV_META + '%', falta: pv.v >= PV_META ? 'meta batida' : pv.PV ? `faltam ${Math.ceil(PV_META / 100 * pv.PV.n - pv.PV.volta)} clientes novos voltando` : `faltam ${n1(PV_META - pv.v)} pontos` }); }
   { const u = P ? umaVez(nome, P) : null; if(u) L.push({ t: 'Clientes que só vieram 1 vez', nota: u.pct <= 30 ? 10 : Math.max(0, (70 - u.pct) / 40 * 10), atual: `${n1(u.pct)}% (${u.um} de ${u.u})`, meta: 'até 30%', falta: u.pct <= 30 ? 'meta batida' : `${Math.ceil(u.um - 0.3 * u.u)} clientes a mais precisam voltar` }); }
   for(const [k, t] of [['club', 'VM Club (vendas com vendedor)'], ['aval', 'Avaliações'], ['atend', 'Atendimentos']]){ const { x, a } = ind(k); if(a.v === null) continue; const m = a.meta < 10 ? n1(a.meta, 1) : n1(a.meta), fl = Math.ceil(a.meta - a.v);
     L.push({ t, nota: a.ratio * 10, atual: n1(a.v) + (k === 'aval' && r.aval_media ? ` · média ${n1(r.aval_media, 1)}` : ''), meta: m + (x.ritmo && (r._frac || r.mes === anoMes()) ? ' até agora' : ''), falta: fl <= 0 ? (k === 'aval' && a.ratio < 1 ? 'subir a média para 4,9' : 'meta batida') : `faltam ${fl}` }); }
@@ -3543,6 +3544,8 @@ function planoDono(mes){
   if(tPr !== null && tPr < 5) A.push(['camp', tPr < 3 ? 'down' : 'mid', 'Campanha de produtos', `A casa vende ${fmtNum(tPr, 1)} produtos a cada 100 atendimentos (meta 5). Faça uma campanha da semana: produto em destaque na recepção, pomada no fim de todo corte e um prêmio para quem vender mais.`]);
   const rets = r.map(x => x.retorno_pct).filter(v => v != null), ret = rets.length ? rets.reduce((t, v) => t + Number(v), 0) / rets.length : null;
   if(ret !== null && ret < 70) A.push(['atend', ret < 60 ? 'down' : 'mid', 'Treinamento de atendimento', `O retorno médio está em ${fmtNum(ret, 0)}% (meta 70%). Treine o padrão de atendimento e a mensagem do 20º dia. Veja quem tem a "1ª vez que voltou" mais baixa em Fortes e fracos.`]);
+  { const pr = Bs.map(b => ({ n: b.n, p: pvDe(b.n, mes) })).filter(x => x.p && x.p.v < PV_META).sort((a, b) => a.p.v - b.p.v);
+    if(pr.length) A.push(['pv', 'down', '1ª vez que voltou', `${pr.map(x => `${nomeTela(x.n)} ${Math.round(x.p.v)}%`).join(', ')}: abaixo da meta de ${PV_META}% de clientes novos voltando (RUIM). Converse com ${pr.length > 1 ? 'cada um' : primeiro(pr[0].n)} sobre consulta, acabamento e o convite para voltar.`, pr.length === 1 ? pr[0].n : undefined]); }
   const C = casaMesa(mes); if(C.lista[0]) A.push(['mesa', 'mid', 'Dinheiro na mesa', `O maior valor parado é "${C.lista[0].t.toLowerCase()}" (${brl(C.lista[0].rs, 0)} por mês). ${C.lista[0].acao}`]);
   if(acima.length) A.push(['elogio', 'up', 'Reconhecimento', `${acima.map(b => nomeTela(b.n)).join(', ')} ${acima.length > 1 ? 'estão' : 'está'} acima do ritmo. Elogie em público na reunião e peça para ${acima.length > 1 ? 'eles mostrarem' : 'ele mostrar'} como faz.`]);
   // meta do próximo mês: sempre um pouco acima do maior entre a projeção e o recorde
@@ -4348,7 +4351,9 @@ function fortesFracos(nome, mes){
   const forte = ok.filter(x => rel(x) > 0).sort((a, b) => (rel(b) + bonus(b)) - (rel(a) + bonus(a)))[0] || null;
   // fraco: primeiro o que está ABAIXO da equipe; entre esses, o que mais tira comissão (empate de 10% favorece vendas)
   const abaixo = ok.filter(x => rel(x) < 0 && x !== forte), perde = abaixo.length ? abaixo : Z.L.filter(x => !x.stretch && x.rs > 1 && x !== forte), mx = Math.max(0, ...perde.map(x => x.com || 0));
-  const fraco = perde.filter(x => (x.com || 0) >= mx * 0.9).sort((a, b) => (venda(b) - venda(a)) || (b.com - a.com))[0] || ok.filter(x => x !== forte).sort((a, b) => rel(a) - rel(b))[0] || null;
+  let fraco = perde.filter(x => (x.com || 0) >= mx * 0.9).sort((a, b) => (venda(b) - venda(a)) || (b.com - a.com))[0] || ok.filter(x => x !== forte).sort((a, b) => rel(a) - rel(b))[0] || null;
+  const pv = pvDe(nome, mes);
+  if(pv && pv.v < PV_META) fraco = { k: 'pv', nome: '1ª vez com ele e voltou', v: pv.v, un: '%', meta: PV_META, PV: pv.PV, com: 0, acao: `Cliente novo tem que querer voltar: capriche na consulta (perguntar como ele gosta), no acabamento e no "te espero daqui a 20 dias". Meta: ${PV_META}% dos clientes novos voltando.` };
   return { Z, forte, fraco, rel, lista: ok.slice().sort((a, b) => rel(b) - rel(a)) };
 }
 // 1ª vez com ele: dos clientes que cortaram pela 1ª vez com o barbeiro, quantos voltaram em até 45 dias (termômetro do atendimento, pedido 07/12)
@@ -4361,6 +4366,9 @@ function primeiraVez(nome, fim){
     const prox = vs.find(o => o.dia > p.dia && o.dia <= addDias(p.dia, 45)); if(prox){ volta++; if(prox.prof === nome) mesmo++; } }
   return n >= 3 ? { n, volta, mesmo, pct: volta / n * 100, pctMesmo: mesmo / n * 100 } : null;
 }
+// meta da "1ª vez com ele e voltou" (pedido 07/12): no mínimo 70%; abaixo é RUIM e vira ponto fraco
+const PV_META = 70;
+const pvDe = (nome, mes) => { const N = numerosBarb(nome, mes); return N && N.eu.pv !== null && N.eu.pv !== undefined ? { v: N.eu.pv, PV: N.eu.PV, e: (N.L.find(x => x.k === 'pv') || {}).e ?? null } : null; };
 // números que ele resolve, comparados com a equipe
 function numerosBarb(nome, mes){
   const fim = mes === anoMes() ? hoje() : ultDia(mes), dp = Math.max(1, diasPassados(mes));
@@ -4376,7 +4384,7 @@ function numerosBarb(nome, mes){
 function numerosHTML(nome, mes, eu){
   const N = numerosBarb(nome, mes); if(!N) return ''; const f = (v, u) => v === null || v === undefined ? '–' : fmtNum(v, u === '%' ? 0 : 1) + u;
   const temPV = N.L.some(x => x.k === 'pv');
-  return `<h3 style="margin-top:14px">${eu ? 'Seus números' : 'Números dele'} x equipe</h3><div class="nb-g">${N.L.map(x => { const ok = x.e === null ? null : x.v >= x.e; return `<div class="nb-c${x.k === 'pv' ? ' nb-dest' : ''}"><small>${esc(x.t)}</small><b>${f(x.v, x.u)} ${seta(ok)}</b><span>equipe ${f(x.e, x.u)}</span>${x.k === 'pv' && N.eu.PV ? `<em>${N.eu.PV.volta} de ${N.eu.PV.n} clientes voltaram${N.eu.PV.mes ? ' (' + esc(nomeMes(N.eu.PV.mes)) + ')' : ''}</em>` : ''}<i>${esc(x.d)}</i></div>`; }).join('')}</div>
+  return `<h3 style="margin-top:14px">${eu ? 'Seus números' : 'Números dele'} x equipe</h3><div class="nb-g">${N.L.map(x => { const ok = x.k === 'pv' ? x.v >= PV_META : x.e === null ? null : x.v >= x.e; return `<div class="nb-c${x.k === 'pv' ? ' nb-dest' + (x.v < PV_META ? ' nb-ruim' : '') : ''}"><small>${esc(x.t)}</small><b>${f(x.v, x.u)} ${seta(ok)}</b><span>${x.k === 'pv' ? `meta ${PV_META}% · ${x.v >= PV_META ? 'BOM' : 'RUIM'} · equipe ${f(x.e, x.u)}` : 'equipe ' + f(x.e, x.u)}</span>${x.k === 'pv' && N.eu.PV ? `<em>${N.eu.PV.volta} de ${N.eu.PV.n} clientes voltaram${N.eu.PV.mes ? ' (' + esc(nomeMes(N.eu.PV.mes)) + ')' : ''}</em>` : ''}<i>${esc(x.d)}</i></div>`; }).join('')}</div>
   ${temPV ? '' : '<p class="count">"1ª vez com ele e voltou" aparece quando o histórico de agendamentos tiver uns 4 meses: precisa saber quem é cliente novo e esperar 45 dias para ver se voltou.</p>'}`;
 }
 function fortesHTML(nome, mes, eu){
@@ -4384,7 +4392,7 @@ function fortesHTML(nome, mes, eu){
   const fv = x => x.un === '/100' ? `${fmtNum(x.v, x.dec || 0)} a cada 100 atendimentos` : x.un === '%' ? fmtNum(x.v, x.dec || 0) + '%' : fmtNum(x.v, x.dec || 1), fe = x => x.un === '/100' ? fmtNum(x.eq, 1) : x.un === '%' ? fmtNum(x.eq, 1) + '%' : fmtNum(x.eq, 1);
   const pc = x => Math.round(Math.abs(F.rel(x)) * 100), ele = eu ? 'você' : primeiro(nome), dEle = eu ? 'seu' : 'dele';
   const forte = F.forte ? `<div class="ff-c ff-up"><small>PONTO FORTE</small><b>${esc(F.forte.nome)}</b><p>${esc(fv(F.forte))}: <b>${pc(F.forte)}% ${F.forte.inv ? 'melhor' : 'acima'}</b> da média da equipe (${esc(fe(F.forte))}).${F.forte.best != null && (F.forte.inv ? F.forte.v <= F.forte.best : F.forte.v >= F.forte.best) ? ` É ${eu ? 'o seu' : 'o'} melhor mês ${eu ? 'nisso' : 'dele nisso'}.` : ''}</p><p class="pf-sub">${eu ? 'Continue assim e ensine o seu jeito para a equipe.' : 'Elogie na reunião e peça para ele mostrar como faz para a equipe.'}</p></div>` : `<div class="ff-c"><small>PONTO FORTE</small><p>Ainda não está acima da equipe em nenhum ponto este mês.</p></div>`;
-  const fr = F.fraco, fraco = fr ? `<div class="ff-c ff-down"><small>PONTO FRACO</small><b>${esc(fr.nome)}</b><p>${esc(fv(fr))}${fr.eq != null ? ` (equipe ${esc(fe(fr))})` : ''}.${fr.com > 1 ? ` ${fr.stretch ? 'Vendendo mais aqui' : 'Chegando no alvo'}, ${eu ? 'você ganha' : 'ele ganha'} <b class="t-up">+${brl(fr.com, 0)}</b> de comissão ${F.Z.agora ? 'até hoje' : 'no mês'}.` : ''}</p></div>` : '';
+  const fr = F.fraco, fraco = fr ? `<div class="ff-c ff-down"><small>PONTO FRACO</small><b>${esc(fr.nome)}</b><p>${esc(fv(fr))}${fr.meta ? ` (meta ${fr.meta}%, abaixo disso é RUIM)${fr.PV ? `: ${fr.PV.volta} de ${fr.PV.n} clientes novos voltaram` : ''}` : fr.eq != null ? ` (equipe ${esc(fe(fr))})` : ''}.${fr.com > 1 ? ` ${fr.stretch ? 'Vendendo mais aqui' : 'Chegando no alvo'}, ${eu ? 'você ganha' : 'ele ganha'} <b class="t-up">+${brl(fr.com, 0)}</b> de comissão ${F.Z.agora ? 'até hoje' : 'no mês'}.` : ''}</p></div>` : '';
   const acao = fr ? `<div class="ff-ac"><small>O QUE FAZER ESTA SEMANA</small><p>${esc(fr.acao)}</p></div>` : '';
   const tab = `<table class="ff-t"><tr><th>Ponto</th><th>${eu ? 'Você' : esc(primeiro(nome))}</th><th>Equipe</th><th></th></tr>${F.lista.map(x => `<tr${x === F.forte ? ' class="ff-f"' : x === F.fraco ? ' class="ff-w"' : ''}><td>${venda2(x) ? '★ ' : ''}${esc(x.nome)}</td><td>${esc(x.un === '/100' ? fmtNum(x.v, x.dec || 0) : fv(x))}</td><td>${esc(fe(x))}</td><td>${seta(F.rel(x) >= 0)}</td></tr>`).join('')}</table><p class="count">Extras e produtos contam a cada 100 atendimentos. ★ = vendas.</p>`;
   return `<div class="chart ff"><h3>Pontos fortes e fracos ${eu ? '' : 'de ' + esc(primeiro(nome)) + ' '}· ${esc(nomeMes(mes, 1))}</h3><div class="ff-g">${forte}${fraco}</div>${acao}${numerosHTML(nome, mes, eu)}</div>`;
