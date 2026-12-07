@@ -3953,24 +3953,18 @@ function pagDe(nome, mes){
   return { nome, mes, nivel: I.nivel, pct: I.pct, r, C, cons, d10bruto: C.av + C.prod, d10: C.av + C.prod - cons, d25: C.pote, total: C.total, liq: C.total - cons };
 }
 function dlgConsumo(nome, mes){
-  if(!admin()) return; mes = mes || anoMes(); let L = consDe(nome, mes).map(x => ({ ...x }));
+  if(!admin()) return; mes = mes || anoMes();
   const ms = [anoMes(), addMes(anoMes(), -1), addMes(anoMes(), -2)]; if(!ms.includes(mes)) ms.push(mes);
-  const QS = sel => [...document.querySelectorAll(sel)];
-  const desenha = () => { const tot = L.reduce((t, x) => t + (Number(x.v) || 0), 0);
-    $('#frm').innerHTML = `<h2>Consumo de ${esc(primeiro(nome))}</h2><p class="count">Produtos e bebidas que ele pegou. O total sai como desconto no pagamento do dia 10/${addMes(mes, 1).slice(5, 7)}, junto com a comissão de ${esc(nomeMes(mes, 1))}.</p>
-      <label>Mês da comissão<select id="csMes">${ms.map(m => `<option value="${m}" ${m === mes ? 'selected' : ''}>${esc(nomeMes(m, 1))}</option>`).join('')}</select></label>
-      <div class="cs-l">${L.map((x, i) => `<div class="two" style="grid-template-columns:150px 1fr 100px 40px;align-items:end"><label>Data<input type="date" data-csd="${i}" value="${esc(x.d || '')}"></label><label>Item<input data-csi="${i}" maxlength="80" value="${esc(x.item || '')}" placeholder="Ex.: pomada, refrigerante"></label><label>Valor (R$)<input type="number" min="0" step="0.01" inputmode="decimal" data-csv="${i}" value="${x.v || ''}"></label><button type="button" class="btn g" data-csx="${i}" aria-label="Tirar">×</button></div>`).join('') || '<p class="vazio">Nenhum consumo lançado neste mês.</p>'}</div>
-      <p><button type="button" class="btn g" id="csAdd">+ Adicionar item</button></p><p class="pf-sub">Total a descontar: <b id="csTot">${brl(tot, 2)}</b></p>
+  const desenha = () => { const v = consTot(nome, mes);
+    $('#frm').innerHTML = `<h2>Consumo de ${esc(primeiro(nome))}</h2><p class="count">Total de produtos e bebidas que ele pegou no mês. Sai como desconto no pagamento do dia 10, junto com a comissão do mês escolhido.</p>
+      <label>Mês da comissão<select id="csMes">${ms.map(m => `<option value="${m}" ${m === mes ? 'selected' : ''}>${esc(nomeMes(m, 1))} · desconta em 10/${addMes(m, 1).slice(5, 7)}</option>`).join('')}</select></label>
+      <label>Valor total do consumo (R$)<input type="number" min="0" step="0.01" inputmode="decimal" id="csVal" value="${v || ''}" placeholder="0,00"></label>
       <div class="acts"><button type="button" class="btn pr" id="csOk">Salvar</button><button type="button" class="btn g" id="pfPdfX">Fechar</button></div>`;
-    const le = () => { QS('[data-csd]').forEach(e => L[+e.dataset.csd].d = e.value); QS('[data-csi]').forEach(e => L[+e.dataset.csi].item = e.value.trim()); QS('[data-csv]').forEach(e => L[+e.dataset.csv].v = Math.round((Number(e.value) || 0) * 100) / 100); };
-    $('#csAdd').onclick = () => { le(); L.push({ d: hoje(), item: '', v: 0 }); desenha(); };
-    QS('[data-csx]').forEach(b => b.onclick = () => { le(); L.splice(+b.dataset.csx, 1); desenha(); });
-    QS('[data-csv]').forEach(e => e.oninput = () => { le(); $('#csTot').textContent = brl(L.reduce((a, x) => a + (Number(x.v) || 0), 0), 2); });
-    $('#csMes').onchange = () => { mes = $('#csMes').value; L = consDe(nome, mes).map(x => ({ ...x })); desenha(); };
-    $('#csOk').onclick = async () => { le(); const itens = L.filter(x => x.item || x.v > 0).map(x => ({ d: x.d || '', item: x.item || 'consumo', v: Number(x.v) || 0 }));
-      const q = sb.from('metas'), r = itens.length ? await q.upsert({ mes, alvo: consAlvo(nome), dados: { itens }, atualizado_em: new Date().toISOString() }, { onConflict: 'mes,alvo' }).select() : await q['del' + 'ete']().eq('mes', mes).eq('alvo', consAlvo(nome));
+    $('#csMes').onchange = () => { mes = $('#csMes').value; desenha(); };
+    $('#csOk').onclick = async () => { const val = Math.round((Number($('#csVal').value) || 0) * 100) / 100, q = sb.from('metas');
+      const r = val > 0 ? await q.upsert({ mes, alvo: consAlvo(nome), dados: { itens: [{ d: '', item: 'consumo', v: val }] }, atualizado_em: new Date().toISOString() }, { onConflict: 'mes,alvo' }).select() : await q['del' + 'ete']().eq('mes', mes).eq('alvo', consAlvo(nome));
       if(r.error) return toast('Não consegui salvar: ' + r.error.message);
-      await carregarMetas(); $('#dlg').close(); toast(`Consumo salvo: ${brl(itens.reduce((t, x) => t + x.v, 0), 2)} a descontar no dia 10.`); render(); }; };
+      await carregarMetas(); $('#dlg').close(); toast(val > 0 ? `Consumo salvo: ${brl(val, 2)} a descontar no dia 10.` : 'Consumo zerado.'); render(); }; };
   desenha(); $('#dlg').showModal();
 }
 const diaPag = (mes, d) => { const m = addMes(mes, 1); return `${String(d).padStart(2, '0')}/${m.slice(5, 7)}/${m.slice(0, 4)}`; };
@@ -4029,9 +4023,7 @@ async function pdfPagamento(mes, nome){
     tx(d, x + 7, y + 9, { b: true, f: 8, cs: 0.5, c: VD }); tx(R(v), x + 7, y + 19, { b: true, f: 17, c: [17, 17, 17] }); doc.setDrawColor(225, 225, 225); doc.line(x + 7, y + 24.5, x + cw - 7, y + 24.5);
     ls.forEach(([t, val], i) => { tx(t, x + 7, y + 31.5 + i * 6.5, { f: 9, c: val < 0 ? [201, 54, 59] : CZ }); tx(val < 0 ? '− ' + R(-val) : R(val), x + cw - 7, y + 31.5 + i * 6.5, { f: 9, r: true, c: val < 0 ? [201, 54, 59] : [30, 30, 30] }); }); });
   y += chg + 12;
-  if(nome && somaCons){ const it = consDe(nome, mes); tx('CONSUMO DESCONTADO NO DIA 10', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 6;
-    for(const c of it){ tx(`${c.d ? fmtData(c.d).slice(0, 5) + '  ' : ''}${c.item}`, M, y, { f: 9, c: [50, 50, 50] }); tx('− ' + R(Number(c.v) || 0), W - M, y, { f: 9, r: true, c: [201, 54, 59] }); y += 5.2; if(y > 250) break; }
-    doc.setDrawColor(225, 225, 225); doc.line(M, y - 2, W - M, y - 2); tx('Total do consumo', M, y + 3, { b: true, f: 9 }); tx('− ' + R(somaCons), W - M, y + 3, { b: true, f: 9, r: true, c: [201, 54, 59] }); y += 12; } if(FX.length){ tx(`+ Outros da folha (salários e bônus): ${R(totFX)} · dias na tabela abaixo`, M, y - 5, { f: 8.5, c: CZ }); y += 3; }
+ if(FX.length){ tx(`+ Outros da folha (salários e bônus): ${R(totFX)} · dias na tabela abaixo`, M, y - 5, { f: 8.5, c: CZ }); y += 3; }
   // tabela (folha)
   if(!nome){
     tx('POR BARBEIRO', M, y, { b: true, f: 8, cs: 0.5, c: [90, 90, 90] }); y += 7; const cx = [M, M + 70, M + 100, M + 135, W - M];
