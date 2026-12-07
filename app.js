@@ -47,6 +47,7 @@ const ICONES = {
   cashbarber:'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
   comissoes:'<rect x="3" y="6" width="18" height="12" rx="1"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
+  ausentes:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 11-5.7M17 14v4l2.5 1.5"/><circle cx="18" cy="18" r="4.5"/>',
   disparos:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h6M9 13h4"/>',
   servicos:'<path d="M6 3l6 9 6-9"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 15l3-3 3 3"/>',
   contas:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18"/><path d="M12 12v6M14.2 13.2c-.4-.6-1.2-1-2.2-1-1.2 0-2 .6-2 1.4 0 1.9 4.4.9 4.4 2.8 0 .8-.9 1.5-2.2 1.5-1 0-1.9-.4-2.3-1"/>',
@@ -207,6 +208,7 @@ function tabs(){
   G('Clientes');
   add(['clientes','espera','novos'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
   add('disparos', 'Mensagens', 0);
+  add('ausentes', 'Clientes ausentes', 0);
   add(['vmclub','indicacoes'], 'VM Club', assin.filter(a => /atras/i.test(a.status)).length + (indOk ? indic.filter(i => i.status === 'Veio').length : 0));
   G('Dia a dia');
   const r = gestao() && rotinaOk && tarefas.length ? resumoDia(hoje()) : null; add('rotina', 'Rotina da recepção', r ? r.total - r.feitas : 0);
@@ -304,14 +306,15 @@ function render(){
   if(!comPedCarr && tab === 'comissoes' && admin()){ comPedCarr = true; carregarPedCom().then(render); }
   if(!perfCarr && (tab === 'comissoes' || tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
+  if(tab === 'ausentes' && gestao()){ if(!cbCarr){ cbCarr = true; carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='servicos' ? (admin() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'contas' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'disparos' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='servicos' ? (admin() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'contas' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'disparos' || tab === 'ausentes' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -1655,10 +1658,10 @@ async function salvarNovo(b){
 /* ================= PERFIS E PERMISSÕES ================= */
 const PAPEIS = { dono:'Dono', admin:'Admin', recepcao:'Recepção', equipe:'Barbeiro' };
 const SECOES = [['painel','Dashboard'],['gestaodono','Gestão do dono'],['metas','Metas do mês'], ...ORDER.map(k => [k, SEC[k].nome]),
-  ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['disparos','Mensagens'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
+  ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['disparos','Mensagens'],['ausentes','Clientes ausentes'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
   ['vmclub','Assinantes VM Club'],['indicacoes','Indicações VM Club'],['cashbarber','Cash Barber'],['bold','Robô Bold'],['financeiro','Financeiro'],['importar','Importar planilhas']];
 const PADRAO_ACESSO = {
-  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','disparos','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
+  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','disparos','ausentes','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
   equipe: ['painel',...ORDER,'espera','clientes','comprar']
 };
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
@@ -2524,6 +2527,45 @@ function dispLista(k){
   return L;
 }
 const dispEnviado = (c, tel) => { if(!tel) return null; const lim = addDias(hoje(), c.k === 'niver' ? -5 : -30); return contatosRec.find(x => x.alvo_tel === tel && x.origem === 'Mensagens' && x.tipo === c.nome && x.dia >= lim); };
+// ---- Clientes ausentes (página própria, pedido 07/12): filtros por dias e barbeiro, planilha e PDF ----
+const ausMsg = x => `Oi, ${primeiro(x.c.nome)}! Aqui é da VM Barbearia. Faz ${x.dias} dias que você não vem e sentimos sua falta. Quer que eu reserve um horário${x.barb && !ehDonoNome(x.barb) ? ' com o ' + primeiro(x.barb) : ''} esta semana?`;
+function viewAusentes(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Quem sumiu e precisa de um convite</p><h1>Clientes <em>ausentes</em></h1></div></div>${brush}`;
+  if(!cbCarr) return cab + carregandoHTML('Juntando os clientes');
+  const l = listaAusentes(), PRE = [[20, 40], [30, 45], [45, 60], [60, 90], [90, 180]], nomes = (barbsPerf().length ? barbsPerf() : BARB_OFICIAIS).slice().sort();
+  const porB = {}; let semB = 0; for(const x of l){ if(x.barb && !ehDonoNome(x.barb) && ehBarbValido(x.barb)) porB[x.barb] = (porB[x.barb] || 0) + 1; else if(!x.barb) semB++; }
+  return cab + `<div class="pf-acts pf-topo"><button type="button" class="btn pr" id="ausXls"${l.length ? '' : ' disabled'}>Baixar planilha (nome e telefone)</button><button type="button" class="btn t" id="ausPdf"${l.length ? '' : ' disabled'}>Baixar PDF</button></div>
+    <div class="pf-perbar"><span class="pf-sub">Ausentes de</span><label class="pf-mes"><input type="number" min="1" max="999" id="ausDe" value="${ausDe}" style="width:70px"></label><span class="pf-sub">a</span><label class="pf-mes"><input type="number" min="1" max="999" id="ausAte" value="${ausAte}" style="width:70px"></label><span class="pf-sub">dias</span>
+      <div class="pf-chips" style="margin:0">${PRE.map(([a, b]) => `<button type="button" data-ausfx="${a}-${b}" aria-pressed="${ausDe === a && ausAte === b}">${a}–${b}</button>`).join('')}</div>
+      <label class="pf-mes">Barbeiro <select id="ausBarbSel"><option value="">Todos</option>${nomes.map(n => `<option ${ausBarb === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
+    <div class="kpis">${[[l.length, 'clientes ausentes', `de ${ausDe} a ${ausAte} dias sem vir`], ...Object.entries(porB).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([b, q]) => [q, esc(b), 'último barbeiro'])].map(([v, t, s2]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s2}</small></div>`).join('')}</div>
+    ${semB ? `<p class="count">${semB} sem o último barbeiro identificado (a visita não está nos agendamentos importados).</p>` : ''}
+    <div class="list">${l.slice(0, 300).map(x => `<div class="pessoa"><span><b data-ficha="${esc(x.c.nome)}" data-fichatel="${esc(x.c.telefone || '')}" style="cursor:pointer">${esc(x.c.nome)}</b> <small class="count">${x.dias} dias · última vez ${esc(fmtData(x.uv))}${x.barb ? ' · ' + esc(x.barb) : ''}</small></span>${x.c.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt(x.c, ausMsg(x)))}">WhatsApp</a>` : '<small class="count">sem telefone</small>'}</div>`).join('') || '<div class="empty">Ninguém nesse intervalo.</div>'}</div>
+    ${l.length > 300 ? `<p class="count">Mostrando 300 de ${l.length}. A planilha e o PDF trazem todos.</p>` : ''}`;
+}
+async function ausXls(){
+  const l = listaAusentes(); await carregaSheetJS(); const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(l.map(x => ({ Nome: x.c.nome, Telefone: x.c.telefone || '', 'Dias sem vir': x.dias, 'Última visita': fmtData(x.uv), 'Último barbeiro': x.barb || '' })));
+  ws['!cols'] = [{ wch: 34 }, { wch: 16 }, { wch: 12 }, { wch: 13 }, { wch: 18 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Ausentes'); XLSX.writeFile(wb, `clientes-ausentes-${ausDe}-a-${ausAte}-dias${ausBarb ? '-' + normCab(ausBarb).replace(/\s+/g, '-') : ''}.xlsx`);
+}
+async function ausPdf(){
+  toast('Gerando o PDF…'); const l = listaAusentes(), A = await pdfAssets(), { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.addFileToVFS('B.ttf', A.ls); doc.addFont('B.ttf', 'X', 'bold'); doc.addFileToVFS('R.ttf', A.p4); doc.addFont('R.ttf', 'X', 'normal');
+  const W = 210, M = 14; let y = 0, pg = 0;
+  const rod = () => { doc.setFont('X', 'normal'); doc.setFontSize(8); doc.setTextColor(115, 115, 115); doc.text('VM BARBEARIA · CNPJ 46.867.713/0001-58 · uso interno', M, 290); doc.text(`página ${pg}`, W - M, 290, { align: 'right' }); };
+  const cols = [['Cliente', M], ['Telefone', 92], ['Dias', 128], ['Última visita', 142], ['Último barbeiro', 167]];
+  const head = () => { doc.setFillColor(10, 10, 10); doc.rect(M, y - 4.6, W - 2 * M, 7, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(8.5); doc.setTextColor(255, 255, 255); for(const [t, x] of cols) doc.text(t, x + 2, y); y += 7; };
+  const pagina = () => { if(pg) { rod(); doc.addPage(); } pg++; doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST'); y = 18; if(pg > 1) head(); };
+  pagina(); doc.addImage(A.logoP, 'PNG', M, 10, 32, 32 * 258 / 533, 'logoVMp', 'FAST'); y = 34;
+  doc.setFont('X', 'bold'); doc.setFontSize(20); doc.setTextColor(10, 10, 10); doc.text('Clientes ausentes', M, y); y += 6;
+  doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${l.length} clientes de ${ausDe} a ${ausAte} dias sem vir${ausBarb ? ' · último barbeiro: ' + ausBarb : ''} · gerado em ${fmtData(hoje())}`, M, y); y += 9; head();
+  l.forEach((x, i) => { if(y > 280) pagina(); if(i % 2){ doc.setFillColor(244, 244, 245); doc.rect(M, y - 4.4, W - 2 * M, 6.6, 'F'); }
+    doc.setFont('X', 'normal'); doc.setFontSize(8.8); doc.setTextColor(30, 30, 30); const nm = doc.splitTextToSize(x.c.nome || '', 76)[0];
+    doc.text(nm, M + 2, y); doc.text(x.c.telefone ? fmtTel(x.c.telefone) : '–', 94, y); doc.setTextColor(...(x.dias > 60 ? [229, 72, 77] : x.dias > 40 ? [161, 118, 0] : [30, 30, 30])); doc.text(String(x.dias), 130, y); doc.setTextColor(30, 30, 30); doc.text(fmtData(x.uv), 144, y); doc.text(x.barb || '–', 169, y); y += 6.6; });
+  rod(); baixarBlob(doc.output('blob'), `clientes-ausentes-${ausDe}-a-${ausAte}-dias.pdf`);
+}
+document.addEventListener('click', e => { const t = e.target.closest('#ausXls,#ausPdf'); if(!t) return; (t.id === 'ausXls' ? ausXls() : ausPdf()).catch(x => toast('Erro: ' + x.message)); });
 function viewDisparos(){
   const cab = `<div class="hd"><div><p class="eyebrow">Disparo pelo WhatsApp</p><h1><em>Mensagens</em></h1></div></div>${brush}`;
   if(!cbCarr) return cab + carregandoHTML('Juntando as listas');
@@ -2783,7 +2825,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', comissoes: 'Comissões', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', ausentes: 'Clientes ausentes', comissoes: 'Comissões', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
@@ -3802,7 +3844,7 @@ function viewPerf(){
   const opMes = anos.flatMap(a => Array.from({ length: 12 }, (_, i) => a + '-' + String(12 - i).padStart(2, '0')).filter(m => m < anoMes())).map(m => `<option value="m:${m}" ${'m:' + m === perfPer ? 'selected' : ''}>${esc(nomeMes(m, true))}${meses.includes(m) ? '' : ' · sem números'}</option>`).join('');
   const opPer = [['semana', 'Esta semana'], ['semanaAnt', 'Semana passada'], ['mes', 'Este mês (parcial)'], ['custom', 'Escolher as datas…']].map(([k, n]) => `<option value="${k}" ${perfPer === k ? 'selected' : ''}>${n}</option>`).join('');
   const nomes = barbsPerf(); if(!nomes.includes(perfBarb)) perfBarb = nomes[0] || '';
-  const SUB = [['geral', 'Visão geral'], ...(admin() ? [['barbearia', 'Barbearia']] : []), ['ranking', 'Ranking'], ['barbeiro', 'Por barbeiro'], ['ausentes', 'Ausentes'], ['carreira', 'Plano de carreira'], ['equipe', 'Quem aparece e % mínimo']];
+  const SUB = [['geral', 'Visão geral'], ...(admin() ? [['barbearia', 'Barbearia']] : []), ['ranking', 'Ranking'], ['barbeiro', 'Por barbeiro'], ['carreira', 'Plano de carreira'], ['equipe', 'Quem aparece e % mínimo']];
   const topo = `<div class="pf-abas" role="tablist">${SUB.map(([k, n]) => `<button type="button" role="tab" data-pfsub="${k}" aria-pressed="${perfSub === k}">${n}</button>`).join('')}</div>
     ${perfSub !== 'carreira' && perfSub !== 'equipe' && perfSub !== 'ausentes' ? `<div class="pf-perbar"><label class="pf-mes">Período <select id="pfMesSel">${opPer}<optgroup label="Meses">${opMes}</optgroup></select></label>
       ${perfPer === 'custom' ? `<label class="pf-mes">de <input type="date" id="pfDe" value="${esc(P.ini)}"></label><label class="pf-mes">até <input type="date" id="pfAte" value="${esc(P.fim)}"></label>` : `<span class="pf-sub">${esc(P.txt)}</span>`}
@@ -3873,18 +3915,6 @@ function viewPerf(){
       <div class="chart"><h3>Agenda: dia × hora</h3>${(mapaCalor(perfBarb, P) || { html: '<p class="vazio">Sem horários importados neste período.</p>' }).html}<p class="pf-nota-leg">Quanto mais verde, mais atendimentos. Os claros são buracos na agenda.</p></div>
       <div class="chart"><h3>Recordes</h3><div class="fc-p">${[['Melhor dia do mês', d.diaMes], ['Melhor dia do ano', d.diaAno], ['Maior comanda do mês', d.comMes], ['Maior comanda do ano', d.comAno]].map(([k, x]) => `<div class="fc-pi"><span>${k}</span><span>${x ? brl(x.valor, 0) + ' · ' + dtDest(x) : '–'}</span></div>`).join('')}</div></div>
 </div></div>`}`;
-  }
-  if(perfSub === 'ausentes'){
-    const l = listaAusentes(), PRE = [[30, 45], [45, 60], [60, 90], [90, 180]];
-    const msg = x => `Oi, ${primeiro(x.c.nome)}! Aqui é da VM Barbearia. Faz ${x.dias} dias que você não vem e sentimos sua falta. Quer que eu reserve um horário${x.barb && !ehDonoNome(x.barb) ? ' com o ' + primeiro(x.barb) : ''} esta semana?`;
-    const porB = {}; for(const x of l) porB[x.barb || 'Sem barbeiro'] = (porB[x.barb || 'Sem barbeiro'] || 0) + 1;
-    corpo = `<div class="pf-perbar"><span class="pf-sub">Ausentes de</span><label class="pf-mes"><input type="number" min="1" max="999" id="ausDe" value="${ausDe}" style="width:70px"></label><span class="pf-sub">a</span><label class="pf-mes"><input type="number" min="1" max="999" id="ausAte" value="${ausAte}" style="width:70px"></label><span class="pf-sub">dias</span>
-      <div class="pf-chips" style="margin:0">${PRE.map(([a, b]) => `<button type="button" data-ausfx="${a}-${b}" aria-pressed="${ausDe === a && ausAte === b}">${a}–${b}</button>`).join('')}</div>
-      <label class="pf-mes">Barbeiro <select id="ausBarbSel"><option value="">Todos</option>${nomes.map(n => `<option ${ausBarb === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
-    <div class="kpis">${[[l.length, 'clientes ausentes', `de ${ausDe} a ${ausAte} dias sem vir`], ...Object.entries(porB).filter(([b]) => !ehDonoNome(b)).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b, q]) => [q, esc(b), 'último barbeiro'])].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s}</small></div>`).join('')}</div>
-    ${!perfAus.length ? '<p class="count">O último barbeiro vem dos agendamentos importados. Quando o robô Bold gravar os ausentes, fica completo.</p>' : ''}
-    <div class="list">${l.slice(0, 300).map(x => `<div class="pessoa"><span><b data-ficha="${esc(x.c.nome)}" data-fichatel="${esc(x.c.telefone || '')}" style="cursor:pointer">${esc(x.c.nome)}</b> <small class="count">${x.dias} dias · última vez ${esc(fmtData(x.uv))}${x.barb ? ' · ' + esc(x.barb) : ''}</small></span>${x.c.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt(x.c, msg(x)))}">WhatsApp</a>` : '<small class="count">sem telefone</small>'}</div>`).join('') || '<div class="empty">Ninguém nesse intervalo.</div>'}</div>
-    ${l.length > 300 ? `<p class="count">Mostrando 300 de ${l.length}. Diminua o intervalo para ver os outros.</p>` : ''}`;
   }
   if(perfSub === 'barbearia' && admin()){ if(!finCarr && pode('financeiro')){ finCarr = true; carregarFin().then(render); } corpo = viewCasa(P); }
   if(perfSub === 'carreira'){
