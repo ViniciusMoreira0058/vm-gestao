@@ -3695,7 +3695,9 @@ function abrirMetaBarb(nome){
   const fat = $('#mbFat'), com = $('#mbCom');
   const base = fAnt || (rb && fatDe(rb)) || 0, nmB = fAnt ? 'o mês passado (' + nomeMes(ant) + ')' : 'o melhor mês dele';
   const aval = () => { const f = Number(fat.value || 0), el = $('#mbAv'); if(!base || !f){ el.innerHTML = ''; return; }
-    const d = (f / base - 1) * 100, t = d <= 0 ? ['su', 'Igual ou abaixo de ' + nmB + ': fácil, serve para quem está voltando.'] : d <= 10 ? ['su', 'Palpável: dá para crescer isso num mês com extras e produtos.'] : d <= 20 ? ['', 'Desafio: possível, mas ele precisa de agenda mais cheia e vender mais.'] : ['sd', 'Exagerado para um mês só: o risco é ele desanimar. Melhor subir aos poucos.'];
+    const d = (f / base - 1) * 100, rec = rb ? fatDe(rb) : 0, nmR = rb ? nomeMes(rb.mes) : '';
+    // meta até o recorde dele nunca é exagerada (pedido 07/12): ele já fez; exagero só acima do recorde + 10%
+    const t = d <= 0 ? ['su', 'Igual ou abaixo de ' + nmB + ': fácil, serve para quem está voltando.'] : d <= 10 ? ['su', 'Palpável: dá para crescer isso num mês com extras e produtos.'] : rec && f <= rec ? ['su', `Até o recorde dele (${brl(rec, 0)} em ${nmR}): desafiador, mas ele já fez.`] : rec && f <= rec * 1.1 ? ['', `Um pouco acima do recorde dele (${brl(rec, 0)} em ${nmR}): desafio, mas possível com extras e produtos.`] : d <= 20 ? ['', 'Desafio: possível, mas ele precisa de agenda mais cheia e vender mais.'] : ['sd', `Exagerado para um mês só${rec ? `: passa mais de 10% do recorde dele (${brl(rec, 0)})` : ''}. O risco é ele desanimar. Melhor subir aos poucos.`];
     el.className = 'mb-av ' + t[0]; el.innerHTML = `<b>${d >= 0 ? '+' : ''}${d.toFixed(0)}%</b> sobre ${esc(nmB)} (${brl(base, 0)}) · comissão ${brl(f * I.pct / 100, 0)}<br>${t[1]}`; };
   fat.oninput = () => { com.value = Math.round(Number(fat.value || 0) * I.pct / 100); aval(); };
   com.oninput = () => { fat.value = Math.round(Number(com.value || 0) / I.pct * 100); aval(); };
