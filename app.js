@@ -3853,7 +3853,7 @@ function viewPerf(){
     corpo = `<div class="pf-chips">${nomes.map(n => `<button type="button" data-pfbarb="${esc(n)}" aria-pressed="${n === perfBarb}">${esc(n)}</button>`).join('')}</div>
     ${!I.r ? '<div class="empty">Sem números deste barbeiro no período.</div>' : `
     <div class="pf-cab"><div><h2>${esc(perfBarb)}</h2>${chipNivel(I.nivel, I.pct)} <span class="pf-sub">${I.r.atendimentos} atendimentos${I.b.desde ? ' · na casa desde ' + esc(fmtData(I.b.desde)) : ''}</span></div></div>
-    <div class="pf-acts pf-topo">${admin() ? `<button type="button" class="btn t" data-pfmetab="${esc(perfBarb)}">${I.metaB ? 'Mudar a meta combinada' : 'Definir a meta com ele'}</button>` : ''}<button type="button" class="btn pr" data-pfpdf="${esc(perfBarb)}">PDF da reunião (${esc(primeiro(perfBarb))})</button>${admin() ? `<button type="button" class="btn g" data-pfpag="${esc(perfBarb)}">PDF de pagamento</button>` : ''}${I.b.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt({ telefone: I.b.telefone }, `Fala, ${primeiro(perfBarb)}! Seu resumo (${P.mensal ? nomeMes(perfMes, 1) : P.txt}): ${brl(I.fat, 0)} de faturamento, ${I.nivel.nome} (${I.pct}%), Nota Bold ${fmtNota(I.nota)}. ${I.prox ? `Faltam ${brl(Math.max(0, I.prox.min - I.fat), 0)} para o ${I.prox.nome}.` : ''} Veja tudo no app, em Meu desempenho.`))}">Enviar no WhatsApp</a>` : ''}<button type="button" class="btn g" data-pfprev="${esc(perfBarb)}">Ver como ele vê</button></div>
+    <div class="pf-acts pf-topo">${admin() ? `<button type="button" class="btn t" data-pfmetab="${esc(perfBarb)}">${I.metaB ? 'Mudar a meta combinada' : 'Definir a meta com ele'}</button>` : ''}<button type="button" class="btn pr" data-pfpdf="${esc(perfBarb)}">Roteiro da reunião</button><button type="button" class="btn t" data-pfres="${esc(perfBarb)}">Resumo para ${esc(primeiro(perfBarb))}</button>${admin() ? `<button type="button" class="btn g" data-pfpag="${esc(perfBarb)}">PDF de pagamento</button>` : ''}${I.b.telefone ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waTxt({ telefone: I.b.telefone }, `Fala, ${primeiro(perfBarb)}! Seu resumo (${P.mensal ? nomeMes(perfMes, 1) : P.txt}): ${brl(I.fat, 0)} de faturamento, ${I.nivel.nome} (${I.pct}%), Nota Bold ${fmtNota(I.nota)}. ${I.prox ? `Faltam ${brl(Math.max(0, I.prox.min - I.fat), 0)} para o ${I.prox.nome}.` : ''} Veja tudo no app, em Meu desempenho.`))}">Enviar no WhatsApp</a>` : ''}<button type="button" class="btn g" data-pfprev="${esc(perfBarb)}">Ver como ele vê</button></div>
     <div class="chart">${tresHTML(I, P.mensal ? 'Meta do mês' : 'Meta do período')}${(() => { const X = P.mensal ? proxDaMeta(I, planoMeta(I, P.mes)) : null; if(!X) return ''; return `<p class="pf-sub pm-niv">Se ele bater a meta (${brl(planoMeta(I, P.mes).f, 0)}), fica no <b>${esc(X.nv.nome)} (${X.pctN}%)</b>${X.sobe ? ' <span class="t-up">▲ sobe de nível</span>' : ''}. ${X.prox ? `Para o <b>${esc(X.prox.n.nome)} (${X.prox.pct}%)</b> faltariam mais <b>${brl(X.prox.gap, 0)}</b> de faturamento${X.prox.atDia ? ` (≈ ${fmtNum(X.prox.atDia, 1)} atendimentos por dia a mais)` : ''}; a comissão dele iria para ${brl(X.prox.com, 0)} por mês.` : 'Já é o nível mais alto.'}</p>`; })()}</div>
     ${fortesHTML(perfBarb, P.mes, false)}
     <div class="kpis">${[[brl(I.fat, 0), P.mensal ? 'faturamento' : 'faturamento no período', `avulso ${brl(I.r.fat_avulso, 0)} · produtos ${brl(I.r.fat_produtos, 0)}${P.mensal ? ' · assinaturas ' + brl(I.r.pote, 0) : ''}`], [brl(I.comissao, 0), `comissão (${I.pct}%)`, (I.comReal ? 'do Cash Barber' : 'estimada') + (I.comProx ? ` · no ${I.prox.nome} seria ${brl(I.comProx, 0)}` : '')], P.mensal ? [I.r.mes === anoMes() ? brl(I.proj, 0) : I.nivel.nome, I.r.mes === anoMes() ? 'projeção do mês' : 'nível no mês', I.r.mes === anoMes() ? 'ritmo do ' + I.ritmoNivel.nome : ''] : [varTxt(I.fat, I.fatAnt), 'sobre o período anterior', I.fatAnt ? 'antes: ' + brl(I.fatAnt, 0) : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
@@ -4619,7 +4619,128 @@ async function pdfReuniao(nomes){
   });
   baixarBlob(doc.output('blob'), `reuniao-${nomes.length > 1 ? 'equipe' : normCab(nomes[0]).replace(/\s+/g, '-')}-${P.mensal ? P.mes : P.ini}.pdf`);
 }
-const pdfPerf = nome => pdfReuniao([nome]);
+// ---- PDF da reunião individual POR ETAPAS (prévia 07/12) ----
+async function pdfReuniaoEtapas(nome){
+  toast('Gerando o PDF…');
+  const P = periodoPerf(), A = await pdfAssets(), mes = P.mes || anoMes();
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.addFileToVFS('B.ttf', A.ls); doc.addFont('B.ttf', 'X', 'bold'); doc.addFileToVFS('R.ttf', A.p4); doc.addFont('R.ttf', 'X', 'normal');
+  const W = 210, M = 16, CW = W - 2 * M, COR = { up: [17, 167, 101], mid: [161, 118, 0], down: [229, 72, 77], '': [10, 10, 10] };
+  const I = infoP(nome, P), pt = pautaReuniao(I), F = fortesFracos(nome, mes), N = numerosBarb(nome, mes), Z = mesaDe(nome, mes), PM = planoMeta(I, mes), PX = proxDaMeta(I, PM), MC = metaCom(I, mes), pv = pvDe(nome, mes);
+  const pn = primeiro(nome); let y = 0, pg = 0;
+  const rod = () => { doc.setFont('X', 'normal'); doc.setFontSize(8); doc.setTextColor(115, 115, 115); doc.text('VM BARBEARIA · CNPJ 46.867.713/0001-58 · uso interno', M, 290); doc.text(`${nome} · página ${pg}`, W - M, 290, { align: 'right' }); };
+  const pagina = () => { if(pg) { rod(); doc.addPage(); } pg++; doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST'); y = 20; };
+  const cabe = h => { if(y + h > 278) pagina(); };
+  const txt = (t, o = {}) => { doc.setFont('X', o.b ? 'bold' : 'normal'); doc.setFontSize(o.f || 10.5); doc.setTextColor(...(o.c || [38, 38, 38])); const ls = doc.splitTextToSize(t, (o.w || CW) - (o.x || 0)); cabe(ls.length * (o.lh || 5)); doc.text(ls, M + (o.x || 0), y); y += ls.length * (o.lh || 5) + (o.after ?? 1.5); };
+  const linha = (k, v, cor) => { cabe(8); doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(k, M, y); doc.setFont('X', 'bold'); doc.setTextColor(...(cor || COR[''])); doc.text(v, W - M, y, { align: 'right' }); doc.setDrawColor(235, 235, 235); doc.line(M, y + 2.5, W - M, y + 2.5); y += 7.5; };
+  const etapa = (n, t, min, obj, h) => { cabe(h || 40); y += 4; doc.setFillColor(10, 10, 10); doc.rect(M, y - 5.5, CW, 9, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(12); doc.setTextColor(255, 255, 255); doc.text(`ETAPA ${n} · ${t.toUpperCase()}`, M + 3, y + 0.6);
+    y += 9;
+    txt(obj, { f: 9.5, c: [100, 100, 100], after: 3 }); };
+  const perg = l => { doc.setFontSize(10); const ls = l.map(q => doc.splitTextToSize('• ' + q, CW - 10)); const h = ls.reduce((t, x) => t + x.length * 4.8, 0) + 9; cabe(h); doc.setFillColor(246, 246, 246); doc.rect(M, y - 4, CW, h, 'F'); doc.setFillColor(232, 185, 0); doc.rect(M, y - 4, 1.4, h, 'F');
+    doc.setFont('X', 'bold'); doc.setFontSize(8.5); doc.setTextColor(115, 115, 115); doc.text('PERGUNTE', M + 5, y); y += 5; doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(38, 38, 38); for(const x of ls){ doc.text(x, M + 5, y); y += x.length * 4.8; } y += 5; };
+  const anotar = (n, rot) => { cabe(8 + n * 8); if(rot){ doc.setFont('X', 'bold'); doc.setFontSize(8.5); doc.setTextColor(115, 115, 115); doc.text(rot, M, y); y += 2; } for(let i = 0; i < n; i++){ y += 7.5; doc.setDrawColor(200, 200, 200); doc.line(M, y, W - M, y); } y += 6; };
+  const caixa = (tag, cor, corpo) => { doc.setFontSize(10.5); const ls = doc.splitTextToSize(corpo, CW - 8), h = ls.length * 5 + 9; cabe(h); doc.setFillColor(...cor); doc.rect(M, y - 4, 1.6, h, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...cor); doc.text(tag, M + 5, y); y += 5; doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(ls, M + 5, y); y += ls.length * 5 + 5; };
+  // capa / cabeçalho
+  pagina();
+  doc.addImage(A.logoP, 'PNG', M, 12, 34, 34 * 258 / 533, 'logoVMp', 'FAST'); y = 38;
+  doc.setFont('X', 'bold'); doc.setFontSize(22); doc.setTextColor(10, 10, 10); doc.text('Roteiro da reunião · ' + nome, M, y); y += 7;
+  { const nc = NIVEL_COR[I.nivel.k] || NIVEL_COR.base, nt = `${I.nivel.nome} · ${I.pct}%`; doc.setFontSize(9); const nw = doc.getTextWidth(nt) + 6; doc.setFillColor(...nc); doc.rect(M, y - 4, nw, 6, 'F'); doc.setTextColor(255, 255, 255); doc.text(nt, M + 3, y + 0.2);
+    doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${nomeMes(mes, 1)} · data: ____/____/______`, M + nw + 4, y + 0.4); y += 9; }
+  { const E = [['1', 'Abertura', 2], ['2', 'Reconhecimento', 3], ['3', 'Números do mês', 5], ['4', 'O que melhorar', 6], ['5', 'Plano e meta', 5], ['6', 'Compromisso', 4]], bw = CW / 6;
+    E.forEach(([n, t, m], k) => { const x = M + k * bw; doc.setFillColor(k % 2 ? 236 : 244, k % 2 ? 236 : 244, k % 2 ? 236 : 244); doc.rect(x, y, bw - 1, 10, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(8.5); doc.setTextColor(10, 10, 10); doc.text(`${n}. ${t}`, x + 2, y + 6); }); y += 17; }
+  // 1
+  etapa(1, 'Abertura', 2, 'Deixar ele à vontade. A reunião é para ajudar ele a ganhar mais, não para dar bronca. Ele fala primeiro.');
+  perg(['Como foi o mês para você, de 0 a 10?', 'O que te ajudou e o que atrapalhou no mês?', 'Tem alguma coisa na barbearia que está te incomodando?']);
+  anotar(3, 'O QUE ELE DISSE');
+  // 2
+  etapa(2, 'Reconhecimento', 3, 'Começar pelo que ele faz bem, com número. Elogio específico vale mais que "parabéns".');
+  if(F && F.forte){ const x = F.forte; caixa('PONTO FORTE', COR.up, `${x.nome}: ${x.un === '/100' ? fmtNum(x.v, x.dec || 0) + ' a cada 100 atendimentos' : fmtNum(x.v, x.dec || 0) + (x.un === '%' ? '%' : '')}, ${Math.round(Math.abs(F.rel(x)) * 100)}% acima da média da equipe.`); }
+  if(N){ const bons = N.L.filter(x => x.e !== null && (x.k === 'pv' ? x.v >= PV_META : x.v > x.e * 1.03)).slice(0, 3); for(const x of bons) linha(x.t, `${fmtNum(x.v, x.u === '%' ? 0 : 1)}${x.u} · equipe ${fmtNum(x.e, x.u === '%' ? 0 : 1)}${x.u}`, COR.up); }
+  perg(['Como você faz isso? O que você fala com o cliente?', 'Topa mostrar o seu jeito para a equipe na reunião de quinta?']);
+  // 3
+  etapa(3, 'Números do mês', 5, 'Mostrar os relógios e os números juntos. Ele precisa ver onde está e onde deveria estar hoje.', 85);
+  { const T = tresNums(I), gs = [[T.ex, 'Extras', 34], [T.meta, 'Meta do mês', 46], [T.pr, 'Produtos', 34]]; cabe(52);
+    gs.forEach(([g, rot, gw], k) => { const w = CW / 3, cx = M + k * w + w / 2, top = y + (46 - gw) * 0.83; doc.addImage(relogioPNG(k === 1 ? (g.nota ?? g.pct) / 10 : notaPct(g.nq ?? g.nota ?? g.pct), rot, k === 1), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
+      doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(g.v === null || !g.m ? ['sem dados'] : k === 1 ? [`${brl(g.v, 0)} de ${brl(g.m, 0)}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${brl(g.m * g.fe, 0)}`] : [])] : g.mq ? [`${fmtNum(g.q)} de ${fmtNum(Math.round(g.mq))}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${fmtNum(Math.round(g.mq * g.fe))}`] : [])] : [brl(g.v, 0)], cx, y + 46 * 300 / 360 + 4, { align: 'center' }); });
+    y += 46 * 300 / 360 + 16; }
+  const fe = MC.agora ? MC.esp / (MC.meta || 1) : 1, cr = v => v >= 100 ? COR.up : v >= 80 ? COR.mid : COR.down, pcC = I.comissao / (MC.esp || 1) * 100, pcF = I.metaFat ? I.fat / (I.metaFat * fe) * 100 : 0;
+  linha(`Comissão (${I.pct}%)`, `${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}${MC.agora ? ` · esperado hoje ${brl(MC.esp, 0)}` : ''}`, cr(pcC));
+  linha(`Faturamento x meta (${nomeMetaDe(I)})`, `${brl(I.fat, 0)} de ${brl(I.metaFat, 0)}${MC.agora ? ` · esperado hoje ${brl(I.metaFat * fe, 0)}` : ''}`, cr(pcF));
+  if(!MC.agora) linha('Sobre o mês anterior', varTxt(I.fat, I.fatAnt));
+  if(pv) linha('Taxa de retorno (clientes novos que voltaram)', `${fmtNum(pv.v, 0)}%${pv.PV ? ` (${pv.PV.volta} de ${pv.PV.n})` : ''} · meta ${PV_META}%`, pv.v >= PV_META ? COR.up : COR.down);
+  linha('Nível no plano de carreira', `${I.nivel.nome} · ${I.pct}%`);
+  perg(['Olhando os relógios: onde você acha que dá para melhorar mais rápido?']);
+  // 4
+  etapa(4, 'Ponto de melhoria', 6, 'Escolher UM ponto só. Mostrar quanto ele deixou de ganhar e ouvir o motivo antes de dar a solução.');
+  if(F && F.fraco){ const x = F.fraco; caixa('PONTO A MELHORAR', COR.down, `${x.nome}: ${x.un === '/100' ? fmtNum(x.v, x.dec || 0) + ' a cada 100 atendimentos' : fmtNum(x.v, x.dec || 0) + (x.un === '%' ? '%' : '')}${x.meta ? ` (meta ${x.meta}%)${x.PV ? `: ${x.PV.volta} de ${x.PV.n} clientes novos voltaram` : ''}` : x.eq != null ? ` (equipe ${fmtNum(x.eq, 1)})` : ''}.`); caixa('SUGESTÃO', [232, 185, 0], x.acao); }
+  if(Z && Z.tot > 1){ cabe(16); doc.setFont('X', 'bold'); doc.setFontSize(20); doc.setTextColor(...COR.down); doc.text(brl(Z.com, 0), M, y + 3); const w0 = doc.getTextWidth(brl(Z.com, 0)); doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(`de comissão ficaram na mesa em ${nomeMes(mes)}${Z.agora ? ' até hoje' : ''} (extras, produtos, retorno e encaixes).`, M + w0 + 3, y + 3); y += 11; }
+  perg(['Por que você acha que isso está acontecendo?', 'O que você precisa de mim para melhorar isso (treino, produto, agenda)?']);
+  anotar(2, 'O QUE ELE DISSE');
+  // 5
+  etapa(5, 'Plano e meta', 5, 'Combinar a meta junto com ele e mostrar o que ela vira por dia. Meta que ele entende é meta que ele persegue.');
+  if(PM){ const D = DIAS_TRAB_MES; linha('Meta do mês (faturamento)', brl(PM.f, 0)); linha('Comissão se bater a meta', brl(PM.com, 0), COR.up);
+    if(PM.at) linha('Atendimentos por dia', fmtNum(PM.at / D, 1)); if(PM.ex != null) linha('Extras por dia', fmtNum(PM.ex / D, 1)); if(PM.pq) linha('Produtos por dia', fmtNum(PM.pq / D, 1)); linha('Comissão por dia', brl(PM.com / D, 0), COR.up);
+    if(PX){ caixa('PRÓXIMO NÍVEL', NIVEL_COR[(PX.prox || {}).n ? PX.prox.n.k : PX.nv.k] || COR.up, PX.prox ? `Batendo esta meta ele fica no ${PX.nv.nome} (${PX.pctN}%). Para chegar no ${PX.prox.n.nome} (${PX.prox.pct}%) faltariam ${brl(PX.prox.gap, 0)} por mês${PX.prox.atDia ? `, cerca de ${fmtNum(PX.prox.atDia, 1)} atendimento a mais por dia` : ''}. No ${PX.prox.n.nome} a comissão vai para ${brl(PX.prox.com, 0)} por mês (mantendo 2 meses).` : `Batendo esta meta ele fica no ${PX.nv.nome}, o nível mais alto.`); } }
+  perg(['Essa meta é possível para você? O que faria ela ficar mais fácil?']);
+  anotar(1, 'META COMBINADA: R$');
+  // 6
+  etapa(6, 'Compromisso', 4, 'Fechar com no máximo 3 ações, escritas e com data. Ele repete com as palavras dele.');
+  pt.acoes.forEach((a, i) => { doc.setFontSize(10.5); const ls = doc.splitTextToSize(`${i + 1}. ${a}`, CW - 8); cabe(ls.length * 5 + 3); doc.setDrawColor(120, 120, 120); doc.rect(M, y - 3.6, 4, 4); doc.setFont('X', 'normal'); doc.setTextColor(38, 38, 38); doc.text(ls, M + 7, y); y += ls.length * 5 + 2.5; });
+  anotar(1, 'AÇÃO DELE (ELE ESCOLHE)');
+  cabe(40); linha('Próxima conversa (acompanhamento)', '____/____/______');
+  y += 16; doc.setDrawColor(120, 120, 120); doc.line(M, y, M + 70, y); doc.line(W - M - 70, y, W - M, y); doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(nome, M, y + 5); doc.text('Vinicius Moreira · VM Barbearia', W - M - 70, y + 5);
+  rod();
+  baixarBlob(doc.output('blob'), `reuniao-etapas-${normCab(nome).replace(/\s+/g, '-')}-${mes}.pdf`);
+}
+// ---- Resumo da reunião PARA O BARBEIRO (mandar depois): só comissão, sem faturamento (prévia 07/12) ----
+async function pdfResumoBarb(nome, C = {}){
+  toast('Gerando o PDF…');
+  const P = periodoPerf(), A = await pdfAssets(), mes = P.mes || anoMes();
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.addFileToVFS('B.ttf', A.ls); doc.addFont('B.ttf', 'X', 'bold'); doc.addFileToVFS('R.ttf', A.p4); doc.addFont('R.ttf', 'X', 'normal');
+  const W = 210, M = 16, CW = W - 2 * M, COR = { up: [17, 167, 101], mid: [161, 118, 0], down: [229, 72, 77], '': [10, 10, 10] };
+  const I = infoP(nome, P), pt = pautaReuniao(I), F = fortesFracos(nome, mes), PM = planoMeta(I, mes), PX = proxDaMeta(I, PM), MC = metaCom(I, mes), pv = pvDe(nome, mes), T = tresNums(I), pn = primeiro(nome);
+  let y = 0, pg = 0;
+  const rod = () => { doc.setFont('X', 'normal'); doc.setFontSize(8); doc.setTextColor(115, 115, 115); doc.text('VM BARBEARIA · CNPJ 46.867.713/0001-58', M, 290); doc.text(`${nome} · página ${pg}`, W - M, 290, { align: 'right' }); };
+  const pagina = () => { if(pg) { rod(); doc.addPage(); } pg++; doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST'); y = 20; };
+  const cabe = h => { if(y + h > 278) pagina(); };
+  const tit = t => { cabe(20); y += 4; doc.setFont('X', 'bold'); doc.setFontSize(11.5); doc.setTextColor(10, 10, 10); doc.text(t, M, y); doc.setDrawColor(10, 10, 10); doc.setLineWidth(0.5); doc.line(M, y + 2, M + 12, y + 2); doc.setLineWidth(0.2); y += 9; };
+  const linha = (k, v, cor) => { cabe(8); doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(k, M, y); doc.setFont('X', 'bold'); doc.setTextColor(...(cor || COR[''])); doc.text(v, W - M, y, { align: 'right' }); doc.setDrawColor(235, 235, 235); doc.line(M, y + 2.5, W - M, y + 2.5); y += 7.5; };
+  const caixa = (tag, cor, corpo) => { doc.setFontSize(10.5); const ls = doc.splitTextToSize(corpo, CW - 8), h = ls.length * 5 + 9; cabe(h); doc.setFillColor(...cor); doc.rect(M, y - 4, 1.6, h, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...cor); doc.text(tag, M + 5, y); y += 5; doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(ls, M + 5, y); y += ls.length * 5 + 5; };
+  const vx = x => x.un === '/100' ? fmtNum(x.v, x.dec || 0) + ' a cada 100 atendimentos' : fmtNum(x.v, x.dec || 0) + (x.un === '%' ? '%' : '');
+  pagina();
+  doc.addImage(A.logoP, 'PNG', M, 12, 34, 34 * 258 / 533, 'logoVMp', 'FAST'); y = 38;
+  doc.setFont('X', 'bold'); doc.setFontSize(20); doc.setTextColor(10, 10, 10); doc.text(`${pn}, o resumo da nossa conversa`, M, y); y += 7;
+  { const nc = NIVEL_COR[I.nivel.k] || NIVEL_COR.base, nt = `${I.nivel.nome} · ${I.pct}%`; doc.setFontSize(9); const nw = doc.getTextWidth(nt) + 6; doc.setFillColor(...nc); doc.rect(M, y - 4, nw, 6, 'F'); doc.setTextColor(255, 255, 255); doc.text(nt, M + 3, y + 0.2);
+    doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${nomeMes(mes, 1)}${C.data ? ' · conversa de ' + fmtData(C.data) : ''}`, M + nw + 4, y + 0.4); y += 10; }
+  // 1. onde você está
+  tit('ONDE VOCÊ ESTÁ');
+  { const fC = espDe(mes), pcC = I.comissao / (MC.meta || 1) * 100, gs = [[notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 34, false, T.ex], [pcC / fC / 10, 'Sua comissão', 46, true, null], [notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 34, false, T.pr]];
+    gs.forEach(([v, rot, gw, mt, g], k) => { const w = CW / 3, cx = M + k * w + w / 2, top = y + (46 - gw) * 0.83; doc.addImage(relogioPNG(v, rot, mt), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
+      doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(g ? (g.mq ? [`${fmtNum(g.q)} de ${fmtNum(Math.round(g.mq))}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${fmtNum(Math.round(g.mq * g.fe))}`] : [])] : ['sem meta']) : [`${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}`, ...(MC.agora ? [`esperado hoje ${brl(MC.esp, 0)}`] : [])], cx, y + 46 * 300 / 360 + 4, { align: 'center' }); });
+    y += 46 * 300 / 360 + 16; }
+  if(pv) linha('Taxa de retorno (clientes novos que voltaram)', `${fmtNum(pv.v, 0)}%${pv.PV ? ` (${pv.PV.volta} de ${pv.PV.n})` : ''} · meta ${PV_META}%`, pv.v >= PV_META ? COR.up : COR.down);
+  linha('Nível no plano de carreira', `${I.nivel.nome} · ${I.pct}%`);
+  // 2. forte e melhorar
+  tit('SEU PONTO FORTE');
+  if(F && F.forte) caixa('PARABÉNS', COR.up, `${F.forte.nome}: ${vx(F.forte)}, ${Math.round(Math.abs(F.rel(F.forte)) * 100)}% acima da média da equipe. Continue assim e mostre o seu jeito para a equipe.`); else caixa('PARABÉNS', COR.up, pt.forte);
+  tit('O QUE VAMOS MELHORAR');
+  if(F && F.fraco){ const x = F.fraco; caixa(x.nome.toUpperCase(), COR.down, `Hoje: ${vx(x)}${x.meta ? ` (meta ${x.meta}%)${x.PV ? `, ${x.PV.volta} de ${x.PV.n} clientes novos voltaram` : ''}` : ''}.${x.com > 1 ? ` Chegando no alvo você ganha +${brl(x.com, 0)} de comissão.` : ''}`); caixa('COMO FAZER', [232, 185, 0], x.acao); }
+  // 3. meta
+  tit('SUA META');
+  if(PM){ const D = DIAS_TRAB_MES; linha('Comissão se bater a meta', brl(PM.com, 0), COR.up); linha('Isso dá por dia', brl(PM.com / D, 0), COR.up);
+    if(PM.at) linha('Atendimentos por dia', fmtNum(PM.at / D, 1)); if(PM.ex != null) linha('Extras por dia', fmtNum(PM.ex / D, 1)); if(PM.pq) linha('Produtos por dia', fmtNum(PM.pq / D, 1));
+    if(PX && PX.prox) caixa('PRÓXIMO NÍVEL', NIVEL_COR[PX.prox.n.k] || COR.up, `No ${PX.prox.n.nome} sua comissão vai para ${PX.prox.pct}%, cerca de ${brl(PX.prox.com, 0)} por mês (mantendo 2 meses).${PX.prox.atDia ? ` Dá para chegar com uns ${fmtNum(PX.prox.atDia, 1)} atendimento a mais por dia, além da meta.` : ''}`); }
+  // 4. combinados
+  tit('O QUE COMBINAMOS');
+  const acs = (C.acoes && C.acoes.length ? C.acoes : pt.acoes).concat(C.acaoDele ? [C.acaoDele] : []);
+  acs.forEach((a, i) => { doc.setFontSize(10.5); const ls = doc.splitTextToSize(a, CW - 8); cabe(ls.length * 5 + 3); doc.setDrawColor(...COR.up); doc.setLineWidth(0.4); doc.rect(M, y - 3.6, 4, 4); doc.setLineWidth(0.2); doc.setFont('X', 'normal'); doc.setTextColor(38, 38, 38); doc.text(ls, M + 7, y); y += ls.length * 5 + 2.5; });
+  if(C.prox) { y += 2; linha('Próxima conversa', fmtData(C.prox)); }
+  y += 4; caixa('', [10, 10, 10], 'Acompanhe tudo no app, em Meu desempenho. Qualquer dúvida, me chama.');
+  rod();
+  baixarBlob(doc.output('blob'), `resumo-${normCab(nome).replace(/\s+/g, '-')}-${mes}.pdf`);
+}
+const pdfPerf = nome => pdfReuniaoEtapas(nome);
 // ---- Modo apresentação (celular ou TV): um barbeiro por vez ----
 function slidesPerf(){
   const P = periodoPerf(), Is = barbsPerf().map(n => ({ n, ...infoP(n, P) })).filter(I => I.r).sort((a, b) => a.n.localeCompare(b.n));
@@ -4660,7 +4781,7 @@ document.addEventListener('keydown', e => { if(perfShow < 0 || !document.getElem
 document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && perfShow >= 0 && document.getElementById('pfShowBox') && window.__pfFs) abreShow(-1); window.__pfFs = !!document.fullscreenElement; });
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-pfsub],[data-pfmes],[data-pfbarb],[data-pfver],[data-pfprev],#pfSaiPrev,[data-pfpdf],[data-meut],#pfShow,#pfPdfSem,#pfShX,#pfShPrev,#pfShNext,[data-pfpdfq],#pfPdfX,[data-ausfx],[data-pfpag],[data-pffolha],#pagGo'); if(!t) return;
+  const t = e.target.closest('[data-pfsub],[data-pfmes],[data-pfbarb],[data-pfver],[data-pfprev],#pfSaiPrev,[data-pfpdf],[data-pfres],#pfResGo,[data-meut],#pfShow,#pfPdfSem,#pfShX,#pfShPrev,#pfShNext,[data-pfpdfq],#pfPdfX,[data-ausfx],[data-pfpag],[data-pffolha],#pagGo'); if(!t) return;
   const d = t.dataset;
   if(d.pfsub){ perfSub = d.pfsub; render(); }
   else if(d.pfmes){ perfPer = d.pfmes; render(); }
@@ -4669,6 +4790,11 @@ document.addEventListener('click', e => {
   else if(t.id === 'pfShPrev') abreShow(perfShow - 1);
   else if(t.id === 'pfShNext') abreShow(perfShow + 1);
   else if(t.id === 'pfPdfSem'){ const { Is, P } = slidesPerf(); $('#frm').innerHTML = `<h2>PDF da reunião</h2><p class="count">${esc(P.mensal ? nomeMes(P.mes, true) : P.rot + ' · ' + P.txt)}. Para outro período, mude o período antes.</p><div class="list"><button type="button" class="btn pr" data-pfpdfq="*">Equipe toda (${Is.length} barbeiros)</button>${Is.map(I => `<button type="button" class="btn g" data-pfpdfq="${esc(I.n)}">Só ${esc(I.n)}</button>`).join('')}</div><div class="acts"><button type="button" class="btn g" id="pfPdfX">Fechar</button></div>`; $('#dlg').showModal(); }
+  else if(t.dataset.pfres){ const n = t.dataset.pfres, pr = addDias(hoje(), 14); $('#frm').innerHTML = `<h2>Resumo para ${esc(primeiro(n))}</h2><p class="count">PDF para mandar a ele depois da reunião: só a comissão, sem faturamento. Preencha o que vocês combinaram.</p>
+    <label>Ação que ele escolheu (opcional)<textarea id="resAcao" rows="3" maxlength="300" placeholder="Ex.: perguntar no começo do corte como o cliente gosta e convidar para voltar em 20 dias"></textarea></label>
+    <label>Próxima conversa<input type="date" id="resProx" value="${pr}"></label>
+    <div class="acts"><button type="button" class="btn pr" id="pfResGo" data-n="${esc(n)}">Gerar o PDF</button><button type="button" class="btn g" id="pfPdfX">Fechar</button></div>`; $('#dlg').showModal(); }
+  else if(t.id === 'pfResGo'){ const a = $('#resAcao').value.trim(), C = { data: hoje(), acaoDele: a ? 'Minha ação: ' + a : '', prox: $('#resProx').value }; $('#dlg').close(); pdfResumoBarb(t.dataset.n, C).catch(x => toast('Erro no PDF: ' + x.message)); }
   else if(t.dataset.pfpdfq){ const { Is } = slidesPerf(); $('#dlg').close(); pdfReuniao(t.dataset.pfpdfq === '*' ? Is.map(I => I.n) : [t.dataset.pfpdfq]).catch(x => toast('Erro no PDF: ' + x.message)); }
   else if(t.id === 'pfPdfX') $('#dlg').close();
   else if(d.pfpag) dlgPag(false, d.pfpag === '*' ? '' : d.pfpag);
