@@ -1,9 +1,9 @@
 // VM Gestão · Pesquisa do cliente novo: perguntas padrão e regras de destino (usado pelo app e pela página pública /pesquisa/)
 // Cada opção pode ter um "sinal": plano (Oferecer plano), chamar (Chamar de novo), atencao (Atenção do dono), extra (Oferecer extra).
-// Nota de 1 a 3 em qualquer pergunta de nota manda para Atenção do dono. Assim as regras seguem valendo quando as perguntas mudam.
+// Nota de 0 a 10: de 0 a 6 manda para Atenção do dono (perguntas antigas de 1 a 5: de 1 a 3). Assim as regras seguem valendo quando as perguntas mudam.
 (function(){
 var PADRAO = [
-  { id: 'nota', tipo: 'nota', texto: 'Que nota você dá para o seu corte?', ajuda: '1 = não gostei · 5 = amei', ativa: true, obrig: true, bold: true },
+  { id: 'nota', tipo: 'nota', max: 10, texto: 'Que nota você dá para o seu corte?', ajuda: '0 = muito ruim · 10 = excelente', ativa: true, obrig: true, bold: true },
   { id: 'volta', tipo: 'opcoes', texto: 'Pretende voltar na VM?', ativa: true, obrig: true, opcoes: [
     { t: 'Sim, com certeza', s: '' }, { t: 'Talvez', s: 'chamar' }, { t: 'Não', s: 'atencao' } ] },
   { id: 'freq', tipo: 'opcoes', texto: 'De quanto em quanto tempo você costuma cortar?', ativa: true, obrig: true, opcoes: [
@@ -20,6 +20,7 @@ var DESTINOS = {
   plano:   { nome: 'Oferecer plano', cor: 'up', d: 'Corta com frequência: ofereça o VM Club com o plano sugerido.' },
   chamar:  { nome: 'Chamar de novo', cor: 'mid', d: 'Mande mensagem para marcar o próximo horário.' }
 };
+function maxNota(q){ return q && +q.max === 10 ? 10 : 5; }
 function lerPerguntas(v){ try { var l = typeof v === 'string' ? JSON.parse(v) : v; if(Array.isArray(l) && l.length) return l; } catch(e){} return JSON.parse(JSON.stringify(PADRAO)); }
 // devolve { destino, plano, extra, notas:[...], nota }
 function destino(perguntas, r){
@@ -27,7 +28,7 @@ function destino(perguntas, r){
   r = r || {};
   l.forEach(function(q){
     var v = r[q.id]; if(v === undefined || v === null || v === '') return;
-    if(q.tipo === 'nota'){ var n = +v; if(n >= 1 && n <= 5){ if(q.bold !== false) notas.push(n); if(n <= 3) sin.atencao = 1; } return; }
+    if(q.tipo === 'nota'){ var n = +v, mx = maxNota(q); if(n >= 0 && n <= mx){ var n10 = mx === 5 ? n * 2 : n; if(q.bold !== false) notas.push(n10); if(n10 <= 6) sin.atencao = 1; } return; }
     if(q.tipo === 'texto') return;
     [].concat(v).forEach(function(t){ var o = (q.opcoes || []).find(function(x){ return x.t === t; }); if(!o || !o.s) return;
       sin[o.s] = 1; if(o.s === 'plano' && o.plano && (!plano || o.plano === 'Black' || (o.plano === 'Prime' && plano === 'Start'))) plano = o.plano; if(o.s === 'extra') extras.push(t); });
@@ -37,5 +38,5 @@ function destino(perguntas, r){
   var nota = notas.length ? notas.reduce(function(a, b){ return a + b; }, 0) / notas.length : null;
   return { destino: d, plano: d === 'plano' ? plano : '', extra: !!sin.extra, extras: extras, nota: nota };
 }
-window.VM_PESQ = { PADRAO: PADRAO, DESTINOS: DESTINOS, lerPerguntas: lerPerguntas, destino: destino };
+window.VM_PESQ = { maxNota: maxNota, PADRAO: PADRAO, DESTINOS: DESTINOS, lerPerguntas: lerPerguntas, destino: destino };
 })();

@@ -1789,7 +1789,7 @@ const PESQ_MSG = {
   atencao: (x) => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Vi sua resposta na nossa pesquisa e quero muito entender o que podemos melhorar. Posso te ligar rapidinho?`
 };
 const pesqEnvio = n => `Olá, ${primeiro(n.nome)}! Aqui é da VM BARBEARIA. Obrigado pela visita${n.barbeiro ? ' com o ' + n.barbeiro.split(' ')[0] : ''}! Conta pra gente como foi seu corte? São 30 segundos: `;
-const pesqTxtResp = (q, v) => q.tipo === 'nota' ? v + ' de 5' : Array.isArray(v) ? v.join(', ') : String(v);
+const pesqTxtResp = (q, v) => q.tipo === 'nota' ? v + ' de ' + VM_PESQ.maxNota(q) : Array.isArray(v) ? v.join(', ') : String(v);
 function pesqResumo(x){
   const l = VM_PESQ.lerPerguntas(x.perguntas || pesqPerg()), r = x.respostas || {};
   return l.filter(q => r[q.id] !== undefined && r[q.id] !== '' && !(Array.isArray(r[q.id]) && !r[q.id].length)).map(q => `<span><b>${esc(q.texto.replace(/[?:]$/, ''))}:</b> ${esc(pesqTxtResp(q, r[q.id]))}</span>`).join('');
@@ -1826,9 +1826,9 @@ function viewPesquisa(){
   const ordem = { atencao: 0, plano: 1, chamar: 2 };
   if(pesqFiltro === 'fazer') l = [...l].sort((a, b) => ordem[a.i.destino] - ordem[b.i.destino] || String(b.x.criado_em).localeCompare(String(a.x.criado_em)));
   const D = VM_PESQ.DESTINOS;
-  return cab + box + abas + `<p class="lead">Cada resposta já diz o que fazer: <b>Atenção do dono</b> (nota de 1 a 3 ou não pretende voltar), <b>Oferecer plano</b> (corta com frequência), <b>Chamar de novo</b> (25 dias depois do 1º corte) e a etiqueta <b>Oferecer extra</b> (faz barba ou tratamento).</p>
-  <div class="flow pq-flow"><div class="pq-d"><strong class="t-down">${cont('atencao')}</strong><span>Atenção do dono</span></div><div class="pq-u"><strong class="t-up">${cont('plano')}</strong><span>Oferecer plano</span></div><div class="pq-m"><strong class="t-mid">${cont('chamar')}</strong><span>Chamar de novo</span></div><div><strong>${cont('extra')}</strong><span>Oferecer extra</span></div><div><strong>${media === null ? '–' : nf(media)}</strong><span>nota média (de 5)</span></div></div>
-  ${Object.keys(porB).length ? `<div class="chart"><h3>Nota média por barbeiro (de 5)</h3>${hbarras(Object.entries(porB).map(([k, v]) => ({ rotulo: k, v: v.s / v.n, t: `${nf(v.s / v.n)} · ${v.n} resposta${v.n > 1 ? 's' : ''}`, c: v.s / v.n >= 4.5 ? '' : v.s / v.n >= 4 ? 'mid' : 'down' })).sort((a, b) => b.v - a.v))}</div>` : ''}
+  return cab + box + abas + `<p class="lead">Cada resposta já diz o que fazer: <b>Atenção do dono</b> (nota de 0 a 6 ou não pretende voltar), <b>Oferecer plano</b> (corta com frequência), <b>Chamar de novo</b> (25 dias depois do 1º corte) e a etiqueta <b>Oferecer extra</b> (faz barba ou tratamento).</p>
+  <div class="flow pq-flow"><div class="pq-d"><strong class="t-down">${cont('atencao')}</strong><span>Atenção do dono</span></div><div class="pq-u"><strong class="t-up">${cont('plano')}</strong><span>Oferecer plano</span></div><div class="pq-m"><strong class="t-mid">${cont('chamar')}</strong><span>Chamar de novo</span></div><div><strong>${cont('extra')}</strong><span>Oferecer extra</span></div><div><strong>${media === null ? '–' : nf(media)}</strong><span>nota média (de 10)</span></div></div>
+  ${Object.keys(porB).length ? `<div class="chart"><h3>Nota média por barbeiro (de 10)</h3>${hbarras(Object.entries(porB).map(([k, v]) => ({ rotulo: k, v: v.s / v.n, t: `${nf(v.s / v.n)} · ${v.n} resposta${v.n > 1 ? 's' : ''}`, c: v.s / v.n >= 9 ? '' : v.s / v.n >= 7 ? 'mid' : 'down' })).sort((a, b) => b.v - a.v))}</div>` : ''}
   <div class="filt">${[['fazer', 'A fazer', abertos.length], ['atencao', 'Atenção', cont('atencao')], ['plano', 'Oferecer plano', cont('plano')], ['chamar', 'Chamar de novo', cont('chamar')], ['extra', 'Oferecer extra', cont('extra')], ['feitos', 'Feitos', infos.length - abertos.length], ['todas', 'Todas', infos.length]].map(([k, t, q]) => `<button data-pqf="${k}" aria-pressed="${pesqFiltro === k}">${t} (${q})</button>`).join('')}</div>
   <div class="list">${l.length ? l.slice(0, 300).map(({ x, i }) => { const d = D[i.destino], tel = x.telefone;
     return `<div class="cli pq-r pq-${i.destino}${x.feito ? ' pq-feito' : ''}"><div class="cli-main"><h3>${esc(x.nome || 'Sem nome')}</h3>
@@ -1840,11 +1840,11 @@ function viewPesquisa(){
       <button type="button" class="btn g" data-pqfeito="${esc(x.id)}">${x.feito ? 'Desfazer' : 'Feito'}</button></div></div>`; }).join('')
     : `<div class="empty">${pesqResp.length ? 'Nada aqui.' : 'Nenhuma resposta ainda. Copie o link ou use a aba <b>Enviar aos novos</b>.'}</div>`}</div>`;
 }
-const PESQ_TIPOS = { nota: 'Nota de 1 a 5', opcoes: 'Escolher uma opção', varias: 'Marcar várias opções', texto: 'Texto livre' };
+const PESQ_TIPOS = { nota: 'Nota de 0 a 10', opcoes: 'Escolher uma opção', varias: 'Marcar várias opções', texto: 'Texto livre' };
 const PESQ_SINAIS = { '': 'Nada', plano: 'Oferecer plano', chamar: 'Chamar de novo', atencao: 'Atenção do dono', extra: 'Oferecer extra' };
 function viewPesqPerguntas(){
   const l = pesqPerg();
-  return `<p class="lead">Mude, crie, ordene ou desligue as perguntas. Em cada opção você escolhe <b>o que fazer</b> quando o cliente marcar ela; nota de 1 a 3 sempre vai para Atenção do dono. As respostas antigas continuam com as perguntas daquele dia.</p>
+  return `<p class="lead">Mude, crie, ordene ou desligue as perguntas. Em cada opção você escolhe <b>o que fazer</b> quando o cliente marcar ela; nota de 0 a 6 sempre vai para Atenção do dono. As respostas antigas continuam com as perguntas daquele dia.</p>
   <div class="pq-bts" style="margin-bottom:14px"><button type="button" class="btn t" data-pqedit="-1">+ Adicionar pergunta</button><button type="button" class="btn g" id="pqPrevia">Ver como o cliente vê</button>${cfg && cfg.pesquisa_perguntas ? '<button type="button" class="btn g" id="pqPadrao">Voltar às perguntas padrão</button>' : ''}</div>
   <div class="list">${l.map((q, k) => `<div class="cli pq-q${q.ativa === false ? ' pq-off' : ''}"><div class="cli-main"><h3><span class="pq-n">${k + 1}</span>${esc(q.texto)}</h3>
     <div class="meta"><span>${esc(PESQ_TIPOS[q.tipo] || q.tipo)}</span>${q.obrig ? '<span>obrigatória</span>' : '<span>opcional</span>'}${q.tipo === 'nota' && q.bold !== false ? '<span>conta na nota do barbeiro</span>' : ''}${q.ativa === false ? '<b class="t-down">desligada</b>' : ''}</div>
@@ -1865,7 +1865,7 @@ function pesqDlg(){
   <label>Explicação (opcional)<input id="pq-a" maxlength="100" value="${esc(q.ajuda || '')}" placeholder="Ex.: Pode marcar mais de um"></label>
   <div class="two"><label>Tipo de resposta<select id="pq-tipo">${Object.entries(PESQ_TIPOS).map(([k, t]) => `<option value="${k}" ${q.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
   <label class="pq-chk"><input type="checkbox" id="pq-ob" ${q.obrig ? 'checked' : ''}> Obrigatória</label></div>
-  ${q.tipo === 'nota' ? `<label class="pq-chk"><input type="checkbox" id="pq-bold" ${q.bold !== false ? 'checked' : ''}> Conta na nota do barbeiro</label><p class="pq-dica">Nota de 1 a 3 manda o cliente para <b>Atenção do dono</b>.</p>` : ''}
+  ${q.tipo === 'nota' ? `<label class="pq-chk"><input type="checkbox" id="pq-bold" ${q.bold !== false ? 'checked' : ''}> Conta na nota do barbeiro</label><p class="pq-dica">Nota de 0 a 6 manda o cliente para <b>Atenção do dono</b>.</p>` : ''}
   ${ops ? `<p class="pq-dica" style="margin-top:6px"><b>Opções</b> e o que fazer quando o cliente marcar cada uma:</p><div id="pq-ops">${(q.opcoes || []).map((o, k) => `<div class="pq-op"><input data-opt="${k}" maxlength="60" value="${esc(o.t)}" placeholder="Opção ${k + 1}"><select data-ops="${k}">${Object.entries(PESQ_SINAIS).map(([s, t]) => `<option value="${s}" ${(o.s || '') === s ? 'selected' : ''}>${t}</option>`).join('')}</select>${o.s === 'plano' ? `<select data-opp="${k}">${['Start', 'Prime', 'Black'].map(p => `<option ${o.plano === p ? 'selected' : ''}>${p}</option>`).join('')}</select>` : ''}<button type="button" class="btn g" data-pqoprm="${k}" aria-label="Tirar opção">×</button></div>`).join('')}</div>
   <button type="button" class="btn g" id="pqOpAdd">+ Opção</button>` : ''}
   <div class="acts"><div>${pesqQi >= 0 ? '<button type="button" class="btn d" id="pqDel">Apagar pergunta</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="pqOk">Salvar</button></div></div>`;
@@ -1875,7 +1875,7 @@ function pesqLerDlg(){
   const q = pesqQ; q.texto = $('#pq-t').value.trim().slice(0, 140); q.ajuda = $('#pq-a').value.trim().slice(0, 100); q.obrig = $('#pq-ob').checked;
   if($('#pq-bold')) q.bold = $('#pq-bold').checked;
   if($('#pq-ops')) q.opcoes = (q.opcoes || []).map((o, k) => { const s = $(`[data-ops="${k}"]`).value, p = $(`[data-opp="${k}"]`); return { t: $(`[data-opt="${k}"]`).value.trim().slice(0, 60), s, ...(s === 'plano' ? { plano: p ? p.value : 'Start' } : {}) }; });
-  q.tipo = $('#pq-tipo').value;
+  q.tipo = $('#pq-tipo').value; if(q.tipo === 'nota' && !q.max) q.max = 10;
   if((q.tipo === 'opcoes' || q.tipo === 'varias') && !(q.opcoes || []).length) q.opcoes = [{ t: '', s: '' }, { t: '', s: '' }];
 }
 document.addEventListener('change', e => { if(!pesqQ || !$('#dlg').open) return; if(e.target.id === 'pq-tipo' || e.target.dataset.ops !== undefined){ pesqLerDlg(); pesqDlg(); } });
