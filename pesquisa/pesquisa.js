@@ -33,7 +33,7 @@ function tela(){
   if(!pessoal) h += '<div class="q" data-q="_id"><h2>Pra gente saber quem é você</h2><label class="lb">Seu nome<input id="pNome" autocomplete="name" maxlength="80" placeholder="Nome e sobrenome"></label><label class="lb">Seu WhatsApp<input id="pTel" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(16) 99999-9999"></label></div>';
   ativas.forEach(function(q, i){
     h += '<div class="q" data-q="' + esc(q.id) + '"><h2><b>' + (i + 1) + '</b>' + esc(q.texto) + (q.obrig ? '' : '') + '</h2>' + (q.ajuda ? '<p class="aj">' + esc(q.ajuda) + '</p>' : '');
-    if(q.tipo === 'nota') h += '<div class="notas">' + [1,2,3,4,5].map(function(n){ return '<button type="button" data-nota="' + n + '" aria-pressed="false" aria-label="Nota ' + n + '">' + n + '</button>'; }).join('') + '</div>';
+    if(q.tipo === 'nota'){ var mx = VM_PESQ.maxNota(q), ns = []; for(var k = mx === 10 ? 0 : 1; k <= mx; k++) ns.push(k); h += '<div class="notas' + (mx === 10 ? ' n10' : '') + '">' + ns.map(function(n){ return '<button type="button" data-nota="' + n + '" aria-pressed="false" aria-label="Nota ' + n + '">' + n + '</button>'; }).join('') + '</div>'; }
     else if(q.tipo === 'texto') h += '<textarea data-txt="1" maxlength="600" placeholder="Escreva aqui"></textarea>';
     else h += '<div class="ops' + (q.tipo === 'varias' ? ' multi' : '') + '">' + (q.opcoes || []).map(function(o){ return '<button type="button" data-op="' + esc(o.t) + '" aria-pressed="false">' + esc(o.t) + '</button>'; }).join('') + '</div>';
     h += '</div>';
@@ -47,7 +47,7 @@ corpo.addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return; var box = b.closest('.q'), id = box && box.dataset.q, q = perguntas.find(function(x){ return x.id === id; });
   if(b.id === 'enviar') return enviar();
   if(!q) return; box.classList.remove('erro');
-  if(b.dataset.nota){ resp[id] = +b.dataset.nota; box.querySelectorAll('[data-nota]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); }
+  if(b.dataset.nota !== undefined){ resp[id] = +b.dataset.nota; box.querySelectorAll('[data-nota]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); }
   if(b.dataset.op !== undefined){
     if(q.tipo === 'varias'){ var l = [].concat(resp[id] || []), t = b.dataset.op, k = l.indexOf(t); if(k >= 0) l.splice(k, 1); else l.push(t); resp[id] = l; b.setAttribute('aria-pressed', String(k < 0)); }
     else { resp[id] = b.dataset.op; box.querySelectorAll('[data-op]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); }); }
