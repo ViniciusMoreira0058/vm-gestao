@@ -60,7 +60,7 @@ const $ = s => document.querySelector(s);
 const admin = () => !!eu && (eu.papel === 'dono' || eu.papel === 'admin');
 const soDono = () => !!eu && eu.papel === 'dono';
 // recepção lança entradas e saídas (só vê o que ela lançou) e edita Serviços e preços (pedido 08/12)
-const caixaRec = () => !!eu && eu.papel === 'recepcao' && pode('caixa');
+const caixaRec = () => !!eu && ((eu.papel === 'recepcao' && pode('caixa')) || eu.papel === 'admin'); // admin também lança (pedido 08/12, Jhenyffer)
 const podeServ = () => admin() || (!!eu && eu.papel === 'recepcao' && pode('servicos')); // contas a pagar: só o dono (pedido 05/12)
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = d => { if(!d) return ''; const x = new Date(d+'T12:00'); return isNaN(x) ? '' : x.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).replace(/\./g,''); };
