@@ -1042,38 +1042,44 @@ function indNaoAssin(){
   const vis = {}; for(const a of agsFin()){ const k = nomeN(a.cli); if(k) (vis[k] = vis[k] || new Set()).add(a.dia); }
   const casa = (k, ks) => ks.filter(a => a === k || (k.split(' ').length >= 2 && a.split(' ').length >= 2 && (a.startsWith(k + ' ') || k.startsWith(a + ' '))));
   const ks = Object.keys(vis);
-  return indic.filter(i => i.status !== 'Fechou plano').map(i => {
+  return indic.map(i => {
     const k = nomeN(i.convidado_nome || ''), tel = String(i.convidado_tel || '').replace(/\D/g, '').slice(-9);
-    if((k && assN.has(k)) || (tel.length >= 8 && assT.has(tel))) return null;
+    const fech = i.status === 'Fechou plano' || (k && assN.has(k)) || (tel.length >= 8 && assT.has(tel));
     const ds = new Set(); if(k) for(const a of casa(k, ks)) for(const d of vis[a]) if(d > i.dia) ds.add(d);
     const c = clientes.find(c => nomeN(c.nome || '') === k) || {};
-    return { i, nome: i.convidado_nome, tel: i.convidado_tel || c.telefone || '', voltou: ds.size };
+    return { i, fech, plano: i.plano_fechado || '', nome: i.convidado_nome, tel: i.convidado_tel || c.telefone || '', voltou: ds.size };
   }).filter(Boolean).sort((a, b) => b.i.dia.localeCompare(a.i.dia));
 }
 async function indXls(){
   if(!cbCarr){ cbCarr = true; await carregarCB(); }
-  const l = indNaoAssin(); if(!l.length) return toast('Nenhum indicado sem plano.'); await carregaSheetJS(); const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(l.map(x => ({ Nome: x.nome, 'Número': numWa(x.tel), 'Indicado por': x.i.assinante_nome || '', 'Plano de quem indicou': familia(x.i.assinante_plano || ''), 'Veio em': fmtData(x.i.dia), 'Voltou (vezes)': x.voltou, 'Situação': x.i.status || '' })));
-  ws['!cols'] = [{ wch: 30 }, { wch: 16 }, { wch: 28 }, { wch: 20 }, { wch: 11 }, { wch: 14 }, { wch: 14 }];
-  XLSX.utils.book_append_sheet(wb, ws, 'Indicados sem plano'); XLSX.writeFile(wb, 'INDICADOS QUE NAO VIRARAM ASSINANTES.xlsx');
+  const T = indNaoAssin(); if(!T.length) return toast('Nenhum indicado registrado.'); await carregaSheetJS(); const wb = XLSX.utils.book_new();
+  const lin = x => ({ Nome: x.nome, 'Número': numWa(x.tel), 'Indicado por': x.i.assinante_nome || '', 'Plano de quem indicou': familia(x.i.assinante_plano || ''), 'Veio em': fmtData(x.i.dia), 'Voltou (vezes)': x.voltou, 'Situação': x.fech ? 'Fechou plano' + (x.plano ? ' ' + x.plano : '') : x.i.status || '' });
+  for(const [nm, l] of [['Não viraram assinantes', T.filter(x => !x.fech)], ['Fecharam plano', T.filter(x => x.fech)]]){ const ws = XLSX.utils.json_to_sheet(l.length ? l.map(lin) : [{ Nome: 'Ninguém aqui ainda' }]); ws['!cols'] = [{ wch: 30 }, { wch: 16 }, { wch: 28 }, { wch: 20 }, { wch: 11 }, { wch: 14 }, { wch: 20 }]; XLSX.utils.book_append_sheet(wb, ws, nm); }
+  XLSX.writeFile(wb, 'INDICADOS VM CLUB.xlsx');
 }
 async function indPdf(){
   if(!cbCarr){ cbCarr = true; await carregarCB(); }
-  const l = indNaoAssin(); if(!l.length) return toast('Nenhum indicado sem plano.');
+  const T = indNaoAssin(); if(!T.length) return toast('Nenhum indicado registrado.');
   toast('Gerando o PDF…'); const A = await pdfAssets(), { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
   doc.addFileToVFS('B.ttf', A.ls); doc.addFont('B.ttf', 'X', 'bold'); doc.addFileToVFS('R.ttf', A.p4); doc.addFont('R.ttf', 'X', 'normal');
   const W = 210, M = 14; let y = 0, pg = 0;
   const rod = () => { doc.setFont('X', 'normal'); doc.setFontSize(8); doc.setTextColor(115, 115, 115); doc.text('VM BARBEARIA · CNPJ 46.867.713/0001-58 · uso interno', M, 290); doc.text(`página ${pg}`, W - M, 290, { align: 'right' }); };
-  const cols = [['Indicado', M], ['Número', 70], ['Indicado por', 104], ['Veio em', 152], ['Voltou', 172]];
+  const cols = [['Indicado', M], ['Número', 70], ['Indicado por', 104], ['Veio em', 152], ['Voltou / plano', 172]];
   const head = () => { doc.setFillColor(10, 10, 10); doc.rect(M, y - 4.6, W - 2 * M, 7, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(8.5); doc.setTextColor(255, 255, 255); for(const [t, x] of cols) doc.text(t, x + 2, y); y += 7; };
   const pagina = () => { if(pg) { rod(); doc.addPage(); } pg++; doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST'); y = 18; if(pg > 1) head(); };
   pagina(); doc.addImage(A.logoP, 'PNG', M, 10, 32, 32 * 258 / 533, 'logoVMp', 'FAST'); y = 34;
-  doc.setFont('X', 'bold'); doc.setFontSize(20); doc.setTextColor(10, 10, 10); doc.text('Indicados que não viraram assinantes', M, y); y += 6;
-  doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${l.length} convidados trazidos por assinantes, sem plano · gerado em ${fmtData(hoje())}`, M, y); y += 9; head();
+  const nF = T.filter(x => x.fech).length;
+  doc.setFont('X', 'bold'); doc.setFontSize(20); doc.setTextColor(10, 10, 10); doc.text('Indicados do VM Club', M, y); y += 6;
+  doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${T.length} convidados trazidos por assinantes · ${nF} fecharam plano (${Math.round(nF / T.length * 100)}%) · gerado em ${fmtData(hoje())}`, M, y); y += 10;
+  for(const [tit, l, cor] of [['NÃO VIRARAM ASSINANTES', T.filter(x => !x.fech), [229, 72, 77]], ['FECHARAM PLANO', T.filter(x => x.fech), [17, 167, 101]]]){
+  if(y > 262) pagina(); doc.setFont('X', 'bold'); doc.setFontSize(10); doc.setTextColor(...cor); doc.text(`${tit} · ${l.length}`, M, y); y += 7;
+  if(!l.length){ doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(115, 115, 115); doc.text('Ninguém aqui ainda.', M, y); y += 10; continue; }
+  head();
   l.forEach((x, i) => { if(y > 280) pagina(); if(i % 2){ doc.setFillColor(244, 244, 245); doc.rect(M, y - 4.4, W - 2 * M, 6.6, 'F'); }
     doc.setFont('X', 'normal'); doc.setFontSize(8.6); doc.setTextColor(30, 30, 30); doc.text(doc.splitTextToSize(x.nome || '', 54)[0], M + 2, y); doc.text(x.tel ? fmtTel(x.tel) : '–', 72, y);
-    doc.text(doc.splitTextToSize(x.i.assinante_nome || '–', 46)[0], 106, y); doc.text(fmtData(x.i.dia), 154, y); doc.setFont('X', 'bold'); doc.text(x.voltou ? x.voltou + (x.voltou > 1 ? ' vezes' : ' vez') : 'não voltou', 174, y); y += 6.6; });
-  rod(); baixarBlob(doc.output('blob'), 'indicados que nao viraram assinantes.pdf');
+    doc.text(doc.splitTextToSize(x.i.assinante_nome || '–', 46)[0], 106, y); doc.text(fmtData(x.i.dia), 154, y); doc.setFont('X', 'bold'); doc.text(x.fech ? (x.plano ? 'fechou ' + x.plano : 'fechou') : x.voltou ? x.voltou + (x.voltou > 1 ? ' vezes' : ' vez') : 'não voltou', 174, y); y += 6.6; });
+  y += 8; }
+  rod(); baixarBlob(doc.output('blob'), 'indicados vm club.pdf');
 }
 document.addEventListener('click', e => { const t = e.target.closest('#indXls,#indPdf'); if(!t) return; (t.id === 'indXls' ? indXls() : indPdf()).catch(x => toast('Erro: ' + x.message)); });
 function viewIndic(){
@@ -1086,7 +1092,7 @@ function viewIndic(){
   return cab + `<p class="lead">Prime traz <b>1 convidado por mês</b> e Black traz <b>2</b>. O convidado não pode ser cliente da casa nem ter vindo antes. Depois do serviço, a recepção chama para fechar o plano.</p>
   <div class="flow"><div><strong>${doMes.length}</strong><span>convidados este mês</span></div><div><strong>${aContatar.length}</strong><span>esperando contato</span></div><div><strong>${fech.length}</strong><span>fecharam plano (${conv}%)</span></div></div>
   <div class="regras"><div><b>Recompensa de quem indica</b><span>${esc(cfg.indic_recompensa || 'Ainda não definida')}</span></div><div><b>Oferta para o convidado fechar</b><span>${esc(cfg.indic_oferta || 'Ainda não definida')}</span></div>${admin() ? '<button class="btn g" type="button" id="indCfg">Definir</button>' : ''}</div>
-  <div class="busca"><button class="btn y" type="button" id="indNovo">+ Registrar convidado</button><button class="btn g" type="button" id="indXls">Planilha: indicados sem plano</button><button class="btn g" type="button" id="indPdf">PDF: indicados sem plano</button></div>
+  <div class="busca"><button class="btn y" type="button" id="indNovo">+ Registrar convidado</button><button class="btn g" type="button" id="indXls">Planilha de indicados</button><button class="btn g" type="button" id="indPdf">PDF de indicados</button></div>
   <div class="filt"><button data-find="contatar" aria-pressed="${filtroInd==='contatar'}">A contatar (${aContatar.length})</button><button data-find="contatados" aria-pressed="${filtroInd==='contatados'}">Contatados (${cont.length})</button><button data-find="fechou" aria-pressed="${filtroInd==='fechou'}">Fecharam (${fech.length})</button><button data-find="naoquis" aria-pressed="${filtroInd==='naoquis'}">Não quiseram</button><button data-find="todos" aria-pressed="${filtroInd==='todos'}">Todos (${indic.length})</button></div>
   <div class="list">${l.length ? l.slice(0,150).map(i => { const d = diasEntre(i.dia, hoje());
     return `<div class="cli"><button class="cli-main" type="button" data-ind="${esc(i.id)}"><h3>${esc(i.convidado_nome)}</h3>
