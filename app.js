@@ -1576,7 +1576,7 @@ function perNovos(){
 // veio na barbearia: tem última visita na planilha, atendimento finalizado no Cash Barber ou barbeiro marcado
 function veioNovo(n){
   const c = clientes.find(x => x.codigo === n.codigo); if(c && c.ultima_visita) return c.ultima_visita;
-  const k = normCab(n.nome || ''); if(k){ const ag = cbDe('agendamentos').find(x => /finaliz/i.test(x.dados.status || '') && normCab(x.dados.cliente || '') === k); if(ag) return ag.dia; }
+  const k = normCab(n.nome || ''); if(k){ const ag = cbDe('agendamentos').find(x => /finaliz/i.test(x.dados.status || '') && normCab(nomeAg(x.dados.cliente)) === k); if(ag) return ag.dia; }
   return n.barbeiro ? (n.primeiro_atendimento || '') : null;
 }
 const PLANO_INCLUI = {
@@ -1737,6 +1737,8 @@ const brl = (v, dec = 2) => (v || 0).toLocaleString('pt-BR', { style: 'currency'
 const brlK = v => v >= 1000 ? 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : brl(v, 0);
 const numBR = v => { if(typeof v === 'number') return v; const s = String(v ?? '').replace(/[^\d,.-]/g, ''); if(!s) return 0; return Number(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s) || 0; };
 const nomeN = s => normCab(s).replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+// na agenda do Cash Barber o campo cliente vem com contato e e-mail colados depois do nome (08/12): fica só o nome
+const nomeAg = s => String(s || '').replace(/\S+@\S+/g, ' ').split(/[\d(+\n\r|]/)[0].replace(/[-–·,;:]+\s*$/, '').trim();
 function dataHoraBR(v){
   if(typeof v === 'number'){ const d = new Date(Math.round((v - 25569) * 1440) * 6e4); return d.toISOString().slice(0, 16); }
   const s = String(v ?? '').trim(); let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2}))?/);
@@ -2338,7 +2340,7 @@ function viewCB(){
   <div class="kpis">${kpi(ag.length, 'agendamentos', `atualizado ${quando('agendamentos')}`)}${kpi(fin.length, 'finalizados', '')}${kpi(`<b class="${pctF <= 5 ? 't-up' : pctF <= 10 ? 't-mid' : 't-down'}">${falt.length}</b>`, 'faltas', `${pctF}% dos agendamentos`)}${kpi(cancA.length, 'cancelados', '')}${kpi(ag.filter(x => /app/i.test(x.dados.origem)).length, 'marcados pelo app', `${ag.filter(x => /recep/i.test(x.dados.origem)).length} pela recepção`)}</div>
   <div class="charts">
     <div class="chart"><h3>Faltas por barbeiro</h3>${Object.keys(faltProf).length ? hbarras(Object.entries(faltProf).sort((a, b) => b[1].f - a[1].f).map(([k, v]) => ({ rotulo: `${k} · ${v.n} agend.`, v: v.f, c: v.n && v.f / v.n > 0.1 ? 'down' : v.f ? 'mid' : 'up' }))) : '<p class="vazio">Sem agendamentos no período.</p>'}</div>
-    <div class="chart"><h3>Faltaram nos últimos 7 dias</h3>${lista(falt7, x => { const tel = telPorNome(x.dados.cliente); return `<div class="cb-i"><span><b>${esc(x.dados.cliente)}</b><small>${esc(fmtData(x.dia))} ${esc(x.dados.dh.slice(11, 16))} · ${esc(x.dados.prof)}</small></span>${zapCB('Faltou', x.dados.cliente, tel, preenche(CB_MSG.faltou, { nome: x.dados.cliente }))}</div>`; }, 'Ninguém faltou nos últimos 7 dias.')}</div>
+    <div class="chart"><h3>Faltaram nos últimos 7 dias</h3>${lista(falt7, x => { const tel = telPorNome(nomeAg(x.dados.cliente)); return `<div class="cb-i"><span><b>${esc(nomeAg(x.dados.cliente))}</b><small>${esc(fmtData(x.dia))} ${esc(x.dados.dh.slice(11, 16))} · ${esc(x.dados.prof)}</small></span>${zapCB('Faltou', x.dados.cliente, tel, preenche(CB_MSG.faltou, { nome: x.dados.cliente }))}</div>`; }, 'Ninguém faltou nos últimos 7 dias.')}</div>
   </div>
   <h2 class="s">VM Club</h2>
   <div class="charts">
@@ -2428,8 +2430,8 @@ function usosClub(){
   const m = {};
   for(const x of cbDe('agendamentos')){
     if(!/finaliz/i.test(x.dados.status || '') || !/^s/i.test(x.dados.clube || '') || !x.dia) continue;
-    const mes = x.dia.slice(0, 7), k = normCab(x.dados.cliente || ''); if(!k) continue;
-    const o = ((m[mes] = m[mes] || {})[k] = m[mes][k] || { nome: x.dados.cliente, n: 0, prof: {} });
+    const mes = x.dia.slice(0, 7), k = normCab(nomeAg(x.dados.cliente)); if(!k) continue;
+    const o = ((m[mes] = m[mes] || {})[k] = m[mes][k] || { nome: nomeAg(x.dados.cliente), n: 0, prof: {} });
     o.n++; o.prof[x.dados.prof || '?'] = (o.prof[x.dados.prof || '?'] || 0) + 1;
   }
   return m;
@@ -2515,7 +2517,7 @@ function dispLista(k){
   if(k === 'upgrade' || k === 'naousou'){
     let ini = Rg.ini, fim = Rg.fim, rot = Rg.rot;
     if(Rg.tudo){ const ms = cbDe('agendamentos').map(x => (x.dia || '').slice(0, 7)).filter(Boolean).sort(), m = ms[ms.length - 1]; if(!m) return L; ini = m + '-01'; fim = m + '-31'; rot = 'em ' + nomeMes(m); }
-    const doP = {}; for(const x of cbDe('agendamentos')){ if(!x.dia || x.dia < ini || x.dia > fim || !/finaliz/i.test(x.dados.status || '') || !/^s/i.test(x.dados.clube || '')) continue; const kk = normCab(x.dados.cliente || ''); if(kk) doP[kk] = (doP[kk] || 0) + 1; }
+    const doP = {}; for(const x of cbDe('agendamentos')){ if(!x.dia || x.dia < ini || x.dia > fim || !/finaliz/i.test(x.dados.status || '') || !/^s/i.test(x.dados.clube || '')) continue; const kk = normCab(nomeAg(x.dados.cliente)); if(kk) doP[kk] = (doP[kk] || 0) + 1; }
     const esc30 = Math.max(1, Math.round((diasEntre(ini, fim > h ? h : fim) + 1) / 30));
     for(const a of assin){ const n = doP[normCab(a.nome)] || 0;
       if(k === 'upgrade'){ const r = UPGRADE.find(u => u.de.test(a.plano || '') && n >= u.min * esc30); if(r) add({ nome: a.nome, tel: a.telefone, info: `${a.plano} · usou ${n} vezes ${rot}`, plano: nivelPlano(a.plano), novo: r.para, ord: -n }); }
@@ -2755,7 +2757,7 @@ function acoesHoje(){
     for(const x of cbDe('precancel').filter(x => /aguard/i.test(x.dados.status || '')).slice(0, 5)){ const tel = telDe(x.dados.nome);
       add({ k: 'pc|' + x.chave, cor: 'down', t: `${primeiro(x.dados.nome)} quer cancelar o VM Club`, s: `${x.dados.nome} · pediu o cancelamento${x.dia ? ' em ' + fmtData(x.dia) : ''}`, nome: x.dados.nome, tel, msg: `Olá, ${primeiro(x.dados.nome)}! Aqui é da VM Barbearia. Vi que você pediu para cancelar o VM Club. Aconteceu alguma coisa? Quero entender e, se der, resolver para você continuar com a gente.`, ver: ['vmclub', 'Ver'] }); }
     const falt = cbDe('agendamentos').filter(x => x.dia === ontem() && /faltou/i.test(x.dados.scli || ''));
-    if(falt.length) add({ k: 'faltas|' + ontem(), cor: 'down', t: `${falt.length} cliente${falt.length > 1 ? 's' : ''} faltaram ontem`, s: 'Remarcar: ' + falt.slice(0, 4).map(x => primeiro(x.dados.cliente)).join(', ') + (falt.length > 4 ? '…' : ''), ver: ['cashbarber', 'Ver'] });
+    if(falt.length) add({ k: 'faltas|' + ontem(), cor: 'down', t: `${falt.length} cliente${falt.length > 1 ? 's' : ''} faltaram ontem`, s: 'Remarcar: ' + falt.slice(0, 4).map(x => primeiro(nomeAg(x.dados.cliente))).join(', ') + (falt.length > 4 ? '…' : ''), ver: ['cashbarber', 'Ver'] });
     if(compOk && admin()){ const urg = comprasAbertas().filter(c => /urgente/i.test(c.urgencia || '')); for(const c of urg.slice(0, 3)) add({ k: 'cp|' + c.id, cor: 'down', t: c.descricao, s: `${c.tipo} · urgente${c.criado_nome ? ' · ' + c.criado_nome : ''}`, ver: ['comprar', 'Resolver'] }); }
     const atr = assin.filter(a => /atras/i.test(a.status)).length;
     if(atr) add({ k: 'inad|' + atr, cor: 'mid', t: `${atr} assinante${atr > 1 ? 's' : ''} com pagamento atrasado`, s: 'Mensagem de cobrança pronta no VM Club', ver: ['vmclub', 'Ver'], filtro: 'atrasados' });
@@ -2864,7 +2866,7 @@ function fichaHTML(nome, tel){
   const c = clientes.find(x => mesmo(x.nome, x.telefone));
   const a = assin.find(x => mesmo(x.nome, x.telefone));
   tel = tel || c?.telefone || a?.telefone || '';
-  const ag = cbDe('agendamentos').filter(x => normCab(x.dados.cliente || '') === n);
+  const ag = cbDe('agendamentos').filter(x => normCab(nomeAg(x.dados.cliente)) === n);
   const fin_ = ag.filter(x => /finaliz/i.test(x.dados.status || '')), falt = ag.filter(x => /faltou/i.test(x.dados.scli || '')), canc_ = ag.filter(x => /cancel/i.test(x.dados.status || '') && !/faltou/i.test(x.dados.scli || ''));
   const porMes = {}; for(const x of fin_) porMes[x.dia.slice(0, 7)] = (porMes[x.dia.slice(0, 7)] || 0) + 1;
   const prof = {}; for(const x of fin_) prof[x.dados.prof] = (prof[x.dados.prof] || 0) + 1;
@@ -3227,7 +3229,7 @@ function infoP(nome, P){
 let _agsCache = null, _agsN = -1;
 function agsFin(){
   const l = cbDe('agendamentos'); if(_agsCache && _agsN === l.length) return _agsCache;
-  const out = l.filter(x => /finaliz/i.test(x.dados.status || '') && x.dia && x.dados.cliente).map(x => ({ cli: normCab(x.dados.cliente), prof: canonBarb(x.dados.prof), dia: x.dia, club: /^s/i.test(String(x.dados.clube || '')) })).sort((a, b) => a.dia.localeCompare(b.dia));
+  const out = l.filter(x => /finaliz/i.test(x.dados.status || '') && x.dia && x.dados.cliente).map(x => ({ cli: normCab(nomeAg(x.dados.cliente)), prof: canonBarb(x.dados.prof), dia: x.dia, club: /^s/i.test(String(x.dados.clube || '')) })).sort((a, b) => a.dia.localeCompare(b.dia));
   _agsN = l.length; return _agsCache = out;
 }
 // voltou em até 40 dias: clientes atendidos pelo barbeiro (atendimentos de 40 a 130 dias atrás do fim do período)
@@ -3488,7 +3490,7 @@ function clubVendedor(P){
 // quem já tem horário marcado de hoje em diante (agenda do Cash Barber) não entra em ausentes (pedido 07/12)
 // quem tem horário de hoje em diante (pedido 08/12: "Felipe Afonso" marcado hoje ainda aparecia). Nome comparado sem acento, número, # e espaço duplo;
 // também casa quando um nome é o começo do outro (ex.: "Felipe Afonso" x "Felipe Afonso da Silva"), com pelo menos 2 palavras.
-function comHorarioFuturo(){ const h = hoje(), S = new Set(); for(const x of cbDe('agendamentos')){ if(x.dia >= h && !/cancel|finaliz/i.test(x.dados.status || '') && !/faltou|cancel/i.test(x.dados.scli || '')) S.add(nomeN(x.dados.cliente || '')); } S.delete('');
+function comHorarioFuturo(){ const h = hoje(), S = new Set(); for(const x of cbDe('agendamentos')){ if(x.dia >= h && !/cancel|finaliz/i.test(x.dados.status || '') && !/faltou|cancel/i.test(x.dados.scli || '')) S.add(nomeN(nomeAg(x.dados.cliente))); } S.delete('');
   const L = [...S]; S.tem = n => { const k = nomeN(n || ''); if(!k) return false; if(S.has(k)) return true; if(k.split(' ').length < 2) return false;
     return L.some(a => a.split(' ').length >= 2 && (a.startsWith(k + ' ') || k.startsWith(a + ' '))); }; return S; }
 function listaAusentes(){
