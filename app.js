@@ -1022,6 +1022,51 @@ const COTA = { Prime: 1, Black: 2 };
 const ST_IND = ['Veio','Contatado','Fechou plano','Não quis'];
 Object.assign(CLS, { Veio:'novo', 'Fechou plano':'ok', 'Não quis':'off' });
 const anoMes = () => hoje().slice(0,7);
+// ---- Importar a planilha de indicações que ele já usava (08/12): colunas NOME DO CLIENTE (quem indicou), CLIENTE INDICADO, TELEFONE, DATA VISITA, FECHOU PLANO? ----
+// convidado_tel é único no banco: irmãos com o mesmo telefone do pai ficam 'dup:<tel>:<n>', sem telefone 'sem:<n>'; telInd() devolve o número de verdade.
+const telInd = t => { t = String(t || ''); return t.startsWith('dup:') ? t.split(':')[1] || '' : t.startsWith('sem:') ? '' : t; };
+let impInd = null;
+function abrirImpInd(){
+  $('#frm').innerHTML = `<h2>Importar planilha de indicações</h2>
+    <p class="pf-sub">No Google Planilhas: Arquivo > Fazer download > Microsoft Excel (.xlsx). Depois escolha o arquivo aqui. Colunas lidas: nome do cliente (quem indicou), cliente indicado, telefone, data da visita e fechou plano. O que já estiver no app não duplica.</p>
+    <label>Arquivo (.xlsx ou .csv)<input type="file" id="indArq" accept=".xlsx,.xls,.csv"></label><div id="indPrev"></div>
+    <div class="acts"><button type="button" class="btn g" id="pfPdfX">Cancelar</button><button type="button" class="btn pr" id="indImpOk" disabled>Importar</button></div>`;
+  $('#indArq').onchange = e => { const f = e.target.files[0]; if(f) lerImpInd(f).catch(x => toast('Erro: ' + (x.message || x))); };
+  $('#dlg').showModal();
+}
+async function lerImpInd(f){
+  await carregaSheetJS(); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', raw: false });
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
+  const hi = rows.findIndex(r => r.some(c => /indicad/i.test(String(c)))); if(hi < 0) throw new Error('Não achei a coluna "Cliente indicado".');
+  const H = rows[hi].map(c => normCab(c)), col = f => H.findIndex(f);
+  const cA = col(h => /nome do cliente|quem indic|assinante/.test(h)), cI = col(h => /indicad/.test(h)), cT = col(h => /telefone|numero|celular|whats/.test(h)), cD = col(h => /data|dia|visita/.test(h)), cF = col(h => /fechou|plano/.test(h));
+  const h = hoje(), usados = new Set(indic.map(i => i.convidado_tel)), out = []; let ja = 0, n = 0;
+  for(const r of rows.slice(hi + 1)){
+    const conv = String(r[cI] || '').replace(/\s+/g, ' ').trim(); if(!conv) continue;
+    const ass = String(cA >= 0 ? r[cA] : '').replace(/\s+/g, ' ').trim(), telTxt = String(cT >= 0 ? r[cT] : '').trim(), dTxt = String(cD >= 0 ? r[cD] : '').trim(), fx = normCab(cF >= 0 ? r[cF] : '');
+    const md = dTxt.match(/(\d{1,2})\D(\d{1,2})(?:\D(\d{2,4}))?/); let dia = h;
+    if(md){ let a = md[3] ? +md[3] : +h.slice(0, 4); if(a < 100) a += 2000; dia = `${a}-${String(md[2]).padStart(2, '0')}-${String(md[1]).padStart(2, '0')}`; if(!md[3] && dia > h) dia = `${a - 1}${dia.slice(4)}`; }
+    const k = nomeN(conv); if(indic.some(i => nomeN(i.convidado_nome || '') === k && (i.dia === dia || telInd(i.convidado_tel) === normTel(telTxt)))){ ja++; continue; }
+    const dig = telTxt.replace(/\D/g, ''), tReal = dig.length >= 10 ? normTel(telTxt) : '';
+    let tel = tReal || `sem:${Date.now()}${n++}`; if(tReal && usados.has(tReal)) tel = `dup:${tReal}:${Date.now()}${n++}`; usados.add(tel);
+    const a = assin.find(x => nomeN(x.nome || '') === nomeN(ass)) || assin.find(x => { const p = nomeN(x.nome || ''), q = nomeN(ass); return q.split(' ').length >= 2 && (p.startsWith(q + ' ') || q.startsWith(p + ' ')); });
+    const fechou = /fechou/.test(fx) && !/^n\b|^n\/|nao/.test(fx), naoF = /^n\b|^n\/|nao/.test(fx);
+    out.push({ assinante_nome: ass || '(sem nome)', assinante_tel: a ? a.telefone || '' : '', assinante_plano: a ? a.plano || '' : '', convidado_nome: conv.slice(0, 120), convidado_tel: tel, dia, servico: '',
+      status: fechou ? 'Fechou plano' : naoF ? 'Não quis' : 'Veio', obs: (!tReal && telTxt ? 'Telefone na planilha: ' + telTxt + '. ' : '') + 'Importado da planilha de indicações.', liberado_por_dono: true, ...(fechou ? { fechou_em: dia + 'T12:00:00' } : {}) });
+  }
+  impInd = out;
+  const c = s => out.filter(x => x.status === s).length;
+  $('#indPrev').innerHTML = `<div class="kpis kpis-dlg"><div class="kpi"><strong>${out.length}</strong><span>novos</span><small>${ja} já estavam no app</small></div><div class="kpi"><strong>${c('Fechou plano')}</strong><span>fecharam plano</span></div><div class="kpi"><strong>${c('Não quis') + c('Veio')}</strong><span>não fecharam</span><small>${c('Veio')} sem resposta na planilha</small></div></div>
+    ${out.filter(x => !x.assinante_plano).length ? `<p class="count">${out.filter(x => !x.assinante_plano).length} de quem indicou não está na lista de assinantes ativos hoje (fica sem plano).</p>` : ''}`;
+  $('#indImpOk').disabled = !out.length;
+}
+async function salvaImpInd(btn){
+  if(!impInd || !impInd.length) return; btn.disabled = true; btn.textContent = 'Importando…';
+  const r = await sb.from('indicacoes').insert(impInd).select();
+  if(r.error){ btn.disabled = false; btn.textContent = 'Importar'; return toast('Erro: ' + r.error.message); }
+  indic = [...(r.data || []), ...indic].sort((a, b) => b.dia.localeCompare(a.dia)); toast(`${impInd.length} indicações importadas.`); impInd = null; filtroInd = 'todos'; $('#dlg').close(); render();
+}
+document.addEventListener('click', e => { const t = e.target.closest('#indImp,#indImpOk'); if(!t) return; if(t.id === 'indImp') abrirImpInd(); else salvaImpInd(t); });
 async function carregarIndic(){
   if(!gestao()) return;
   const [a, b, c] = await Promise.all([sb.from('indicacoes').select('*').order('dia', {ascending:false}).range(0, 1999), sb.from('config').select('*'), sb.from('club_historico').select('*').order('criado_em')]);
@@ -1043,11 +1088,11 @@ function indNaoAssin(){
   const casa = (k, ks) => ks.filter(a => a === k || (k.split(' ').length >= 2 && a.split(' ').length >= 2 && (a.startsWith(k + ' ') || k.startsWith(a + ' '))));
   const ks = Object.keys(vis);
   return indic.map(i => {
-    const k = nomeN(i.convidado_nome || ''), tel = String(i.convidado_tel || '').replace(/\D/g, '').slice(-9);
+    const k = nomeN(i.convidado_nome || ''), tel = String(telInd(i.convidado_tel)).replace(/\D/g, '').slice(-9);
     const fech = i.status === 'Fechou plano' || (k && assN.has(k)) || (tel.length >= 8 && assT.has(tel));
     const ds = new Set(); if(k) for(const a of casa(k, ks)) for(const d of vis[a]) if(d > i.dia) ds.add(d);
     const c = clientes.find(c => nomeN(c.nome || '') === k) || {};
-    return { i, fech, plano: i.plano_fechado || '', nome: i.convidado_nome, tel: i.convidado_tel || c.telefone || '', voltou: ds.size };
+    return { i, fech, plano: i.plano_fechado || '', nome: i.convidado_nome, tel: telInd(i.convidado_tel) || c.telefone || '', voltou: ds.size };
   }).filter(Boolean).sort((a, b) => b.i.dia.localeCompare(a.i.dia));
 }
 async function indXls(){
@@ -1092,11 +1137,11 @@ function viewIndic(){
   return cab + `<p class="lead">Prime traz <b>1 convidado por mês</b> e Black traz <b>2</b>. O convidado não pode ser cliente da casa nem ter vindo antes. Depois do serviço, a recepção chama para fechar o plano.</p>
   <div class="flow"><div><strong>${doMes.length}</strong><span>convidados este mês</span></div><div><strong>${aContatar.length}</strong><span>esperando contato</span></div><div><strong>${fech.length}</strong><span>fecharam plano (${conv}%)</span></div></div>
   <div class="regras"><div><b>Recompensa de quem indica</b><span>${esc(cfg.indic_recompensa || 'Ainda não definida')}</span></div><div><b>Oferta para o convidado fechar</b><span>${esc(cfg.indic_oferta || 'Ainda não definida')}</span></div>${admin() ? '<button class="btn g" type="button" id="indCfg">Definir</button>' : ''}</div>
-  <div class="busca"><button class="btn y" type="button" id="indNovo">+ Registrar convidado</button><button class="btn g" type="button" id="indXls">Planilha de indicados</button><button class="btn g" type="button" id="indPdf">PDF de indicados</button></div>
+  <div class="busca"><button class="btn y" type="button" id="indNovo">+ Registrar convidado</button>${admin() ? '<button class="btn g" type="button" id="indImp">Importar planilha</button>' : ''}<button class="btn g" type="button" id="indXls">Planilha de indicados</button><button class="btn g" type="button" id="indPdf">PDF de indicados</button></div>
   <div class="filt"><button data-find="contatar" aria-pressed="${filtroInd==='contatar'}">A contatar (${aContatar.length})</button><button data-find="contatados" aria-pressed="${filtroInd==='contatados'}">Contatados (${cont.length})</button><button data-find="fechou" aria-pressed="${filtroInd==='fechou'}">Fecharam (${fech.length})</button><button data-find="naoquis" aria-pressed="${filtroInd==='naoquis'}">Não quiseram</button><button data-find="todos" aria-pressed="${filtroInd==='todos'}">Todos (${indic.length})</button></div>
   <div class="list">${l.length ? l.slice(0,150).map(i => { const d = diasEntre(i.dia, hoje());
     return `<div class="cli"><button class="cli-main" type="button" data-ind="${esc(i.id)}"><h3>${esc(i.convidado_nome)}</h3>
-    <div class="meta"><span>Trazido por ${esc(i.assinante_nome)} (${esc(familia(i.assinante_plano))})</span><span>Veio ${d === 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`}</span>${i.convidado_tel ? `<span class="tel">${esc(fmtTel(i.convidado_tel))}</span>` : ''}${i.status==='Fechou plano' && i.plano_fechado ? `<span>Fechou ${esc(i.plano_fechado)}</span>` : ''}${i.status==='Fechou plano' && !i.recompensa_paga ? '<span style="color:var(--yel)">recompensa pendente</span>' : ''}</div>${i.obs ? `<p class="dt">${esc(i.obs)}</p>` : ''}</button>
+    <div class="meta"><span>Trazido por ${esc(i.assinante_nome)} (${esc(familia(i.assinante_plano))})</span><span>Veio ${d === 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`}</span>${telInd(i.convidado_tel) ? `<span class="tel">${esc(fmtTel(telInd(i.convidado_tel)))}</span>` : ''}${i.status==='Fechou plano' && i.plano_fechado ? `<span>Fechou ${esc(i.plano_fechado)}</span>` : ''}${i.status==='Fechou plano' && !i.recompensa_paga ? '<span style="color:var(--yel)">recompensa pendente</span>' : ''}</div>${i.obs ? `<p class="dt">${esc(i.obs)}</p>` : ''}</button>
     <div class="cli-acts">${chip(i.status)}${i.status !== 'Fechou plano' && i.status !== 'Não quis' ? `<button class="btn wa" type="button" data-msgind="${esc(i.id)}">WhatsApp</button>` : ''}</div></div>`; }).join('') : `<div class="empty">${filtroInd==='contatar' ? 'Ninguém esperando contato.' : 'Nenhum convidado aqui.'}</div>`}</div>
   <h2 class="s">Ranking de quem mais indica</h2>
   ${rk.length ? `<div class="rank">${rk.map((r,k) => `<div class="rk"><span class="pos">${k+1}º</span><span class="nm">${esc(r.nome)}<small>${esc(familia(r.plano))}</small></span><span class="v"><b>${r.fechou}</b> fecharam · ${r.total} trouxe${r.total>1?'ram':''}</span></div>`).join('')}</div>` : '<div class="empty">O ranking aparece quando os primeiros convidados forem registrados.</div>'}`;
@@ -1147,7 +1192,7 @@ async function salvarIndNovo(btn){
 function abrirInd(id){
   const i = indic.find(x => x.id === id); if(!i) return; indAtual = { ...i }; atual = null; cliAtual = null; cliMsg = null;
   $('#frm').innerHTML = `<h2>${esc(i.convidado_nome)}</h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">Trazido por ${esc(i.assinante_nome)} (${esc(i.assinante_plano)}) · veio em ${esc(fmtData(i.dia))}${i.servico ? ' · '+esc(i.servico) : ''}${i.convidado_tel ? ' · '+esc(fmtTel(i.convidado_tel)) : ''}${i.liberado_por_dono ? ' · liberado pelo dono' : ''}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">Trazido por ${esc(i.assinante_nome)} (${esc(i.assinante_plano)}) · veio em ${esc(fmtData(i.dia))}${i.servico ? ' · '+esc(i.servico) : ''}${telInd(i.convidado_tel) ? ' · '+esc(fmtTel(telInd(i.convidado_tel))) : ''}${i.liberado_por_dono ? ' · liberado pelo dono' : ''}</p>
   <div class="two"><label>Situação<select id="i-st">${ST_IND.map(x => `<option ${x===i.status?'selected':''}>${x}</option>`).join('')}</select></label>
   <label>Plano que fechou<select id="i-pl"><option value="">-</option>${['Start','Prime','Black'].map(x => `<option ${x===i.plano_fechado?'selected':''}>${x}</option>`).join('')}</select></label></div>
   <label class="chk"><input type="checkbox" id="i-rec" ${i.recompensa_paga ? 'checked' : ''}> Recompensa entregue para ${esc(primeiro(i.assinante_nome))}</label>
@@ -1175,11 +1220,11 @@ function abrirMsgInd(id){
   const i = indic.find(x => x.id === id); if(!i) return; atual = null; cliAtual = null; cliMsg = null; indAtual = i;
   const d = diasEntre(i.dia, hoje()), sug = d >= 12 ? 'lembrete' : d >= 2 ? 'oferta' : 'obrigado';
   const lista = [...MODELOS_IND].sort((x,y) => (y.id===sug) - (x.id===sug));
-  const c = { nome: i.convidado_nome, telefone: i.convidado_tel };
+  const c = { nome: i.convidado_nome, telefone: telInd(i.convidado_tel) };
   const fill = t => preenche(t.replace(/\{assinante\}/gi, primeiro(i.assinante_nome)).replace(/\{oferta\}/gi, cfg.indic_oferta ? ' Para quem veio como convidado: ' + cfg.indic_oferta + '.' : ''), c);
   $('#frm').innerHTML = `<h2>Mensagem para <span style="color:var(--teal)">${esc(primeiro(i.convidado_nome))}</span></h2>
   <p style="margin:0;color:var(--mut);font-size:13px">Veio há ${d} dia${d===1?'':'s'}, a convite de ${esc(i.assinante_nome)}.</p>
-  ${ultimoContatoTxt(i.convidado_tel)}<div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(c, fill(m.txt)))}" target="_blank" rel="noopener" data-fecha="1" data-indcont="${esc(i.id)}" ${lg('Convidado', m.nome, i.convidado_nome, i.convidado_tel)}><b>${esc(m.nome)}</b><span>${esc(fill(m.txt))}</span></a>`).join('')}</div>
+  ${ultimoContatoTxt(telInd(i.convidado_tel))}<div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(c, fill(m.txt)))}" target="_blank" rel="noopener" data-fecha="1" data-indcont="${esc(i.id)}" ${lg('Convidado', m.nome, i.convidado_nome, i.convidado_tel)}><b>${esc(m.nome)}</b><span>${esc(fill(m.txt))}</span></a>`).join('')}</div>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
 }
