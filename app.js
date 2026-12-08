@@ -1943,9 +1943,9 @@ async function tudo(tabela, sel = '*', ordem){
 }
 function equipe(){
   const secs = SECOES.filter(s => s[0] !== 'painel');
-  const opts = (p, attr) => `<select class="papel" ${attr}="${esc(p.id)}" aria-label="Perfil de ${esc(p.nome)}">${(eu.papel === 'dono' ? ['admin','recepcao','equipe'] : ['recepcao','equipe']).map(v => `<option value="${v}" ${p.papel === v ? 'selected' : ''}>${PAPEIS[v]}</option>`).join('')}</select>`;
+  const opts = (p, attr) => `<select class="papel" ${attr}="${esc(p.id)}" aria-label="Perfil de ${esc(p.nome)}">${(eu.papel === 'dono' ? ['dono','admin','recepcao','equipe'] : ['recepcao','equipe']).map(v => `<option value="${v}" ${p.papel === v ? 'selected' : ''}>${PAPEIS[v]}</option>`).join('')}</select>`;
   const cartao = p => {
-    const dono = p.papel === 'dono', adm = dono || p.papel === 'admin', ac = acessosDe(p), custom = Array.isArray(p.acessos), mexe = !dono && p.id !== eu.id && !(p.papel === 'admin' && eu.papel !== 'dono');
+    const dono = p.papel === 'dono', adm = dono || p.papel === 'admin', ac = acessosDe(p), custom = Array.isArray(p.acessos), mexe = p.id !== eu.id && (!dono || eu.papel === 'dono') && !(p.papel === 'admin' && eu.papel !== 'dono'); // dono pode dar ou tirar a função de dono de outra pessoa (pedido 08/12)
     return `<div class="pc"><div class="pc-top"><div class="pc-nome"><b>${esc(p.nome)}</b>${chip(PAPEIS[p.papel] || 'Barbeiro')}${p.id === eu.id ? '<small>você</small>' : ''}</div>
       ${mexe ? `<div class="pc-acts">${opts(p, 'data-papel')}<button class="btn g" type="button" data-bloq="${esc(p.id)}">Bloquear</button></div>` : ''}</div>
       ${adm ? `<p class="pc-info">${dono ? 'Dono' : 'Admin'}: vê e mexe em tudo, inclusive Financeiro, Equipe e Administração.</p>`
@@ -5807,7 +5807,8 @@ document.addEventListener('change', e => { if(e.target.id === 'finDe' || e.targe
 document.addEventListener('change', e => { if(e.target.id === 'relData'){ relData = e.target.value || hoje(); render(); } if(e.target.id === 'relPessoa'){ relPessoa = e.target.value; } });
 document.addEventListener('change', e => { if(e.target.id === 'novDe' || e.target.id === 'novAte'){ novDe = $('#novDe').value; novAte = $('#novAte').value; if(novDe && novAte) render(); } });
 document.addEventListener('change', e => { const sel = e.target.closest('select[data-papel]'); if(!sel) return;
-  mudaPerfil(sel.dataset.papel, {papel: sel.value, acessos: null}, 'Perfil atualizado'); });
+  if(sel.value === 'dono' && !confirm('Dar a função de DONO para essa pessoa? Ela vai ver e mexer em tudo, igual a você: Financeiro, Fluxo de caixa, Contas a pagar, comissões e a Equipe.')){ render(); return; }
+  mudaPerfil(sel.dataset.papel, {papel: sel.value, acessos: null}, sel.value === 'dono' ? 'Agora essa pessoa é dono também' : 'Perfil atualizado'); });
 document.addEventListener('click', e => { if(e.target.closest('a[data-fecha]')) setTimeout(() => $('#dlg').close(), 300); });
 document.addEventListener('click', e => { const a = e.target.closest('a[data-lo]'); if(a) registraContato(a.dataset.lo, a.dataset.lt, a.dataset.ln, a.dataset.lp); });
 document.addEventListener('click', e => { const a = e.target.closest('a[data-indcont]'); if(!a) return; const i = indic.find(x => x.id === a.dataset.indcont); if(!i) return;
