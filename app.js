@@ -44,6 +44,7 @@ const ICONES = {
   financeiro:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
   hoje:'<path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/>',
   bold:'<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"/>',
+  agenda:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M7 13h4M7 17h7"/>',
   cashbarber:'<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
   comissoes:'<rect x="3" y="6" width="18" height="12" rx="1"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
@@ -67,7 +68,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','painel','contas','equipe','importar','novos','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold'];
+const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold'];
 let items = [], perfis = [], eu = null, tab = 'hoje', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -217,6 +218,7 @@ function tabs(){
   add('possiveis', 'Possíveis assinantes', 0);
   add(['vmclub','indicacoes'], 'VM Club', assin.filter(a => /atras/i.test(a.status)).length + (indOk ? indic.filter(i => i.status === 'Veio').length : 0));
   G('Dia a dia');
+  if(gestao()) add('agenda', 'Agenda', 0);
   const r = gestao() && rotinaOk && tarefas.length ? resumoDia(hoje()) : null; add('rotina', 'Rotina da recepção', r ? r.total - r.feitas : 0);
   add('comprar', 'Comprar e consertar', compOk && admin() ? comprasAbertas().length : 0);
   add(ORDER, 'Ideias e reuniões', items.filter(x => ORDER.includes(x.secao) && pode(x.secao) && x.secao !== 'mensagens' && aberto(x)).length, 'ideias');
@@ -319,11 +321,12 @@ function render(){
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
+  if(tab === 'agenda' && gestao()){ const sg = agSeg(agDia); if(!agCarr[sg] || Date.now() - agCarr[sg] > 5 * 60000) carregarAgenda(sg).then(render); if(!barbsCarr){ barbsCarr = true; carregarBarbs().then(render); } }
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'disparos' || tab === 'ausentes' || tab === 'possiveis' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'disparos' || tab === 'ausentes' || tab === 'possiveis' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -641,7 +644,7 @@ async function confirmaImportacao(btn){
 /* ================= ASSINANTES VM CLUB ================= */
 let canc = [], cancOk = true, cancAtual = null;
 let assin = [], assinOk = true, filtroClub = 'atrasados', buscaClub = '', modoArquivo = 'clientes', impClub = null;
-const ACESSO_GESTAO = ['vmclub','indicacoes','rotina','novos','importar','gestaodono','cashbarber'];
+const ACESSO_GESTAO = ['agenda','vmclub','indicacoes','rotina','novos','importar','gestaodono','cashbarber'];
 const gestao = () => !!eu && (admin() || eu.papel === 'recepcao' || (Array.isArray(eu.acessos) && eu.acessos.some(k => ACESSO_GESTAO.includes(k))));
 const moeda0 = v => 'R$ ' + Math.round(Number(v||0)).toLocaleString('pt-BR');
 const moeda = v => Number(v||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
@@ -1758,10 +1761,10 @@ async function salvarNovo(b){
 /* ================= PERFIS E PERMISSÕES ================= */
 const PAPEIS = { dono:'Dono', admin:'Admin', recepcao:'Recepção', equipe:'Barbeiro' };
 const SECOES = [['painel','Dashboard'],['gestaodono','Gestão do dono'],['metas','Metas do mês'], ...ORDER.map(k => [k, SEC[k].nome]),
-  ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['disparos','Mensagens'],['ausentes','Clientes ausentes'],['possiveis','Possíveis assinantes'],['caixa','Lançar entradas e saídas'],['servicos','Serviços e preços'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
+  ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['disparos','Mensagens'],['ausentes','Clientes ausentes'],['possiveis','Possíveis assinantes'],['caixa','Lançar entradas e saídas'],['servicos','Serviços e preços'],['agenda','Agenda'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
   ['vmclub','Assinantes VM Club'],['indicacoes','Indicações VM Club'],['cashbarber','Cash Barber'],['bold','Robô Bold'],['financeiro','Financeiro'],['importar','Importar planilhas']];
 const PADRAO_ACESSO = {
-  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','disparos','ausentes','possiveis','caixa','servicos','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
+  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','disparos','ausentes','possiveis','caixa','servicos','agenda','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
   equipe: ['painel',...ORDER,'espera','clientes','comprar']
 };
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
@@ -2957,7 +2960,7 @@ function viewHoje(){
   const kpis = [];
   if(gestao()){
     const falt = cbDe('agendamentos').filter(x => x.dia === ontem() && /faltou/i.test(x.dados.scli || '')).length, pc = cbDe('precancel').filter(x => /aguard/i.test(x.dados.status || '')).length, agH = cbDe('agendamentos').filter(x => x.dia === hoje() && !/cancel/i.test(x.dados.status || '')).length;
-    kpis.push(['down', falt, 'faltaram ontem', 'cashbarber'], ['mid', pc, 'querem cancelar o Club', 'vmclub'], ['up', agH || '–', 'agendados hoje', 'cashbarber']);
+    kpis.push(['down', falt, 'faltaram ontem', 'cashbarber'], ['mid', pc, 'querem cancelar o Club', 'vmclub'], ['up', agH || '–', 'agendados hoje', 'agenda']);
     if(rotinaOk && tarefas.length){ const r = resumoDia(hoje()); kpis.push(['', `${r.feitas}/${r.total}`, 'tarefas da rotina', 'rotina']); }
   }
   const btnZap = a => a.tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: a.tel }, a.msg))}" target="_blank" rel="noopener" data-hojezap="${esc(a.k)}" data-hojenome="${esc(primeiro(a.nome))}" ${lg('Hoje', a.t.slice(0, 40), a.nome, a.tel)}>WhatsApp</a>` : '';
@@ -3000,7 +3003,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
@@ -3015,6 +3018,134 @@ function barraCel(){
   const grupoDe = k => (GRUPOS_SUB.find(g => g.includes(k)) || [k])[0];
   return l.map(([k, n]) => `<button type="button" data-tab="${k}" ${grupoDe(tab) === grupoDe(k) || tab === k ? 'aria-current="page"' : ''}>${IC(ICONES[k] || ICONES.painel || '')}<span>${n}</span></button>`).join('') + `<button type="button" id="barraMais">${IC('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')}<span>Mais</span></button>`;
 }
+
+/* ================= AGENDA (lê os agendamentos que o robô Bold baixa do Cash Barber; sem R$) ================= */
+// Cash Barber não tem API: a agenda mostra o que o Bold importou (Relatório 03). Duração não vem no relatório: cada horário ocupa 30 min.
+let agDia = hoje(), agModo = 'dia', agBarb = '', agFiltro = 'todos', agCanc = false, agLin = {}, agCarr = {}, agPronto = {}, agErro = '';
+const AG_SEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const agSeg = d => { const w = new Date(d + 'T12:00').getDay(); return addDias(d, -(w === 0 ? 6 : w - 1)); };
+const agHora = x => String(x.dados.dh || '').slice(11, 16) || '00:00';
+const agMin = h => (+h.slice(0, 2)) * 60 + (+h.slice(3, 5) || 0);
+const agHH = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const agProf = p => { const n = canonBarb(p); return /^vin[ií]cius\b/i.test(n) ? 'Vinicius' : n; };
+// situação de cada horário: cor e texto (o que a recepção precisa saber de bate-olho)
+function agSit(x){
+  const st = x.dados.status || '', sc = x.dados.scli || '';
+  if(/faltou/i.test(sc)) return { k: 'ft', t: 'Faltou' };
+  if(/cancel/i.test(st) || /cancel/i.test(sc)) return { k: 'cn', t: 'Cancelado' };
+  if(/finaliz/i.test(st)) return { k: 'fi', t: 'Atendido' };
+  if(/confirm/i.test(sc)) return { k: 'ok', t: 'Confirmado' };
+  if(/enviado/i.test(sc)) return { k: 'env', t: 'Mensagem enviada' };
+  return { k: 'ag', t: 'Não confirmado' };
+}
+const agClub = x => /^s/i.test(x.dados.clube || '');
+async function carregarAgenda(seg){
+  if(agCarr[seg] && Date.now() - agCarr[seg] < 5 * 60000) return; agCarr[seg] = Date.now();
+  const r = await sb.from('cb_registros').select('chave,dia,dados,importado_em').eq('tipo', 'agendamentos').gte('dia', seg).lte('dia', addDias(seg, 6)).range(0, 2999);
+  if(r.error){ agPronto[seg] = true; agErro = r.error.message; return; }
+  agErro = ''; for(const k of Object.keys(agLin)) if(agLin[k].dia >= seg && agLin[k].dia <= addDias(seg, 6)) delete agLin[k];
+  for(const x of r.data) agLin[x.chave] = x; agPronto[seg] = true;
+}
+const agDoDia = d => Object.values(agLin).filter(x => x.dia === d);
+function agCols(lista){
+  const S = new Set(lista.map(x => agProf(x.dados.prof)).filter(Boolean));
+  for(const b of barbs) if(b.ativo !== false && b.perf_aparece !== false) S.add(b.nome);
+  if(!barbs.length) BARB_OFICIAIS.forEach(n => S.add(n));
+  return [...S].filter(n => n !== 'Vinicius' || lista.some(x => agProf(x.dados.prof) === 'Vinicius')).sort((a, b) => (a === 'Vinicius') - (b === 'Vinicius') || a.localeCompare(b, 'pt-BR'));
+}
+function agPassa(x){
+  const s = agSit(x).k;
+  if(agFiltro === 'club') return agClub(x) && s !== 'cn';
+  if(agFiltro === 'avulso') return !agClub(x) && s !== 'cn';
+  if(agFiltro === 'naoconf') return s === 'ag' || s === 'env';
+  if(agFiltro === 'fi') return s === 'fi';
+  if(agFiltro === 'ft') return s === 'ft';
+  if(agFiltro === 'cn') return s === 'cn';
+  return s !== 'cn' || agCanc;
+}
+function agZap(x){
+  const nome = nomeAg(x.dados.cliente), tel = telPorNome(nome); if(!tel) return '';
+  const quando = x.dia === hoje() ? 'hoje' : x.dia === addDias(hoje(), 1) ? 'amanhã' : AG_SEM[new Date(x.dia + 'T12:00').getDay()].toLowerCase() + ' (' + fmtData(x.dia).slice(0, 5) + ')';
+  const txt = `Olá, ${primeiro(nome)}! Aqui é da VM BARBEARIA. Passando para confirmar seu horário ${quando} às ${agHora(x)} com ${agProf(x.dados.prof)}. Podemos confirmar?`;
+  return `<a class="btn ag-zap" href="${esc(waTxt({ telefone: tel }, txt))}" target="_blank" rel="noopener" ${lg('Agenda', 'Confirmar horário', nome, tel)} title="Confirmar pelo WhatsApp">Confirmar</a>`;
+}
+function agCard(x){
+  const s = agSit(x), nome = nomeAg(x.dados.cliente) || 'Cliente', tel = telPorNome(nome), fut = x.dia > hoje() || (x.dia === hoje() && agMin(agHora(x)) >= new Date().getHours() * 60 + new Date().getMinutes() - 30);
+  return `<div class="ag-c ag-${s.k}" data-ficha="${esc(nome)}" data-fichatel="${esc(tel)}" role="button" tabindex="0" title="${esc(nome)} · ${esc(s.t)}">
+    <div class="ag-c1"><b>${esc(agHora(x))}</b>${agClub(x) ? '<span class="ag-club">Club</span>' : ''}</div>
+    <div class="ag-nm">${esc(nome)}</div>
+    <div class="ag-c2"><span>${esc(s.t)}${/recep/i.test(x.dados.origem || '') ? ' · recepção' : /app/i.test(x.dados.origem || '') ? ' · app' : ''}</span>${fut && (s.k === 'ag' || s.k === 'env') ? agZap(x) : ''}</div></div>`;
+}
+function agNav(){
+  const d = new Date(agDia + 'T12:00'), seg = agSeg(agDia);
+  const tit = agModo === 'dia' ? `${['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'][d.getDay()]}, <em>${d.getDate()} ${(m => m.charAt(0).toUpperCase() + m.slice(1))(nomeMes(agDia.slice(0, 7)))}.</em> ${d.getFullYear()}`
+    : `Semana de <em>${fmtData(seg).slice(0, 5)}</em> a ${fmtData(addDias(seg, 6)).slice(0, 5)}`;
+  return `<div class="ag-nav"><h2>${tit}</h2><div class="ag-navb">
+    <button type="button" class="btn g" data-agpasso="-1" aria-label="Anterior">‹</button>
+    <button type="button" class="btn g" data-agpasso="0">Hoje</button>
+    <button type="button" class="btn g" data-agpasso="1" aria-label="Próximo">›</button>
+    <input type="date" id="agData" value="${esc(agDia)}" aria-label="Escolher dia">
+    <div class="filt ag-modo"><button type="button" data-agmodo="dia" aria-pressed="${agModo === 'dia'}">Dia</button><button type="button" data-agmodo="semana" aria-pressed="${agModo === 'semana'}">Semana</button></div></div></div>`;
+}
+function viewAgenda(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Horários do Cash Barber</p><h1>Agenda</h1></div></div>${brush}`;
+  if(!gestao()) return cab + '<div class="empty">A agenda é da recepção e do dono.</div>';
+  if(!cbOk) return cab + `<div class="empty">Falta preparar o banco dos relatórios do Cash Barber (schema-cashbarber.sql).</div>`;
+  const seg = agSeg(agDia);
+  if(!agPronto[seg]) return cab + agNav() + '<div class="empty">Carregando a agenda…</div>';
+  if(agErro) return cab + agNav() + `<div class="empty">Não deu para carregar: ${esc(agErro)}</div>`;
+  const semana = Object.values(agLin).filter(x => x.dia >= seg && x.dia <= addDias(seg, 6));
+  const ult = semana.reduce((m, x) => x.importado_em > m ? x.importado_em : m, '');
+  const rodape = `<p class="count ag-rod">${ult ? `Atualizado em ${new Date(ult).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} pelo robô Bold.` : ''} Quem marca, remarca ou cancela continua sendo o Cash Barber; aqui aparece depois da próxima atualização${admin() ? ' (ou use "Atualizar planilhas agora" no Dashboard)' : ''}. Toque num cliente para ver a ficha.</p>`;
+  return cab + agNav() + (agModo === 'semana' ? agSemana(semana, seg) : agDiaView(agDoDia(agDia))) + rodape;
+}
+function agDiaView(lista){
+  const ativos = lista.filter(x => agSit(x).k !== 'cn'), n = k => lista.filter(x => agSit(x).k === k).length;
+  const K = [['todos', ativos.length, 'agendamentos', ''], ['club', ativos.filter(agClub).length, 'com VM Club', 'up'], ['avulso', ativos.filter(x => !agClub(x)).length, 'sem Club', ''],
+    ['naoconf', n('ag') + n('env'), 'não confirmados', 'mid'], ['fi', n('fi'), 'atendidos', 'up'], ['ft', n('ft'), 'faltaram', 'down'], ['cn', n('cn'), 'cancelados', '']];
+  const kp = `<div class="hj-kpis ag-kpis">${K.map(([k, v, t, c]) => `<button type="button" class="hj-k ${c ? 'hj-k-' + c : ''}" data-agfil="${k}" aria-pressed="${agFiltro === k}"><strong>${v}</strong><span>${t}</span></button>`).join('')}</div>`;
+  let cols = agCols(lista); const barbsF = `<div class="filt ag-bf"><button type="button" data-agb="" aria-pressed="${!agBarb}">Todos</button>${cols.map(c => `<button type="button" data-agb="${esc(c)}" aria-pressed="${agBarb === c}">${esc(c)}</button>`).join('')}</div>`;
+  if(agBarb) cols = cols.filter(c => c === agBarb);
+  const vis = lista.filter(agPassa);
+  if(!lista.length) return kp + barbsF + `<div class="empty">Nenhum agendamento importado para este dia.${agDia > hoje() ? '<br>Se já tem cliente marcado, o robô ainda não trouxe os próximos dias do Cash Barber.' : ''}</div>`;
+  const mins = vis.map(x => agMin(agHora(x))), ini = Math.min(9 * 60, ...mins.map(m => m - m % 30)), fim = Math.max(20 * 60, ...mins.map(m => m - m % 30 + 30));
+  const slots = []; for(let m = ini; m < fim; m += 30) slots.push(m);
+  const agora = agDia === hoje() ? new Date().getHours() * 60 + new Date().getMinutes() : -1;
+  const porC = {}; for(const c of cols){ const l = lista.filter(x => agProf(x.dados.prof) === c); porC[c] = { l, at: l.filter(x => agSit(x).k !== 'cn'), vis: l.filter(agPassa) }; }
+  const vg = c => vagasDe(c);
+  const head = cols.map(c => { const a = porC[c].at, mm = a.map(x => agMin(agHora(x))), oc = vg(c) ? Math.round(a.length / vg(c) * 100) : null;
+    return `<div class="ag-h"><b>${esc(c)}</b><small>${a.length} agend.${oc !== null ? ` · ${oc}% ocupado` : ''}</small>${mm.length ? `<small>${agHH(Math.min(...mm))} às ${agHH(Math.max(...mm) + 30)}</small>` : '<small>sem horários</small>'}${oc !== null ? `<i class="ag-oc"><i style="width:${Math.min(100, oc)}%" class="${oc >= 85 ? 'up' : oc >= 50 ? 'mid' : 'down'}"></i></i>` : ''}</div>`; }).join('');
+  const linhas = slots.map(m => {
+    const cel = cols.map(c => { const a = porC[c].at.map(x => agMin(agHora(x))), q = porC[c].vis.filter(x => { const t = agMin(agHora(x)); return t >= m && t < m + 30; });
+      const livre = !q.length && a.length && m > Math.min(...a) && m < Math.max(...a) && !porC[c].at.some(x => { const t = agMin(agHora(x)); return t < m && t + 30 > m; });
+      return `<div class="ag-cel${livre && agFiltro === 'todos' ? ' ag-livre' : ''}">${q.sort((a, b) => agHora(a).localeCompare(agHora(b))).map(agCard).join('')}${livre && agFiltro === 'todos' ? '<span>livre</span>' : ''}</div>`; }).join('');
+    return `<div class="ag-t${agora >= m && agora < m + 30 ? ' ag-agora' : ''}">${agHH(m)}</div>${cel}`; }).join('');
+  const leg = `<p class="ag-leg"><span class="ag-ok">Confirmado</span><span class="ag-env">Mensagem enviada</span><span class="ag-ag">Não confirmado</span><span class="ag-fi">Atendido</span><span class="ag-ft">Faltou</span>${agFiltro === 'todos' ? `<label><input type="checkbox" id="agCanc" ${agCanc ? 'checked' : ''}> mostrar cancelados</label>` : ''}</p>`;
+  return kp + barbsF + leg + `<div class="ag-wrap"><div class="ag-grid" style="grid-template-columns:58px repeat(${cols.length},minmax(150px,1fr))"><div class="ag-h ag-h0"></div>${head}${linhas}</div></div>`;
+}
+function agSemana(semana, seg){
+  const dias = []; for(let i = 0; i < 7; i++){ const d = addDias(seg, i); if(i < 6 || semana.some(x => x.dia === d)) dias.push(d); }
+  const at = semana.filter(x => agSit(x).k !== 'cn'), cols = agCols(semana);
+  const cel = (l, d) => { const n = l.length, nc = l.filter(x => ['ag', 'env'].includes(agSit(x).k)).length, ft = l.filter(x => agSit(x).k === 'ft').length;
+    return `<button type="button" class="ag-sc${d === hoje() ? ' ag-hoje' : ''}" data-agir="${d}"><b>${n || '–'}</b>${nc && d >= hoje() ? `<small class="t-mid">${nc} não conf.</small>` : ''}${ft ? `<small class="t-down">${ft} falta${ft > 1 ? 's' : ''}</small>` : ''}</button>`; };
+  const linhas = cols.map(c => `<div class="ag-sb">${esc(c)}</div>${dias.map(d => cel(at.filter(x => x.dia === d && agProf(x.dados.prof) === c), d)).join('')}<div class="ag-st">${at.filter(x => agProf(x.dados.prof) === c).length}</div>`).join('');
+  const tot = `<div class="ag-sb"><b>Total</b></div>${dias.map(d => `<div class="ag-st">${at.filter(x => x.dia === d).length}</div>`).join('')}<div class="ag-st"><b>${at.length}</b></div>`;
+  const cab = `<div class="ag-sh"></div>${dias.map(d => `<button type="button" class="ag-sh${d === hoje() ? ' ag-hoje' : ''}" data-agir="${d}">${AG_SEM[new Date(d + 'T12:00').getDay()]} <b>${fmtData(d).slice(0, 5)}</b></button>`).join('')}<div class="ag-sh">Semana</div>`;
+  const nc = at.filter(x => x.dia >= hoje() && ['ag', 'env'].includes(agSit(x).k)).length;
+  return `<div class="hj-kpis ag-kpis"><div class="hj-k"><strong>${at.length}</strong><span>agendamentos na semana</span></div><div class="hj-k hj-k-up"><strong>${at.filter(agClub).length}</strong><span>com VM Club</span></div><div class="hj-k hj-k-mid"><strong>${nc}</strong><span>ainda não confirmados</span></div><div class="hj-k hj-k-down"><strong>${at.filter(x => agSit(x).k === 'ft').length}</strong><span>faltaram</span></div></div>
+  ${semana.length ? `<div class="ag-wrap"><div class="ag-sem" style="grid-template-columns:130px repeat(${dias.length},minmax(84px,1fr)) 80px">${cab}${linhas}${tot}</div></div><p class="count">Toque num dia para abrir a agenda detalhada.</p>` : '<div class="empty">Nenhum agendamento importado nesta semana.</div>'}`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-agpasso],[data-agmodo],[data-agfil],[data-agb],[data-agir]'); if(!t) return;
+  if(t.dataset.agpasso !== undefined){ const p = +t.dataset.agpasso; agDia = !p ? hoje() : addDias(agDia, p * (agModo === 'semana' ? 7 : 1)); if(agModo === 'dia' && p && new Date(agDia + 'T12:00').getDay() === 0 && !agDoDia(agDia).length) agDia = addDias(agDia, p); }
+  if(t.dataset.agmodo) agModo = t.dataset.agmodo;
+  if(t.dataset.agfil) agFiltro = agFiltro === t.dataset.agfil ? 'todos' : t.dataset.agfil;
+  if(t.dataset.agb !== undefined) agBarb = t.dataset.agb;
+  if(t.dataset.agir){ agDia = t.dataset.agir; agModo = 'dia'; }
+  render();
+});
+document.addEventListener('change', e => { if(e.target.id === 'agData' && e.target.value){ agDia = e.target.value; render(); } if(e.target.id === 'agCanc'){ agCanc = e.target.checked; render(); } });
+document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.classList && e.target.classList.contains('ag-c')) e.target.click(); });
 
 /* ================= FICHA COMPLETA DO CLIENTE (tudo de uma pessoa num lugar só, sem R$) ================= */
 let fichaAtual = null;
