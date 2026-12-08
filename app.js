@@ -68,7 +68,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold'];
+const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold'];
 let items = [], perfis = [], eu = null, tab = 'hoje', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -212,7 +212,7 @@ function tabs(){
   add('hoje', 'Hoje', nHoje);
   add(admin() ? ['painel','gestaodono','metas'] : ['painel','metas'], 'Dashboard', 0, 'painel');
   G('Clientes');
-  add(['clientes','espera','novos'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
+  add(['clientes','espera','novos','pesquisa'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
   add('disparos', 'Mensagens', 0);
   add('ausentes', 'Clientes ausentes', 0);
   add('possiveis', 'Possíveis assinantes', 0);
@@ -319,14 +319,15 @@ function render(){
   if(tab === 'possiveis' && gestao() && !cbCarr){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
+  if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'agenda' && gestao()){ const sg = agSeg(agDia); if(!agCarr[sg] || Date.now() - agCarr[sg] > 5 * 60000) carregarAgenda(sg).then(render); if(!barbsCarr){ barbsCarr = true; carregarBarbs().then(render); } }
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'disparos' || tab === 'ausentes' || tab === 'possiveis' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'disparos' || tab === 'ausentes' || tab === 'possiveis' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -644,7 +645,7 @@ async function confirmaImportacao(btn){
 /* ================= ASSINANTES VM CLUB ================= */
 let canc = [], cancOk = true, cancAtual = null;
 let assin = [], assinOk = true, filtroClub = 'atrasados', buscaClub = '', modoArquivo = 'clientes', impClub = null;
-const ACESSO_GESTAO = ['agenda','vmclub','indicacoes','rotina','novos','importar','gestaodono','cashbarber'];
+const ACESSO_GESTAO = ['agenda','vmclub','indicacoes','rotina','novos','pesquisa','importar','gestaodono','cashbarber'];
 const gestao = () => !!eu && (admin() || eu.papel === 'recepcao' || (Array.isArray(eu.acessos) && eu.acessos.some(k => ACESSO_GESTAO.includes(k))));
 const moeda0 = v => 'R$ ' + Math.round(Number(v||0)).toLocaleString('pt-BR');
 const moeda = v => Number(v||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
@@ -1737,9 +1738,15 @@ function abrirNovo(id){
   <p style="margin:0;color:var(--mut);font-size:13px">1º atendimento ${esc(fmtData(n.primeiro_atendimento))}${n.telefone ? ' · ' + esc(fmtTel(n.telefone)) : ''} · ${a ? 'assinante ' + esc(familia(a.plano)) : 'ainda não é assinante'}</p>
   <div class="two"><label>Quem atendeu<input id="n-barb" list="barbs" maxlength="60" value="${esc(n.barbeiro)}" placeholder="Nome do barbeiro"></label><label>1º atendimento<input id="n-dia" type="date" value="${esc(n.primeiro_atendimento || '')}" max="${hoje()}"></label></div>
   <datalist id="barbs">${barbeirosLista().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+  ${pesqNovoHtml(n)}
   <label>Anotações<textarea id="n-obs" rows="3" placeholder="Ex.: gostou do degradê, quer voltar a cada 15 dias">${esc(n.obs)}</textarea></label>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="novo-ok">Salvar</button></div></div>`;
   $('#dlg').showModal();
+}
+function pesqNovoHtml(n){
+  const c = pesqConv.find(x => x.novo_id === n.id), r = c ? pesqResp.find(x => x.token === c.token) : (n.telefone ? pesqResp.find(x => !x.token && x.telefone && tel9(x.telefone) === tel9(n.telefone)) : null);
+  if(!r) return c ? '<p class="pq-dica">Pesquisa enviada, ainda sem resposta.</p>' : '';
+  const i = pesqInfo(r); return `<div class="pq-ficha"><b>Pesquisa: ${esc(VM_PESQ.DESTINOS[i.destino].nome)}${i.plano ? ' · VM Club ' + esc(i.plano) : ''}${i.extra ? ' · Oferecer extra' : ''}</b><div class="pq-res">${pesqResumo(r)}</div></div>`;
 }
 function abrirMsgNovo(id){
   const n = novos.find(x => x.id === id); if(!n) return; cliMsg = null; cliAtual = null; atual = null;
@@ -1758,13 +1765,156 @@ async function salvarNovo(b){
   Object.assign(novoAtual, r.data[0]); novoAtual = null; $('#dlg').close(); toast('Salvo'); render();
 }
 
+/* ================= PESQUISA DO CLIENTE NOVO (08/12, pedido dele): link público + respostas com o que fazer + editar perguntas ================= */
+let pesqResp = [], pesqConv = [], pesqOk = true, pesqCarr = false, pesqIndo = false, pesqAba = 'respostas', pesqFiltro = 'fazer', pesqQ = null, pesqQi = -1, pesqTok = {};
+async function carregarPesq(){
+  const [a, b] = await Promise.all([sb.from('pesquisa_respostas').select('*').order('criado_em', { ascending: false }).range(0, 1999), sb.from('pesquisa_convites').select('*').order('criado_em', { ascending: false }).range(0, 3999)]);
+  if(a.error || b.error){ pesqOk = false; return; } pesqOk = true; pesqResp = a.data || []; pesqConv = b.data || [];
+}
+const pesqPerg = () => VM_PESQ.lerPerguntas(cfg && cfg.pesquisa_perguntas);
+const pesqBase = () => location.origin + '/pesquisa/';
+const pesqLink = tok => pesqBase() + (window.VM_DEMO || tok ? '?' : '') + (tok ? 'c=' + tok : '') + (window.VM_DEMO ? (tok ? '&' : '') + 'demo=1' : '');
+const pesqNovoToken = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = new Uint32Array(10); crypto.getRandomValues(r); return [...r].map(x => A[x % A.length]).join(''); };
+const tel9 = t => soDig(t).slice(-9);
+const tel55 = t => { const d = soDig(t); return d && d.length <= 11 ? '55' + d : d; };
+function pesqInfo(x){
+  const d = VM_PESQ.destino(x.perguntas || pesqPerg(), x.respostas || {}); if(x.telefone && soDig(x.telefone).length <= 11) x.telefone = tel55(x.telefone);
+  const nv = x.token ? novos.find(n => (pesqConv.find(c => c.token === x.token) || {}).novo_id === n.id) : (x.telefone ? novos.find(n => n.telefone && tel9(n.telefone) === tel9(x.telefone)) : null);
+  const barbeiro = x.barbeiro || (nv && nv.barbeiro) || '', base = (nv && nv.primeiro_atendimento) || String(x.criado_em || '').slice(0, 10);
+  return { ...d, barbeiro, nv, chamarEm: base ? addDias(base, 25) : '' };
+}
+const PESQ_MSG = {
+  plano: (x, i) => { const f = i.plano.split(' ')[0], inc = PLANO_INCLUI[f]; return `Olá, ${primeiro(x.nome)}! Aqui é da VM BARBEARIA. Obrigado por responder nossa pesquisa! Como você corta com frequência, o VM Club ${i.plano} combina muito com você${inc ? ': ' + inc : ''}. Quer que eu te explique como funciona?`; },
+  chamar: (x) => comLink(`Olá, ${primeiro(x.nome)}! Aqui é da VM BARBEARIA. Obrigado por responder nossa pesquisa! Já está chegando a hora do próximo corte. Quer deixar seu horário marcado?`),
+  atencao: (x) => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Vi sua resposta na nossa pesquisa e quero muito entender o que podemos melhorar. Posso te ligar rapidinho?`
+};
+const pesqEnvio = n => `Olá, ${primeiro(n.nome)}! Aqui é da VM BARBEARIA. Obrigado pela visita${n.barbeiro ? ' com o ' + n.barbeiro.split(' ')[0] : ''}! Conta pra gente como foi seu corte? São 30 segundos: `;
+const pesqTxtResp = (q, v) => q.tipo === 'nota' ? v + ' de 5' : Array.isArray(v) ? v.join(', ') : String(v);
+function pesqResumo(x){
+  const l = VM_PESQ.lerPerguntas(x.perguntas || pesqPerg()), r = x.respostas || {};
+  return l.filter(q => r[q.id] !== undefined && r[q.id] !== '' && !(Array.isArray(r[q.id]) && !r[q.id].length)).map(q => `<span><b>${esc(q.texto.replace(/[?:]$/, ''))}:</b> ${esc(pesqTxtResp(q, r[q.id]))}</span>`).join('');
+}
+function viewPesquisa(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Quem veio pela 1ª vez</p><h1>Pesquisa do <em>cliente novo</em></h1></div></div>${brush}`;
+  if(!pesqOk) return cab + `<div class="empty">Falta preparar a pesquisa no banco.<br>Rode o arquivo <b>schema-pesquisa-clientes-novos.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(!pesqCarr) return cab + '<div class="empty">Carregando…</div>';
+  const link = pesqLink('');
+  const box = `<div class="pq-link"><div><b>Link da pesquisa</b><code id="pqLink">${esc(link)}</code><small>Mande para o cliente novo no dia seguinte ao 1º corte. Ele responde no celular, sem login, e a resposta chega aqui.</small></div>
+    <div class="pq-bts"><button type="button" class="btn t" id="pqCopiar">Copiar link</button><a class="btn g" href="${esc('https://wa.me/?text=' + encodeURIComponent('Olá! Aqui é da VM BARBEARIA. Conta pra gente como foi seu corte? São 30 segundos: ' + link))}" target="_blank" rel="noopener">Mandar no WhatsApp</a><button type="button" class="btn g" id="pqPrevia">Ver como o cliente vê</button></div></div>`;
+  const infos = pesqResp.map(x => ({ x, i: pesqInfo(x) })), abertos = infos.filter(o => !o.x.feito);
+  const hj = hoje(), desde = addDias(hj, -30);
+  const paraEnviar = novos.filter(n => n.telefone && veioNovo(n) && (n.primeiro_atendimento || '') >= desde);
+  const conv = id => pesqConv.find(c => c.novo_id === id), respDe = c => c && pesqResp.find(r => r.token === c.token);
+  const nPend = paraEnviar.filter(n => !conv(n.id)).length;
+  const abas = `<div class="filt nv-abas"><button data-pqaba="respostas" aria-pressed="${pesqAba === 'respostas'}">Respostas (${pesqResp.length})</button><button data-pqaba="enviar" aria-pressed="${pesqAba === 'enviar'}">Enviar aos novos${nPend ? ` (${nPend})` : ''}</button>${admin() ? `<button data-pqaba="perguntas" aria-pressed="${pesqAba === 'perguntas'}">Perguntas</button>` : ''}</div>`;
+  if(pesqAba === 'perguntas' && admin()) return cab + box + abas + viewPesqPerguntas();
+  if(pesqAba === 'enviar'){
+    return cab + box + abas + `<p class="lead">Clientes novos que vieram nos últimos 30 dias. Toque em <b>Enviar pesquisa</b> para abrir o WhatsApp com a mensagem e o link pessoal dele (assim a resposta já chega com o nome e o barbeiro).</p>
+    <div class="list">${paraEnviar.length ? paraEnviar.map(n => { const c = conv(n.id), r = respDe(c), v = veioNovo(n);
+      if(!pesqTok[n.id]) pesqTok[n.id] = c ? c.token : pesqNovoToken(); const tk = pesqTok[n.id];
+      return `<div class="cli"><div class="cli-main"><h3>${esc(n.nome || 'Sem nome')}</h3><div class="meta"><span>veio ${esc(fmtData(v))}</span>${n.barbeiro ? `<span>com ${esc(n.barbeiro)}</span>` : ''}<span class="tel">${esc(fmtTel(n.telefone))}</span></div></div>
+      <div class="cli-acts">${r ? '<span class="chip s-ok">Respondeu</span>' : c ? '<span class="chip s-and">Enviada</span>' : '<span class="chip s-off">Não enviada</span>'}${r ? '' : `<a class="btn wa" href="${esc(waTxt(n, pesqEnvio(n) + pesqLink(tk)))}" target="_blank" rel="noopener" data-pqenv="${esc(n.id)}" ${lg('Cliente novo', 'Pesquisa', n.nome, n.telefone)}>${c ? 'Enviar de novo' : 'Enviar pesquisa'}</a>`}</div></div>`; }).join('')
+      : '<div class="empty">Nenhum cliente novo com telefone nos últimos 30 dias. Eles aparecem quando a planilha de clientes é importada.</div>'}</div>`;
+  }
+  const cont = k => abertos.filter(o => k === 'extra' ? o.i.extra : o.i.destino === k).length;
+  const notas = infos.filter(o => o.i.nota !== null), media = notas.length ? notas.reduce((s, o) => s + o.i.nota, 0) / notas.length : null;
+  const porB = {}; for(const o of notas){ const k = o.i.barbeiro || 'Sem barbeiro'; porB[k] = porB[k] || { s: 0, n: 0 }; porB[k].s += o.i.nota; porB[k].n++; }
+  const nf = v => v.toFixed(1).replace('.', ',');
+  let l = infos;
+  if(pesqFiltro === 'fazer') l = abertos; else if(pesqFiltro === 'feitos') l = infos.filter(o => o.x.feito);
+  else if(pesqFiltro === 'extra') l = abertos.filter(o => o.i.extra); else if(pesqFiltro !== 'todas') l = abertos.filter(o => o.i.destino === pesqFiltro);
+  const ordem = { atencao: 0, plano: 1, chamar: 2 };
+  if(pesqFiltro === 'fazer') l = [...l].sort((a, b) => ordem[a.i.destino] - ordem[b.i.destino] || String(b.x.criado_em).localeCompare(String(a.x.criado_em)));
+  const D = VM_PESQ.DESTINOS;
+  return cab + box + abas + `<p class="lead">Cada resposta já diz o que fazer: <b>Atenção do dono</b> (nota de 1 a 3 ou não pretende voltar), <b>Oferecer plano</b> (corta com frequência), <b>Chamar de novo</b> (25 dias depois do 1º corte) e a etiqueta <b>Oferecer extra</b> (faz barba ou tratamento).</p>
+  <div class="flow pq-flow"><div class="pq-d"><strong class="t-down">${cont('atencao')}</strong><span>Atenção do dono</span></div><div class="pq-u"><strong class="t-up">${cont('plano')}</strong><span>Oferecer plano</span></div><div class="pq-m"><strong class="t-mid">${cont('chamar')}</strong><span>Chamar de novo</span></div><div><strong>${cont('extra')}</strong><span>Oferecer extra</span></div><div><strong>${media === null ? '–' : nf(media)}</strong><span>nota média (de 5)</span></div></div>
+  ${Object.keys(porB).length ? `<div class="chart"><h3>Nota média por barbeiro (de 5)</h3>${hbarras(Object.entries(porB).map(([k, v]) => ({ rotulo: k, v: v.s / v.n, t: `${nf(v.s / v.n)} · ${v.n} resposta${v.n > 1 ? 's' : ''}`, c: v.s / v.n >= 4.5 ? '' : v.s / v.n >= 4 ? 'mid' : 'down' })).sort((a, b) => b.v - a.v))}</div>` : ''}
+  <div class="filt">${[['fazer', 'A fazer', abertos.length], ['atencao', 'Atenção', cont('atencao')], ['plano', 'Oferecer plano', cont('plano')], ['chamar', 'Chamar de novo', cont('chamar')], ['extra', 'Oferecer extra', cont('extra')], ['feitos', 'Feitos', infos.length - abertos.length], ['todas', 'Todas', infos.length]].map(([k, t, q]) => `<button data-pqf="${k}" aria-pressed="${pesqFiltro === k}">${t} (${q})</button>`).join('')}</div>
+  <div class="list">${l.length ? l.slice(0, 300).map(({ x, i }) => { const d = D[i.destino], tel = x.telefone;
+    return `<div class="cli pq-r pq-${i.destino}${x.feito ? ' pq-feito' : ''}"><div class="cli-main"><h3>${esc(x.nome || 'Sem nome')}</h3>
+      <div class="meta"><span>respondeu ${esc(fmtData(String(x.criado_em).slice(0, 10)))}</span>${i.barbeiro ? `<span>com ${esc(i.barbeiro)}</span>` : ''}${i.nota !== null ? `<span>nota <b>${nf(i.nota)}</b></span>` : ''}${tel ? `<span class="tel">${esc(fmtTel(tel))}</span>` : ''}</div>
+      <p class="pq-o">${esc(d.d)}${i.destino === 'chamar' && i.chamarEm ? ` Chamar a partir de <b>${esc(fmtData(i.chamarEm))}</b>.` : ''}</p>
+      <div class="pq-res">${pesqResumo(x)}</div></div>
+      <div class="cli-acts"><span class="chip pq-c-${i.destino}">${esc(d.nome)}</span>${i.plano ? `<span class="chip s-ok">VM Club ${esc(i.plano)}</span>` : ''}${i.extra ? `<span class="chip s-novo">Oferecer extra${i.extras.length ? ': ' + esc(i.extras.join(', ')) : ''}</span>` : ''}
+      ${tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: tel }, PESQ_MSG[i.destino](x, i)))}" target="_blank" rel="noopener" ${lg('Pesquisa', d.nome, x.nome, tel)}>WhatsApp</a>` : ''}${tel && i.destino === 'atencao' ? `<a class="btn g" href="tel:+${esc(tel55(tel))}">Ligar</a>` : ''}
+      <button type="button" class="btn g" data-pqfeito="${esc(x.id)}">${x.feito ? 'Desfazer' : 'Feito'}</button></div></div>`; }).join('')
+    : `<div class="empty">${pesqResp.length ? 'Nada aqui.' : 'Nenhuma resposta ainda. Copie o link ou use a aba <b>Enviar aos novos</b>.'}</div>`}</div>`;
+}
+const PESQ_TIPOS = { nota: 'Nota de 1 a 5', opcoes: 'Escolher uma opção', varias: 'Marcar várias opções', texto: 'Texto livre' };
+const PESQ_SINAIS = { '': 'Nada', plano: 'Oferecer plano', chamar: 'Chamar de novo', atencao: 'Atenção do dono', extra: 'Oferecer extra' };
+function viewPesqPerguntas(){
+  const l = pesqPerg();
+  return `<p class="lead">Mude, crie, ordene ou desligue as perguntas. Em cada opção você escolhe <b>o que fazer</b> quando o cliente marcar ela; nota de 1 a 3 sempre vai para Atenção do dono. As respostas antigas continuam com as perguntas daquele dia.</p>
+  <div class="pq-bts" style="margin-bottom:14px"><button type="button" class="btn t" data-pqedit="-1">+ Adicionar pergunta</button><button type="button" class="btn g" id="pqPrevia">Ver como o cliente vê</button>${cfg && cfg.pesquisa_perguntas ? '<button type="button" class="btn g" id="pqPadrao">Voltar às perguntas padrão</button>' : ''}</div>
+  <div class="list">${l.map((q, k) => `<div class="cli pq-q${q.ativa === false ? ' pq-off' : ''}"><div class="cli-main"><h3><span class="pq-n">${k + 1}</span>${esc(q.texto)}</h3>
+    <div class="meta"><span>${esc(PESQ_TIPOS[q.tipo] || q.tipo)}</span>${q.obrig ? '<span>obrigatória</span>' : '<span>opcional</span>'}${q.tipo === 'nota' && q.bold !== false ? '<span>conta na nota do barbeiro</span>' : ''}${q.ativa === false ? '<b class="t-down">desligada</b>' : ''}</div>
+    ${(q.opcoes || []).length && q.tipo !== 'nota' && q.tipo !== 'texto' ? `<div class="pq-res">${q.opcoes.map(o => `<span>${esc(o.t)}${o.s ? ` → <b>${esc(PESQ_SINAIS[o.s])}${o.s === 'plano' && o.plano ? ' ' + esc(o.plano) : ''}</b>` : ''}</span>`).join('')}</div>` : ''}</div>
+    <div class="cli-acts"><button type="button" class="btn g" data-pqmove="${k}" data-dir="-1" ${k === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button type="button" class="btn g" data-pqmove="${k}" data-dir="1" ${k === l.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button>
+    <button type="button" class="btn g" data-pqliga="${k}">${q.ativa === false ? 'Ligar' : 'Desligar'}</button><button type="button" class="btn t" data-pqedit="${k}">Editar</button></div></div>`).join('')}</div>`;
+}
+async function pesqSalvarPerg(l, msg){
+  const v = l ? JSON.stringify(l) : '';
+  const r = await sb.from('config').upsert({ chave: 'pesquisa_perguntas', valor: v }, { onConflict: 'chave' });
+  if(r.error){ toast('Não salvou: ' + r.error.message); return false; }
+  cfg.pesquisa_perguntas = v; toast(msg || 'Perguntas salvas'); render(); return true;
+}
+function pesqDlg(){
+  const q = pesqQ, ops = q.tipo === 'opcoes' || q.tipo === 'varias';
+  $('#frm').innerHTML = `<h2>${pesqQi < 0 ? 'Nova pergunta' : 'Editar pergunta'}</h2>
+  <label>Pergunta<input id="pq-t" maxlength="140" value="${esc(q.texto)}" placeholder="Ex.: O que achou do atendimento da recepção?"></label>
+  <label>Explicação (opcional)<input id="pq-a" maxlength="100" value="${esc(q.ajuda || '')}" placeholder="Ex.: Pode marcar mais de um"></label>
+  <div class="two"><label>Tipo de resposta<select id="pq-tipo">${Object.entries(PESQ_TIPOS).map(([k, t]) => `<option value="${k}" ${q.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+  <label class="pq-chk"><input type="checkbox" id="pq-ob" ${q.obrig ? 'checked' : ''}> Obrigatória</label></div>
+  ${q.tipo === 'nota' ? `<label class="pq-chk"><input type="checkbox" id="pq-bold" ${q.bold !== false ? 'checked' : ''}> Conta na nota do barbeiro</label><p class="pq-dica">Nota de 1 a 3 manda o cliente para <b>Atenção do dono</b>.</p>` : ''}
+  ${ops ? `<p class="pq-dica" style="margin-top:6px"><b>Opções</b> e o que fazer quando o cliente marcar cada uma:</p><div id="pq-ops">${(q.opcoes || []).map((o, k) => `<div class="pq-op"><input data-opt="${k}" maxlength="60" value="${esc(o.t)}" placeholder="Opção ${k + 1}"><select data-ops="${k}">${Object.entries(PESQ_SINAIS).map(([s, t]) => `<option value="${s}" ${(o.s || '') === s ? 'selected' : ''}>${t}</option>`).join('')}</select>${o.s === 'plano' ? `<select data-opp="${k}">${['Start', 'Prime', 'Black'].map(p => `<option ${o.plano === p ? 'selected' : ''}>${p}</option>`).join('')}</select>` : ''}<button type="button" class="btn g" data-pqoprm="${k}" aria-label="Tirar opção">×</button></div>`).join('')}</div>
+  <button type="button" class="btn g" id="pqOpAdd">+ Opção</button>` : ''}
+  <div class="acts"><div>${pesqQi >= 0 ? '<button type="button" class="btn d" id="pqDel">Apagar pergunta</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="pqOk">Salvar</button></div></div>`;
+  if(!$('#dlg').open) $('#dlg').showModal();
+}
+function pesqLerDlg(){
+  const q = pesqQ; q.texto = $('#pq-t').value.trim().slice(0, 140); q.ajuda = $('#pq-a').value.trim().slice(0, 100); q.obrig = $('#pq-ob').checked;
+  if($('#pq-bold')) q.bold = $('#pq-bold').checked;
+  if($('#pq-ops')) q.opcoes = (q.opcoes || []).map((o, k) => { const s = $(`[data-ops="${k}"]`).value, p = $(`[data-opp="${k}"]`); return { t: $(`[data-opt="${k}"]`).value.trim().slice(0, 60), s, ...(s === 'plano' ? { plano: p ? p.value : 'Start' } : {}) }; });
+  q.tipo = $('#pq-tipo').value;
+  if((q.tipo === 'opcoes' || q.tipo === 'varias') && !(q.opcoes || []).length) q.opcoes = [{ t: '', s: '' }, { t: '', s: '' }];
+}
+document.addEventListener('change', e => { if(!pesqQ || !$('#dlg').open) return; if(e.target.id === 'pq-tipo' || e.target.dataset.ops !== undefined){ pesqLerDlg(); pesqDlg(); } });
+document.addEventListener('click', async e => {
+  const env = e.target.closest('a[data-pqenv]');
+  if(env){ const n = novos.find(x => x.id === env.dataset.pqenv); if(!n) return; const tk = pesqTok[n.id];
+    if(!pesqConv.some(c => c.token === tk)){ const o = { token: tk, novo_id: n.id, nome: n.nome || '', telefone: n.telefone || '', barbeiro: n.barbeiro || '', primeiro_atendimento: n.primeiro_atendimento || null };
+      const r = await sb.from('pesquisa_convites').insert(o).select(); if(r.error) toast('O link abriu, mas não registrei o envio: ' + r.error.message); else { pesqConv.unshift(r.data[0] || o); render(); } }
+    return; }
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.pqaba){ pesqAba = b.dataset.pqaba; render(); return; }
+  if(b.dataset.pqf){ pesqFiltro = b.dataset.pqf; render(); return; }
+  if(b.id === 'pqCopiar'){ const t = pesqLink(''); try{ await navigator.clipboard.writeText(t); toast('Link copiado! É só colar no WhatsApp.'); }catch(x){ const s = getSelection(), rg = document.createRange(); rg.selectNodeContents($('#pqLink')); s.removeAllRanges(); s.addRange(rg); toast('Segure no link para copiar'); } return; }
+  if(b.id === 'pqPrevia'){ try{ localStorage.setItem('vm-pesq-previa', JSON.stringify(pesqPerg())); }catch(x){} window.open(pesqBase() + '?previa=1', '_blank', 'noopener'); return; }
+  if(b.dataset.pqfeito){ const x = pesqResp.find(y => y.id === b.dataset.pqfeito); if(!x) return; b.disabled = true; const up = { feito: !x.feito, feito_em: !x.feito ? new Date().toISOString() : null };
+    const r = await sb.from('pesquisa_respostas').update(up).eq('id', x.id).select(); if(r.error){ toast('Não salvou: ' + r.error.message); b.disabled = false; return; } Object.assign(x, up); toast(up.feito ? 'Marcado como feito' : 'Voltou para A fazer'); render(); return; }
+  if(b.dataset.pqmove !== undefined){ const l = pesqPerg(), k = +b.dataset.pqmove, j = k + (+b.dataset.dir); if(j < 0 || j >= l.length) return; [l[k], l[j]] = [l[j], l[k]]; pesqSalvarPerg(l, 'Ordem salva'); return; }
+  if(b.dataset.pqliga !== undefined){ const l = pesqPerg(), q = l[+b.dataset.pqliga]; q.ativa = q.ativa === false; pesqSalvarPerg(l, q.ativa ? 'Pergunta ligada' : 'Pergunta desligada'); return; }
+  if(b.id === 'pqPadrao'){ if(confirm('Voltar às 6 perguntas padrão? As suas mudanças nas perguntas somem (as respostas ficam).')) pesqSalvarPerg(null, 'Voltou ao padrão'); return; }
+  if(b.dataset.pqedit !== undefined){ cliMsg = null; cliAtual = null; atual = null; novoAtual = null; pesqQi = +b.dataset.pqedit; pesqQ = pesqQi < 0 ? { id: 'q' + Date.now().toString(36), tipo: 'opcoes', texto: '', ativa: true, obrig: false, opcoes: [{ t: '', s: '' }, { t: '', s: '' }] } : JSON.parse(JSON.stringify(pesqPerg()[pesqQi])); pesqDlg(); return; }
+  if(!pesqQ || !$('#dlg').open) return;
+  if(b.id === 'pqOpAdd'){ pesqLerDlg(); pesqQ.opcoes.push({ t: '', s: '' }); pesqDlg(); const ins = document.querySelectorAll('#pq-ops [data-opt]'); if(ins.length) ins[ins.length - 1].focus(); return; }
+  if(b.dataset.pqoprm !== undefined){ pesqLerDlg(); pesqQ.opcoes.splice(+b.dataset.pqoprm, 1); pesqDlg(); return; }
+  if(b.id === 'pqDel'){ if(!confirm('Apagar esta pergunta?')) return; const l = pesqPerg(); l.splice(pesqQi, 1); if(await pesqSalvarPerg(l, 'Pergunta apagada')){ $('#dlg').close(); pesqQ = null; } return; }
+  if(b.id === 'pqOk'){ pesqLerDlg(); const q = pesqQ;
+    if(q.texto.length < 3) return toast('Escreva a pergunta');
+    if(q.tipo === 'opcoes' || q.tipo === 'varias'){ q.opcoes = q.opcoes.filter(o => o.t); if(q.opcoes.length < 2) return toast('Coloque pelo menos 2 opções'); if(new Set(q.opcoes.map(o => o.t)).size !== q.opcoes.length) return toast('Tem opção repetida'); } else delete q.opcoes;
+    if(q.tipo !== 'nota') delete q.bold;
+    const l = pesqPerg(); if(pesqQi < 0) l.push(q); else l[pesqQi] = q;
+    b.disabled = true; if(await pesqSalvarPerg(l)){ $('#dlg').close(); pesqQ = null; } else b.disabled = false; return; }
+});
+
 /* ================= PERFIS E PERMISSÕES ================= */
 const PAPEIS = { dono:'Dono', admin:'Admin', recepcao:'Recepção', equipe:'Barbeiro' };
 const SECOES = [['painel','Dashboard'],['gestaodono','Gestão do dono'],['metas','Metas do mês'], ...ORDER.map(k => [k, SEC[k].nome]),
-  ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['disparos','Mensagens'],['ausentes','Clientes ausentes'],['possiveis','Possíveis assinantes'],['caixa','Lançar entradas e saídas'],['servicos','Serviços e preços'],['agenda','Agenda'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
+  ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['pesquisa','Pesquisa do cliente novo'],['disparos','Mensagens'],['ausentes','Clientes ausentes'],['possiveis','Possíveis assinantes'],['caixa','Lançar entradas e saídas'],['servicos','Serviços e preços'],['agenda','Agenda'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
   ['vmclub','Assinantes VM Club'],['indicacoes','Indicações VM Club'],['cashbarber','Cash Barber'],['bold','Robô Bold'],['financeiro','Financeiro'],['importar','Importar planilhas']];
 const PADRAO_ACESSO = {
-  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','disparos','ausentes','possiveis','caixa','servicos','agenda','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
+  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','pesquisa','disparos','ausentes','possiveis','caixa','servicos','agenda','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
   equipe: ['painel',...ORDER,'espera','clientes','comprar']
 };
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
@@ -2997,13 +3147,13 @@ document.addEventListener('click', e => { const a = e.target.closest('a[data-hoj
 document.addEventListener('input', e => { if(e.target.id === 'buscaG'){ buscaG = e.target.value; $('#buscaRes').innerHTML = resultadosBusca(); } });
 // sub-abas: páginas que ficaram juntas num item só do menu
 const GRUPOS_SUB = [
-  ['clientes', 'espera', 'novos'],
+  ['clientes', 'espera', 'novos', 'pesquisa'],
   ['vmclub', 'indicacoes'],
   ['painel', 'gestaodono', 'metas'],
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
