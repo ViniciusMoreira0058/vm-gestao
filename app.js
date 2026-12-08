@@ -1773,7 +1773,7 @@ async function carregarPesq(){
 }
 const pesqPerg = () => VM_PESQ.lerPerguntas(cfg && cfg.pesquisa_perguntas);
 const pesqBase = () => location.origin + '/pesquisa/';
-const pesqLink = tok => pesqBase() + (window.VM_DEMO || tok ? '?' : '') + (tok ? 'c=' + tok : '') + (window.VM_DEMO ? (tok ? '&' : '') + 'demo=1' : '');
+const pesqLink = tok => pesqBase() + (tok ? '?c=' + tok : '?v=2') + (window.VM_DEMO ? '&demo=1' : ''); // ?v=2: o WhatsApp guarda a prévia antiga de cada link
 const pesqNovoToken = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = new Uint32Array(10); crypto.getRandomValues(r); return [...r].map(x => A[x % A.length]).join(''); };
 const tel9 = t => soDig(t).slice(-9);
 const tel55 = t => { const d = soDig(t); return d && d.length <= 11 ? '55' + d : d; };
