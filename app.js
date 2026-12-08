@@ -57,7 +57,10 @@ const ICONES = {
 };
 const $ = s => document.querySelector(s);
 const admin = () => !!eu && (eu.papel === 'dono' || eu.papel === 'admin');
-const soDono = () => !!eu && eu.papel === 'dono'; // contas a pagar: só o dono (pedido 05/12)
+const soDono = () => !!eu && eu.papel === 'dono';
+// recepção lança entradas e saídas (só vê o que ela lançou) e edita Serviços e preços (pedido 08/12)
+const caixaRec = () => !!eu && eu.papel === 'recepcao' && pode('caixa');
+const podeServ = () => admin() || (!!eu && eu.papel === 'recepcao' && pode('servicos')); // contas a pagar: só o dono (pedido 05/12)
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = d => { if(!d) return ''; const x = new Date(d+'T12:00'); return isNaN(x) ? '' : x.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).replace(/\./g,''); };
 const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -219,12 +222,12 @@ function tabs(){
   add(ORDER, 'Ideias e reuniões', items.filter(x => ORDER.includes(x.secao) && pode(x.secao) && x.secao !== 'mensagens' && aberto(x)).length, 'ideias');
   G('Gestão');
   add('financeiro', 'Financeiro', 0);
-  if(soDono()) add('caixa', 'Fluxo de caixa', 0);
+  if(soDono()) add('caixa', 'Fluxo de caixa', 0); else if(caixaRec()) add('caixa', 'Entradas e saídas', 0);
   if(soDono()) add('contas', 'Contas a pagar', contasOk ? contasAlerta().length : 0);
   if(admin()) add('performance', 'Bold Performance', 0);
   if(admin()) add('comissoes', 'Comissões', 0);
-  if(admin()) add('servicos', 'Serviços e preços', 0);
-  else if(meuBarb()) add('meudesempenho', 'Meu desempenho', 0);
+  if(podeServ()) add('servicos', 'Serviços e preços', 0);
+  if(!admin() && meuBarb()) add('meudesempenho', 'Meu desempenho', 0);
   add('cashbarber', 'Relatórios Cash Barber', cbOk && gestao() ? cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).length : 0);
   G('Configurações');
   add('equipe', 'Equipe', pend);
@@ -305,8 +308,8 @@ function render(){
   if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
   if(!cbCarr && tab === 'vmclub' && filtroClub === 'uso' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!barbsCarr && tab === 'equipe' && admin()){ barbsCarr = true; Promise.all([carregarBarbs(), finCarr || !pode('financeiro') ? 0 : (finCarr = true, carregarFin()), cbCarr || !gestao() ? 0 : (cbCarr = true, carregarCB())]).then(render); }
-  if(!servCarr && tab === 'servicos' && admin()) carregarServicos().then(render);
-  if(!contasCarr && (tab === 'contas' || tab === 'caixa' || tab === 'painel' || tab === 'financeiro') && soDono()){ contasCarr = true; carregarContas().then(render); }
+  if(!servCarr && tab === 'servicos' && podeServ()) carregarServicos().then(render);
+  if(!contasCarr && ((tab === 'caixa' && caixaRec()) || ((tab === 'contas' || tab === 'caixa' || tab === 'painel' || tab === 'financeiro') && soDono()))){ contasCarr = true; carregarContas().then(render); }
   if(tab === 'caixa' && soDono() && !cxCarr[cxMes || anoMes()]) carregarCx(cxMes || anoMes()).then(render);
   if(!comPedCarr && tab === 'comissoes' && admin()){ comPedCarr = true; carregarPedCom().then(render); }
   if(!perfCarr && (tab === 'comissoes' || tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'contas' || tab === 'caixa' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
@@ -319,7 +322,7 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (admin() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
   $('#fab').hidden = tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'disparos' || tab === 'ausentes' || tab === 'possiveis' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
@@ -1755,10 +1758,10 @@ async function salvarNovo(b){
 /* ================= PERFIS E PERMISSÕES ================= */
 const PAPEIS = { dono:'Dono', admin:'Admin', recepcao:'Recepção', equipe:'Barbeiro' };
 const SECOES = [['painel','Dashboard'],['gestaodono','Gestão do dono'],['metas','Metas do mês'], ...ORDER.map(k => [k, SEC[k].nome]),
-  ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['disparos','Mensagens'],['ausentes','Clientes ausentes'],['possiveis','Possíveis assinantes'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
+  ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['disparos','Mensagens'],['ausentes','Clientes ausentes'],['possiveis','Possíveis assinantes'],['caixa','Lançar entradas e saídas'],['servicos','Serviços e preços'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
   ['vmclub','Assinantes VM Club'],['indicacoes','Indicações VM Club'],['cashbarber','Cash Barber'],['bold','Robô Bold'],['financeiro','Financeiro'],['importar','Importar planilhas']];
 const PADRAO_ACESSO = {
-  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','disparos','ausentes','possiveis','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
+  recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','disparos','ausentes','possiveis','caixa','servicos','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
   equipe: ['painel',...ORDER,'espera','clientes','comprar']
 };
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
@@ -2997,7 +3000,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', caixa: 'Fluxo de caixa', contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
@@ -3519,7 +3522,7 @@ async function salvaServicos(){
   if(r.error) return toast('Não salvou: ' + r.error.message);
   aplicaServicos(v); toast('Preços salvos. Já vale no Bold Performance.'); render();
 }
-document.addEventListener('click', e => { const t = e.target.closest('[data-svadd],[data-svdel],[data-svsalva]'); if(!t || !admin()) return;
+document.addEventListener('click', e => { const t = e.target.closest('[data-svadd],[data-svdel],[data-svsalva]'); if(!t || !podeServ()) return;
   if(t.dataset.svsalva) return salvaServicos();
   SERVICOS = lerServicosTela(); if(t.dataset.svadd) SERVICOS.push({ nome: '', preco: 0, tipo: 'principal' }); else SERVICOS.splice(+t.dataset.svdel, 1); render();
   if(t.dataset.svadd){ const ns = document.querySelectorAll('.sv-n'); ns[ns.length - 1]?.focus(); } });
@@ -4523,7 +4526,7 @@ function dreHTML(X){
 const cxPronto = mes => contasCarr && cxFin[mes];
 function viewCaixa(){
   const cab = `<div class="hd"><h1>Fluxo de <em>caixa</em></h1></div>`;
-  if(!soDono()) return cab + '<div class="empty">Só o dono vê o fluxo de caixa.</div>';
+  if(!soDono()) return caixaRec() ? viewCaixaRec() : cab + '<div class="empty">Só o dono vê o fluxo de caixa.</div>';
   const mes = cxMes || anoMes();
   if(!contasCarr || !cxFin[mes]) return cab + carregandoHTML('Carregando o fluxo de caixa');
   if(!contasOk) return cab + '<div class="empty">Falta criar a tabela de contas no banco.<br>Rode o arquivo <b>schema-contas-pagar.sql</b> no SQL Editor do Supabase.</div>';
@@ -4551,6 +4554,17 @@ function viewCaixa(){
   <div class="cx-lista">${dias.map(blocoDia).join('') || '<div class="empty">Nada neste mês.</div>'}</div>
   <p class="pf-sub">As entradas do Cash Barber são as mesmas do Financeiro (comandas e assinaturas, pela data do pagamento). As saídas são as contas marcadas como pagas em Contas a pagar, pela data em que você pagou.</p>`;
 }
+// recepção: só lança e vê os próprios lançamentos do mês (sem totais, saldo, DRE ou entradas do Cash Barber)
+function viewCaixaRec(){
+  const cab = `<div class="hd"><h1>Entradas e <em>saídas</em></h1></div>`, mes = cxMes || anoMes();
+  if(!contasCarr) return cab + carregandoHTML('Carregando');
+  const meus = c => c.criado_por === eu.id && c.pago_em && c.pago_em.slice(0, 7) === mes;
+  const L = [...entradasMan.filter(meus).map(c => ({ c, e: true })), ...contas.filter(meus).map(c => ({ c, e: false }))].sort((a, b) => b.c.pago_em.localeCompare(a.c.pago_em));
+  return cab + `<div class="ct-top"><button type="button" class="btn pr" data-cxnova="e">+ Entrada</button><button type="button" class="btn pr" data-cxnova="s">+ Saída</button></div>
+  <div class="chart"><div class="ct-cab"><button type="button" class="btn g" data-cxmes="-1" aria-label="Mês anterior">‹</button><h3>${esc(nomeMes(mes, 1))}</h3><button type="button" class="btn g" data-cxmes="1" aria-label="Próximo mês">›</button></div>
+  <p class="pf-sub" style="margin:0">Lance aqui o que entrar ou sair do caixa (ex.: venda em dinheiro, compra de café). Você vê só o que você lançou. O dono vê tudo no fluxo de caixa.</p></div>
+  <h2 class="s">Seus lançamentos</h2><div class="cx-lista"><div class="cx-dia">${L.map(({ c, e }) => `<div class="cx-l${e ? '' : ' cx-s'}"><span class="cx-h">${esc(fmtData(c.pago_em).slice(0, 5))}</span><div><b>${esc(c.descricao)}</b><small>${esc(c.categoria)}${c.obs ? ' · ' + esc(c.obs) : ''}</small></div><strong class="${e ? 't-up' : 't-down'}">${e ? '+' : '−'} ${brl(vlConta(c), 2)}</strong><button type="button" class="lnk" data-cxedit="${e ? 'e' : 's'}:${esc(c.id)}">editar</button></div>`).join('') || '<div class="empty">Nada lançado por você neste mês.</div>'}</div></div>`;
+}
 function formCx(tipo, c){
   const ent = tipo === 'e', cats = ent ? catsEntrada() : catsSaida();
   c = c || { descricao: '', categoria: ent ? 'outros' : 'outros', valor: '', vencimento: hoje(), obs: '' };
@@ -4561,7 +4575,7 @@ function formCx(tipo, c){
     <label id="cxNovaL" hidden>Nome da categoria nova<input id="cxNova" maxlength="40" placeholder="Ex.: manutenção"></label>
     <div class="two"><label>Valor (R$)<input id="cxVal" type="number" step="0.01" min="0" value="${esc(String(v))}"></label><label>Data<input id="cxData" type="date" value="${esc(dt)}"></label></div>
     <label>Observação<input id="cxObs" value="${esc(c.obs || '')}" maxlength="200"></label>
-    ${ent ? '' : '<p class="count">A saída entra também em Contas a pagar, já como paga.</p>'}
+    ${ent || !soDono() ? '' : '<p class="count">A saída entra também em Contas a pagar, já como paga.</p>'}
     <div class="acts">${c.id ? `<button type="button" class="btn g" data-cxapaga="${tipo}:${esc(c.id)}">Apagar</button>` : ''}<button type="button" class="btn g" id="pfPdfX">Cancelar</button><button type="button" class="btn pr" data-cxsalva="${tipo}:${esc(c.id || '')}">Salvar</button></div>`;
   $('#cxCat').onchange = () => { $('#cxNovaL').hidden = $('#cxCat').value !== '__nova'; if(!$('#cxNovaL').hidden) $('#cxNova').focus(); };
   $('#dlg').showModal();
@@ -4575,7 +4589,7 @@ async function salvaCx(tipo, id){
   const o = { descricao, categoria: cat, valor, valor_pago: valor, vencimento: data, pago_em: data, obs: $('#cxObs').value.trim() };
   let r;
   if(id) r = await sb.from('contas_pagar').update(o).eq('id', id);
-  else r = await sb.from('contas_pagar').insert({ ...o, repeticao: 'unica', ...(ent ? { chave: 'ent:' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) } : {}) });
+  else r = await sb.from('contas_pagar').insert({ ...o, repeticao: 'unica', ...(eu && eu.id ? { criado_por: eu.id } : {}), ...(ent ? { chave: 'ent:' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) } : {}) });
   if(r.error) return toast('Erro: ' + r.error.message);
   $('#dlg').close(); await carregarContas(); render(); toast(ent ? 'Entrada lançada.' : 'Saída lançada.');
 }
@@ -4590,9 +4604,10 @@ function formCatsCx(){
   $('#dlg').showModal();
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-cxf],[data-cxmes],[data-cxnova],[data-cxedit],[data-cxsalva],[data-cxapaga],[data-cxexp],[data-cxcats],[data-cxcatadd],[data-cxcatdel],[data-cxtodos]'); if(!t || !soDono()) return; const d = t.dataset;
+  const t = e.target.closest('[data-cxf],[data-cxmes],[data-cxnova],[data-cxedit],[data-cxsalva],[data-cxapaga],[data-cxexp],[data-cxcats],[data-cxcatadd],[data-cxcatdel],[data-cxtodos]'); if(!t || !(soDono() || caixaRec())) return; const d = t.dataset;
+  if(!soDono() && (d.cxexp || d.cxcats || d.cxcatadd || d.cxcatdel || d.cxtodos)) return;
   if(d.cxf){ cxFiltro = d.cxf; render(); }
-  else if(d.cxmes){ cxMes = addMes(cxMes || anoMes(), +d.cxmes); cxAbertos = null; render(); if(!cxFin[cxMes]) carregarCx(cxMes).then(render); }
+  else if(d.cxmes){ cxMes = addMes(cxMes || anoMes(), +d.cxmes); cxAbertos = null; render(); if(soDono() && !cxFin[cxMes]) carregarCx(cxMes).then(render); }
   else if(d.cxnova) formCx(d.cxnova);
   else if(d.cxedit){ const [k, id] = d.cxedit.split(':'), c = (k === 'e' ? entradasMan : contas).find(x => String(x.id) === id); if(c) formCx(k, c); }
   else if(d.cxsalva !== undefined){ const i = d.cxsalva.indexOf(':'); salvaCx(d.cxsalva.slice(0, i), d.cxsalva.slice(i + 1)); }
