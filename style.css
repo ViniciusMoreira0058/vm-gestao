@@ -1238,3 +1238,14 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .ag-sh,.ag-sb,.ag-st,.ag-sc{border-style:solid;border-width:1px 0 0 1px;border-color:var(--L-bd)}
 .ag-sh{border-width:0 0 2px 1px;border-bottom-color:var(--L-tx)}
 @media(max-width:560px){.ag-kpis{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}.ag-kpis .hj-k{flex:0 0 104px}.ag-wrap{margin:0 -16px;border-left:0;border-right:0}}
+/* Agenda: marcado no app (roxo) e janela de agendar */
+.ag-c.ag-vm{border-left-color:#7C3AED;background:#F3EEFF}.ag-leg .ag-vm{border-left-color:#7C3AED}
+.ag-c.ag-vm.ag-cn{background:#fff}.ag-c.ag-vm.ag-ft{background:#FDECEC}
+.ag-sv{font-size:11.5px;color:var(--L-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-cel{cursor:copy}.ag-cel:hover{background-color:#F7F3FF}
+.ag-navb .btn.ag-novo{background:#0A0A0A;color:#fff;border-color:#0A0A0A}
+.ag-sug{display:grid;gap:4px;margin-top:-6px}.ag-sug:empty{display:none}
+.ag-sug button{display:flex;gap:10px;align-items:baseline;text-align:left;border:1px solid var(--L-bd);background:#fff;padding:8px 10px;cursor:pointer;color:var(--L-tx)}
+.ag-sug button:hover{background:var(--L-soft)}.ag-sug small{color:var(--L-mut);font-size:12px}
+.ag-aviso{margin:0;padding:8px 10px;background:#FFF8D6;border-left:4px solid #E8B500;font-size:13.5px;color:#0A0A0A}
+.ag-c.ag-vm.ag-ag{outline-color:#7C3AED}
