@@ -50,6 +50,7 @@ const ICONES = {
   ausentes:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 11-5.7M17 14v4l2.5 1.5"/><circle cx="18" cy="18" r="4.5"/>',
   disparos:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h6M9 13h4"/>',
   servicos:'<path d="M6 3l6 9 6-9"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 15l3-3 3 3"/>',
+  caixa:'<path d="M3 7h14l-3-3M21 17H7l3 3"/>',
   contas:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18"/><path d="M12 12v6M14.2 13.2c-.4-.6-1.2-1-2.2-1-1.2 0-2 .6-2 1.4 0 1.9 4.4.9 4.4 2.8 0 .8-.9 1.5-2.2 1.5-1 0-1.9-.4-2.3-1"/>',
   admin:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
 };
@@ -216,6 +217,7 @@ function tabs(){
   add(ORDER, 'Ideias e reuniões', items.filter(x => ORDER.includes(x.secao) && pode(x.secao) && x.secao !== 'mensagens' && aberto(x)).length, 'ideias');
   G('Gestão');
   add('financeiro', 'Financeiro', 0);
+  if(soDono()) add('caixa', 'Fluxo de caixa', 0);
   if(soDono()) add('contas', 'Contas a pagar', contasOk ? contasAlerta().length : 0);
   if(admin()) add('performance', 'Bold Performance', 0);
   if(admin()) add('comissoes', 'Comissões', 0);
@@ -302,9 +304,10 @@ function render(){
   if(!cbCarr && tab === 'vmclub' && filtroClub === 'uso' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!barbsCarr && tab === 'equipe' && admin()){ barbsCarr = true; Promise.all([carregarBarbs(), finCarr || !pode('financeiro') ? 0 : (finCarr = true, carregarFin()), cbCarr || !gestao() ? 0 : (cbCarr = true, carregarCB())]).then(render); }
   if(!servCarr && tab === 'servicos' && admin()) carregarServicos().then(render);
-  if(!contasCarr && (tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()){ contasCarr = true; carregarContas().then(render); }
+  if(!contasCarr && (tab === 'contas' || tab === 'caixa' || tab === 'painel' || tab === 'financeiro') && soDono()){ contasCarr = true; carregarContas().then(render); }
+  if(tab === 'caixa' && soDono() && !cxCarr[cxMes || anoMes()]) carregarCx(cxMes || anoMes()).then(render);
   if(!comPedCarr && tab === 'comissoes' && admin()){ comPedCarr = true; carregarPedCom().then(render); }
-  if(!perfCarr && (tab === 'comissoes' || tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'contas' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
+  if(!perfCarr && (tab === 'comissoes' || tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'contas' || tab === 'caixa' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
   if(tab === 'ausentes' && gestao()){ if(!cbCarr){ cbCarr = true; carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
@@ -313,8 +316,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='servicos' ? (admin() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'contas' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'disparos' || tab === 'ausentes' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (admin() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'disparos' || tab === 'ausentes' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -2831,7 +2834,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', ausentes: 'Clientes ausentes', comissoes: 'Comissões', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', disparos: 'Mensagens', ausentes: 'Clientes ausentes', comissoes: 'Comissões', caixa: 'Fluxo de caixa', contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
@@ -4112,12 +4115,12 @@ async function pdfPagamento(mes, nome){
   baixarBlob(doc.output('blob'), `${nome ? 'pagamento ' + nome : 'folha de pagamento'} ${mes}.pdf`);
 }
 // ================= CONTAS A PAGAR (03/12) =================
-let contas = [], contasOk = true, contasCarr = false, contasMes = '', contasFiltro = 'mes', contasDia = '';
+let contas = [], entradasMan = [], contasOk = true, contasCarr = false, contasMes = '', contasFiltro = 'mes', contasDia = '';
 const CAT_CONTA = ['aluguel', 'energia', 'água', 'internet', 'sistema', 'produtos', 'impostos', 'funcionário · salário', 'funcionário · bônus', 'salários', 'outros'];
 async function carregarContas(){
   const r = await tudo('contas_pagar', '*', 'vencimento');
   if(r.error){ contasOk = !/does not exist|relation|schema cache/i.test(r.error.message); contas = []; return; }
-  contasOk = true; contas = r.data || [];
+  contasOk = true; const ehEnt = c => /^ent:/.test(c.chave || ''); entradasMan = (r.data || []).filter(ehEnt); contas = (r.data || []).filter(c => !ehEnt(c));
   // mensal/anual: mantém sempre as próximas ocorrências criadas
   const novas = [], lim = addMes(anoMes(), 6) + '-01';
   for(const sId of new Set(contas.filter(c => c.serie && c.repeticao !== 'unica').map(c => c.serie))){
@@ -4165,7 +4168,7 @@ function formConta(c){
   c = c || { descricao: '', categoria: 'outros', valor: '', vencimento: hoje(), repeticao: 'unica', obs: '' };
   $('#frm').innerHTML = `<h2>${c.id ? 'Editar conta' : 'Nova conta'}</h2>
     <label><span id="ctDescL">${ehCatFunc(c) ? 'Nome do funcionário' : 'Descrição'}</span><input id="ctDesc" value="${esc(c.descricao)}" maxlength="120" placeholder="${ehCatFunc(c) ? 'Ex.: Ana' : 'Ex.: Aluguel'}"></label>
-    <label>Categoria<select id="ctCat">${CAT_CONTA.map(x => `<option ${x === c.categoria ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    <label>Categoria<select id="ctCat">${[...new Set([...catsSaida(), c.categoria])].map(x => `<option ${x === c.categoria ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
     <p class="pf-sub" id="ctFuncDica" ${ehCatFunc(c) ? '' : 'hidden'}>Entra sozinho na Folha de pagamento do mês anterior ao vencimento (ex.: vence em dezembro = folha de novembro). Na observação, coloque a função (ex.: Recepção).</p>
     <label>Valor (R$)<input id="ctVal" type="number" step="0.01" min="0" value="${esc(String(c.valor))}"></label>
     <label>Vencimento<input id="ctVenc" type="date" value="${esc(c.vencimento)}"></label>
@@ -4280,12 +4283,242 @@ function fluxoCaixaHTML(ini, fim, entradas){
   if(!contasOk) return `<h2 class="s">Fluxo de caixa</h2><div class="empty">Rode o schema-contas-pagar.sql no Supabase para as contas entrarem aqui.</div>`;
   const L = []; for(let m = ini.slice(0, 7); m <= fim.slice(0, 7) && L.length < 5000; m = addMes(m, 1)) for(const c of contasTodas(m)) if(!L.some(x => x.id === c.id)) L.push(c);
   const pagas = L.filter(c => c.pago_em && c.pago_em >= ini && c.pago_em <= fim), fimA = fim === hoje() ? ultDia(fim.slice(0, 7)) : fim, abertas = L.filter(c => !c.pago_em && c.vencimento <= fimA && (c.vencimento >= ini || c.vencimento < hoje()));
+  const man = entradasMan.filter(c => c.vencimento >= ini && c.vencimento <= fim).reduce((t, c) => t + vlConta(c), 0); entradas += man;
   const sP = pagas.reduce((t, c) => t + vlConta(c), 0), sA = abertas.reduce((t, c) => t + vlConta(c), 0), saldo = entradas - sP, prev = saldo - sA;
   const porCat = {}; for(const c of [...pagas, ...abertas]) porCat[c.categoria] = (porCat[c.categoria] || 0) + vlConta(c);
   const k = (v, t, sub, cls) => `<div class="kpi"><strong class="${cls || ''}">${v}</strong><span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  return `<h2 class="s">Fluxo de caixa <button class="lnk" type="button" data-tab="contas">ver contas</button></h2>
-  <div class="kpis">${k(brl(entradas, 0), 'entradas', 'faturamento do período')}${k(brl(sP, 0), 'saídas pagas', `${pagas.length} conta${pagas.length === 1 ? '' : 's'} paga${pagas.length === 1 ? '' : 's'} no período`)}${k(brl(saldo, 0), 'saldo', 'entradas − pagas', saldo >= 0 ? 't-up' : 't-down')}${k(brl(sA, 0), `a pagar até ${fmtData(fimA).slice(0, 5)}`, `inclui atrasadas · saldo previsto: ${brl(prev, 0)}`)}</div>
+  return `<h2 class="s">Fluxo de caixa <button class="lnk" type="button" data-tab="caixa">abrir fluxo de caixa</button></h2>
+  <div class="kpis">${k(brl(entradas, 0), 'entradas', man ? `faturamento + ${brl(man, 0)} lançados à mão` : 'faturamento do período')}${k(brl(sP, 0), 'saídas pagas', `${pagas.length} conta${pagas.length === 1 ? '' : 's'} paga${pagas.length === 1 ? '' : 's'} no período`)}${k(brl(saldo, 0), 'saldo', 'entradas − pagas', saldo >= 0 ? 't-up' : 't-down')}${k(brl(sA, 0), `a pagar até ${fmtData(fimA).slice(0, 5)}`, `inclui atrasadas · saldo previsto: ${brl(prev, 0)}`)}</div>
   ${Object.keys(porCat).length ? `<div class="chart"><h3>Saídas por categoria (pagas + a pagar)</h3>${hbarras(Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => ({ rotulo: c, v: Math.round(v), t: brl(v, 0) })))}</div>` : ''}`;
+}
+// ================= FLUXO DE CAIXA (só o dono, pedido 08/12) =================
+// Entradas: cada lançamento do Cash Barber (tabela financeiro, a mesma do Financeiro) + entradas manuais.
+// Saídas: contas pagas (Contas a pagar, pela data do pagamento) + saídas manuais (viram conta já paga).
+// Entrada manual fica em contas_pagar com chave 'ent:...' (só o dono lê essa tabela); carregarContas separa em entradasMan.
+// Categorias criadas pelo dono: config.cats_caixa = { entrada: [...], saida: [...] }.
+let cxMes = '', cxFiltro = 'tudo', cxFin = {}, cxCarr = {}, cxAbertos = null;
+const CAT_ENT_MAN = ['dinheiro do dono (aporte)', 'venda fora do Cash Barber', 'empréstimo', 'outros'];
+const catsCx = () => { try{ const o = JSON.parse(cfg.cats_caixa || '{}') || {}; return { entrada: Array.isArray(o.entrada) ? o.entrada : [], saida: Array.isArray(o.saida) ? o.saida : [] }; }catch(x){ return { entrada: [], saida: [] }; } };
+const catsSaida = () => [...new Set([...CAT_CONTA, ...catsCx().saida])];
+const catsEntrada = () => [...new Set([...CAT_ENT_MAN, ...catsCx().entrada])];
+async function salvaCatsCx(o){
+  const v = JSON.stringify(o), r = await sb.from('config').upsert({ chave: 'cats_caixa', valor: v }, { onConflict: 'chave' });
+  if(r.error){ toast('Não salvou a categoria: ' + r.error.message); return false; } cfg.cats_caixa = v; return true;
+}
+const catCB = t => t === 'Assinatura' ? 'Assinaturas VM Club' : t === 'Comanda' ? 'Comandas (serviços e produtos)' : t === 'Bar' ? 'Bar' : t === 'Produto' ? 'Produtos' : t === 'Serviço' ? 'Serviços' : (t || 'Comandas');
+async function carregarCx(mes){
+  if(cxCarr[mes]) return; cxCarr[mes] = true;
+  const ini = mes + '-01', fim = ultDia(mes), l = [];
+  for(let i = 0; i < 40000; i += 1000){
+    const r = await sb.from('financeiro').select('dia,data_hora,tipo,profissional,cliente,comanda,valor,externo').gte('dia', ini).lte('dia', fim).order('data_hora', { ascending: true }).range(i, i + 999);
+    if(r.error){ cxFin[mes] = { erro: r.error.message, l: [] }; return; }
+    for(const x of r.data || []) if(x.dia >= ini && x.dia <= fim && Number(x.valor) > 0) l.push(x);
+    if(!r.data || r.data.length < 1000) break;
+  }
+  cxFin[mes] = { l };
+}
+// todos os movimentos de um período (usado na tela, no PDF, na planilha e no Financeiro: uma conta só)
+function movCaixa(ini, fim){
+  const E = [], S = [];
+  for(let m = ini.slice(0, 7); m <= fim.slice(0, 7); m = addMes(m, 1)) for(const x of (cxFin[m] || {}).l || []){ if(x.dia < ini || x.dia > fim) continue;
+    const hora = String(x.data_hora || '').slice(11, 16), tp = x.tipo === 'Assinatura' ? 'Assinatura' : 'Comanda';
+    E.push({ dia: x.dia, hora, cat: catCB(x.tipo), desc: `${tp}${x.comanda ? ' ' + x.comanda : ''}${x.profissional ? ' · ' + x.profissional : ''}`, cli: x.cliente || '', prof: x.profissional || '', valor: Number(x.valor), cb: true }); }
+  for(const c of entradasMan) if(c.vencimento >= ini && c.vencimento <= fim) E.push({ dia: c.vencimento, hora: '', cat: c.categoria, desc: c.descricao, cli: '', obs: c.obs || '', valor: vlConta(c), id: c.id, man: true });
+  for(const c of contas) if(c.pago_em && c.pago_em >= ini && c.pago_em <= fim) S.push({ dia: c.pago_em, hora: '', cat: c.categoria, desc: c.descricao, obs: c.obs || '', valor: vlConta(c), id: c.id, venc: c.vencimento });
+  const soma = l => l.reduce((t, x) => t + x.valor, 0), porCat = l => { const o = {}; for(const x of l) o[x.cat] = (o[x.cat] || 0) + x.valor; return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+  const dias = {}; for(const x of E){ const d = dias[x.dia] = dias[x.dia] || { e: [], s: [] }; d.e.push(x); } for(const x of S){ const d = dias[x.dia] = dias[x.dia] || { e: [], s: [] }; d.s.push(x); }
+  return { E, S, tE: soma(E), tS: soma(S), cE: porCat(E), cS: porCat(S), dias, soma };
+}
+// DRE do mês (pedido 08/12), regime de caixa: usa exatamente os movimentos do fluxo (bate com o fluxo e com Contas a pagar)
+const CAT_NAO_RECEITA = ['dinheiro do dono (aporte)', 'empréstimo'];
+function dreDe(X){
+  const somaC = (l, f) => l.filter(([c]) => f(c)).reduce((t, [, v]) => t + v, 0), lin = (l, f) => l.filter(([c]) => f(c));
+  const naoRec = c => CAT_NAO_RECEITA.includes(c), ehCom = c => c === 'salários', ehProd = c => c === 'produtos', ehImp = c => c === 'impostos';
+  const rec = lin(X.cE, c => !naoRec(c)), tRec = somaC(X.cE, c => !naoRec(c));
+  const imp = somaC(X.cS, ehImp), liq = tRec - imp;
+  const custos = lin(X.cS, c => ehCom(c) || ehProd(c)), tCus = somaC(X.cS, c => ehCom(c) || ehProd(c)), bruto = liq - tCus;
+  const desp = lin(X.cS, c => !ehCom(c) && !ehProd(c) && !ehImp(c)), tDesp = somaC(X.cS, c => !ehCom(c) && !ehProd(c) && !ehImp(c)), res = bruto - tDesp;
+  const nao = lin(X.cE, naoRec), tNao = somaC(X.cE, naoRec);
+  const nomeC = c => c === 'salários' ? 'Comissões e folha dos barbeiros' : c === 'produtos' ? 'Compra de produtos' : c;
+  return { rec, tRec, imp, liq, custos: custos.map(([c, v]) => [nomeC(c), v]), tCus, bruto, desp, tDesp, res, nao, tNao, caixa: res + tNao, mg: tRec ? res / tRec * 100 : 0 };
+}
+function dreHTML(X){
+  const D = dreDe(X), L = (t, v, o = {}) => `<tr class="${o.cls || ''}"><td>${o.sub ? '<span class="dre-sub">' + esc(t) + '</span>' : esc(t)}</td><td>${v === null ? '' : (v < 0 ? '− ' : '') + brl(Math.abs(v), 2)}</td></tr>`;
+  return `<div class="chart"><h3>DRE do mês <button type="button" class="lnk" data-cxexp="dre">baixar PDF</button></h3><div class="cm-tab"><table class="dre"><tbody>
+    ${L('Receita bruta', D.tRec, { cls: 'dre-t' })}${D.rec.map(([c, v]) => L(c, v, { sub: 1 })).join('')}
+    ${L('(−) Impostos', -D.imp)}${L('= Receita líquida', D.liq, { cls: 'dre-t' })}
+    ${L('(−) Custos', -D.tCus)}${D.custos.map(([c, v]) => L(c, -v, { sub: 1 })).join('')}${L('= Lucro bruto', D.bruto, { cls: 'dre-t' })}
+    ${L('(−) Despesas', -D.tDesp)}${D.desp.map(([c, v]) => L(c, -v, { sub: 1 })).join('')}
+    ${L(`= Resultado do mês${D.tRec ? ' · margem ' + fmtNum(D.mg, 1) + '%' : ''}`, D.res, { cls: 'dre-r ' + (D.res >= 0 ? 't-up' : 't-down') })}
+    ${D.nao.length ? L('(+) Entradas que não são receita', D.tNao) + D.nao.map(([c, v]) => L(c, v, { sub: 1 })).join('') + L('= Saldo do caixa no mês', D.caixa, { cls: 'dre-t' }) : ''}
+  </tbody></table></div><p class="pf-sub">Regime de caixa: o que entrou e o que foi pago neste mês, as mesmas contas do fluxo acima. Comissões pagas no dia 10 e no dia 25 entram no mês em que foram pagas.</p></div>`;
+}
+const cxPronto = mes => contasCarr && cxFin[mes];
+function viewCaixa(){
+  const cab = `<div class="hd"><h1>Fluxo de <em>caixa</em></h1></div>`;
+  if(!soDono()) return cab + '<div class="empty">Só o dono vê o fluxo de caixa.</div>';
+  const mes = cxMes || anoMes();
+  if(!contasCarr || !cxFin[mes]) return cab + carregandoHTML('Carregando o fluxo de caixa');
+  if(!contasOk) return cab + '<div class="empty">Falta criar a tabela de contas no banco.<br>Rode o arquivo <b>schema-contas-pagar.sql</b> no SQL Editor do Supabase.</div>';
+  const ini = mes + '-01', fim = ultDia(mes), X = movCaixa(ini, fim), saldo = X.tE - X.tS, h = hoje();
+  const abertas = mes >= anoMes() ? contasTodas(mes).filter(c => !c.pago_em && c.vencimento <= fim && (c.vencimento >= ini || c.vencimento < h)) : [], tA = abertas.reduce((t, c) => t + vlConta(c), 0);
+  const nCB = X.E.filter(x => x.cb).length;
+  const k = (v, t, sub, cls) => `<div class="kpi"><strong class="${cls || ''}">${v}</strong><span>${t}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const F = { tudo: 'Tudo', ent: 'Entradas', sai: 'Saídas' };
+  const dias = Object.keys(X.dias).sort().reverse();
+  if(cxAbertos === null) cxAbertos = new Set(dias.slice(0, 1));
+  const linha = (x, s) => `<div class="cx-l${s ? ' cx-s' : ''}"><span class="cx-h">${esc(x.hora || '')}</span><div><b>${esc(x.desc)}</b><small>${esc(x.cat)}${x.cli ? ' · ' + esc(x.cli) : ''}${x.obs ? ' · ' + esc(x.obs) : ''}${x.man ? ' · lançada à mão' : ''}${s && x.venc && x.venc !== x.dia ? ' · vencia ' + esc(fmtData(x.venc)) : ''}</small></div><strong class="${s ? 't-down' : 't-up'}">${s ? '−' : '+'} ${brl(x.valor, 2)}</strong>${x.id ? `<button type="button" class="lnk" data-cxedit="${s ? 's' : 'e'}:${esc(x.id)}">editar</button>` : ''}</div>`;
+  const blocoDia = d => { const D = X.dias[d], e = cxFiltro === 'sai' ? [] : D.e, s = cxFiltro === 'ent' ? [] : D.s; if(!e.length && !s.length) return '';
+    const te = X.soma(D.e), ts = X.soma(D.s), cb = e.filter(x => x.cb);
+    return `<details class="cx-dia" data-cxdia="${d}" ${cxAbertos.has(d) ? 'open' : ''}><summary><b>${esc(fmtData(d))} · ${esc(['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(d + 'T12:00').getDay()])}</b><span class="t-up">+ ${brl(te, 2)}</span><span class="t-down">− ${brl(ts, 2)}</span><span class="${te - ts >= 0 ? 't-up' : 't-down'}">= ${brl(te - ts, 2)}</span></summary>
+      ${s.map(x => linha(x, true)).join('')}${e.filter(x => !x.cb).map(x => linha(x)).join('')}${cb.length ? `<p class="cx-sub">Cash Barber · ${cb.length} lançamento${cb.length === 1 ? '' : 's'} · ${brl(X.soma(cb), 2)}</p>${cb.map(x => linha(x)).join('')}` : ''}</details>`; };
+  return cab + `<div class="ct-top"><div class="filt">${Object.entries(F).map(([kk, n]) => `<button type="button" data-cxf="${kk}" aria-pressed="${cxFiltro === kk}">${n}</button>`).join('')}</div>
+    <button type="button" class="btn pr" data-cxnova="e">+ Entrada</button><button type="button" class="btn pr" data-cxnova="s">+ Saída</button><button type="button" class="btn g" data-cxexp="pdf">PDF</button><button type="button" class="btn g" data-cxexp="xlsx">Planilha</button><button type="button" class="btn g" data-cxexp="dre">DRE</button><button type="button" class="btn g" data-cxcats="1">Categorias</button></div>
+  <div class="chart"><div class="ct-cab"><button type="button" class="btn g" data-cxmes="-1" aria-label="Mês anterior">‹</button><h3>${esc(nomeMes(mes, 1))}</h3><button type="button" class="btn g" data-cxmes="1" aria-label="Próximo mês">›</button></div>
+  <div class="kpis" style="margin:0">${k(brl(X.tE, 0), 'entrou', `${nCB} lançamento${nCB === 1 ? '' : 's'} do Cash Barber${X.E.length > nCB ? ` + ${X.E.length - nCB} à mão` : ''}`, 't-up')}${k(brl(X.tS, 0), 'saiu', `${X.S.length} pagamento${X.S.length === 1 ? '' : 's'}`, 't-down')}${k(brl(saldo, 0), 'saldo do mês', 'entrou − saiu', saldo >= 0 ? 't-up' : 't-down')}${mes >= anoMes() ? k(brl(tA, 0), `a pagar até ${fmtData(fim).slice(0, 5)}`, `${abertas.length} conta${abertas.length === 1 ? '' : 's'} · saldo previsto ${brl(saldo - tA, 0)}`) : ''}</div>
+  ${(cxFin[mes] || {}).erro ? `<p class="pf-sub t-down">Não consegui ler as entradas do Cash Barber: ${esc(cxFin[mes].erro)}</p>` : ''}</div>
+  <div class="charts cx-charts"><div class="chart"><h3>Entradas por categoria</h3>${X.cE.length ? hbarras(X.cE.map(([c, v]) => ({ rotulo: `${c} · ${Math.round(v / (X.tE || 1) * 100)}%`, v: Math.round(v), t: brl(v, 0), c: 'up' }))) : '<p class="vazio">Nenhuma entrada neste mês.</p>'}</div>
+    <div class="chart"><h3>Saídas por categoria</h3>${X.cS.length ? hbarras(X.cS.map(([c, v]) => ({ rotulo: `${c} · ${Math.round(v / (X.tS || 1) * 100)}%`, v: Math.round(v), t: brl(v, 0), c: 'down' }))) : '<p class="vazio">Nenhuma saída paga neste mês. As contas entram aqui quando você marca "Paguei" em Contas a pagar.</p>'}</div></div>
+  ${dreHTML(X)}
+  <h2 class="s">Dia a dia · ${esc(F[cxFiltro])} <button type="button" class="lnk" data-cxtodos="1">${cxAbertos.size >= dias.length ? 'fechar todos' : 'abrir todos'}</button></h2>
+  <div class="cx-lista">${dias.map(blocoDia).join('') || '<div class="empty">Nada neste mês.</div>'}</div>
+  <p class="pf-sub">As entradas do Cash Barber são as mesmas do Financeiro (comandas e assinaturas, pela data do pagamento). As saídas são as contas marcadas como pagas em Contas a pagar, pela data em que você pagou.</p>`;
+}
+function formCx(tipo, c){
+  const ent = tipo === 'e', cats = ent ? catsEntrada() : catsSaida();
+  c = c || { descricao: '', categoria: ent ? 'outros' : 'outros', valor: '', vencimento: hoje(), obs: '' };
+  const v = c.id ? (c.valor_pago ?? c.valor) : c.valor, dt = c.id ? (c.pago_em || c.vencimento) : c.vencimento;
+  $('#frm').innerHTML = `<h2>${c.id ? 'Editar' : 'Nova'} ${ent ? 'entrada' : 'saída'}</h2>
+    <label>Descrição<input id="cxDesc" value="${esc(c.descricao)}" maxlength="120" placeholder="${ent ? 'Ex.: Venda de pomada em dinheiro' : 'Ex.: Café e açúcar'}"></label>
+    <label>Categoria<select id="cxCat">${cats.map(x => `<option ${x === c.categoria ? 'selected' : ''}>${esc(x)}</option>`).join('')}${c.categoria && !cats.includes(c.categoria) ? `<option selected>${esc(c.categoria)}</option>` : ''}<option value="__nova">+ Criar categoria nova…</option></select></label>
+    <label id="cxNovaL" hidden>Nome da categoria nova<input id="cxNova" maxlength="40" placeholder="Ex.: manutenção"></label>
+    <div class="two"><label>Valor (R$)<input id="cxVal" type="number" step="0.01" min="0" value="${esc(String(v))}"></label><label>Data<input id="cxData" type="date" value="${esc(dt)}"></label></div>
+    <label>Observação<input id="cxObs" value="${esc(c.obs || '')}" maxlength="200"></label>
+    ${ent ? '' : '<p class="count">A saída entra também em Contas a pagar, já como paga.</p>'}
+    <div class="acts">${c.id ? `<button type="button" class="btn g" data-cxapaga="${tipo}:${esc(c.id)}">Apagar</button>` : ''}<button type="button" class="btn g" id="pfPdfX">Cancelar</button><button type="button" class="btn pr" data-cxsalva="${tipo}:${esc(c.id || '')}">Salvar</button></div>`;
+  $('#cxCat').onchange = () => { $('#cxNovaL').hidden = $('#cxCat').value !== '__nova'; if(!$('#cxNovaL').hidden) $('#cxNova').focus(); };
+  $('#dlg').showModal();
+}
+async function salvaCx(tipo, id){
+  const ent = tipo === 'e'; let cat = $('#cxCat').value;
+  if(cat === '__nova'){ cat = $('#cxNova').value.trim().toLowerCase(); if(!cat) return toast('Escreva o nome da categoria nova.');
+    const o = catsCx(), l = ent ? o.entrada : o.saida, base = ent ? CAT_ENT_MAN : CAT_CONTA; if(!base.includes(cat) && !l.includes(cat)){ l.push(cat); if(!await salvaCatsCx(o)) return; } }
+  const valor = Math.round(Number($('#cxVal').value || 0) * 100) / 100, data = $('#cxData').value, descricao = $('#cxDesc').value.trim();
+  if(!descricao || !data || !(valor > 0)) return toast('Preencha a descrição, o valor e a data.');
+  const o = { descricao, categoria: cat, valor, valor_pago: valor, vencimento: data, pago_em: data, obs: $('#cxObs').value.trim() };
+  let r;
+  if(id) r = await sb.from('contas_pagar').update(o).eq('id', id);
+  else r = await sb.from('contas_pagar').insert({ ...o, repeticao: 'unica', ...(ent ? { chave: 'ent:' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) } : {}) });
+  if(r.error) return toast('Erro: ' + r.error.message);
+  $('#dlg').close(); await carregarContas(); render(); toast(ent ? 'Entrada lançada.' : 'Saída lançada.');
+}
+function formCatsCx(){
+  const o = catsCx(), bloco = (t, base, l, k) => `<h3 style="margin:14px 0 6px">${t}</h3><p class="count">${base.map(esc).join(' · ')}</p>
+    ${l.map(x => `<div class="cx-cat"><span>${esc(x)}</span><button type="button" class="lnk" data-cxcatdel="${k}:${esc(x)}">remover</button></div>`).join('')}
+    <div class="two"><label>Nova categoria<input id="cxCatN${k}" maxlength="40"></label><div style="align-self:end"><button type="button" class="btn g" data-cxcatadd="${k}">Criar</button></div></div>`;
+  $('#frm').innerHTML = `<h2>Categorias</h2><p class="pf-sub">As categorias de saída também aparecem em Contas a pagar. Remover uma categoria não muda o que já foi lançado.</p>
+    ${bloco('Saídas e contas a pagar', CAT_CONTA, o.saida, 's')}${bloco('Entradas lançadas à mão', CAT_ENT_MAN, o.entrada, 'e')}
+    <p class="count">As entradas do Cash Barber já vêm separadas em comandas e assinaturas.</p>
+    <div class="acts"><button type="button" class="btn pr" id="pfPdfX">Fechar</button></div>`;
+  $('#dlg').showModal();
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-cxf],[data-cxmes],[data-cxnova],[data-cxedit],[data-cxsalva],[data-cxapaga],[data-cxexp],[data-cxcats],[data-cxcatadd],[data-cxcatdel],[data-cxtodos]'); if(!t || !soDono()) return; const d = t.dataset;
+  if(d.cxf){ cxFiltro = d.cxf; render(); }
+  else if(d.cxmes){ cxMes = addMes(cxMes || anoMes(), +d.cxmes); cxAbertos = null; render(); if(!cxFin[cxMes]) carregarCx(cxMes).then(render); }
+  else if(d.cxnova) formCx(d.cxnova);
+  else if(d.cxedit){ const [k, id] = d.cxedit.split(':'), c = (k === 'e' ? entradasMan : contas).find(x => String(x.id) === id); if(c) formCx(k, c); }
+  else if(d.cxsalva !== undefined){ const i = d.cxsalva.indexOf(':'); salvaCx(d.cxsalva.slice(0, i), d.cxsalva.slice(i + 1)); }
+  else if(d.cxapaga){ const id = d.cxapaga.slice(d.cxapaga.indexOf(':') + 1); const q = sb.from('contas_pagar').delete(); const r = await q.eq('id', id);
+    if(r.error) return toast('Erro: ' + r.error.message); $('#dlg').close(); await carregarContas(); render(); toast('Lançamento apagado.'); }
+  else if(d.cxexp) expCaixa(d.cxexp).catch(x => toast('Erro: ' + (x.message || x)));
+  else if(d.cxcats) formCatsCx();
+  else if(d.cxcatadd){ const k = d.cxcatadd, inp = $('#cxCatN' + k), n = (inp.value || '').trim().toLowerCase(); if(!n) return; const o = catsCx(), l = k === 'e' ? o.entrada : o.saida, base = k === 'e' ? CAT_ENT_MAN : CAT_CONTA;
+    if(base.includes(n) || l.includes(n)) return toast('Essa categoria já existe.'); l.push(n); if(await salvaCatsCx(o)){ formCatsCx(); toast('Categoria criada.'); } }
+  else if(d.cxcatdel){ const i = d.cxcatdel.indexOf(':'), k = d.cxcatdel.slice(0, i), n = d.cxcatdel.slice(i + 1), o = catsCx(); if(k === 'e') o.entrada = o.entrada.filter(x => x !== n); else o.saida = o.saida.filter(x => x !== n); if(await salvaCatsCx(o)) formCatsCx(); }
+  else if(d.cxtodos){ const ds = Object.keys(movCaixa((cxMes || anoMes()) + '-01', ultDia(cxMes || anoMes())).dias); cxAbertos = cxAbertos && cxAbertos.size >= ds.length ? new Set() : new Set(ds); render(); }
+});
+document.addEventListener('toggle', e => { const el = e.target; if(!el || !el.dataset || !el.dataset.cxdia || !cxAbertos) return; if(el.open) cxAbertos.add(el.dataset.cxdia); else cxAbertos.delete(el.dataset.cxdia); }, true);
+function pdfDRE(doc, A, X, mes){
+  const D = dreDe(X), W = 210, M = 16, CZ = [115, 115, 115], VD = [17, 167, 101], VM = [229, 72, 77];
+  const tx = (t, x, y, o = {}) => { doc.setFont('X', o.b ? 'bold' : 'normal'); doc.setFontSize(o.f || 10); doc.setTextColor(...(o.c || [20, 20, 20])); doc.text(String(t), x, y, { align: o.r ? 'right' : 'left' }); };
+  let y = 0; const fundo = n => { if(n) doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST');
+    tx('VM BARBEARIA · CNPJ 46.867.713/0001-58 · uso interno', M, 290, { f: 8, c: CZ }); tx(`Emitido em ${fmtData(hoje())}`, W - M, 290, { f: 8, c: CZ, r: true }); y = 22; };
+  fundo(0); doc.addImage(A.logoP, 'PNG', M, 12, 34, 34 * 258 / 533, 'logoVMp', 'FAST');
+  tx('DRE · Demonstração do resultado', M, 40, { b: true, f: 20 }); tx(`${nomeMes(mes, 1)} · regime de caixa`, M, 47, { f: 10.5, c: CZ });
+  // destaque do resultado
+  const cor = D.res >= 0 ? VD : VM; doc.setFillColor(246, 246, 246); doc.rect(M, 54, W - 2 * M, 24, 'F'); doc.setFillColor(...cor); doc.rect(M, 54, 1.6, 24, 'F');
+  tx('RESULTADO DO MÊS', M + 6, 61.5, { b: true, f: 8.5, c: CZ }); tx((D.res < 0 ? '− ' : '') + brl(Math.abs(D.res), 2), M + 6, 72, { b: true, f: 18, c: cor });
+  tx(D.tRec ? `margem ${fmtNum(D.mg, 1)}% da receita` : '', W - M - 6, 72, { r: true, f: 10, c: CZ });
+  y = 90;
+  const linha = (t, v, o = {}) => { if(y > 276){ fundo(1); } if(o.tot){ doc.setFillColor(242, 247, 240); doc.rect(M, y - 5, W - 2 * M, 7.5, 'F'); }
+    tx(t, M + (o.sub ? 6 : 2), y, { b: !o.sub, f: o.sub ? 9.5 : 10.5, c: o.sub ? [70, 70, 70] : o.c || [20, 20, 20] });
+    if(v !== null) tx((v < 0 ? '− ' : '') + brl(Math.abs(v), 2), W - M - 2, y, { r: true, b: !o.sub, f: o.sub ? 9.5 : 10.5, c: o.c || (o.sub ? [70, 70, 70] : [20, 20, 20]) });
+    if(!o.tot){ doc.setDrawColor(236, 236, 236); doc.line(M, y + 2.4, W - M, y + 2.4); } y += o.tot ? 9.5 : 6.8; };
+  linha('Receita bruta', D.tRec, { tot: 1 }); D.rec.forEach(([c, v]) => linha(c, v, { sub: 1 }));
+  linha('(−) Impostos', -D.imp); linha('= Receita líquida', D.liq, { tot: 1 });
+  linha('(−) Custos', -D.tCus); D.custos.forEach(([c, v]) => linha(c, -v, { sub: 1 })); linha('= Lucro bruto', D.bruto, { tot: 1 });
+  linha('(−) Despesas', -D.tDesp); D.desp.forEach(([c, v]) => linha(c, -v, { sub: 1 }));
+  y += 2; linha('= Resultado do mês', D.res, { tot: 1, c: cor });
+  if(D.nao.length){ y += 4; linha('(+) Entradas que não são receita', D.tNao); D.nao.forEach(([c, v]) => linha(c, v, { sub: 1 })); linha('= Saldo do caixa no mês', D.caixa, { tot: 1 }); }
+  y += 6; if(y > 262) fundo(1);
+  for(const t of ['Regime de caixa: entra o que foi recebido e sai o que foi pago neste mês. São os mesmos números do Fluxo de caixa e de Contas a pagar.',
+    'Receita: comandas e assinaturas do Cash Barber + entradas lançadas à mão (menos aporte do dono e empréstimo).',
+    'Custos: comissões e folha dos barbeiros (pagas no dia 10 e no dia 25) e compra de produtos. Despesas: as demais contas pagas.'])
+    for(const l of doc.splitTextToSize(t, W - 2 * M)){ tx(l, M, y, { f: 8.5, c: CZ }); y += 4.4; }
+  baixarBlob(doc.output('blob'), nomePdf(`dre ${mes}.pdf`));
+}
+async function expCaixa(fmt){
+  const mes = cxMes || anoMes(), ini = mes + '-01', fim = ultDia(mes); await carregarCx(mes);
+  const X = movCaixa(ini, fim), saldo = X.tE - X.tS, dias = Object.keys(X.dias).sort(), R2 = v => Math.round(v * 100) / 100;
+  const base = nomePdf(`fluxo de caixa ${mes}.pdf`).replace(/\.pdf$/, '');
+  if(fmt === 'xlsx'){
+    await carregaSheetJS();
+    const res = XLSX.utils.aoa_to_sheet([['VM BARBEARIA · Fluxo de caixa'], [nomeMes(mes, 1)], [], ['Entrou (R$)', R2(X.tE)], ['Saiu (R$)', R2(X.tS)], ['Saldo do mês (R$)', R2(saldo)], [],
+      ['ENTRADAS POR CATEGORIA', 'R$', '%'], ...X.cE.map(([c, v]) => [c, R2(v), Math.round(v / (X.tE || 1) * 1000) / 10]), [], ['SAÍDAS POR CATEGORIA', 'R$', '%'], ...X.cS.map(([c, v]) => [c, R2(v), Math.round(v / (X.tS || 1) * 1000) / 10])]);
+    res['!cols'] = [{ wch: 34 }, { wch: 14 }, { wch: 8 }];
+    const wsE = XLSX.utils.aoa_to_sheet([['Data', 'Hora', 'Categoria', 'Descrição', 'Profissional', 'Cliente', 'Valor (R$)', 'Origem', 'Observação'],
+      ...X.E.slice().sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora)).map(x => [fmtData(x.dia), x.hora, x.cat, x.desc, x.prof || '', x.cli || '', R2(x.valor), x.cb ? 'Cash Barber' : 'Lançada à mão', x.obs || '']), [], ['', '', '', 'Total', '', '', R2(X.tE)]]);
+    wsE['!cols'] = [{ wch: 11 }, { wch: 6 }, { wch: 28 }, { wch: 34 }, { wch: 18 }, { wch: 26 }, { wch: 12 }, { wch: 14 }, { wch: 24 }];
+    const wsS = XLSX.utils.aoa_to_sheet([['Pago em', 'Categoria', 'Descrição', 'Vencimento', 'Valor (R$)', 'Observação'], ...X.S.slice().sort((a, b) => a.dia.localeCompare(b.dia)).map(x => [fmtData(x.dia), x.cat, x.desc, fmtData(x.venc), R2(x.valor), x.obs || '']), [], ['', '', 'Total', '', R2(X.tS)]]);
+    wsS['!cols'] = [{ wch: 11 }, { wch: 22 }, { wch: 34 }, { wch: 11 }, { wch: 12 }, { wch: 28 }];
+    let ac = 0; const wsD = XLSX.utils.aoa_to_sheet([['Dia', 'Entrou (R$)', 'Saiu (R$)', 'Saldo do dia (R$)', 'Saldo acumulado (R$)'], ...dias.map(d => { const e = X.soma(X.dias[d].e), s = X.soma(X.dias[d].s); ac += e - s; return [fmtData(d), R2(e), R2(s), R2(e - s), R2(ac)]; })]);
+    wsD['!cols'] = [{ wch: 11 }, { wch: 13 }, { wch: 13 }, { wch: 16 }, { wch: 19 }];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, res, 'Resumo'); XLSX.utils.book_append_sheet(wb, wsE, 'Entradas'); XLSX.utils.book_append_sheet(wb, wsS, 'Saídas'); XLSX.utils.book_append_sheet(wb, wsD, 'Por dia');
+    XLSX.writeFile(wb, base + '.xlsx'); return;
+  }
+  toast('Gerando o PDF…');
+  const A = await pdfAssets(), { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.addFileToVFS('B.ttf', A.ls); doc.addFont('B.ttf', 'X', 'bold'); doc.addFileToVFS('R.ttf', A.p4); doc.addFont('R.ttf', 'X', 'normal');
+  const W = 210, M = 16, CZ = [115, 115, 115], VD = [17, 167, 101], VM = [229, 72, 77], R = v => brl(v, 2);
+  if(fmt === 'dre') return pdfDRE(doc, A, X, mes);
+  const tx = (t, x, y, o = {}) => { doc.setFont('X', o.b ? 'bold' : 'normal'); doc.setFontSize(o.f || 9.5); doc.setTextColor(...(o.c || [20, 20, 20])); doc.text(String(t), x, y, { align: o.r ? 'right' : 'left' }); };
+  let pg = 0, y = 0; const fundo = () => { if(pg++) doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST');
+    tx('VM BARBEARIA · CNPJ 46.867.713/0001-58 · uso interno', M, 290, { f: 8, c: CZ }); tx(`Emitido em ${fmtData(hoje())}`, W - M, 290, { f: 8, c: CZ, r: true }); y = 22; };
+  const quebra = n => { if(y + n > 278) fundo(); };
+  fundo(); doc.addImage(A.logoP, 'PNG', M, 12, 34, 34 * 258 / 533, 'logoVMp', 'FAST');
+  tx('Fluxo de caixa', M, 40, { b: true, f: 22 }); tx(`${nomeMes(mes, 1)} · ${fmtData(ini)} a ${fmtData(fim)}`, M, 47, { f: 10.5, c: CZ });
+  const ks = [['Entrou', X.tE, VD], ['Saiu', X.tS, VM], ['Saldo do mês', saldo, saldo >= 0 ? VD : VM]], kw = (W - 2 * M - 8) / 3;
+  ks.forEach(([t, v, c], i) => { const x = M + i * (kw + 4); doc.setFillColor(246, 246, 246); doc.rect(x, 54, kw, 22, 'F'); doc.setFillColor(...c); doc.rect(x, 54, 1.4, 22, 'F'); tx(t.toUpperCase(), x + 5, 61, { b: true, f: 8, c: CZ }); tx(R(v), x + 5, 70.5, { b: true, f: 14, c }); });
+  y = 88;
+  const cats = (t, l, tot, c) => { quebra(14); tx(t, M, y, { b: true, f: 9 }); y += 6;
+    if(!l.length){ tx('Nada no mês.', M, y, { c: CZ }); y += 7; return; }
+    for(const [k, v] of l){ quebra(7); const kk = doc.splitTextToSize(k, 58)[0]; tx(kk, M, y); doc.setFillColor(...c); doc.rect(M + 62, y - 2.8, Math.max(0.5, 70 * v / (l[0][1] || 1)), 3.2, 'F'); tx(`${R(v)} · ${Math.round(v / (tot || 1) * 100)}%`, W - M, y, { r: true }); y += 6.5; } y += 4; };
+  cats('ENTRADAS POR CATEGORIA', X.cE, X.tE, VD); cats('SAÍDAS POR CATEGORIA', X.cS, X.tS, VM);
+  // dia a dia
+  quebra(24); tx('DIA A DIA', M, y, { b: true, f: 9 }); y += 6;
+  const cx = [M, M + 56, M + 88, M + 124, W - M];
+  const cabT = () => { tx('Dia', cx[0], y, { b: true, f: 8, c: CZ }); tx('Entrou', cx[1] + 30, y, { b: true, f: 8, c: CZ, r: true }); tx('Saiu', cx[2] + 30, y, { b: true, f: 8, c: CZ, r: true }); tx('Saldo do dia', cx[3] + 30, y, { b: true, f: 8, c: CZ, r: true }); tx('Acumulado', cx[4], y, { b: true, f: 8, c: CZ, r: true }); y += 2.5; doc.setDrawColor(210, 210, 210); doc.line(M, y, W - M, y); y += 5; };
+  cabT(); let ac = 0;
+  for(const d of dias){ if(y + 6 > 278){ fundo(); cabT(); } const e = X.soma(X.dias[d].e), s = X.soma(X.dias[d].s); ac += e - s;
+    tx(`${fmtData(d)} · ${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(d + 'T12:00').getDay()]}`, cx[0], y); tx(R(e), cx[1] + 30, y, { r: true, c: VD }); tx(s ? R(s) : '–', cx[2] + 30, y, { r: true, c: s ? VM : CZ }); tx(R(e - s), cx[3] + 30, y, { r: true, b: true, c: e - s >= 0 ? [20, 20, 20] : VM }); tx(R(ac), cx[4], y, { r: true, c: ac >= 0 ? [20, 20, 20] : VM });
+    doc.setDrawColor(238, 238, 238); doc.line(M, y + 2.3, W - M, y + 2.3); y += 6.3; }
+  // saídas e entradas lançadas à mão, uma por linha
+  const lista = (t, l, c) => { if(!l.length) return; y += 5; quebra(20); tx(t, M, y, { b: true, f: 9 }); y += 6;
+    for(const x of l.slice().sort((a, b) => a.dia.localeCompare(b.dia))){ quebra(7); tx(fmtData(x.dia), M, y); tx(doc.splitTextToSize(x.desc, 78)[0], M + 24, y, { b: true }); tx(doc.splitTextToSize(x.cat, 40)[0], M + 106, y, { c: CZ }); tx(R(x.valor), W - M, y, { r: true, c }); doc.setDrawColor(238, 238, 238); doc.line(M, y + 2.3, W - M, y + 2.3); y += 6.3; } };
+  lista('SAÍDAS DO MÊS', X.S, VM); lista('ENTRADAS LANÇADAS À MÃO', X.E.filter(x => x.man), VD);
+  y += 6; quebra(10); tx('Entradas do Cash Barber: as mesmas do Financeiro, pela data do pagamento. O detalhe de cada comanda está na planilha.', M, y, { f: 8, c: CZ });
+  baixarBlob(doc.output('blob'), base + '.pdf');
 }
 // ================= DASHBOARD DO DONO =================
 // ---- Dashboard da recepção e do barbeiro: só o que cada um já acessa no app (recepção sem R$; barbeiro só os números dele) ----

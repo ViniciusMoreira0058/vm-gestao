@@ -1167,3 +1167,19 @@ dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .pm2-com .pm2-t b{font-size:28px;color:#0E8A53}
 .pm2-bar{position:relative;height:12px;background:#EDEDED}.pm2-bar i{position:absolute;inset:0 auto 0 0;background:#11A765}.pm2-bar i.down{background:#E5484D}.pm2-bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#0A0A0A}
 .pm2-s{margin:0;font-size:13px;color:#404040}.pm2-a{margin:0;font-size:13px;font-weight:700}
+/* fluxo de caixa */
+.cx-lista{display:grid;gap:8px}
+.cx-dia{background:#fff;border:1px solid var(--L-bd)}
+.cx-dia>summary{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none}.cx-dia>summary::-webkit-details-marker{display:none}
+.cx-dia>summary b{flex:1 1 140px;font-size:15px}.cx-dia>summary span{font-size:13.5px;font-weight:600}
+.cx-dia>summary::before{content:'›';display:inline-block;margin-right:2px;transition:transform .15s;color:var(--L-mut)}.cx-dia[open]>summary::before{transform:rotate(90deg)}
+.cx-l{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 10px;align-items:start;padding:8px 14px;border-top:1px solid #F0F0F0}
+.cx-l .cx-h{font-size:12px;color:var(--L-mut);padding-top:2px}.cx-l>div{display:grid;gap:1px;min-width:0}.cx-l b{font-size:13.5px;font-weight:600;overflow-wrap:anywhere}.cx-l small{font-size:12px;color:var(--L-mut)}
+.cx-l strong{font-size:14px;white-space:nowrap}.cx-l .lnk{grid-column:2;justify-self:start;font-size:12px}
+.cx-s{background:#FFF7F7}
+.cx-sub{margin:0;padding:8px 14px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--L-mut);border-top:1px solid #F0F0F0;background:#FAFAFA}
+.cx-cat{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #F0F0F0}
+@media(max-width:560px){.cx-l{grid-template-columns:36px minmax(0,1fr) auto;padding:8px 10px}.cx-dia>summary{padding:10px}}
+.cx-charts{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:760px){.cx-charts{grid-template-columns:minmax(0,1fr)}}
+table.dre{width:100%;border-collapse:collapse}table.dre td{padding:7px 8px;border-bottom:1px solid #F0F0F0;font-size:14px}table.dre td:last-child{text-align:right;white-space:nowrap}
+.dre .dre-sub{padding-left:14px;color:var(--L-mut);font-size:13px}.dre tr.dre-t td{font-weight:700;background:#F2F7F0}.dre tr.dre-r td{font-weight:700;font-size:16px;border-top:2px solid #0A0A0A}
