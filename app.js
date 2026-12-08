@@ -309,7 +309,7 @@ function render(){
   if(!comPedCarr && tab === 'comissoes' && admin()){ comPedCarr = true; carregarPedCom().then(render); }
   if(!perfCarr && (tab === 'comissoes' || tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'contas' || tab === 'caixa' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
-  if(tab === 'ausentes' && gestao()){ if(!cbCarr){ cbCarr = true; carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
+  if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
@@ -2195,7 +2195,7 @@ document.addEventListener('click', async e => {
 });
 
 /* ================= RELATÓRIOS DO CASH BARBER ================= */
-let cb = [], cbOk = true, impCb = null, cbPer = 30;
+let cb = [], cbOk = true, impCb = null, cbPer = 30, cbEm = 0;
 const CB = {
   agendamentos: { nome: 'Agendamentos e faltas', rel: 'Relatório 03', foto: false },
   ausentes: { nome: 'Clientes ausentes', rel: 'Relatório 16', foto: true },
@@ -2307,7 +2307,7 @@ async function carregarCB(){
     if(r.error){ cbOk = !/does not exist|relation|schema cache/i.test(r.error.message); if(!cbOk) cb = []; return; }
     out = out.concat(r.data); if(r.data.length < 1000) break;
   }
-  cbOk = true; cb = out;
+  cbOk = true; cb = out; cbEm = Date.now();
 }
 const cbDe = t => cb.filter(x => x.tipo === t);
 const telPorNome = nome => { const k = normCab(nome); return (assin.find(a => normCab(a.nome) === k) || clientes.find(c => normCab(c.nome) === k) || {}).telefone || ''; };
@@ -2542,7 +2542,7 @@ function viewAusentes(){
   if(!cbCarr) return cab + carregandoHTML('Juntando os clientes');
   const l = listaAusentes(), PRE = [[20, 40], [30, 45], [45, 60], [60, 90], [90, 180]], nomes = (barbsPerf().length ? barbsPerf() : BARB_OFICIAIS).slice().sort();
   const porB = {}; let semB = 0; for(const x of l){ if(x.barb && !ehDonoNome(x.barb) && ehBarbValido(x.barb)) porB[x.barb] = (porB[x.barb] || 0) + 1; else if(!x.barb) semB++; }
-  return cab + `<div class="pf-acts pf-topo"><button type="button" class="btn pr" id="ausXls"${l.length ? '' : ' disabled'}>Baixar planilha (nome e telefone)</button><button type="button" class="btn t" id="ausPdf"${l.length ? '' : ' disabled'}>Baixar PDF</button></div>
+  return cab + `<div class="pf-acts pf-topo"><button type="button" class="btn pr" id="ausXls"${l.length ? '' : ' disabled'}>Baixar planilha (nome e número)</button><button type="button" class="btn t" id="ausPdf"${l.length ? '' : ' disabled'}>Baixar PDF</button></div>
     <div class="pf-perbar"><span class="pf-sub">Ausentes de</span><label class="pf-mes"><input type="number" min="1" max="999" id="ausDe" value="${ausDe}" style="width:70px"></label><span class="pf-sub">a</span><label class="pf-mes"><input type="number" min="1" max="999" id="ausAte" value="${ausAte}" style="width:70px"></label><span class="pf-sub">dias</span>
       <div class="pf-chips" style="margin:0">${PRE.map(([a, b]) => `<button type="button" data-ausfx="${a}-${b}" aria-pressed="${ausDe === a && ausAte === b}">${a}–${b}</button>`).join('')}</div>
       <label class="pf-mes">Barbeiro <select id="ausBarbSel"><option value="">Todos</option>${nomes.map(n => `<option ${ausBarb === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
@@ -2553,17 +2553,17 @@ function viewAusentes(){
     ${l.length > 300 ? `<p class="count">Mostrando 300 de ${l.length}. A planilha e o PDF trazem todos.</p>` : ''}`;
 }
 async function ausXls(){
-  const l = listaAusentes(); await carregaSheetJS(); const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(l.map(x => ({ Nome: x.c.nome, Telefone: x.c.telefone || '', 'Dias sem vir': x.dias, 'Última visita': fmtData(x.uv), 'Último barbeiro': x.barb || '' })));
+  await carregarCB(); const l = listaAusentes(); await carregaSheetJS(); const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(l.map(x => ({ Nome: x.c.nome, 'Número': x.c.telefone || '', 'Dias sem vir': x.dias, 'Última visita': fmtData(x.uv), 'Último barbeiro': x.barb || '' })));
   ws['!cols'] = [{ wch: 34 }, { wch: 16 }, { wch: 12 }, { wch: 13 }, { wch: 18 }];
   XLSX.utils.book_append_sheet(wb, ws, 'Ausentes'); XLSX.writeFile(wb, `CLIENTES AUSENTES ${ausDe} A ${ausAte} DIAS${ausBarb ? ' ' + ausBarb.toUpperCase() : ''}.xlsx`);
 }
 async function ausPdf(){
-  toast('Gerando o PDF…'); const l = listaAusentes(), A = await pdfAssets(), { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  toast('Gerando o PDF…'); await carregarCB(); const l = listaAusentes(), A = await pdfAssets(), { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
   doc.addFileToVFS('B.ttf', A.ls); doc.addFont('B.ttf', 'X', 'bold'); doc.addFileToVFS('R.ttf', A.p4); doc.addFont('R.ttf', 'X', 'normal');
   const W = 210, M = 14; let y = 0, pg = 0;
   const rod = () => { doc.setFont('X', 'normal'); doc.setFontSize(8); doc.setTextColor(115, 115, 115); doc.text('VM BARBEARIA · CNPJ 46.867.713/0001-58 · uso interno', M, 290); doc.text(`página ${pg}`, W - M, 290, { align: 'right' }); };
-  const cols = [['Cliente', M], ['Telefone', 92], ['Dias', 128], ['Última visita', 142], ['Último barbeiro', 167]];
+  const cols = [['Cliente', M], ['Número', 92], ['Dias', 128], ['Última visita', 142], ['Último barbeiro', 167]];
   const head = () => { doc.setFillColor(10, 10, 10); doc.rect(M, y - 4.6, W - 2 * M, 7, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(8.5); doc.setTextColor(255, 255, 255); for(const [t, x] of cols) doc.text(t, x + 2, y); y += 7; };
   const pagina = () => { if(pg) { rod(); doc.addPage(); } pg++; doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST'); y = 18; if(pg > 1) head(); };
   pagina(); doc.addImage(A.logoP, 'PNG', M, 10, 32, 32 * 258 / 533, 'logoVMp', 'FAST'); y = 34;
@@ -3486,7 +3486,11 @@ function clubVendedor(P){
 }
 // ausentes de X a Y dias (último barbeiro do cliente)
 // quem já tem horário marcado de hoje em diante (agenda do Cash Barber) não entra em ausentes (pedido 07/12)
-function comHorarioFuturo(){ const h = hoje(), S = new Set(); for(const x of cbDe('agendamentos')){ if(x.dia >= h && !/cancel|finaliz/i.test(x.dados.status || '') && !/faltou|cancel/i.test(x.dados.scli || '')) S.add(normCab(x.dados.cliente || '')); } S.delete(''); return S; }
+// quem tem horário de hoje em diante (pedido 08/12: "Felipe Afonso" marcado hoje ainda aparecia). Nome comparado sem acento, número, # e espaço duplo;
+// também casa quando um nome é o começo do outro (ex.: "Felipe Afonso" x "Felipe Afonso da Silva"), com pelo menos 2 palavras.
+function comHorarioFuturo(){ const h = hoje(), S = new Set(); for(const x of cbDe('agendamentos')){ if(x.dia >= h && !/cancel|finaliz/i.test(x.dados.status || '') && !/faltou|cancel/i.test(x.dados.scli || '')) S.add(nomeN(x.dados.cliente || '')); } S.delete('');
+  const L = [...S]; S.tem = n => { const k = nomeN(n || ''); if(!k) return false; if(S.has(k)) return true; if(k.split(' ').length < 2) return false;
+    return L.some(a => a.split(' ').length >= 2 && (a.startsWith(k + ' ') || k.startsWith(a + ' '))); }; return S; }
 function listaAusentes(){
   const fut = comHorarioFuturo(); listaAusentes.fora = 0;
   const porCod = Object.fromEntries(perfAus.map(a => [a.codigo, a])), A = agsFin(), ultBarb = {};
@@ -3495,7 +3499,7 @@ function listaAusentes(){
   for(const c of clientes){
     const a = porCod[c.codigo], uv = a ? a.ultima_visita : c.ultima_visita; if(!uv) continue;
     const dias = diasAte(uv); if(dias < ausDe || dias > ausAte) continue;
-    if(fut.has(normCab(c.nome))){ listaAusentes.fora++; continue; }
+    if(fut.tem(c.nome)){ listaAusentes.fora++; continue; }
     const barb = (a && a.ultimo_barbeiro) || ultBarb[normCab(c.nome)] || (c.barbeiro ? canonBarb(c.barbeiro) : '');
     if(ausBarb && barb !== ausBarb) continue; if(ehDonoNome(barb) && ausBarb) continue;
     out.push({ c, dias, barb, uv });
