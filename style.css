@@ -1250,15 +1250,12 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .ag-aviso{margin:0;padding:8px 10px;background:#FFF8D6;border-left:4px solid #E8B500;font-size:13.5px;color:#0A0A0A}
 .ag-c.ag-vm.ag-ag{outline-color:#7C3AED}
 /* ===== Pesquisa do cliente novo (08/12) ===== */
-.pq-link{display:grid;gap:12px;background:#0A0A0A;color:#fff;border-radius:4px;padding:16px;margin:4px 0 16px;position:relative;overflow:hidden}
-.pq-link::before{content:"";position:absolute;inset:-30%;background:url(img/relevo.svg) center/cover no-repeat;opacity:.35;pointer-events:none}
-.pq-link>*{position:relative}
-.pq-link b{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#a3a3a3}
-.pq-link code{display:block;font:600 16px Plex,sans-serif;margin:4px 0;word-break:break-all;color:#fff;user-select:all}
-.pq-link small{color:#d4d4d4;font-size:13px}
+.pq-link{display:grid;gap:12px;background:#fff;color:#0A0A0A;border:1px solid #E5E5E5;border-left:3px solid #0A0A0A;border-radius:4px;padding:16px;margin:4px 0 16px}
+.pq-link b{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#737373}
+.pq-link code{display:block;font:600 16px Plex,sans-serif;margin:4px 0;word-break:break-all;color:#0A0A0A;user-select:all}
+.pq-link small{color:#737373;font-size:13px}
 .pq-bts{display:flex;flex-wrap:wrap;gap:8px}
-.pq-link .btn.t{background:#fff!important;color:#0A0A0A!important}
-.pq-link .btn.g{background:transparent!important;color:#fff!important;border:1px solid #525252!important;text-decoration:none;display:inline-flex;align-items:center}
+.pq-link .btn.g{text-decoration:none;display:inline-flex;align-items:center}
 .pq-flow{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media (max-width:719px){.pq-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.pq-flow div:last-child{grid-column:span 2}}
 .pq-flow .pq-d{border-top:3px solid #D92D20!important}.pq-flow .pq-u{border-top:3px solid #12B76A!important}.pq-flow .pq-m{border-top:3px solid #E0A800!important}
