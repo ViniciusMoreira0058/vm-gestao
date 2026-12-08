@@ -3021,7 +3021,7 @@ function barraCel(){
 
 /* ================= AGENDA (lê os agendamentos que o robô Bold baixa do Cash Barber; sem R$) ================= */
 // Cash Barber não tem API: a agenda mostra o que o Bold importou (Relatório 03). Duração não vem no relatório: cada horário ocupa 30 min.
-let agDia = hoje(), agModo = 'dia', agBarb = '', agFiltro = 'todos', agCanc = false, agLin = {}, agCarr = {}, agPronto = {}, agErro = '';
+let agDia = hoje(), agModo = 'dia', agBarb = '', agFiltro = 'todos', agCanc = false, agLin = {}, agCarr = {}, agPronto = {}, agErro = '', agApp = {}, agAppOk = true, agEd = null, agForca = false;
 const AG_SEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const agSeg = d => { const w = new Date(d + 'T12:00').getDay(); return addDias(d, -(w === 0 ? 6 : w - 1)); };
 const agHora = x => String(x.dados.dh || '').slice(11, 16) || '00:00';
@@ -3044,9 +3044,19 @@ async function carregarAgenda(seg){
   const r = await sb.from('cb_registros').select('chave,dia,dados,importado_em').eq('tipo', 'agendamentos').gte('dia', seg).lte('dia', addDias(seg, 6)).range(0, 2999);
   if(r.error){ agPronto[seg] = true; agErro = r.error.message; return; }
   agErro = ''; for(const k of Object.keys(agLin)) if(agLin[k].dia >= seg && agLin[k].dia <= addDias(seg, 6)) delete agLin[k];
-  for(const x of r.data) agLin[x.chave] = x; agPronto[seg] = true;
+  for(const x of r.data) agLin[x.chave] = x;
+  const fim = addDias(seg, 6), q = await sb.from('agenda_app').select('*').gte('dia', seg).lte('dia', fim).range(0, 1999);
+  if(q.error) agAppOk = !/does not exist|relation|schema cache/i.test(q.error.message);
+  else { agAppOk = true; for(const k of Object.keys(agApp)) if(agApp[k].dia >= seg && agApp[k].dia <= fim) delete agApp[k]; for(const x of q.data) agApp[x.id] = x; }
+  agPronto[seg] = true;
 }
-const agDoDia = d => Object.values(agLin).filter(x => x.dia === d);
+// horário marcado no app vira um registro no mesmo formato do Cash Barber (aparece em roxo)
+const AG_ST_APP = { Agendado: ['Agendado', 'Aguardando'], Confirmado: ['Agendado', 'Confirmado'], Atendido: ['Finalizado', 'Confirmado'], Faltou: ['Cancelado', 'Faltou'], Cancelado: ['Cancelado', 'Cancelado'] };
+function agDoApp(r){ const [st, sc] = AG_ST_APP[r.status] || AG_ST_APP.Agendado, k = normCab(r.cliente), tel = normTel(r.telefone);
+  const club = assin.some(a => (tel && a.telefone === tel) || normCab(a.nome) === k);
+  return { chave: 'app|' + r.id, dia: r.dia, importado_em: '', app: r, dados: { prof: r.barbeiro, cliente: r.cliente, origem: 'VM app', clube: club ? 'Sim' : 'Não', status: st, scli: sc, dh: r.dia + ' ' + r.hora } }; }
+const agEntre = (de, ate) => [...Object.values(agLin).filter(x => x.dia >= de && x.dia <= ate), ...Object.values(agApp).filter(r => r.dia >= de && r.dia <= ate).map(agDoApp)];
+const agDoDia = d => agEntre(d, d);
 function agCols(lista){
   const S = new Set(lista.map(x => agProf(x.dados.prof)).filter(Boolean));
   for(const b of barbs) if(b.ativo !== false && b.perf_aparece !== false) S.add(b.nome);
@@ -3064,17 +3074,17 @@ function agPassa(x){
   return s !== 'cn' || agCanc;
 }
 function agZap(x){
-  const nome = nomeAg(x.dados.cliente), tel = telPorNome(nome); if(!tel) return '';
+  const nome = nomeAg(x.dados.cliente), tel = x.app ? normTel(x.app.telefone) : telPorNome(nome); if(!tel) return '';
   const quando = x.dia === hoje() ? 'hoje' : x.dia === addDias(hoje(), 1) ? 'amanhã' : AG_SEM[new Date(x.dia + 'T12:00').getDay()].toLowerCase() + ' (' + fmtData(x.dia).slice(0, 5) + ')';
   const txt = `Olá, ${primeiro(nome)}! Aqui é da VM BARBEARIA. Passando para confirmar seu horário ${quando} às ${agHora(x)} com ${agProf(x.dados.prof)}. Podemos confirmar?`;
   return `<a class="btn ag-zap" href="${esc(waTxt({ telefone: tel }, txt))}" target="_blank" rel="noopener" ${lg('Agenda', 'Confirmar horário', nome, tel)} title="Confirmar pelo WhatsApp">Confirmar</a>`;
 }
 function agCard(x){
-  const s = agSit(x), nome = nomeAg(x.dados.cliente) || 'Cliente', tel = telPorNome(nome), fut = x.dia > hoje() || (x.dia === hoje() && agMin(agHora(x)) >= new Date().getHours() * 60 + new Date().getMinutes() - 30);
-  return `<div class="ag-c ag-${s.k}" data-ficha="${esc(nome)}" data-fichatel="${esc(tel)}" role="button" tabindex="0" title="${esc(nome)} · ${esc(s.t)}">
+  const s = agSit(x), nome = nomeAg(x.dados.cliente) || 'Cliente', tel = x.app ? normTel(x.app.telefone) : telPorNome(nome), fut = x.dia > hoje() || (x.dia === hoje() && agMin(agHora(x)) >= new Date().getHours() * 60 + new Date().getMinutes() - 30);
+  return `<div class="ag-c ag-${s.k}${x.app ? ' ag-vm' : ''}" ${x.app ? `data-agapp="${esc(x.app.id)}"` : `data-ficha="${esc(nome)}" data-fichatel="${esc(tel)}"`} role="button" tabindex="0" title="${esc(nome)} · ${esc(s.t)}${x.app ? ' · marcado no app' : ''}">
     <div class="ag-c1"><b>${esc(agHora(x))}</b>${agClub(x) ? '<span class="ag-club">Club</span>' : ''}</div>
-    <div class="ag-nm">${esc(nome)}</div>
-    <div class="ag-c2"><span>${esc(s.t)}${/recep/i.test(x.dados.origem || '') ? ' · recepção' : /app/i.test(x.dados.origem || '') ? ' · app' : ''}</span>${fut && (s.k === 'ag' || s.k === 'env') ? agZap(x) : ''}</div></div>`;
+    <div class="ag-nm">${esc(nome)}</div>${x.app && x.app.servico ? `<div class="ag-sv">${esc(x.app.servico)}</div>` : ''}
+    <div class="ag-c2"><span>${esc(s.t)}${x.app ? ' · marcado no app VM' : /recep/i.test(x.dados.origem || '') ? ' · recepção' : /app/i.test(x.dados.origem || '') ? ' · app' : ''}</span>${fut && (s.k === 'ag' || s.k === 'env') ? agZap(x) : ''}</div></div>`;
 }
 function agNav(){
   const d = new Date(agDia + 'T12:00'), seg = agSeg(agDia);
@@ -3084,6 +3094,7 @@ function agNav(){
     <button type="button" class="btn g" data-agpasso="-1" aria-label="Anterior">‹</button>
     <button type="button" class="btn g" data-agpasso="0">Hoje</button>
     <button type="button" class="btn g" data-agpasso="1" aria-label="Próximo">›</button>
+    <button type="button" class="btn ag-novo" data-agnovo="">+ Agendar</button>
     <input type="date" id="agData" value="${esc(agDia)}" aria-label="Escolher dia">
     <div class="filt ag-modo"><button type="button" data-agmodo="dia" aria-pressed="${agModo === 'dia'}">Dia</button><button type="button" data-agmodo="semana" aria-pressed="${agModo === 'semana'}">Semana</button></div></div></div>`;
 }
@@ -3094,9 +3105,9 @@ function viewAgenda(){
   const seg = agSeg(agDia);
   if(!agPronto[seg]) return cab + agNav() + '<div class="empty">Carregando a agenda…</div>';
   if(agErro) return cab + agNav() + `<div class="empty">Não deu para carregar: ${esc(agErro)}</div>`;
-  const semana = Object.values(agLin).filter(x => x.dia >= seg && x.dia <= addDias(seg, 6));
+  const semana = agEntre(seg, addDias(seg, 6));
   const ult = semana.reduce((m, x) => x.importado_em > m ? x.importado_em : m, '');
-  const rodape = `<p class="count ag-rod">${ult ? `Atualizado em ${new Date(ult).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} pelo robô Bold.` : ''} Quem marca, remarca ou cancela continua sendo o Cash Barber; aqui aparece depois da próxima atualização${admin() ? ' (ou use "Atualizar planilhas agora" no Dashboard)' : ''}. Toque num cliente para ver a ficha.</p>`;
+  const rodape = `<p class="count ag-rod">${ult ? `Atualizado em ${new Date(ult).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} pelo robô Bold.` : ''} Quem marca, remarca ou cancela continua sendo o Cash Barber; aqui aparece depois da próxima atualização${admin() ? ' (ou use "Atualizar planilhas agora" no Dashboard)' : ''}. Toque num cliente para ver a ficha${agAppOk ? ' e num espaço vazio para agendar (fica só no app, em roxo; não vai para o Cash Barber)' : ''}.</p>`;
   return cab + agNav() + (agModo === 'semana' ? agSemana(semana, seg) : agDiaView(agDoDia(agDia))) + rodape;
 }
 function agDiaView(lista){
@@ -3118,9 +3129,9 @@ function agDiaView(lista){
   const linhas = slots.map(m => {
     const cel = cols.map(c => { const a = porC[c].at.map(x => agMin(agHora(x))), q = porC[c].vis.filter(x => { const t = agMin(agHora(x)); return t >= m && t < m + 30; });
       const livre = !q.length && a.length && m > Math.min(...a) && m < Math.max(...a) && !porC[c].at.some(x => { const t = agMin(agHora(x)); return t < m && t + 30 > m; });
-      return `<div class="ag-cel${livre && agFiltro === 'todos' ? ' ag-livre' : ''}">${q.sort((a, b) => agHora(a).localeCompare(agHora(b))).map(agCard).join('')}${livre && agFiltro === 'todos' ? '<span>livre</span>' : ''}</div>`; }).join('');
+      return `<div class="ag-cel${livre && agFiltro === 'todos' ? ' ag-livre' : ''}" data-agnovo="${esc(c)}|${agHH(m)}" title="Toque para agendar ${esc(c)} às ${agHH(m)}">${q.sort((a, b) => agHora(a).localeCompare(agHora(b))).map(agCard).join('')}${livre && agFiltro === 'todos' ? '<span>livre</span>' : ''}</div>`; }).join('');
     return `<div class="ag-t${agora >= m && agora < m + 30 ? ' ag-agora' : ''}">${agHH(m)}</div>${cel}`; }).join('');
-  const leg = `<p class="ag-leg"><span class="ag-ok">Confirmado</span><span class="ag-env">Mensagem enviada</span><span class="ag-ag">Não confirmado</span><span class="ag-fi">Atendido</span><span class="ag-ft">Faltou</span>${agFiltro === 'todos' ? `<label><input type="checkbox" id="agCanc" ${agCanc ? 'checked' : ''}> mostrar cancelados</label>` : ''}</p>`;
+  const leg = `<p class="ag-leg"><span class="ag-ok">Confirmado</span><span class="ag-env">Mensagem enviada</span><span class="ag-ag">Não confirmado</span><span class="ag-fi">Atendido</span><span class="ag-ft">Faltou</span><span class="ag-vm">Marcado no app</span>${agFiltro === 'todos' ? `<label><input type="checkbox" id="agCanc" ${agCanc ? 'checked' : ''}> mostrar cancelados</label>` : ''}</p>`;
   return kp + barbsF + leg + `<div class="ag-wrap"><div class="ag-grid" style="grid-template-columns:58px repeat(${cols.length},minmax(150px,1fr))"><div class="ag-h ag-h0"></div>${head}${linhas}</div></div>`;
 }
 function agSemana(semana, seg){
@@ -3146,6 +3157,58 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => { if(e.target.id === 'agData' && e.target.value){ agDia = e.target.value; render(); } if(e.target.id === 'agCanc'){ agCanc = e.target.checked; render(); } });
 document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.classList && e.target.classList.contains('ag-c')) e.target.click(); });
+
+// ---- Agendar pelo app (tabela agenda_app; não vai para o Cash Barber) ----
+function agConflito(o){ return agEntre(o.dia, o.dia).filter(x => agSit(x).k !== 'cn' && agProf(x.dados.prof) === o.barbeiro && agHora(x) === o.hora && !(x.app && agEd && x.app.id === agEd.id)); }
+function agAbrir(prof, hora, id){
+  atual = null; cliAtual = null; agForca = false;
+  if(!agAppOk){ $('#frm').innerHTML = `<h2>Agendar pelo app</h2><p>Falta preparar o banco: rode o arquivo <b>schema-agenda-app.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a> (copiar tudo, colar e clicar em Run). Depois recarregue o app.</p><div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`; $('#dlg').showModal(); return; }
+  const r = id ? agApp[id] : null; agEd = r || null;
+  const cols = agCols(agDoDia(agDia)), b = r ? r.barbeiro : prof || agBarb || cols[0] || '';
+  let h = r ? r.hora : hora; if(!h){ const n = new Date(), m = agDia === hoje() ? n.getHours() * 60 + n.getMinutes() + 30 - (n.getMinutes() % 30) : 9 * 60; h = agHH(Math.min(Math.max(m, 9 * 60), 20 * 60)); }
+  const horas = []; for(let m = 7 * 60; m <= 22 * 60; m += 10) horas.push(agHH(m)); if(!horas.includes(h)) horas.push(h); horas.sort();
+  const serv = SERVICOS.filter(x => x.tipo !== 'rotina').map(x => x.nome);
+  $('#frm').innerHTML = `<h2>${r ? 'Horário marcado no app' : 'Agendar'} · <span style="color:var(--teal)">${esc(fmtData(r ? r.dia : agDia))}</span></h2>
+  <p class="count" style="margin:0">Fica só no nosso app (aparece em roxo na agenda). Não vai para o Cash Barber.</p>
+  <label>Cliente<input id="agCli" maxlength="80" autocomplete="off" value="${esc(r ? r.cliente : '')}" placeholder="Digite o nome para buscar"></label><div id="agSug" class="ag-sug"></div>
+  <div class="two"><label>WhatsApp<input id="agTel" inputmode="tel" maxlength="20" value="${esc(r ? fmtTel(r.telefone) : '')}" placeholder="(16) 99999-9999"></label>
+  <label>Barbeiro<select id="agBar">${[...new Set([...cols, b].filter(Boolean))].map(c => `<option ${c === b ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>
+  <div class="two"><label>Dia<input id="agDiaF" type="date" value="${esc(r ? r.dia : agDia)}"></label><label>Horário<select id="agHor">${horas.map(x => `<option ${x === h ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>
+  <label>Serviço<input id="agServ" maxlength="60" list="agServL" value="${esc(r ? r.servico : '')}" placeholder="Ex.: Corte e barba"></label><datalist id="agServL">${serv.map(s => `<option value="${esc(s)}">`).join('')}</datalist>
+  ${r ? `<label>Situação<select id="agSt">${Object.keys(AG_ST_APP).map(s => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : ''}
+  <label>Observação<input id="agObs" maxlength="200" value="${esc(r ? r.obs : '')}"></label>
+  <p id="agAviso" class="ag-aviso" hidden></p>
+  ${r && r.criado_nome ? `<p style="margin:0;font-size:12.5px;color:var(--mut)">Marcado por ${esc(r.criado_nome)}</p>` : ''}
+  <div class="acts"><div>${r ? '<button type="button" class="btn d" id="agDel">Apagar</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="agSalvar">${r ? 'Salvar' : 'Agendar'}</button></div></div>`;
+  $('#dlg').showModal(); agAvisa(); if(!r) setTimeout(() => $('#agCli').focus(), 50);
+}
+function agLe(){ return { dia: $('#agDiaF').value, hora: $('#agHor').value, barbeiro: $('#agBar').value, cliente: $('#agCli').value.trim(), telefone: normTel($('#agTel').value) || soDig($('#agTel').value), servico: $('#agServ').value.trim(), obs: $('#agObs').value.trim(), ...($('#agSt') ? { status: $('#agSt').value } : {}) }; }
+function agAvisa(){ const el = $('#agAviso'); if(!el) return; const o = agLe(), c = o.dia && o.hora ? agConflito(o) : []; agForca = false;
+  el.hidden = !c.length; el.innerHTML = c.length ? `Atenção: ${esc(o.barbeiro)} já tem ${c.map(x => esc(nomeAg(x.dados.cliente)) + (x.app ? ' (app)' : ' (Cash Barber)')).join(', ')} às ${esc(o.hora)}.` : '';
+  const b = $('#agSalvar'); if(b) b.textContent = agEd ? 'Salvar' : 'Agendar'; }
+async function agSalvar(){
+  const o = agLe(), b = $('#agSalvar');
+  if(!o.cliente) return toast('Escreva o nome do cliente.'); if(!o.dia || !o.hora || !o.barbeiro) return toast('Escolha dia, horário e barbeiro.');
+  if(agConflito(o).length && !agForca){ agForca = true; b.textContent = 'Marcar mesmo assim'; $('#agAviso').hidden = false; return; }
+  b.disabled = true;
+  const r = agEd ? await sb.from('agenda_app').update(o).eq('id', agEd.id).select() : await sb.from('agenda_app').insert({ ...o, status: 'Agendado', criado_por: eu.id, criado_nome: eu.nome || '' }).select();
+  b.disabled = false; if(r.error) return toast('Erro: ' + r.error.message);
+  const n = (r.data && r.data[0]) || { ...agEd, ...o }; agApp[n.id] = n; $('#dlg').close(); toast(agEd ? 'Salvo' : 'Agendado no app'); agEd = null; agDia = n.dia; render();
+}
+async function agApagar(){ const b = $('#agDel'); if(b.dataset.ok !== '1'){ b.dataset.ok = '1'; b.textContent = 'Toque de novo para apagar'; return; }
+  const r = await sb.from('agenda_app').delete().eq('id', agEd.id); if(r.error) return toast('Erro: ' + r.error.message); delete agApp[agEd.id]; agEd = null; $('#dlg').close(); toast('Apagado'); render(); }
+function agSugestoes(){ const q = normCab($('#agCli').value), el = $('#agSug'); if(!el) return; if(q.length < 2){ el.innerHTML = ''; return; }
+  const vistos = new Set(), l = [];
+  for(const c of [...assin, ...clientes]){ if(!c.nome || !normCab(c.nome).includes(q)) continue; const k = normCab(c.nome) + '|' + (c.telefone || ''); if(vistos.has(k)) continue; vistos.add(k); l.push(c); if(l.length >= 6) break; }
+  el.innerHTML = l.map(c => `<button type="button" data-agsug="${esc(c.nome)}" data-agsugtel="${esc(c.telefone || '')}"><b>${esc(c.nome)}</b>${c.telefone ? `<small>${esc(fmtTel(c.telefone))}</small>` : ''}${c.plano ? '<small>VM Club</small>' : ''}</button>`).join(''); }
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-agsug]'); if(s){ $('#agCli').value = s.dataset.agsug; if(s.dataset.agsugtel) $('#agTel').value = fmtTel(s.dataset.agsugtel); $('#agSug').innerHTML = ''; return; }
+  if(e.target.closest('#agSalvar')) return agSalvar(); if(e.target.closest('#agDel')) return agApagar();
+  const ap = e.target.closest('[data-agapp]'); if(ap && !e.target.closest('a')) return agAbrir('', '', ap.dataset.agapp);
+  const nv = e.target.closest('[data-agnovo]'); if(nv && !e.target.closest('.ag-c,a')){ const [p, h] = nv.dataset.agnovo.split('|'); agAbrir(p || '', h || ''); }
+});
+document.addEventListener('input', e => { if(e.target.id === 'agCli') agSugestoes(); });
+document.addEventListener('change', e => { if(['agDiaF', 'agHor', 'agBar'].includes(e.target.id)) agAvisa(); });
 
 /* ================= FICHA COMPLETA DO CLIENTE (tudo de uma pessoa num lugar só, sem R$) ================= */
 let fichaAtual = null;
