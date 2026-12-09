@@ -233,7 +233,7 @@ function tabs(){
   add('cashbarber', 'Relatórios Cash Barber', cbOk && gestao() ? cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).length : 0);
   G('Configurações');
   add('equipe', 'Equipe', pend);
-  if(admin()) add('entrevista', 'Entrevista de barbeiros', entCarr ? entL.filter(x => (x.status || 'novo') === 'novo').length : 0, 'equipe');
+  if(admin()) add('entrevista', 'Pré Entrevista', entCarr ? entL.filter(x => (x.status || 'novo') === 'novo').length : 0, 'equipe');
   add(['importar','bold','admin'], 'Importar planilhas', (boldCarr && boldL[0] && boldL[0].status !== 'ok' ? 1 : 0) + (admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? 1 : 0), 'importar');
   let ult = '';
   $('#tabs').innerHTML = t.map(x => { const h = x.g && x.g !== ult ? `<p class="mg">${esc(x.g)}</p>` : ''; ult = x.g;
@@ -1917,7 +1917,7 @@ async function carregarEnt(){ const r = await sb.from('entrevista_candidatos').s
 const entBase = () => location.origin + '/entrevista/';
 const entLink = () => entBase() + (window.VM_DEMO ? '?demo=1' : '');
 const ENT_TIPOS = { curto: 'Resposta curta', texto: 'Texto livre', opcoes: 'Escolher uma opção', varias: 'Marcar várias opções' };
-const entMsgConvite = l => `Olá! A VM BARBEARIA está com vaga para barbeiro. Se tiver interesse, preencha sua ficha (leva uns 3 minutos): ${l}`;
+const entMsgConvite = l => `Olá! A VM BARBEARIA está com vaga para barbeiro. Se tiver interesse, preencha a Pré Entrevista (leva uns 3 minutos): ${l}`;
 const ENT_MSG = {
   teste: x => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Recebi sua ficha para a vaga de barbeiro e gostei do seu perfil. Você pode vir fazer um teste prático aqui na barbearia? Qual dia e horário ficam bons para você?`,
   aprovado: x => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Boa notícia: você foi aprovado para a vaga de barbeiro! Vamos combinar os próximos passos?`,
@@ -1934,11 +1934,11 @@ function entDestaques(x){
   return l.filter(q => q.destaque && r[q.id] !== undefined && r[q.id] !== '').map(q => `<span class="chip s-off">${esc([].concat(r[q.id]).join(', '))}</span>`).join('');
 }
 function viewEntrevista(){
-  const cab = `<div class="hd"><div><p class="eyebrow">Vaga para barbeiro</p><h1>Entrevista de <em>barbeiros</em></h1></div></div>${brush}`;
+  const cab = `<div class="hd"><div><p class="eyebrow">Vaga para barbeiro</p><h1>Pré Entrevista <em>VM Barbearia</em></h1></div></div>${brush}`;
   if(!entOk) return cab + `<div class="empty">Falta preparar a entrevista no banco.<br>Rode o arquivo <b>schema-entrevista-barbeiros.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
   if(!entCarr) return cab + '<div class="empty">Carregando…</div>';
   const link = entLink();
-  const box = `<div class="pq-link"><div><b>Link da ficha de entrevista</b><code id="entLink">${esc(link)}</code><small>Mande para quem quer a vaga (WhatsApp, Instagram, grupos de barbeiros). O candidato preenche no celular, sem login, e a ficha chega aqui. Só você e o admin veem.</small></div>
+  const box = `<div class="pq-link"><div><b>Link da Pré Entrevista</b><code id="entLink">${esc(link)}</code><small>Mande para quem quer a vaga (WhatsApp, Instagram, grupos de barbeiros). O candidato preenche no celular, sem login, e a ficha chega aqui. Só você e o admin veem.</small></div>
     <div class="pq-bts"><button type="button" class="btn t" id="entCopiar">Copiar link</button><a class="btn g" href="${esc('https://wa.me/?text=' + encodeURIComponent(entMsgConvite(link)))}" target="_blank" rel="noopener">Mandar no WhatsApp</a><button type="button" class="btn g" id="pqPrevia">Ver como o candidato vê</button></div></div>`;
   const abertas = entL.filter(x => x.status !== 'nao' && x.status !== 'aprovado');
   const abas = `<div class="filt nv-abas"><button data-entaba="fichas" aria-pressed="${entAba === 'fichas'}">Fichas (${entL.length})</button><button data-entaba="perguntas" aria-pressed="${entAba === 'perguntas'}">Perguntas</button></div>`;
@@ -3224,7 +3224,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Entrevista de barbeiros', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
