@@ -1793,7 +1793,7 @@ const PESQ_MSG = {
   chamar: (x) => comLink(`Olá, ${primeiro(x.nome)}! Aqui é da VM BARBEARIA. Obrigado por responder nossa pesquisa! Já está chegando a hora do próximo corte. Quer deixar seu horário marcado?`),
   atencao: (x) => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Vi sua resposta na nossa pesquisa e quero muito entender o que podemos melhorar. Posso te ligar rapidinho?`
 };
-const pesqMsg = (nome, link) => `Oi${nome ? ', ' + nome : ''}! Aqui é da VM BARBEARIA 💈\n\nObrigado por cortar com a gente! Sua opinião é muito importante pra gente melhorar cada vez mais.\n\nPode responder uma pesquisa rapidinha? Leva menos de 1 minuto:\n${link}\n\nValeu demais e até a próxima! 🙌`;
+const pesqMsg = (nome, link) => `Olá${nome ? ', ' + nome : ''}! Foi um prazer te atender aqui na VM BARBEARIA, esperamos ter você aqui mais vezes.\n\nVocê poderia responder este formulário rapidinho? Não gasta 2 minutinhos e será muito bom pra gente:\n${link}`;
 const pesqEnvio = (n, link) => pesqMsg(primeiro(n.nome), link);
 const pesqPreviaMsg = link => `<div class="pq-wa"><b>Prévia da mensagem no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="pesquisa/capa.png?v=3" alt=""><div><strong>Como foi o seu atendimento na VM?</strong><span>Sua opinião em 30 segundos. Ajude a gente a te atender cada vez melhor.</span><small>vm-gestao-two.vercel.app</small></div></div><p>${esc(pesqMsg('João', link)).replace(/\n/g, '<br>')}</p></div><small>O nome e o link pessoal de cada cliente entram sozinhos. A imagem aparece quando a mensagem é enviada.</small></div>`;
 const pesqTxtResp = (q, v) => q.tipo === 'nota' ? v + ' de ' + VM_PESQ.maxNota(q) : Array.isArray(v) ? v.join(', ') : String(v);
