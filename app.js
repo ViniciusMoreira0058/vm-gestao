@@ -42,6 +42,7 @@ const ICONES = {
   expandir:'<path d="M9 6l6 6-6 6"/>',
   metas:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M4 4l3 3M20 4l-3 3"/>',
   financeiro:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  formularios:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   hoje:'<path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><circle cx="12" cy="12" r="4"/>',
   bold:'<rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16h6"/>',
   agenda:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M7 13h4M7 17h7"/>',
@@ -68,7 +69,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista'];
+const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios'];
 let items = [], perfis = [], eu = null, tab = 'hoje', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -212,7 +213,8 @@ function tabs(){
   add('hoje', 'Hoje', nHoje);
   add(admin() ? ['painel','gestaodono','metas'] : ['painel','metas'], 'Dashboard', 0, 'painel');
   G('Clientes');
-  add(['clientes','espera','novos','pesquisa'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
+  add(['clientes','espera','novos'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
+  add(['formularios','pesquisa','entrevista'], 'Formulários', formPend(), 'formularios');
   add('disparos', 'Mensagens', 0);
   add('ausentes', 'Clientes ausentes', 0);
   add('possiveis', 'Possíveis assinantes', 0);
@@ -233,7 +235,6 @@ function tabs(){
   add('cashbarber', 'Relatórios Cash Barber', cbOk && gestao() ? cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).length : 0);
   G('Configurações');
   add('equipe', 'Equipe', pend);
-  if(admin()) add('entrevista', 'Pré Entrevista', entCarr ? entL.filter(x => (x.status || 'novo') === 'novo').length : 0, 'equipe');
   add(['importar','bold','admin'], 'Importar planilhas', (boldCarr && boldL[0] && boldL[0].status !== 'ok' ? 1 : 0) + (admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? 1 : 0), 'importar');
   let ult = '';
   $('#tabs').innerHTML = t.map(x => { const h = x.g && x.g !== ult ? `<p class="mg">${esc(x.g)}</p>` : ''; ult = x.g;
@@ -320,16 +321,16 @@ function render(){
   if(tab === 'possiveis' && gestao() && !cbCarr){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
-  if(!entCarr && !entIndo && tab === 'entrevista' && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
-  if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
+  if(!entCarr && !entIndo && (tab === 'entrevista' || tab === 'formularios') && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
+  if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'formularios') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'agenda' && gestao()){ const sg = agSeg(agDia); if(!agCarr[sg] || Date.now() - agCarr[sg] > 5 * 60000) carregarAgenda(sg).then(render); if(!barbsCarr){ barbsCarr = true; carregarBarbs().then(render); } }
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'disparos' || tab === 'ausentes' || tab === 'possiveis' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'disparos' || tab === 'ausentes' || tab === 'possiveis' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -1774,6 +1775,7 @@ async function carregarPesq(){
   if(a.error || b.error){ pesqOk = false; return; } pesqOk = true; pesqResp = a.data || []; pesqConv = b.data || [];
 }
 const pqEnt = () => tab === 'entrevista';
+const pesqPergDe = m => m === 'ent' ? VM_ENT.lerPerguntas(cfg && cfg.entrevista_perguntas) : VM_PESQ.lerPerguntas(cfg && cfg.pesquisa_perguntas);
 const pesqPerg = () => pqEnt() ? VM_ENT.lerPerguntas(cfg && cfg.entrevista_perguntas) : VM_PESQ.lerPerguntas(cfg && cfg.pesquisa_perguntas);
 const pesqBase = () => location.origin + '/pesquisa/';
 const pesqLink = tok => pesqBase() + (window.VM_DEMO || tok ? '?' : '') + (tok ? 'c=' + tok : '') + (window.VM_DEMO ? (tok ? '&' : '') + 'demo=1' : '');
@@ -1979,6 +1981,38 @@ document.addEventListener('click', async e => {
   if(b.dataset.entobs){ const x = entL.find(y => y.id === b.dataset.entobs); if(!x) return; const v = prompt('Anotação sobre ' + (x.nome || 'o candidato') + ' (ex.: teste marcado dia 12 às 10h):', x.obs || ''); if(v === null) return; entSalvar(x, { obs: v.trim().slice(0, 300) }, 'Anotação salva'); return; }
 });
 
+/* ================= FORMULÁRIOS (09/12, pedido dele): lista de todos os formulários; ao tocar, abre respostas, informações e perguntas ================= */
+function formPend(){ let n = 0; if(gestao() && pesqCarr) n += pesqResp.filter(x => !x.feito).length; if(admin() && entCarr) n += entL.filter(x => (x.status || 'novo') === 'novo').length; return n; }
+function formLista(){
+  const l = [];
+  if(pode('pesquisa') && gestao()) l.push({ k: 'pesquisa', nome: 'Pesquisa do cliente novo', para: 'Clientes que vieram pela 1ª vez', d: 'Nota do corte, se pretende voltar, frequência, extras e como conheceu a VM. Cada resposta já diz o que fazer (atenção do dono, oferecer plano, chamar de novo).',
+    link: pesqLink(''), quem: 'Dono, admin e recepção', ok: pesqOk, carr: pesqCarr, total: pesqResp.length, pend: pesqResp.filter(x => !x.feito).length, pendNome: 'a fazer', ult: pesqResp[0] && pesqResp[0].criado_em, nPerg: pesqPergDe('pesq').filter(q => q.ativa !== false).length, sql: 'schema-pesquisa-clientes-novos.sql' });
+  if(admin()) l.push({ k: 'entrevista', nome: 'Pré Entrevista VM Barbearia', para: 'Barbeiros que querem a vaga', d: 'Ficha do candidato: experiência, especialidades, clientes por dia, clientela própria, dias e horários, quando pode começar e Instagram com os cortes.',
+    link: entLink(), quem: 'Só dono e admin', ok: entOk, carr: entCarr, total: entL.length, pend: entL.filter(x => (x.status || 'novo') === 'novo').length, pendNome: entL.filter(x => (x.status || 'novo') === 'novo').length === 1 ? 'nova' : 'novas', ult: entL[0] && entL[0].criado_em, nPerg: pesqPergDe('ent').filter(q => q.ativa !== false).length + 3, sql: 'schema-entrevista-barbeiros.sql' });
+  return l;
+}
+function viewFormularios(){
+  const l = formLista();
+  return `<div class="hd"><div><p class="eyebrow">Links que você manda pelo WhatsApp</p><h1>Formu<em>lários</em></h1></div></div>${brush}
+  <p class="lead">Todos os formulários da VM num lugar só. Toque em um para ver as <b>respostas</b>, as <b>informações</b> e <b>editar as perguntas</b>.</p>
+  <div class="fm-lista">${l.map(f => `<div class="fm-card" role="button" tabindex="0" data-fmabrir="${f.k}">
+    <div class="fm-top"><div><h3>${esc(f.nome)}</h3><p class="fm-para">${esc(f.para)}</p></div>${!f.ok ? '<span class="chip s-off">Falta preparar</span>' : f.pend ? `<span class="chip pq-c-chamar">${f.pend} ${f.pendNome}</span>` : ''}</div>
+    <p class="fm-d">${esc(f.d)}</p>
+    <div class="fm-num"><span><b>${f.carr ? f.total : '…'}</b>respostas</span><span><b>${f.nPerg}</b>perguntas</span><span><b>${f.ult ? esc(fmtData(String(f.ult).slice(0, 10))) : '–'}</b>última resposta</span><span><b class="fm-quem">${esc(f.quem)}</b>quem vê</span></div>
+    <code class="fm-link">${esc(f.link)}</code>
+    ${!f.ok ? `<p class="pq-dica">Rode o arquivo <b>${f.sql}</b> no SQL Editor do Supabase para começar a receber.</p>` : ''}
+    <div class="pq-bts"><button type="button" class="btn t" data-fmabrir="${f.k}">Abrir</button><button type="button" class="btn g" data-fmcopiar="${f.k}">Copiar link</button><button type="button" class="btn g" data-fmabrir="${f.k}" data-fmperg="1">Editar perguntas</button></div></div>`).join('')}</div>`;
+}
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-fmcopiar]');
+  if(c){ e.stopPropagation(); const t = c.dataset.fmcopiar === 'entrevista' ? entLink() : pesqLink(''); try{ await navigator.clipboard.writeText(t); toast('Link copiado! É só colar no WhatsApp.'); }catch(x){ toast(t); } return; }
+  const a = e.target.closest('[data-fmabrir]'); if(!a) return;
+  const b = e.target.closest('button'); const perg = b && b.dataset.fmperg;
+  if(a.dataset.fmabrir === 'entrevista') entAba = perg ? 'perguntas' : 'fichas'; else pesqAba = perg ? 'perguntas' : 'respostas';
+  tab = a.dataset.fmabrir; try{ history.replaceState(null, '', '#' + tab); }catch(x){} render(); scrollTo(0, 0);
+});
+document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches && e.target.matches('.fm-card')) e.target.click(); });
+
 /* ================= PERFIS E PERMISSÕES ================= */
 const PAPEIS = { dono:'Dono', admin:'Admin', recepcao:'Recepção', equipe:'Barbeiro' };
 const SECOES = [['painel','Dashboard'],['gestaodono','Gestão do dono'],['metas','Metas do mês'], ...ORDER.map(k => [k, SEC[k].nome]),
@@ -1991,7 +2025,7 @@ const PADRAO_ACESSO = {
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
 function pode(k){
   if(!eu) return false; if(admin()) return true;
-  if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista') return false; if(k === 'painel' || k === 'hoje') return true;
+  if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
   if(k === 'meudesempenho') return !!meuBarb();
   return acessosDe(eu).includes(k);
 }
@@ -3218,13 +3252,14 @@ document.addEventListener('click', e => { const a = e.target.closest('a[data-hoj
 document.addEventListener('input', e => { if(e.target.id === 'buscaG'){ buscaG = e.target.value; $('#buscaRes').innerHTML = resultadosBusca(); } });
 // sub-abas: páginas que ficaram juntas num item só do menu
 const GRUPOS_SUB = [
-  ['clientes', 'espera', 'novos', 'pesquisa'],
+  ['clientes', 'espera', 'novos'],
+  ['formularios', 'pesquisa', 'entrevista'],
   ['vmclub', 'indicacoes'],
   ['painel', 'gestaodono', 'metas'],
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', formularios: 'Todos os formulários', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
