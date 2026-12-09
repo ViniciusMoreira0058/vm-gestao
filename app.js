@@ -1793,7 +1793,9 @@ const PESQ_MSG = {
   chamar: (x) => comLink(`Olá, ${primeiro(x.nome)}! Aqui é da VM BARBEARIA. Obrigado por responder nossa pesquisa! Já está chegando a hora do próximo corte. Quer deixar seu horário marcado?`),
   atencao: (x) => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Vi sua resposta na nossa pesquisa e quero muito entender o que podemos melhorar. Posso te ligar rapidinho?`
 };
-const pesqEnvio = n => `Olá, ${primeiro(n.nome)}! Aqui é da VM BARBEARIA. Obrigado pela visita${n.barbeiro ? ' com o ' + n.barbeiro.split(' ')[0] : ''}! Conta pra gente como foi seu corte? São 30 segundos: `;
+const pesqMsg = (nome, link) => `Oi${nome ? ', ' + nome : ''}! Aqui é da VM BARBEARIA 💈\n\nObrigado por cortar com a gente! Sua opinião é muito importante pra gente melhorar cada vez mais.\n\nPode responder uma pesquisa rapidinha? Leva menos de 1 minuto:\n${link}\n\nValeu demais e até a próxima! 🙌`;
+const pesqEnvio = (n, link) => pesqMsg(primeiro(n.nome), link);
+const pesqPreviaMsg = link => `<div class="pq-wa"><b>Prévia da mensagem no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="pesquisa/capa.png?v=3" alt=""><div><strong>Como foi o seu atendimento na VM?</strong><span>Sua opinião em 30 segundos. Ajude a gente a te atender cada vez melhor.</span><small>vm-gestao-two.vercel.app</small></div></div><p>${esc(pesqMsg('João', link)).replace(/\n/g, '<br>')}</p></div><small>O nome e o link pessoal de cada cliente entram sozinhos. A imagem aparece quando a mensagem é enviada.</small></div>`;
 const pesqTxtResp = (q, v) => q.tipo === 'nota' ? v + ' de ' + VM_PESQ.maxNota(q) : Array.isArray(v) ? v.join(', ') : String(v);
 function pesqResumo(x){
   const l = VM_PESQ.lerPerguntas(x.perguntas || pesqPerg()), r = x.respostas || {};
@@ -1805,7 +1807,7 @@ function viewPesquisa(){
   if(!pesqCarr) return cab + '<div class="empty">Carregando…</div>';
   const link = pesqLink('');
   const box = `<div class="pq-link"><div><b>Link da pesquisa</b><code id="pqLink">${esc(link)}</code><small>Mande para o cliente novo no dia seguinte ao 1º corte. Ele responde no celular, sem login, e a resposta chega aqui.</small></div>
-    <div class="pq-bts"><button type="button" class="btn t" id="pqCopiar">Copiar link</button><a class="btn g" href="${esc('https://wa.me/?text=' + encodeURIComponent('Olá! Aqui é da VM BARBEARIA. Conta pra gente como foi seu corte? São 30 segundos: ' + link))}" target="_blank" rel="noopener">Mandar no WhatsApp</a><button type="button" class="btn g" id="pqPrevia">Ver como o cliente vê</button></div></div>`;
+    <div class="pq-bts"><button type="button" class="btn t" id="pqCopiar">Copiar link</button><a class="btn g" href="${esc('https://wa.me/?text=' + encodeURIComponent(pesqMsg('', link)))}" target="_blank" rel="noopener">Mandar no WhatsApp</a><button type="button" class="btn g" id="pqPrevia">Ver como o cliente vê</button></div></div>`;
   const infos = pesqResp.map(x => ({ x, i: pesqInfo(x) })), abertos = infos.filter(o => !o.x.feito);
   const hj = hoje(), desde = addDias(hj, -30);
   const paraEnviar = novos.filter(n => n.telefone && veioNovo(n) && (n.primeiro_atendimento || '') >= desde);
@@ -1815,10 +1817,11 @@ function viewPesquisa(){
   if(pesqAba === 'perguntas' && admin()) return cab + box + abas + viewPesqPerguntas();
   if(pesqAba === 'enviar'){
     return cab + box + abas + `<p class="lead">Clientes novos que vieram nos últimos 30 dias. Toque em <b>Enviar pesquisa</b> para abrir o WhatsApp com a mensagem e o link pessoal dele (assim a resposta já chega com o nome e o barbeiro).</p>
+    ${pesqPreviaMsg(pesqLink('exemplo'))}
     <div class="list">${paraEnviar.length ? paraEnviar.map(n => { const c = conv(n.id), r = respDe(c), v = veioNovo(n);
       if(!pesqTok[n.id]) pesqTok[n.id] = c ? c.token : pesqNovoToken(); const tk = pesqTok[n.id];
       return `<div class="cli"><div class="cli-main"><h3>${esc(n.nome || 'Sem nome')}</h3><div class="meta"><span>veio ${esc(fmtData(v))}</span>${n.barbeiro ? `<span>com ${esc(n.barbeiro)}</span>` : ''}<span class="tel">${esc(fmtTel(n.telefone))}</span></div></div>
-      <div class="cli-acts">${r ? '<span class="chip s-ok">Respondeu</span>' : c ? '<span class="chip s-and">Enviada</span>' : '<span class="chip s-off">Não enviada</span>'}${r ? '' : `<a class="btn wa" href="${esc(waTxt(n, pesqEnvio(n) + pesqLink(tk)))}" target="_blank" rel="noopener" data-pqenv="${esc(n.id)}" ${lg('Cliente novo', 'Pesquisa', n.nome, n.telefone)}>${c ? 'Enviar de novo' : 'Enviar pesquisa'}</a>`}</div></div>`; }).join('')
+      <div class="cli-acts">${r ? '<span class="chip s-ok">Respondeu</span>' : c ? '<span class="chip s-and">Enviada</span>' : '<span class="chip s-off">Não enviada</span>'}${r ? '' : `<a class="btn wa" href="${esc(waTxt(n, pesqEnvio(n, pesqLink(tk))))}" target="_blank" rel="noopener" data-pqenv="${esc(n.id)}" ${lg('Cliente novo', 'Pesquisa', n.nome, n.telefone)}>${c ? 'Enviar de novo' : 'Enviar pesquisa'}</a>`}</div></div>`; }).join('')
       : '<div class="empty">Nenhum cliente novo com telefone nos últimos 30 dias. Eles aparecem quando a planilha de clientes é importada.</div>'}</div>`;
   }
   const cont = k => abertos.filter(o => k === 'extra' ? o.i.extra : o.i.destino === k).length;
