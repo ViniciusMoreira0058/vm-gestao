@@ -322,7 +322,7 @@ function render(){
   if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!entCarr && !entIndo && (tab === 'entrevista' || tab === 'formularios') && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
-  if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'formularios') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
+  if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'formularios' || tab === 'disparos') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'agenda' && gestao()){ const sg = agSeg(agDia); if(!agCarr[sg] || Date.now() - agCarr[sg] > 5 * 60000) carregarAgenda(sg).then(render); if(!barbsCarr){ barbsCarr = true; carregarBarbs().then(render); } }
@@ -1793,9 +1793,10 @@ const PESQ_MSG = {
   chamar: (x) => comLink(`Olá, ${primeiro(x.nome)}! Aqui é da VM BARBEARIA. Obrigado por responder nossa pesquisa! Já está chegando a hora do próximo corte. Quer deixar seu horário marcado?`),
   atencao: (x) => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Vi sua resposta na nossa pesquisa e quero muito entender o que podemos melhorar. Posso te ligar rapidinho?`
 };
-const pesqMsg = (nome, link) => `Olá${nome ? ', ' + nome : ''}! Foi um prazer te atender aqui na VM BARBEARIA, esperamos ter você aqui mais vezes.\n\nVocê poderia responder este formulário rapidinho? Não gasta 2 minutinhos e será muito bom pra gente:\n${link}`;
+const PESQ_TXT0 = 'Olá, {nome}! Foi um prazer te atender aqui na VM BARBEARIA, esperamos ter você aqui mais vezes.\n\nVocê poderia responder este formulário rapidinho? Não gasta 2 minutinhos e será muito bom pra gente:\n{link}';
+const pesqMsg = (nome, link, modelo) => { let t = modelo || dispModelo(DISP.find(x => x.k === 'pesqnovos')); if(!nome) t = t.replace(/,?\s*\{nome\}/gi, ''); t = t.replace(/\{nome\}/gi, nome).replace(/\{link\}/gi, link); return t.includes(link) ? t : t + '\n' + link; };
 const pesqEnvio = (n, link) => pesqMsg(primeiro(n.nome), link);
-const pesqPreviaMsg = link => `<div class="pq-wa"><b>Prévia da mensagem no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="pesquisa/capa.png?v=3" alt=""><div><strong>Como foi o seu atendimento na VM?</strong><span>Sua opinião em 30 segundos. Ajude a gente a te atender cada vez melhor.</span><small>vm-gestao-two.vercel.app</small></div></div><p>${esc(pesqMsg('João', link)).replace(/\n/g, '<br>')}</p></div><small>O nome e o link pessoal de cada cliente entram sozinhos. A imagem aparece quando a mensagem é enviada.</small></div>`;
+const pesqPreviaMsg = (link, modelo) => `<div class="pq-wa"><b>Prévia da mensagem no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="pesquisa/capa.png?v=3" alt=""><div><strong>Como foi o seu atendimento na VM?</strong><span>Sua opinião em 30 segundos. Ajude a gente a te atender cada vez melhor.</span><small>vm-gestao-two.vercel.app</small></div></div><p>${esc(pesqMsg('João', link, modelo)).replace(/\n/g, '<br>')}</p></div><small>O nome e o link pessoal de cada cliente entram sozinhos. A imagem aparece quando a mensagem é enviada.</small></div>`;
 const pesqTxtResp = (q, v) => q.tipo === 'nota' ? v + ' de ' + VM_PESQ.maxNota(q) : Array.isArray(v) ? v.join(', ') : String(v);
 function pesqResumo(x){
   const l = VM_PESQ.lerPerguntas(x.perguntas || pesqPerg()), r = x.respostas || {};
@@ -2826,7 +2827,7 @@ function listaUso(){
 let usoSub = 'ranking';
 /* ================= MENSAGENS: página só de disparo (WhatsApp pronto por grupo) ================= */
 let dispCat = 'niver', dispPerC = {}, dispDe = '', dispAte = '', dispFalta = false, dispTxt = {};
-const DISP_PER0 = { niver: 'hoje', novos: '7d', cadastro: '30d', assinantes: '7d', upgrade: 'mes', naousou: 'mesant', inadimplentes: 'tudo', sumidos: 'tudo' };
+const DISP_PER0 = { niver: 'hoje', novos: '7d', pesqnovos: '30d', cadastro: '30d', assinantes: '7d', upgrade: 'mes', naousou: 'mesant', inadimplentes: 'tudo', sumidos: 'tudo' };
 const dispPerDe = k => dispPerC[k] || DISP_PER0[k] || 'tudo';
 function dispRange(k){
   const h = hoje(), per = dispPerDe(k), fut = k === 'niver', m = anoMes(), ma = addMes(m, -1), fimMes = x => iso(new Date(+x.slice(0, 4), +x.slice(5, 7), 0));
@@ -2841,6 +2842,7 @@ function dispRange(k){
 const DISP = [
   { k: 'niver', nome: 'Aniversariantes', ic: '🎂', link: true, d: 'Quem faz aniversário. Mande no dia, de manhã.', txt: 'Olá, {nome}! A VM BARBEARIA te deseja um feliz aniversário! 🎉 Que seu dia seja incrível. Vem comemorar com o visual em dia, a casa é sua.' },
   { k: 'novos', nome: 'Clientes novos', ic: '👋', link: true, d: 'Vieram pela primeira vez. Agradeça a visita.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Muito obrigado pela visita! Foi um prazer te receber. Esperamos te ver de novo em breve.' },
+  { k: 'pesqnovos', nome: 'Pesquisa do cliente novo', ic: '📋', pesq: true, d: 'Clientes novos que já vieram: peça para responder a pesquisa. Cada um recebe o link pessoal, e a resposta chega com o nome e o barbeiro.', txt: PESQ_TXT0 },
   { k: 'cadastro', nome: 'Só fizeram cadastro', ic: '📝', link: true, d: 'Se cadastraram e ainda não vieram.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você fez seu cadastro com a gente, obrigado! Que tal marcar seu primeiro horário? Vai ser um prazer te receber.' },
   { k: 'assinantes', nome: 'Novos assinantes', ic: '⭐', link: true, d: 'Fecharam plano do VM Club. Boas-vindas com o que o plano inclui.', txt: 'Olá, {nome}! Seja muito bem-vindo ao VM Club! 🎉 Obrigado por confiar na VM BARBEARIA. Seu plano {plano} inclui {inclui}.' },
   { k: 'upgrade', nome: 'Upgrade de plano', ic: '🚀', link: false, d: 'Assinantes que usam muito o plano: oferecer o plano acima.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você está aproveitando muito o seu plano {plano}, que bom! Tenho uma condição especial para você passar para o {novo}, com mais vantagens. Posso te explicar?' },
@@ -2860,10 +2862,11 @@ function dispLista(k){
     for(const x of cbDe('aniversariantes')) if(x.dados.nasc && ok(x.dados.nasc.slice(5))) add({ nome: x.dados.nome, tel: x.dados.tel, info: 'faz ' + fmtData(x.dados.nasc).slice(0, 5), ord: x.dados.nasc.slice(5) });
     return L.sort((a, b) => a.ord.localeCompare(b.ord));
   }
-  if(k === 'novos' || k === 'cadastro'){
+  if(k === 'novos' || k === 'cadastro' || k === 'pesqnovos'){
     for(const n of novos.filter(n => noR(n.primeiro_atendimento)).sort((a, b) => (b.primeiro_atendimento || '').localeCompare(a.primeiro_atendimento || ''))){
-      const v = veioNovo(n); if(k === 'novos' ? !v : v) continue;
-      add({ nome: n.nome, tel: n.telefone, info: v ? 'veio ' + fmtData(v) + (n.barbeiro ? ' com ' + n.barbeiro : '') : 'cadastro ' + fmtData(n.primeiro_atendimento) });
+      const v = veioNovo(n); if(k === 'cadastro' ? v : !v) continue;
+      if(k === 'pesqnovos'){ const cv = pesqConv.find(x => x.novo_id === n.id); if(cv && pesqResp.some(r => r.token === cv.token)) continue; if(!pesqTok[n.id]) pesqTok[n.id] = cv ? cv.token : pesqNovoToken(); }
+      add({ nid: n.id, nome: n.nome, tel: n.telefone, info: v ? 'veio ' + fmtData(v) + (n.barbeiro ? ' com ' + n.barbeiro : '') : 'cadastro ' + fmtData(n.primeiro_atendimento) });
     }
     return L;
   }
@@ -3007,21 +3010,21 @@ function viewDisparos(){
   if(!cbCarr) return cab + carregandoHTML('Juntando as listas');
   const c = DISP.find(x => x.k === dispCat) || DISP[0], tudo = DISP.map(x => [x, x.k === c.k ? null : dispLista(x.k)]);
   const lista = dispLista(c.k), env = lista.filter(p => dispEnviado(c, p.tel)).length, mostra = dispFalta ? lista.filter(p => !dispEnviado(c, p.tel)) : lista;
-  const modelo = dispModelo(c), txtDe = p => { const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
+  const modelo = dispModelo(c), txtDe = p => { if(c.pesq) return pesqMsg(primeiro(p.nome), pesqLink(pesqTok[p.nid] || 'exemplo'), modelo); const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
   const cats = `<div class="ds-cats">${tudo.map(([x, l]) => { const n = l ? l.length : lista.length; return `<button type="button" class="ds-cat" data-dcat="${x.k}" aria-pressed="${x.k === c.k}"><span class="ds-ic">${x.ic}</span><b>${esc(x.nome)}</b><small>${n} ${n === 1 ? 'pessoa' : 'pessoas'}</small></button>`; }).join('')}</div>`;
-  const Rg = dispRange(c.k), pk = dispPerDe(c.k), rotP = { niver: 'Aniversário', novos: 'Primeira visita', cadastro: 'Data do cadastro', assinantes: 'Fechou o plano', upgrade: 'Uso do plano', naousou: 'Não veio', inadimplentes: 'Vencimento', sumidos: 'Última visita' }[c.k];
+  const Rg = dispRange(c.k), pk = dispPerDe(c.k), rotP = { niver: 'Aniversário', novos: 'Primeira visita', pesqnovos: 'Primeira visita', cadastro: 'Data do cadastro', assinantes: 'Fechou o plano', upgrade: 'Uso do plano', naousou: 'Não veio', inadimplentes: 'Vencimento', sumidos: 'Última visita' }[c.k];
   const per = `<div class="ds-per"><span>${esc(rotP)}:</span><div class="filt">${[['hoje', 'Hoje'], ['7d', c.k === 'niver' ? 'Próximos 7 dias' : 'Últimos 7 dias'], ...(c.k === 'niver' ? [] : [['30d', 'Últimos 30 dias']]), ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['datas', 'Escolher datas'], ['tudo', 'Tudo']].map(([k, t]) => `<button data-dper="${k}" aria-pressed="${pk === k}">${t}</button>`).join('')}</div>${pk === 'datas' ? `<div class="two"><label>De<input type="date" id="dsDe" value="${esc(Rg.ini)}"></label><label>Até<input type="date" id="dsAte" value="${esc(Rg.fim)}"></label></div>` : ''}</div>`;
   const vars = (c.txt.match(/\{\w+\}/g) || []).join(' ');
   return cab + `<p class="lead">Escolha o grupo, confira o texto e toque em <b>Enviar</b> em cada pessoa: o WhatsApp abre com a mensagem pronta e o app marca como enviado.</p>${cats}
   <div class="chart ds-box"><h3>${c.ic} ${esc(c.nome)}</h3><p class="count" style="margin:0 0 8px">${esc(c.d)}</p>${per}
-    <label>Texto da mensagem <small style="color:#737373">(o que está entre chaves, como ${esc(vars)}, o app troca sozinho${c.link && linkAg() ? '; o link de agendamento vai no fim' : ''})</small><textarea id="dsTxt" rows="4" maxlength="1000">${esc(modelo)}</textarea></label>
+    <label>Texto da mensagem <small style="color:#737373">(o que está entre chaves, como ${esc(vars)}, o app troca sozinho${c.link && linkAg() ? '; o link de agendamento vai no fim' : ''})</small><textarea id="dsTxt" rows="${c.pesq ? 6 : 4}" maxlength="1000">${esc(modelo)}</textarea></label>${c.pesq ? '<small style="color:#737373">{link} é o link pessoal da pesquisa. Deixe ele no fim para a imagem aparecer no WhatsApp.</small>' : ''}
     <div class="ds-acts">${admin() ? '<button type="button" class="btn g" data-dsalva="1">Salvar este texto</button>' : ''}${modelo !== c.txt ? '<button type="button" class="btn g" data-dpadrao="1">Voltar ao texto padrão</button>' : ''}</div>
-    ${lista[0] ? `<p class="ds-prev"><b>Como chega para ${esc(primeiro(lista[0].nome))}:</b> ${esc(txtDe(lista[0]))}</p>` : ''}</div>
+    ${c.pesq ? pesqPreviaMsg(pesqLink('exemplo'), modelo) : lista[0] ? `<p class="ds-prev"><b>Como chega para ${esc(primeiro(lista[0].nome))}:</b> ${esc(txtDe(lista[0]))}</p>` : ''}</div>
   <div class="flow"><div><strong>${lista.length}</strong><span>na lista</span></div><div><strong class="t-up">${env}</strong><span>já enviadas</span></div><div><strong class="${lista.length - env ? 't-mid' : 't-up'}">${lista.length - env}</strong><span>falta enviar</span></div></div>
   <div class="filt"><button data-dfalta="0" aria-pressed="${!dispFalta}">Todos (${lista.length})</button><button data-dfalta="1" aria-pressed="${dispFalta}">Falta enviar (${lista.length - env})</button></div>
   <div class="list">${mostra.slice(0, 300).map(p => { const e = dispEnviado(c, p.tel);
     return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(p.nome)}</h3><div class="meta"><span>${esc(p.info || '')}</span>${p.tel ? `<span class="tel">${esc(fmtTel(p.tel))}</span>` : ''}</div></div>
-    <div class="cli-acts">${e ? `<span class="chip s-ok">Enviada ${diasEntre(e.dia, hoje()) === 0 ? 'hoje' : esc(fmtData(e.dia).slice(0, 5))}</span>` : ''}${p.tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: p.tel }, txtDe(p)))}" target="_blank" rel="noopener" data-dsenv="1" ${lg('Mensagens', c.nome, p.nome, p.tel)}>${e ? 'Enviar de novo' : 'Enviar'}</a>` : '<span class="chip s-off">sem telefone</span>'}</div></div>`; }).join('')
+    <div class="cli-acts">${e ? `<span class="chip s-ok">Enviada ${diasEntre(e.dia, hoje()) === 0 ? 'hoje' : esc(fmtData(e.dia).slice(0, 5))}</span>` : ''}${p.tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: p.tel }, txtDe(p)))}" target="_blank" rel="noopener" data-dsenv="1"${c.pesq && p.nid ? ` data-pqenv="${esc(p.nid)}"` : ''} ${lg('Mensagens', c.nome, p.nome, p.tel)}>${e ? 'Enviar de novo' : 'Enviar'}</a>` : '<span class="chip s-off">sem telefone</span>'}</div></div>`; }).join('')
     || `<div class="empty">${dispFalta && lista.length ? 'Tudo enviado neste grupo. 👏' : 'Ninguém neste grupo agora.'}</div>`}</div>`;
 }
 document.addEventListener('input', e => { if(e.target.id === 'dsTxt') dispTxt[dispCat] = e.target.value; });
