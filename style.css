@@ -1279,3 +1279,11 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .pq-chk input{width:auto!important}
 .pq-dica{margin:0;font-size:13px;color:var(--L-mut)}
 .pq-ficha{border:1px solid var(--L-bd);border-left:3px solid #0A0A0A;padding:10px 12px;font-size:13.5px}
+/* Entrevista de barbeiros (09/12) */
+.ent-dest{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ent-dest:empty{display:none}
+.ent-det{margin-top:8px}
+.ent-det summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--L-tx)}
+.ent-r.ent-novo{border-left:3px solid #E0A800}
+.ent-r.ent-teste,.ent-r.ent-aprovado{border-left:3px solid #12B76A}
+.ent-r.ent-nao{opacity:.65}
