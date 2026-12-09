@@ -68,7 +68,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold'];
+const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista'];
 let items = [], perfis = [], eu = null, tab = 'hoje', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -233,6 +233,7 @@ function tabs(){
   add('cashbarber', 'Relatórios Cash Barber', cbOk && gestao() ? cbDe('precancel').filter(x => /aguard/i.test(x.dados.status)).length : 0);
   G('Configurações');
   add('equipe', 'Equipe', pend);
+  if(admin()) add('entrevista', 'Entrevista de barbeiros', entCarr ? entL.filter(x => (x.status || 'novo') === 'novo').length : 0, 'equipe');
   add(['importar','bold','admin'], 'Importar planilhas', (boldCarr && boldL[0] && boldL[0].status !== 'ok' ? 1 : 0) + (admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? 1 : 0), 'importar');
   let ult = '';
   $('#tabs').innerHTML = t.map(x => { const h = x.g && x.g !== ult ? `<p class="mg">${esc(x.g)}</p>` : ''; ult = x.g;
@@ -319,6 +320,7 @@ function render(){
   if(tab === 'possiveis' && gestao() && !cbCarr){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
+  if(!entCarr && !entIndo && tab === 'entrevista' && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
   if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
@@ -326,8 +328,8 @@ function render(){
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'disparos' || tab === 'ausentes' || tab === 'possiveis' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'disparos' || tab === 'ausentes' || tab === 'possiveis' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -1771,7 +1773,8 @@ async function carregarPesq(){
   const [a, b] = await Promise.all([sb.from('pesquisa_respostas').select('*').order('criado_em', { ascending: false }).range(0, 1999), sb.from('pesquisa_convites').select('*').order('criado_em', { ascending: false }).range(0, 3999)]);
   if(a.error || b.error){ pesqOk = false; return; } pesqOk = true; pesqResp = a.data || []; pesqConv = b.data || [];
 }
-const pesqPerg = () => VM_PESQ.lerPerguntas(cfg && cfg.pesquisa_perguntas);
+const pqEnt = () => tab === 'entrevista';
+const pesqPerg = () => pqEnt() ? VM_ENT.lerPerguntas(cfg && cfg.entrevista_perguntas) : VM_PESQ.lerPerguntas(cfg && cfg.pesquisa_perguntas);
 const pesqBase = () => location.origin + '/pesquisa/';
 const pesqLink = tok => pesqBase() + (window.VM_DEMO || tok ? '?' : '') + (tok ? 'c=' + tok : '') + (window.VM_DEMO ? (tok ? '&' : '') + 'demo=1' : '');
 const pesqNovoToken = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = new Uint32Array(10); crypto.getRandomValues(r); return [...r].map(x => A[x % A.length]).join(''); };
@@ -1853,20 +1856,20 @@ function viewPesqPerguntas(){
     <button type="button" class="btn g" data-pqliga="${k}">${q.ativa === false ? 'Ligar' : 'Desligar'}</button><button type="button" class="btn t" data-pqedit="${k}">Editar</button></div></div>`).join('')}</div>`;
 }
 async function pesqSalvarPerg(l, msg){
-  const v = l ? JSON.stringify(l) : '';
-  const r = await sb.from('config').upsert({ chave: 'pesquisa_perguntas', valor: v }, { onConflict: 'chave' });
+  const v = l ? JSON.stringify(l) : '', ch = pqEnt() ? 'entrevista_perguntas' : 'pesquisa_perguntas';
+  const r = await sb.from('config').upsert({ chave: ch, valor: v }, { onConflict: 'chave' });
   if(r.error){ toast('Não salvou: ' + r.error.message); return false; }
-  cfg.pesquisa_perguntas = v; toast(msg || 'Perguntas salvas'); render(); return true;
+  cfg[ch] = v; toast(msg || 'Perguntas salvas'); render(); return true;
 }
 function pesqDlg(){
-  const q = pesqQ, ops = q.tipo === 'opcoes' || q.tipo === 'varias';
+  const q = pesqQ, ops = q.tipo === 'opcoes' || q.tipo === 'varias', ent = pqEnt(), TIPOS = ent ? ENT_TIPOS : PESQ_TIPOS;
   $('#frm').innerHTML = `<h2>${pesqQi < 0 ? 'Nova pergunta' : 'Editar pergunta'}</h2>
-  <label>Pergunta<input id="pq-t" maxlength="140" value="${esc(q.texto)}" placeholder="Ex.: O que achou do atendimento da recepção?"></label>
+  <label>Pergunta<input id="pq-t" maxlength="140" value="${esc(q.texto)}" placeholder="${ent ? 'Ex.: Já trabalhou com atendimento por agenda?' : 'Ex.: O que achou do atendimento da recepção?'}"></label>
   <label>Explicação (opcional)<input id="pq-a" maxlength="100" value="${esc(q.ajuda || '')}" placeholder="Ex.: Pode marcar mais de um"></label>
-  <div class="two"><label>Tipo de resposta<select id="pq-tipo">${Object.entries(PESQ_TIPOS).map(([k, t]) => `<option value="${k}" ${q.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+  <div class="two"><label>Tipo de resposta<select id="pq-tipo">${Object.entries(TIPOS).map(([k, t]) => `<option value="${k}" ${q.tipo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
   <label class="pq-chk"><input type="checkbox" id="pq-ob" ${q.obrig ? 'checked' : ''}> Obrigatória</label></div>
   ${q.tipo === 'nota' ? `<label class="pq-chk"><input type="checkbox" id="pq-bold" ${q.bold !== false ? 'checked' : ''}> Conta na nota do barbeiro</label><p class="pq-dica">Nota de 0 a 6 manda o cliente para <b>Atenção do dono</b>.</p>` : ''}
-  ${ops ? `<p class="pq-dica" style="margin-top:6px"><b>Opções</b> e o que fazer quando o cliente marcar cada uma:</p><div id="pq-ops">${(q.opcoes || []).map((o, k) => `<div class="pq-op"><input data-opt="${k}" maxlength="60" value="${esc(o.t)}" placeholder="Opção ${k + 1}"><select data-ops="${k}">${Object.entries(PESQ_SINAIS).map(([s, t]) => `<option value="${s}" ${(o.s || '') === s ? 'selected' : ''}>${t}</option>`).join('')}</select>${o.s === 'plano' ? `<select data-opp="${k}">${['Start', 'Prime', 'Black'].map(p => `<option ${o.plano === p ? 'selected' : ''}>${p}</option>`).join('')}</select>` : ''}<button type="button" class="btn g" data-pqoprm="${k}" aria-label="Tirar opção">×</button></div>`).join('')}</div>
+  ${ops ? `<p class="pq-dica" style="margin-top:6px"><b>Opções</b>${ent ? ':' : ' e o que fazer quando o cliente marcar cada uma:'}</p><div id="pq-ops">${(q.opcoes || []).map((o, k) => `<div class="pq-op"><input data-opt="${k}" maxlength="60" value="${esc(o.t)}" placeholder="Opção ${k + 1}">${ent ? '' : `<select data-ops="${k}">${Object.entries(PESQ_SINAIS).map(([s, t]) => `<option value="${s}" ${(o.s || '') === s ? 'selected' : ''}>${t}</option>`).join('')}</select>`}${!ent && o.s === 'plano' ? `<select data-opp="${k}">${['Start', 'Prime', 'Black'].map(p => `<option ${o.plano === p ? 'selected' : ''}>${p}</option>`).join('')}</select>` : ''}<button type="button" class="btn g" data-pqoprm="${k}" aria-label="Tirar opção">×</button></div>`).join('')}</div>
   <button type="button" class="btn g" id="pqOpAdd">+ Opção</button>` : ''}
   <div class="acts"><div>${pesqQi >= 0 ? '<button type="button" class="btn d" id="pqDel">Apagar pergunta</button>' : ''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="pqOk">Salvar</button></div></div>`;
   if(!$('#dlg').open) $('#dlg').showModal();
@@ -1874,7 +1877,7 @@ function pesqDlg(){
 function pesqLerDlg(){
   const q = pesqQ; q.texto = $('#pq-t').value.trim().slice(0, 140); q.ajuda = $('#pq-a').value.trim().slice(0, 100); q.obrig = $('#pq-ob').checked;
   if($('#pq-bold')) q.bold = $('#pq-bold').checked;
-  if($('#pq-ops')) q.opcoes = (q.opcoes || []).map((o, k) => { const s = $(`[data-ops="${k}"]`).value, p = $(`[data-opp="${k}"]`); return { t: $(`[data-opt="${k}"]`).value.trim().slice(0, 60), s, ...(s === 'plano' ? { plano: p ? p.value : 'Start' } : {}) }; });
+  if($('#pq-ops')) q.opcoes = (q.opcoes || []).map((o, k) => { const so = $(`[data-ops="${k}"]`), s = so ? so.value : '', p = $(`[data-opp="${k}"]`); return { t: $(`[data-opt="${k}"]`).value.trim().slice(0, 60), ...(s ? { s } : {}), ...(s === 'plano' ? { plano: p ? p.value : 'Start' } : {}) }; });
   q.tipo = $('#pq-tipo').value; if(q.tipo === 'nota' && !q.max) q.max = 10;
   if((q.tipo === 'opcoes' || q.tipo === 'varias') && !(q.opcoes || []).length) q.opcoes = [{ t: '', s: '' }, { t: '', s: '' }];
 }
@@ -1889,13 +1892,13 @@ document.addEventListener('click', async e => {
   if(b.dataset.pqaba){ pesqAba = b.dataset.pqaba; render(); return; }
   if(b.dataset.pqf){ pesqFiltro = b.dataset.pqf; render(); return; }
   if(b.id === 'pqCopiar'){ const t = pesqLink(''); try{ await navigator.clipboard.writeText(t); toast('Link copiado! É só colar no WhatsApp.'); }catch(x){ const s = getSelection(), rg = document.createRange(); rg.selectNodeContents($('#pqLink')); s.removeAllRanges(); s.addRange(rg); toast('Segure no link para copiar'); } return; }
-  if(b.id === 'pqPrevia'){ try{ localStorage.setItem('vm-pesq-previa', JSON.stringify(pesqPerg())); }catch(x){} window.open(pesqBase() + '?previa=1', '_blank', 'noopener'); return; }
+  if(b.id === 'pqPrevia'){ try{ localStorage.setItem(pqEnt() ? 'vm-ent-previa' : 'vm-pesq-previa', JSON.stringify(pesqPerg())); }catch(x){} window.open((pqEnt() ? entBase() : pesqBase()) + '?previa=1', '_blank', 'noopener'); return; }
   if(b.dataset.pqfeito){ const x = pesqResp.find(y => y.id === b.dataset.pqfeito); if(!x) return; b.disabled = true; const up = { feito: !x.feito, feito_em: !x.feito ? new Date().toISOString() : null };
     const r = await sb.from('pesquisa_respostas').update(up).eq('id', x.id).select(); if(r.error){ toast('Não salvou: ' + r.error.message); b.disabled = false; return; } Object.assign(x, up); toast(up.feito ? 'Marcado como feito' : 'Voltou para A fazer'); render(); return; }
   if(b.dataset.pqmove !== undefined){ const l = pesqPerg(), k = +b.dataset.pqmove, j = k + (+b.dataset.dir); if(j < 0 || j >= l.length) return; [l[k], l[j]] = [l[j], l[k]]; pesqSalvarPerg(l, 'Ordem salva'); return; }
   if(b.dataset.pqliga !== undefined){ const l = pesqPerg(), q = l[+b.dataset.pqliga]; q.ativa = q.ativa === false; pesqSalvarPerg(l, q.ativa ? 'Pergunta ligada' : 'Pergunta desligada'); return; }
-  if(b.id === 'pqPadrao'){ if(confirm('Voltar às 6 perguntas padrão? As suas mudanças nas perguntas somem (as respostas ficam).')) pesqSalvarPerg(null, 'Voltou ao padrão'); return; }
-  if(b.dataset.pqedit !== undefined){ cliMsg = null; cliAtual = null; atual = null; novoAtual = null; pesqQi = +b.dataset.pqedit; pesqQ = pesqQi < 0 ? { id: 'q' + Date.now().toString(36), tipo: 'opcoes', texto: '', ativa: true, obrig: false, opcoes: [{ t: '', s: '' }, { t: '', s: '' }] } : JSON.parse(JSON.stringify(pesqPerg()[pesqQi])); pesqDlg(); return; }
+  if(b.id === 'pqPadrao'){ if(confirm(pqEnt() ? 'Voltar às perguntas padrão? As suas mudanças nas perguntas somem (as fichas ficam).' : 'Voltar às 6 perguntas padrão? As suas mudanças nas perguntas somem (as respostas ficam).')) pesqSalvarPerg(null, 'Voltou ao padrão'); return; }
+  if(b.dataset.pqedit !== undefined){ cliMsg = null; cliAtual = null; atual = null; novoAtual = null; pesqQi = +b.dataset.pqedit; pesqQ = pesqQi < 0 ? { id: 'q' + Date.now().toString(36), tipo: pqEnt() ? 'curto' : 'opcoes', texto: '', ativa: true, obrig: false, ...(pqEnt() ? {} : { opcoes: [{ t: '', s: '' }, { t: '', s: '' }] }) } : JSON.parse(JSON.stringify(pesqPerg()[pesqQi])); pesqDlg(); return; }
   if(!pesqQ || !$('#dlg').open) return;
   if(b.id === 'pqOpAdd'){ pesqLerDlg(); pesqQ.opcoes.push({ t: '', s: '' }); pesqDlg(); const ins = document.querySelectorAll('#pq-ops [data-opt]'); if(ins.length) ins[ins.length - 1].focus(); return; }
   if(b.dataset.pqoprm !== undefined){ pesqLerDlg(); pesqQ.opcoes.splice(+b.dataset.pqoprm, 1); pesqDlg(); return; }
@@ -1906,6 +1909,74 @@ document.addEventListener('click', async e => {
     if(q.tipo !== 'nota') delete q.bold;
     const l = pesqPerg(); if(pesqQi < 0) l.push(q); else l[pesqQi] = q;
     b.disabled = true; if(await pesqSalvarPerg(l)){ $('#dlg').close(); pesqQ = null; } else b.disabled = false; return; }
+});
+
+/* ================= ENTREVISTA DE BARBEIROS (09/12, pedido dele): ficha do candidato em link público + fichas no app (só dono/admin) + editar perguntas ================= */
+let entL = [], entOk = true, entCarr = false, entIndo = false, entAba = 'fichas', entFiltro = 'abertas';
+async function carregarEnt(){ const r = await sb.from('entrevista_candidatos').select('*').order('criado_em', { ascending: false }).range(0, 999); if(r.error){ entOk = false; return; } entOk = true; entL = r.data || []; }
+const entBase = () => location.origin + '/entrevista/';
+const entLink = () => entBase() + (window.VM_DEMO ? '?demo=1' : '');
+const ENT_TIPOS = { curto: 'Resposta curta', texto: 'Texto livre', opcoes: 'Escolher uma opção', varias: 'Marcar várias opções' };
+const entMsgConvite = l => `Olá! A VM BARBEARIA está com vaga para barbeiro. Se tiver interesse, preencha sua ficha (leva uns 3 minutos): ${l}`;
+const ENT_MSG = {
+  teste: x => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Recebi sua ficha para a vaga de barbeiro e gostei do seu perfil. Você pode vir fazer um teste prático aqui na barbearia? Qual dia e horário ficam bons para você?`,
+  aprovado: x => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Boa notícia: você foi aprovado para a vaga de barbeiro! Vamos combinar os próximos passos?`,
+  nao: x => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por mandar sua ficha. Por enquanto a vaga não combina com o seu perfil, mas vou guardar seus dados para uma próxima oportunidade. Sucesso!`,
+  novo: x => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Recebi sua ficha para a vaga de barbeiro. Podemos conversar?`
+};
+ENT_MSG.reserva = ENT_MSG.novo;
+function entResumo(x){
+  const l = VM_ENT.lerPerguntas(x.perguntas || pesqPerg()), r = x.respostas || {};
+  return l.filter(q => r[q.id] !== undefined && r[q.id] !== '' && !(Array.isArray(r[q.id]) && !r[q.id].length)).map(q => `<span><b>${esc(q.texto.replace(/[?:]$/, ''))}:</b> ${esc(Array.isArray(r[q.id]) ? r[q.id].join(', ') : String(r[q.id]))}</span>`).join('');
+}
+function entDestaques(x){
+  const l = VM_ENT.lerPerguntas(x.perguntas || pesqPerg()), r = x.respostas || {};
+  return l.filter(q => q.destaque && r[q.id] !== undefined && r[q.id] !== '').map(q => `<span class="chip s-off">${esc([].concat(r[q.id]).join(', '))}</span>`).join('');
+}
+function viewEntrevista(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Vaga para barbeiro</p><h1>Entrevista de <em>barbeiros</em></h1></div></div>${brush}`;
+  if(!entOk) return cab + `<div class="empty">Falta preparar a entrevista no banco.<br>Rode o arquivo <b>schema-entrevista-barbeiros.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(!entCarr) return cab + '<div class="empty">Carregando…</div>';
+  const link = entLink();
+  const box = `<div class="pq-link"><div><b>Link da ficha de entrevista</b><code id="entLink">${esc(link)}</code><small>Mande para quem quer a vaga (WhatsApp, Instagram, grupos de barbeiros). O candidato preenche no celular, sem login, e a ficha chega aqui. Só você e o admin veem.</small></div>
+    <div class="pq-bts"><button type="button" class="btn t" id="entCopiar">Copiar link</button><a class="btn g" href="${esc('https://wa.me/?text=' + encodeURIComponent(entMsgConvite(link)))}" target="_blank" rel="noopener">Mandar no WhatsApp</a><button type="button" class="btn g" id="pqPrevia">Ver como o candidato vê</button></div></div>`;
+  const abertas = entL.filter(x => x.status !== 'nao' && x.status !== 'aprovado');
+  const abas = `<div class="filt nv-abas"><button data-entaba="fichas" aria-pressed="${entAba === 'fichas'}">Fichas (${entL.length})</button><button data-entaba="perguntas" aria-pressed="${entAba === 'perguntas'}">Perguntas</button></div>`;
+  if(entAba === 'perguntas') return cab + box + abas + viewEntPerguntas();
+  const S = VM_ENT.STATUS, cont = k => entL.filter(x => (x.status || 'novo') === k).length;
+  let l = entFiltro === 'abertas' ? abertas : entFiltro === 'todas' ? entL : entL.filter(x => (x.status || 'novo') === entFiltro);
+  return cab + box + abas + `<p class="lead">Cada ficha que chega entra como <b>Novo</b>. Leia, olhe o Instagram e mude a situação: <b>Chamar para teste</b>, <b>Aprovado</b>, <b>Guardar para depois</b> ou <b>Não serve agora</b>. O botão de WhatsApp já abre com a mensagem certa para cada situação.</p>
+  <div class="flow pq-flow"><div class="pq-m"><strong class="t-mid">${cont('novo')}</strong><span>Novos</span></div><div class="pq-u"><strong class="t-up">${cont('teste')}</strong><span>Chamar para teste</span></div><div class="pq-u"><strong class="t-up">${cont('aprovado')}</strong><span>Aprovados</span></div><div><strong>${cont('reserva')}</strong><span>Guardados</span></div><div class="pq-d"><strong class="t-down">${cont('nao')}</strong><span>Não servem agora</span></div></div>
+  <div class="filt">${[['abertas', 'Em aberto', abertas.length], ...Object.entries(S).map(([k, v]) => [k, v.nome, cont(k)]), ['todas', 'Todas', entL.length]].map(([k, t, q]) => `<button data-entf="${k}" aria-pressed="${entFiltro === k}">${esc(t)} (${q})</button>`).join('')}</div>
+  <div class="list">${l.length ? l.slice(0, 300).map(x => { const st = x.status || 'novo', ig = (x.instagram || '').replace(/^@/, ''), tel = x.telefone;
+    return `<div class="cli pq-r ent-r ent-${esc(st)}"><div class="cli-main"><h3>${esc(x.nome || 'Sem nome')}</h3>
+      <div class="meta"><span>mandou ${esc(fmtData(String(x.criado_em).slice(0, 10)))}</span>${tel ? `<span class="tel">${esc(fmtTel(tel55(tel)))}</span>` : ''}${ig ? `<span>@${esc(ig)}</span>` : ''}</div>
+      <div class="ent-dest">${entDestaques(x)}</div>
+      <details class="ent-det"><summary>Ver ficha completa</summary><div class="pq-res">${entResumo(x)}</div></details>
+      ${x.obs ? `<p class="pq-o"><b>Anotação:</b> ${esc(x.obs)}</p>` : ''}</div>
+      <div class="cli-acts"><select class="papel" data-entst="${esc(x.id)}" aria-label="Situação de ${esc(x.nome)}">${Object.entries(S).map(([k, v]) => `<option value="${k}" ${st === k ? 'selected' : ''}>${esc(v.nome)}</option>`).join('')}</select>
+      ${tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: tel55(tel) }, (ENT_MSG[st] || ENT_MSG.novo)(x)))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${ig ? `<a class="btn g" href="https://instagram.com/${esc(encodeURIComponent(ig))}" target="_blank" rel="noopener">Instagram</a>` : ''}
+      <button type="button" class="btn g" data-entobs="${esc(x.id)}">Anotar</button></div></div>`; }).join('')
+    : `<div class="empty">${entL.length ? 'Nada aqui.' : 'Nenhuma ficha ainda. Copie o link e mande para quem quer a vaga.'}</div>`}</div>`;
+}
+function viewEntPerguntas(){
+  const l = pesqPerg();
+  return `<p class="lead">Mude, crie, ordene ou desligue as perguntas da ficha. <b>Nome, WhatsApp e Instagram</b> são pedidos sempre, no topo. As fichas antigas continuam com as perguntas daquele dia.</p>
+  <div class="pq-bts" style="margin-bottom:14px"><button type="button" class="btn t" data-pqedit="-1">+ Adicionar pergunta</button><button type="button" class="btn g" id="pqPrevia">Ver como o candidato vê</button>${cfg && cfg.entrevista_perguntas ? '<button type="button" class="btn g" id="pqPadrao">Voltar às perguntas padrão</button>' : ''}</div>
+  <div class="list">${l.map((q, k) => `<div class="cli pq-q${q.ativa === false ? ' pq-off' : ''}"><div class="cli-main"><h3><span class="pq-n">${k + 1}</span>${esc(q.texto)}</h3>
+    <div class="meta"><span>${esc(ENT_TIPOS[q.tipo] || q.tipo)}</span>${q.obrig ? '<span>obrigatória</span>' : '<span>opcional</span>'}${q.ativa === false ? '<b class="t-down">desligada</b>' : ''}</div>
+    ${(q.opcoes || []).length && (q.tipo === 'opcoes' || q.tipo === 'varias') ? `<div class="pq-res">${q.opcoes.map(o => `<span>${esc(o.t)}</span>`).join('')}</div>` : ''}</div>
+    <div class="cli-acts"><button type="button" class="btn g" data-pqmove="${k}" data-dir="-1" ${k === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button type="button" class="btn g" data-pqmove="${k}" data-dir="1" ${k === l.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button>
+    <button type="button" class="btn g" data-pqliga="${k}">${q.ativa === false ? 'Ligar' : 'Desligar'}</button><button type="button" class="btn t" data-pqedit="${k}">Editar</button></div></div>`).join('')}</div>`;
+}
+async function entSalvar(x, up, msg){ const r = await sb.from('entrevista_candidatos').update(up).eq('id', x.id).select(); if(r.error){ toast('Não salvou: ' + r.error.message); render(); return; } Object.assign(x, up); toast(msg); render(); }
+document.addEventListener('change', e => { const s = e.target.closest('select[data-entst]'); if(!s) return; const x = entL.find(y => y.id === s.dataset.entst); if(x) entSalvar(x, { status: s.value }, 'Situação: ' + VM_ENT.STATUS[s.value].nome); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.entaba){ entAba = b.dataset.entaba; render(); return; }
+  if(b.dataset.entf){ entFiltro = b.dataset.entf; render(); return; }
+  if(b.id === 'entCopiar'){ const t = entLink(); try{ await navigator.clipboard.writeText(t); toast('Link copiado! É só colar no WhatsApp ou no Instagram.'); }catch(x){ const s = getSelection(), rg = document.createRange(); rg.selectNodeContents($('#entLink')); s.removeAllRanges(); s.addRange(rg); toast('Segure no link para copiar'); } return; }
+  if(b.dataset.entobs){ const x = entL.find(y => y.id === b.dataset.entobs); if(!x) return; const v = prompt('Anotação sobre ' + (x.nome || 'o candidato') + ' (ex.: teste marcado dia 12 às 10h):', x.obs || ''); if(v === null) return; entSalvar(x, { obs: v.trim().slice(0, 300) }, 'Anotação salva'); return; }
 });
 
 /* ================= PERFIS E PERMISSÕES ================= */
@@ -1920,7 +1991,7 @@ const PADRAO_ACESSO = {
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
 function pode(k){
   if(!eu) return false; if(admin()) return true;
-  if(k === 'equipe' || k === 'admin' || k === 'performance') return false; if(k === 'painel' || k === 'hoje') return true;
+  if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista') return false; if(k === 'painel' || k === 'hoje') return true;
   if(k === 'meudesempenho') return !!meuBarb();
   return acessosDe(eu).includes(k);
 }
@@ -3153,7 +3224,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Entrevista de barbeiros', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
