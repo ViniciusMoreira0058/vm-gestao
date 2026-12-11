@@ -17,7 +17,7 @@ if(!data.entrevista_candidatos){const dd=n=>{const x=new Date();x.setDate(x.getD
 if(!salvo){try{localStorage.setItem('vm-demo-db',JSON.stringify(data))}catch(e){}}
 const ME=()=>{const c=new URLSearchParams(location.search).get('como');return c&&data.perfis.find(p=>p.id===c)||me};const q=(t)=>{let rg=null,head=false,ig=false,op='select',rows=null,patch=null,conf=null,filt=[],single=false,sel=false;const api={
 select(a,o){sel=true;if(o&&o.head)head=true;return api},order(){return api},gt(k,v){filt.push(r=>(r[k]||'')>v);return api},limit(){return api},range(a,b){rg=[a,b];return api},maybeSingle(){single=true;return api},single(){single=true;return api},
-gte(k,v){filt.push(r=>r[k]>=v);return api},lte(k,v){filt.push(r=>r[k]<=v);return api},eq(k,v){filt.push(r=>r[k]===v);return api},is(k,v){filt.push(r=>(r[k]??null)===v);return api},in(k,v){filt.push(r=>v.includes(r[k]));return api},not(){return api},or(){return api},
+gte(k,v){filt.push(r=>r[k]>=v);return api},lte(k,v){filt.push(r=>r[k]<=v);return api},eq(k,v){filt.push(r=>r[k]===v);return api},neq(k,v){filt.push(r=>r[k]!==v);return api},is(k,v){filt.push(r=>(r[k]??null)===v);return api},in(k,v){filt.push(r=>v.includes(r[k]));return api},not(){return api},or(){return api},
 insert(o){op='insert';rows=[].concat(o);return api},upsert(o,c){op='upsert';rows=o;conf=(c&&c.onConflict)||'id';ig=!!(c&&c.ignoreDuplicates);return api},update(o){op='update';patch=o;return api},delete(){op='delete';return api},
 then(res){if(!data[t])data[t]=[];const T=data[t];if(head)return res({count:T.length,error:null,data:null});const m=r=>filt.every(f=>f(r));let out=null;
 if(op==='select'){out=T.filter(m).map(x=>({...x}));if(rg)out=out.slice(rg[0],rg[1]+1);}

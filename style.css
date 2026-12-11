@@ -1312,3 +1312,26 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .pq-wa-card strong{font-size:14px}
 .pq-wa-card span{font-size:12px;color:#444}
 .pq-wa-card small{font-size:11px;color:#667781}
+/* Importar: o que baixar + Bold Performance manual */
+.bx-g{border-top:1px solid #E5E5E5;padding:8px 0}
+.bx-g summary{cursor:pointer;display:flex;gap:8px;align-items:baseline;list-style:none;padding:4px 0}
+.bx-g summary::-webkit-details-marker{display:none}
+.bx-g summary::before{content:"▸";color:#737373}.bx-g[open] summary::before{content:"▾"}
+.bx-g summary span{color:#737373;font-size:13px}
+.bx-i{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed #EEE}
+.bx-i:last-child{border-bottom:0}
+.bx-i b{display:block;font-size:15px}.bx-i small{display:block;color:#737373;font-size:13px;line-height:1.35;margin-top:2px}
+.bx-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.bm-top{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}.bm-top label{flex:1;min-width:150px}
+.bm-ks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.bm-k{display:inline-flex;flex-direction:column;border:1px solid #E5E5E5;border-radius:4px;padding:6px 10px;font-size:13px;color:#737373;background:#fff}
+.bm-k.ok{color:#0A0A0A;border-color:#12B76A;background:#ECFDF3}.bm-k small{font-size:11px;color:#737373;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm-err{color:#D92D20;font-size:14px;margin:6px 0}.bm-ok{color:#067647;font-size:14px;margin:6px 0}
+.bm .pf-acts{margin:10px 0}
+.bm-t td,.bm-t th{white-space:nowrap}
+.tbl-wrap{overflow-x:auto}
+@media (max-width:640px){.bx-i{flex-direction:column;align-items:flex-start}.bx-a{justify-content:flex-start}}
+.bm label{display:block;font-size:13px;color:#737373;margin:10px 0 0}
+.bm select,.bm input[type=date],.bm textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid #E5E5E5;border-radius:4px;background:#fff;font:15px Plex,sans-serif;color:#0A0A0A}
+.bm textarea{resize:vertical;min-height:72px}
+.bm-top label{margin-top:0}

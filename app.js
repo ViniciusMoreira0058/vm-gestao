@@ -307,6 +307,7 @@ function equipeAntiga(){
 let finCarr = false, cbCarr = false, comPedCarr = false;
 function render(){
   if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono' || tab === 'painel') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
+  if(!cbCarr && tab === 'importar' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar') && admin()){ bCmdCarr = true; carregarCmd().then(render); } else if(bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar')) vigiaCmd();
   if(!hojeCarr && tab === 'hoje' && eu){ hojeCarr = true; carregarHoje().then(render); }
   if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
@@ -621,7 +622,7 @@ function telaImportacao(){
   if(!$('#dlg').open) $('#dlg').showModal();
 }
 async function confirmaImportacao(btn){
-  const { lista } = preparaImportacao(); btn.disabled = true;
+  const { lista } = preparaImportacao(); btn.disabled = true; marcaImp(['clientes']);
   const ja = new Set(clientes.map(c => c.codigo)), primeiraVez = !clientes.length;
   const chegaram = primeiraVez ? [] : lista.filter(c => !ja.has(c.codigo));
   const semB = ({ _barbeiro, ...c }) => c, porCodigo = new Map(clientes.map(c => [c.codigo, c]));
@@ -1617,7 +1618,7 @@ function viewImportar(){
     financeiro: !finOk ? 'Falta criar a tabela ('+SQL_NOVO+')' : !finCarr ? 'Pronto para importar' : finTotal ? `${finTotal.toLocaleString('pt-BR')} lançamentos no app` : finAviso || 'Nada importado ainda',
     cashbarber: !cbOk ? 'Falta criar a tabela (schema-cashbarber.sql)' : !cbCarr ? 'Pronto para importar' : cb.length ? `${cb.length.toLocaleString('pt-BR')} linhas de relatórios no app` : 'Nada importado ainda',
     club: !assinOk ? 'Falta criar a tabela (schema-vmclub.sql)' : assin.length ? `${assin.length} contratos · importado em ${esc(quandoClub)}` : 'Nenhum contrato importado ainda' };
-  return `<div class="hd"><h1>Importar <em>planilhas</em></h1></div>${brush}${blocoAtualizar()}
+  return `<div class="hd"><h1>Importar <em>planilhas</em></h1></div>${brush}${ROBO_PAUSADO ? "" : blocoAtualizar()}${gestao() ? blocoBaixar() : ''}${blocoBM()}
   <p class="lead">Escolha ou arraste a planilha (CSV ou Excel). O app reconhece sozinho se é de clientes ou de contratos e mostra um resumo antes de salvar.</p>
   <button type="button" class="drop" id="importarAuto">${IC(ICONES.importar)}<b>Escolher planilha</b><span>ou arraste o arquivo para cá</span></button>
   <h2 class="s">Tipos de planilha</h2>
@@ -2127,9 +2128,7 @@ async function carregarFin(){
   finImps = Object.entries(im).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 10).map(([d, n]) => ({ d, n }));
   if(!finTotal){ const c = await sb.from('financeiro').select('id', { count: 'exact', head: true }); if(c.count) finAviso = `O banco tem ${c.count} lançamentos, mas não consegui carregar.${r.error ? ' (' + r.error.message + ')' : ''}`; }
 }
-async function lerFinanceiro(linhas, arquivo){
-  if(!pode('financeiro')) throw new Error('Só o dono e quem ele liberar importam o financeiro.');
-  if(!finOk) throw new Error('A tabela do financeiro ainda não existe. Rode o arquivo ' + SQL_NOVO + ' no Supabase.');
+async function prepFin(linhas){
   const cabs = Object.keys(linhas[0]), A = t => acha(cabs, t);
   const col = { id: A(h => h.includes('id da comanda') || h === 'comanda' || h === 'id'), prof: A(h => h.includes('profissional') || h.includes('barbeiro')), cli: A(h => h.includes('cliente')),
     tipo: A(h => h === 'tipo'), ext: A(h => h.includes('externo')), valor: A(h => h.includes('valor')), data: A(h => h.includes('data')) };
@@ -2149,6 +2148,12 @@ async function lerFinanceiro(linhas, arquivo){
   for(let i = 0; ; i += 1000){ const r = await sb.from('financeiro').select('chave,tipo,cliente,valor,data_hora').gte('dia', dias[0]).lte('dia', dias[dias.length - 1]).order('id').range(i, i + 999);
     if(r.error) throw new Error('Não consegui conferir o que já foi importado: ' + r.error.message); for(const x of r.data){ ja.add(x.chave); if(x.tipo === 'Assinatura') ja.add(chA(x)); } if(r.data.length < 1000) break; }
   const novas = lista.filter(x => !ja.has(x.chave) && !(x.tipo === 'Assinatura' && ja.has(chA(x))));
+  return { lista, novas, semData };
+}
+async function lerFinanceiro(linhas, arquivo){
+  if(!pode('financeiro')) throw new Error('Só o dono e quem ele liberar importam o financeiro.');
+  if(!finOk) throw new Error('A tabela do financeiro ainda não existe. Rode o arquivo ' + SQL_NOVO + ' no Supabase.');
+  const { lista, novas, semData } = await prepFin(linhas);
   impFin = { arquivo, lista, novas, semData }; telaFin();
 }
 function telaFin(){
@@ -2173,7 +2178,7 @@ async function confirmaFin(btn){
     const r = await sb.from('financeiro').upsert(novas.slice(i, i + 500), { onConflict: 'chave', ignoreDuplicates: true });
     if(r.error){ toast('Não consegui salvar: ' + r.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
   }
-  await carregarFin(); const nb = await preencheBarbeiros(impFin.lista); impFin = null; $('#dlg').close();
+  marcaImp(['rel20']); await carregarFin(); const nb = await preencheBarbeiros(impFin.lista); impFin = null; $('#dlg').close();
   toast(`Financeiro importado: ${novas.length} linhas${nb ? ` · ${nb} cliente${nb > 1 ? 's' : ''} novo${nb > 1 ? 's' : ''} ganhou barbeiro` : ''}`); render();
 }
 async function preencheBarbeiros(lista){ // usa o Profissional das comandas para marcar quem atendeu os Clientes novos
@@ -2656,6 +2661,7 @@ async function confirmaCB(btn){
     if(tipo === 'cancmotivo' && cancOk) for(const x of lista){
       const c = canc.find(c => (x.dados.tel && c.telefone === x.dados.tel) || normCab(c.nome) === normCab(x.dados.nome)); if(!c || c.motivo === x.dados.motivo) continue;
       const r = await sb.from('cancelados').update({ motivo: x.dados.motivo }).eq('id', c.id).select(); if(!r.error && r.data?.length){ c.motivo = x.dados.motivo; mot++; } }
+    marcaImp([Object.keys(CB_TIPO_DE).find(k => CB_TIPO_DE[k] === tipo) || tipo]);
     await carregarCB(); impCb = null; $('#dlg').close(); $('#frm').innerHTML = '';
     toast(`Cash Barber importado: ${CB[tipo].nome} · ${lista.length} linha${lista.length > 1 ? 's' : ''}${mot ? ` · ${mot} motivo${mot > 1 ? 's' : ''} nos Cancelados` : ''}`); render();
   } catch(x){ toast('Erro ao importar Cash Barber: ' + (x.message || x)); btn.disabled = false; btn.textContent = 'Tentar de novo'; }
@@ -2664,7 +2670,7 @@ async function carregarCB(){
   if(!gestao()) return;
   const desde = addDias(hoje(), -120); let out = [];
   for(let i = 0; ; i += 1000){
-    const r = await sb.from('cb_registros').select('tipo,chave,dia,dados,importado_em').or(`dia.gte.${desde},dia.is.null,tipo.in.(ausentes,precancel,aniversariantes,frequencia,recompras)`).order('chave').range(i, i + 999);
+    const r = await sb.from('cb_registros').select('tipo,chave,dia,dados,importado_em').neq('tipo', 'hist_v2').or(`dia.gte.${desde},dia.is.null,tipo.in.(ausentes,precancel,aniversariantes,frequencia,recompras)`).order('chave').range(i, i + 999);
     if(r.error){ cbOk = !/does not exist|relation|schema cache/i.test(r.error.message); if(!cbOk) cb = []; return; }
     out = out.concat(r.data); if(r.data.length < 1000) break;
   }
@@ -3039,6 +3045,312 @@ document.addEventListener('click', e => {
   if(b.dataset.dsalva || b.dataset.dpadrao){ if(!admin()) return; let o = {}; try{ o = JSON.parse(cfg.msg_disparo || '{}'); }catch(x){}
     const c = DISP.find(x => x.k === dispCat), v = ($('#dsTxt') ? $('#dsTxt').value : c.txt).trim().slice(0, 1000); if(b.dataset.dpadrao || v === c.txt) delete o[dispCat]; else o[dispCat] = v;
     const val = JSON.stringify(o); sb.from('config').upsert({ chave: 'msg_disparo', valor: val }, { onConflict: 'chave' }).then(r => { if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_disparo = val; delete dispTxt[dispCat]; toast(b.dataset.dpadrao ? 'Voltou ao texto padrão.' : 'Texto salvo para todos.'); render(); }); }
+});
+/* ================= IMPORTAÇÃO MANUAL DO BOLD PERFORMANCE (11/12: robô desligado; mesmas contas do robô) ================= */
+// O que baixar no Cash Barber (checklist com link e situação)
+const CB_URL = 'https://painel.cashbarber.com.br';
+const BAIXAR = [
+  { g: 'semana', k: 'contratos', n: 'Contratos VM Club', u: '/contratos-ativos', c: 'Filtrar > CSV' },
+  { g: 'semana', k: 'clientes', n: 'Clientes', u: '/cliente', c: 'Lista de clientes > Exportar todos' },
+  { g: 'semana', k: 'rel20', n: 'Faturamento (Rel. 20)', u: '/relatorio/relatorio20', c: 'Financeiro > Faturamento · Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'rel02', n: 'Serviços por profissional (Rel. 02)', u: '/relatorio/relatorio02', c: 'Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'rel13', n: 'Comissão de produtos (Rel. 13)', u: '/relatorio/relatorio13', c: 'Mês atual > Exportar CSV (ou copie o texto da tela e cole aqui embaixo)' },
+  { g: 'semana', k: 'rel24', n: 'Ticket médio (Rel. 24)', u: '/relatorio/relatorio24', c: 'Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'rel06', n: 'Avaliações (Rel. 06)', u: '/relatorio/relatorio06', c: 'Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'rel03', n: 'Agendamentos (Rel. 03)', u: '/relatorio/relatorio03', c: 'Últimos 30 dias > Exportar CSV. Depois de novo: de hoje até daqui 60 dias' },
+  { g: 'semana', k: 'rel30', n: 'Vendas por origem (Rel. 30)', u: '/relatorio/relatorio30', c: 'Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'rel17', n: 'Novos clientes (Rel. 17)', u: '/relatorio/relatorio17', c: 'Tipo: Primeira visita · Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'pump', n: 'Taxa de retorno (PUMP Rel. 02)', u: '', c: 'Abra pelo menu PUMP do painel > Taxa de retorno · Mês atual > Exportar CSV' },
+  { g: 'mes', k: 'ranking', n: 'Ranking de comissões', u: '/comissoes?aba=ranking', c: 'Depois de gerar o fechamento: sub-aba Total, "Ocultar nomes" desligado. Selecione tudo, copie e cole aqui embaixo' },
+  { g: 'opc', k: 'ausentes', n: 'Clientes ausentes (Rel. 16)', u: '/relatorio/relatorio16', c: 'Exportar CSV' },
+  { g: 'opc', k: 'cancmotivo', n: 'Cancelados com motivo (Rel. 21)', u: '/relatorio/relatorio21', c: 'Mês atual > Exportar CSV' },
+  { g: 'opc', k: 'vendas', n: 'Vendas novas do Club (Rel. 22)', u: '/relatorio/relatorio22', c: 'Mês atual > Exportar CSV' },
+  { g: 'opc', k: 'aniversariantes', n: 'Aniversariantes (Rel. 14)', u: '/relatorio/relatorio14', c: 'Mês atual > Exportar CSV' },
+  { g: 'opc', k: 'frequencia', n: 'Frequência (Rel. 05)', u: '/relatorio/relatorio05', c: 'Exportar CSV' },
+  { g: 'opc', k: 'sempref', n: 'Sem preferência de barbeiro (Rel. 33)', u: '/relatorio/relatorio33', c: 'Mês atual > Exportar CSV' },
+  { g: 'opc', k: 'captacao', n: 'Captação (Rel. 11)', u: '/relatorio/relatorio11', c: 'Mês atual > Exportar CSV' },
+  { g: 'opc', k: 'recompras', n: 'Recompras', u: '/cliente-recompra', c: 'Exportar CSV' }
+];
+const CB_TIPO_DE = { rel03: 'agendamentos', rel30: 'vendasorigem', ausentes: 'ausentes', cancmotivo: 'cancmotivo', vendas: 'vendas', aniversariantes: 'aniversariantes', frequencia: 'frequencia', sempref: 'sempref', captacao: 'captacao', recompras: 'recompras' };
+const impUlt = () => { try{ return JSON.parse((cfg && cfg.imp_ultimos) || '{}') || {}; }catch(x){ return {}; } };
+async function marcaImp(ks){
+  if(!ks || !ks.length) return; const o = impUlt(), t = new Date().toISOString(); for(const k of ks) o[k] = t;
+  const v = JSON.stringify(o); cfg.imp_ultimos = v; try{ await sb.from('config').upsert({ chave: 'imp_ultimos', valor: v }, { onConflict: 'chave' }); }catch(x){}
+}
+function ultImp(k){
+  let t = impUlt()[k] || '';
+  const ct = CB_TIPO_DE[k]; if(ct && cbCarr) for(const x of cb) if(x.tipo === ct && x.importado_em > t) t = x.importado_em;
+  if(k === 'contratos' && assin[0] && assin[0].importado_em > t) t = assin[0].importado_em;
+  if(k === 'ranking'){ const o = comOficial(); for(const m in o) if(o[m] && o[m].em > t) t = o[m].em; }
+  return t;
+}
+function blocoBaixar(){
+  const linha = it => { const t = ultImp(it.k), d = t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null, lim = it.g === 'mes' ? 35 : 7;
+    const st = d === null ? '<span class="chip s-off">nunca importado</span>' : d <= lim ? `<span class="chip s-ok">em dia · ${d === 0 ? 'hoje' : esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>` : `<span class="chip s-and">atrasado · ${esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>`;
+    return `<div class="bx-i"><div><b>${esc(it.n)}</b><small>${esc(it.c)}</small></div><div class="bx-a">${it.g === 'opc' ? '' : st}<a class="btn g" href="${esc(CB_URL + (it.u || '/'))}" target="_blank" rel="noopener">${it.u ? 'Abrir no Cash Barber' : 'Abrir o painel'}</a></div></div>`; };
+  const grupo = (g, tit, sub) => `<details class="bx-g"${g === 'semana' ? ' open' : ''}><summary><b>${tit}</b><span>${sub}</span></summary>${BAIXAR.filter(x => x.g === g).map(linha).join('')}</details>`;
+  return `<div class="chart bx"><h3>O que baixar no Cash Barber</h3><p class="count" style="margin:0 0 8px">Toque em <b>Abrir no Cash Barber</b>, escolha o período e clique em <b>Exportar CSV</b>. Depois jogue todos os arquivos de uma vez no quadro <b>Bold Performance</b> abaixo.</p>
+  ${grupo('semana', 'Toda semana', 'para o Bold Performance e o app')}${grupo('mes', 'Uma vez por mês', 'comissões oficiais')}${grupo('opc', 'Opcional', 'listas extras do app')}</div>`;
+}
+// ---- leitura e reconhecimento dos arquivos ----
+let bm = { mes: '', modo: 'mes', dia: '', arqs: {}, rank: '', r13: '', prev: null, erro: '', salvando: false };
+const BM_NOME = { rel20: 'Faturamento (Rel. 20)', rel02: 'Serviços (Rel. 02)', rel13: 'Comissão de produtos (Rel. 13)', rel24: 'Ticket médio (Rel. 24)', rel03: 'Agendamentos (Rel. 03)', rel06: 'Avaliações (Rel. 06)', rel30: 'Vendas por origem (Rel. 30)', rel17: 'Novos clientes (Rel. 17)', clientes: 'Clientes', pump: 'Taxa de retorno (PUMP)', hist: 'Histórico de agenda do robô' };
+function tipoBM(cabs){
+  const t = h => cabs.includes(h), tem = f => cabs.some(f);
+  if(tem(h => h.includes('taxa de retorno'))) return 'pump';
+  if(tem(h => h.includes('ticket medio assinatura'))) return 'rel24';
+  if(t('status do cliente') && t('origem agendamento')) return 'rel03';
+  if(tem(h => h.startsWith('quem indicou'))) return 'rel30';
+  if(tem(h => h.includes('comanda')) && t('tipo') && tem(h => h.includes('valor'))) return 'rel20';
+  if(tem(h => h === 'servico' || h === 'servicos') && tem(h => h.includes('quantidade')) && tem(h => h.includes('comiss'))) return 'rel02';
+  if(tem(h => h.includes('categoria')) && tem(h => h.includes('comiss'))) return 'rel13';
+  if(tem(h => h.includes('avalia')) && tem(h => h.includes('profissional'))) return 'rel06';
+  if((t('id') || t('codigo')) && t('nome')) return 'clientes';
+  if(t('nome') && tem(h => h.includes('telefone')) && t('data')) return 'rel17';
+  return null;
+}
+async function bmArquivos(files){
+  await carregaSheetJS(); const nao = [];
+  for(const f of files){
+    try{
+      if(/\.json$/i.test(f.name)){ const j = JSON.parse(await f.text()); const l = Array.isArray(j) ? j : (j.visitas || []); if(!l.length || !('d' in l[0])) throw 0; bm.arqs.hist = { nome: f.name, linhas: l }; continue; }
+      const wb = await abrePlanilha(f), linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
+      if(!linhas.length){ nao.push(f.name); continue; }
+      const tp = tipoBM(Object.keys(linhas[0]).map(normCab)); if(!tp){ nao.push(f.name); continue; }
+      if(bm.arqs[tp] && tp === 'rel03'){ bm.arqs[tp].linhas = bm.arqs[tp].linhas.concat(linhas); bm.arqs[tp].nome += ' + ' + f.name; }
+      else bm.arqs[tp] = { nome: f.name, linhas };
+    }catch(x){ nao.push(f.name); }
+  }
+  bm.prev = null; bm.erro = nao.length ? 'Não reconheci: ' + nao.join(', ') : ''; render();
+}
+// ---- contas (mesmas regras do robô) ----
+const bmBarb = p => { const s = String(p ?? '').trim(); if(!s || /^(n\/?a|sem profissional)$/i.test(s)) return ''; const n = normCab(s), w = n.split(/\s+/);
+  if(w[0] === 'gabriel' && /lazaro/.test(n)) return 'Gabriel Lázaro'; if(w[0] === 'gabriel' && /prado/.test(n)) return 'Gabriel Prado';
+  return { felipe: 'Felipe', matheus: 'Matheus', natan: 'Natan', vinicius: 'Vinícius' }[w[0]] || s; };
+const bmCol = (l, f) => Object.keys(l).find(k => f(normCab(k)));
+const bmN = v => Math.round(numBR(v) * 100) / 100;
+const isoSem = dia => { const d = new Date(dia + 'T12:00'), w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w + 3); const a = d.getFullYear(), j = new Date(a, 0, 4); return a + '-W' + String(1 + Math.round(((d - j) / 864e5 - 3 + (j.getDay() + 6) % 7) / 7)).padStart(2, '0'); };
+const bmStatus = (st, sc) => /faltou/i.test(sc || '') ? 'F' : /finaliz/i.test(st || '') ? 'OK' : /cancel/i.test(st || '') ? 'C' : 'A';
+function bmCodigos(){ // código do cliente pelo telefone (11 últimos dígitos) e pelo nome; repetidos ficam de fora
+  const pt = new Map(), pn = new Map(), dupT = new Set(), dupN = new Set();
+  const add = (cod, nome, tel) => { const c = String(cod || '').replace(/^id-/, ''); if(!c) return; const t = soDig(tel).slice(-11), n = nomeN(nome || '');
+    if(t.length >= 10){ if(pt.has(t) && pt.get(t) !== c) dupT.add(t); else pt.set(t, c); } if(n){ if(pn.has(n) && pn.get(n) !== c) dupN.add(n); else pn.set(n, c); } };
+  for(const c of clientes) if(/^id-/.test(c.codigo || '')) add(c.codigo, c.nome, c.telefone);
+  const A = bm.arqs.clientes; if(A) for(const l of A.linhas){ const id = l[bmCol(l, h => h === 'id' || h === 'codigo')]; add(id, l[bmCol(l, h => h === 'nome')], l[bmCol(l, h => h.includes('telefone'))]); }
+  return (nome, tel) => { const t = soDig(tel).slice(-11); if(t.length >= 10 && pt.has(t) && !dupT.has(t)) return pt.get(t); const n = nomeN(nome || ''); if(n && pn.has(n) && !dupN.has(n)) return pn.get(n); return ''; };
+}
+function bmLinhasAg(cod){ // Rel.03 -> visitas {b,d,h,s,c}
+  const A = bm.arqs.rel03; if(!A) return [];
+  return A.linhas.map(l => { const C = {}; for(const [k, v] of Object.entries(l)) C[normCab(k)] = String(v ?? '').trim(); const d = dataLivre(C['data e hora']), b = bmBarb(C.profissional); if(!d.dia || !b) return null;
+    const cli = C.cliente || '', tel = (cli.match(/\(?\d{2}\)?\s*9?\d{4}[-\s]?\d{4}/) || [''])[0];
+    return { b, d: d.dia, h: (d.dh.split('T')[1] || '').slice(0, 5), s: bmStatus(C.status, C['status do cliente']), c: cod(nomeAg(cli), tel) || (soDig(tel) ? 'tel-' + soDig(tel).slice(-11) : 'nome-' + nomeN(nomeAg(cli))), o: C['origem agendamento'] || '' }; }).filter(Boolean);
+}
+async function bmHistorico(){ // histórico guardado no app (cb_registros tipo hist_v2)
+  let out = [];
+  for(let i = 0; ; i += 1000){ const r = await sb.from('cb_registros').select('dia,dados').eq('tipo', 'hist_v2').order('chave').range(i, i + 999); if(r.error) throw r.error; out = out.concat(r.data); if(r.data.length < 1000) break; }
+  return out.map(x => ({ ...x.dados, d: x.dia }));
+}
+async function bmCalcular(){
+  const M = bm.mes || anoMes(), ini = M + '-01', fim = ultDia(M), A = bm.arqs, dentro = d => d && d >= ini && d <= fim, R = {}, avisos = [];
+  const row = b => R[b] || (R[b] = { mes: M, barbeiro: b });
+  const diaR = {}, rowD = (d, b) => { const k = d + '|' + b; return diaR[k] || (diaR[k] = { dia: d, barbeiro: b }); };
+  const modoDia = bm.modo === 'dia' && bm.dia, D = bm.dia;
+  // Rel.20
+  let assinRS = 0; const dest = [];
+  if(A.rel20){ const L = A.rel20.linhas, l0 = L[0], cV = bmCol(l0, h => h.includes('valor')), cP = bmCol(l0, h => h.includes('profissional')), cT = bmCol(l0, h => h === 'tipo'), cD = bmCol(l0, h => h.includes('data')), cI = bmCol(l0, h => h.includes('comanda'));
+    const dias = {}, por = {}, maior = {};
+    for(const l of L){ const dh = dataHoraBR(l[cD]), d = dh.slice(0, 10); if(!(modoDia ? d === D : dentro(d))) continue; const v = bmN(l[cV]);
+      if(/assin/i.test(l[cT])){ assinRS += v; continue; } const b = bmBarb(l[cP]); if(!b) continue;
+      (dias[b] = dias[b] || new Set()).add(d); const k = b + '|' + d; por[k] = por[k] || { b, d, v: 0, n: 0 }; por[k].v += v; por[k].n++;
+      if(!maior[b] || v > maior[b].v) maior[b] = { v, d, id: String(l[cI] || '').trim() };
+      const x = rowD(d, b); x.maior_comanda = Math.max(x.maior_comanda || 0, v); }
+    if(!modoDia){ for(const b in dias) row(b).dias_trabalhados = dias[b].size;
+      const best = {}; for(const x of Object.values(por)) if(!best[x.b] || x.v > best[x.b].v) best[x.b] = x;
+      for(const x of Object.values(best)) dest.push({ tipo: 'melhor_dia', barbeiro: x.b, dia: x.d, valor: Math.round(x.v * 100) / 100, atend: x.n, detalhe: x.n + ' atendimentos no dia' });
+      for(const [b, x] of Object.entries(maior)) dest.push({ tipo: 'maior_comanda', barbeiro: b, dia: x.d, valor: x.v, atend: 1, detalhe: x.id ? 'Comanda #' + x.id : '' }); } }
+  // Rel.02 (nome só na 1ª linha do bloco)
+  const r02 = {};
+  if(A.rel02){ const l0 = A.rel02.linhas[0], cP = bmCol(l0, h => h.includes('profissional')), cS = bmCol(l0, h => h === 'servico' || h === 'servicos'), cQ = bmCol(l0, h => h.includes('quantidade')), cT = bmCol(l0, h => h.includes('valor total')), cC = bmCol(l0, h => h.includes('comiss'));
+    let cur = ''; for(const l of A.rel02.linhas){ if(String(l[cP] || '').trim()) cur = bmBarb(l[cP]); const s = String(l[cS] || '').trim(); if(!cur || !s) continue;
+      const x = r02[cur] || (r02[cur] = { fat: 0, com: 0, ext: 0 }); x.fat += bmN(l[cT]); x.com += bmN(l[cC]); if(!/^(corte|barba|pezinho)\b/i.test(normCab(s))) x.ext += Math.round(numBR(l[cQ])); } }
+  // Rel.13 (CSV ou texto colado), sem a categoria do bar
+  const r13 = {};
+  if(A.rel13){ const l0 = A.rel13.linhas[0], cP = bmCol(l0, h => h.includes('profissional')), cK = bmCol(l0, h => h.includes('categoria')), cQ = bmCol(l0, h => h.includes('quantidade') || h === 'qtd' || h === 'qtde'), cT = bmCol(l0, h => h.includes('total')), cC = bmCol(l0, h => h.includes('comiss'));
+    let cur = ''; for(const l of A.rel13.linhas){ if(cP && String(l[cP] || '').trim()) cur = bmBarb(l[cP]); const k = String(l[cK] || ''); if(!cur || !k.trim() || /bar/i.test(k) || /^total/i.test(k)) continue;
+      const x = r13[cur] || (r13[cur] = { fat: 0, qtd: 0, com: 0 }); x.fat += bmN(l[cT]); x.qtd += Math.round(numBR(l[cQ])); x.com += bmN(l[cC]); } }
+  else if(bm.r13.trim()){ let cur = '';
+    for(const ln of bm.r13.split(/\r?\n/)){ const cs = ln.split('\t').map(s => s.trim()).filter(Boolean); if(!cs.length) continue;
+      const nm = cs.find(c => /^[A-Za-zÀ-ú][A-Za-zÀ-ú ]+$/.test(c) && ['gabriel', 'felipe', 'matheus', 'natan', 'vinicius'].includes(normCab(c).split(' ')[0]));
+      if(nm){ cur = bmBarb(nm); }
+      const din = cs.filter(c => /R\$|^\d{1,3}(\.\d{3})*,\d{2}$/.test(c)); const cat = cs.find(c => /[a-zà-ú]/i.test(c) && !/R\$/.test(c) && c !== nm);
+      if(!cur || din.length < 2 || !cat || /bar|total/i.test(cat)) continue; const qs = cs.filter(c => /^\d+$/.test(c));
+      const x = r13[cur] || (r13[cur] = { fat: 0, qtd: 0, com: 0 }); x.fat += bmN(din[din.length - 2]); x.com += bmN(din[din.length - 1]); x.qtd += qs.reduce((t, q) => t + Number(q), 0); }
+    if(!Object.keys(r13).length) avisos.push('Não consegui ler o texto do Rel. 13. Tente exportar o CSV.'); }
+  // Rel.24
+  const r24 = {};
+  if(A.rel24){ const l0 = A.rel24.linhas[0], cP = Object.keys(l0)[0], cTA = bmCol(l0, h => h.includes('ticket medio assinatura')), cVA = bmCol(l0, h => h.includes('valor em assinatura'));
+    for(const l of A.rel24.linhas){ const b = bmBarb(l[cP]); if(!b || /^total/i.test(String(l[cP]))) continue; r24[b] = { tma: bmN(l[cTA]), va: bmN(l[cVA]) }; } }
+  // Rel.03 + histórico (v2)
+  const cod = bmCodigos(), visM = bmLinhasAg(cod);
+  let hist = []; try{ hist = await bmHistorico(); }catch(x){ avisos.push('Não consegui ler o histórico de agenda: ' + (x.message || x)); }
+  if(A.hist) hist = hist.concat(A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })));
+  const hk = v => v.c + '|' + v.b + '|' + v.d + '|' + v.h;
+  const meses = new Set(visM.map(v => v.d.slice(0, 7))), H = new Map();
+  for(const v of hist) if(!meses.has(v.d.slice(0, 7))) H.set(hk(v), v); for(const v of visM) H.set(hk(v), v);
+  const todas = [...H.values()];
+  const ag = {}; for(const v of visM){ if(!(modoDia ? v.d === D : dentro(v.d))) continue; const x = ag[v.b] || (ag[v.b] = { n: 0, ok: 0, f: 0, app: 0 }); x.n++; if(v.s === 'OK') x.ok++; if(v.s === 'F') x.f++; if(/app/i.test(v.o)) x.app++;
+    const y = rowD(v.d, v.b); y.agendados = (y.agendados || 0) + 1; y.atendimentos = (y.atendimentos || 0) + (v.s === 'OK' ? 1 : 0); y.faltas = (y.faltas || 0) + (v.s === 'F' ? 1 : 0); }
+  // Rel.06
+  const r06 = {};
+  if(A.rel06){ const l0 = A.rel06.linhas[0], cP = bmCol(l0, h => h.includes('profissional')), cA = bmCol(l0, h => h.includes('avalia'));
+    for(const l of A.rel06.linhas){ if(Object.values(l).some(v => /^m[eé]dia/i.test(String(v).trim()))) continue; const b = bmBarb(l[cP]), n = numBR(l[cA]); if(!b || !String(l[cA]).trim()) continue; const x = r06[b] || (r06[b] = { q: 0, s: 0 }); x.q++; x.s += n; } }
+  // Rel.30
+  const club = {}, clubT = {};
+  if(A.rel30){ const l0 = A.rel30.linhas[0], cQ = bmCol(l0, h => h.startsWith('quem indicou')), cC = bmCol(l0, h => h === 'cliente'), cPl = bmCol(l0, h => h === 'plano'), cD = bmCol(l0, h => h.includes('data'));
+    for(const l of A.rel30.linhas){ const q = String(l[cQ] || '').trim(), d = dataLivre(l[cD]).dia; if(/^total/i.test(q) || !String(l[cC] || '').trim() || !d) continue; if(!(modoDia ? d === D : dentro(d))) continue;
+      const qn = normCab(q), b = ['gabriel', 'felipe', 'matheus', 'natan', 'vinicius'].includes(qn.split(' ')[0]) ? bmBarb(q) : '';
+      if(b){ club[b] = (club[b] || 0) + 1; const y = rowD(d, b); y.club_vendas = (y.club_vendas || 0) + 1; }
+      const vend = b || (/^recep/.test(qn) ? 'Recepção' : /^app/.test(qn) ? 'App' : /^site/.test(qn) ? 'Site' : /^indica/.test(qn) ? 'Indicação' : /nao identificado|nao sabia/.test(qn) || !qn ? '' : 'Outros');
+      const k = vend + '|' + String(l[cPl] || '').trim(); clubT[k] = (clubT[k] || 0) + 1; } }
+  // PUMP
+  const ret = {};
+  if(A.pump){ const l0 = A.pump.linhas[0], cP = bmCol(l0, h => h.includes('profissional')), cAv = bmCol(l0, h => h.includes('avaliacao')), cT = bmCol(l0, h => h.includes('taxa de retorno'));
+    for(const l of A.pump.linhas){ const p = String(l[cP] || '').trim(); if(!p || /^geral/i.test(p)) continue; const b = bmBarb(p); if(!b) continue; ret[b] = numBR(l[cAv]) > 0 ? bmN(l[cT]) : null; } }
+  // ---- modo DIA: só bold_perf_dia ----
+  if(modoDia){
+    const out = Object.values(diaR).filter(x => x.dia === D);
+    const pega = b => out.find(x => x.barbeiro === b) || (out.push({ dia: D, barbeiro: b }), out[out.length - 1]);
+    for(const [b, x] of Object.entries(r02)){ const y = pega(b); y.fat_avulso = Math.round(x.fat * 100) / 100; y.com_servicos = Math.round(x.com * 100) / 100; y.extras = x.ext; }
+    for(const [b, x] of Object.entries(r13)){ const y = pega(b); y.fat_produtos = Math.round(x.fat * 100) / 100; y.produtos_qtd = x.qtd; y.com_produtos = Math.round(x.com * 100) / 100; }
+    for(const [b, x] of Object.entries(r06)){ const y = pega(b); y.aval_qtd = x.q; y.aval_soma = Math.round(x.s * 100) / 100; }
+    return { M, dia: D, mes: [], dias: out, dest: [], avisos };
+  }
+  // ---- bold_perf_mes ----
+  const nomes = new Set([...Object.keys(r02), ...Object.keys(ag), ...Object.keys(r24)]);
+  for(const b of nomes){ const x = row(b), a = r02[b], p = r13[b], t = r24[b], g = ag[b], v = r06[b];
+    if(a){ x.fat_avulso = Math.round(a.fat * 100) / 100; x.com_servicos = Math.round(a.com * 100) / 100; x.extras = a.ext; }
+    if(A.rel13 || bm.r13.trim()){ x.fat_produtos = p ? Math.round(p.fat * 100) / 100 : 0; x.produtos_qtd = p ? p.qtd : 0; x.com_produtos = p ? Math.round(p.com * 100) / 100 : 0; }
+    if(t){ x.com_pote = t.tma; x.pote = t.va ? Math.round(t.tma / t.va * assinRS * 100) / 100 : 0; }
+    if(g){ x.atendimentos = g.ok; x.faltas_pct = g.n ? Math.round(g.f / g.n * 10000) / 100 : null; x.app_pct = g.n ? Math.round(g.app / g.n * 10000) / 100 : null; }
+    if(A.rel06){ x.aval_qtd = v ? v.q : 0; x.aval_media = v && v.q ? Math.round(v.s / v.q * 100) / 100 : null; }
+    if(A.rel30) x.club_vendas = club[b] || 0;
+    if(A.pump && b in ret) x.retorno_pct = ret[b];
+  }
+  for(const b of Object.keys(R)){ const x = R[b]; if(!(x.fat_avulso || x.atendimentos || x.pote)) delete R[b]; }
+  // v2 (histórico do ano)
+  const anoIni = M.slice(0, 4) + '-01-01', okAno = todas.filter(v => v.s === 'OK' && v.d >= anoIni && v.d <= fim);
+  if(todas.some(v => dentro(v.d))){
+    const prim = new Map(); for(const v of todas.filter(v => v.s === 'OK').sort((a, b) => a.d.localeCompare(b.d))) if(!prim.has(v.c)) prim.set(v.c, v.d);
+    for(const b of Object.keys(R)){ const x = R[b], vm = todas.filter(v => v.b === b && dentro(v.d)), ok = vm.filter(v => v.s === 'OK'), cs = new Set(ok.map(v => v.c));
+      x.agendados = vm.length; x.cancelados = vm.filter(v => v.s === 'C').length; x.faltas = vm.filter(v => v.s === 'F').length; x.clientes_unicos = cs.size;
+      x.novos = [...cs].filter(c => dentro(prim.get(c))).length; x.recorrentes = cs.size - x.novos;
+      const dd = {}; for(const v of okAno.filter(v => v.b === b)) (dd[v.c] = dd[v.c] || new Set()).add(v.d);
+      x.clientes_1visita = [...cs].filter(c => dd[c] && dd[c].size === 1).length;
+      const iv = []; for(const c in dd){ const l = [...dd[c]].sort(); for(let i = 1; i < l.length; i++) iv.push(diasEntre(l[i - 1], l[i])); } iv.sort((a, b) => a - b); x.mediana_dias = iv.length ? iv[Math.floor(iv.length / 2)] : null; }
+  }
+  // novos e novos_voltaram (Rel.17)
+  if(A.rel17){ const l0 = A.rel17.linhas[0], cN = bmCol(l0, h => h === 'nome'), cT = bmCol(l0, h => h.includes('telefone')), cD = bmCol(l0, h => h === 'data');
+    const nv = {}, vt = {}, okT = todas.filter(v => v.s === 'OK').sort((a, b) => (a.d + a.h).localeCompare(b.d + b.h)); let sem = 0;
+    for(const l of A.rel17.linhas){ const d = dataLivre(l[cD]).dia; if(!dentro(d)) continue; const c = cod(l[cN], l[cT]); if(!c){ sem++; continue; }
+      const vs = okT.filter(v => v.c === c && v.d >= d); if(!vs.length) continue; const b = vs[0].b; nv[b] = (nv[b] || 0) + 1; if(vs.slice(1).some(v => v.b === b && v.d > vs[0].d)) vt[b] = (vt[b] || 0) + 1; }
+    for(const b of Object.keys(R)){ R[b].novos = nv[b] || 0; R[b].novos_voltaram = vt[b] || 0; }
+    if(sem) avisos.push(`${sem} cliente${sem > 1 ? 's' : ''} novo${sem > 1 ? 's' : ''} sem código (importe a planilha de Clientes junto).`); }
+  // semana, hora, ausentes
+  const sem = {}, hora = {}, aus = {};
+  for(const v of todas){ if(dentro(v.d)){ const k = isoSem(v.d) + '|' + v.b, s = sem[k] || (sem[k] = { semana: isoSem(v.d), barbeiro: v.b, agendados: 0, finalizados: 0, faltas: 0, cancelados: 0 }); s.agendados++; if(v.s === 'OK') s.finalizados++; if(v.s === 'F') s.faltas++; if(v.s === 'C') s.cancelados++;
+      if(v.s === 'OK' && v.h){ const dw = new Date(v.d + 'T12:00').getDay(), hh = +v.h.slice(0, 2), kh = v.b + '|' + dw + '|' + hh; hora[kh] = hora[kh] || { mes: M, barbeiro: v.b, dia_semana: dw, hora: hh, finalizados: 0 }; hora[kh].finalizados++; } }
+    if(v.s === 'OK' && v.c && !/^nome-$/.test(v.c)){ const a = aus[v.c] || (aus[v.c] = { codigo: v.c, ultima_visita: v.d, ultimo_barbeiro: v.b, dias: new Set() }); a.dias.add(v.d); if(v.d >= a.ultima_visita){ a.ultima_visita = v.d; a.ultimo_barbeiro = v.b; } } }
+  const clubL = Object.entries(clubT).map(([k, q]) => { const [vendedor, plano] = k.split('|'); return { mes: M, vendedor, plano, qtd: q }; });
+  return { M, mes: Object.values(R), dias: Object.values(diaR).filter(x => dentro(x.dia)), dest, sem: Object.values(sem), hora: Object.values(hora), club: A.rel30 ? clubL : null,
+    aus: Object.values(aus).map(a => ({ codigo: a.codigo, ultima_visita: a.ultima_visita, ultimo_barbeiro: a.ultimo_barbeiro, visitas: a.dias.size })), visM, histNovo: A.hist ? A.hist.linhas.length : 0, avisos };
+}
+function bmRanking(txt, M){ // texto colado do Ranking (sub-aba Total)
+  const L = txt.split(/\r?\n/).map(s => s.trim()).filter(Boolean), err = [], out = [];
+  if(!L.length) return null;
+  const hd = txt.match(/RANKING DE COMISS[ÕO]ES\s*[·•\-–]?\s*([A-Za-zçÇ]+)\s+DE\s+(\d{4})/i), MESES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  if(!hd) err.push('Não achei o título "RANKING DE COMISSÕES · MÊS DE ANO".'); else { const mi = MESES.indexOf(normCab(hd[1])); if(mi < 0 || `${hd[2]}-${String(mi + 1).padStart(2, '0')}` !== M) err.push(`O Ranking é de ${hd[1]} de ${hd[2]}, e o mês escolhido é ${nomeMes(M, true)}.`); }
+  const money = s => { const m = String(s).match(/R\$\s*([\d.]+,\d{2})/); return m ? numBR(m[1]) : null; };
+  for(let i = 0; i + 2 < L.length; i++){ const m = L[i + 2].match(/assinatura\s*R\$\s*([\d.]+,\d{2}).*?comanda\s*R\$\s*([\d.]+,\d{2}).*?produtos?\s*R\$\s*([\d.]+,\d{2})/i);
+    if(!m || !/^R\$\s*[\d.]+,\d{2}$/.test(L[i + 1])) continue; const nome = L[i].replace(/^\d+\s*[ºo°.]?\s*/, '').trim();
+    out.push({ b: bmBarb(nome), total: money(L[i + 1]), x: numBR(m[1]), y: numBR(m[2]), z: numBR(m[3]) }); i += 2; }
+  if(!out.length) err.push('Não achei nenhum profissional no texto.');
+  for(const o of out) if(Math.abs(o.x + o.y + o.z - o.total) > 0.05) err.push(`${o.b}: assinatura + comanda + produtos não fecha com o total.`);
+  const np = txt.match(/para\s+(\d+)\s+profissiona/i); if(np && +np[1] !== out.length) err.push(`O texto diz ${np[1]} profissionais e eu achei ${out.length}.`);
+  const tt = txt.match(/TOTAL EM COMISS[ÃA]O[\s\S]{0,40}?R\$\s*([\d.]+,\d{2})/i), soma = out.reduce((t, o) => t + o.total, 0);
+  if(tt && Math.abs(numBR(tt[1]) - soma) > 0.10) err.push('A soma dos profissionais não bate com o TOTAL EM COMISSÃO.');
+  return { lista: out, err, total: Math.round(soma * 100) / 100 };
+}
+async function bmPrevia(){
+  bm.erro = ''; bm.prev = null; render();
+  try{ const p = await bmCalcular(); if(bm.rank.trim() && bm.modo === 'mes') p.rank = bmRanking(bm.rank, p.M); bm.prev = p; }catch(x){ bm.erro = 'Erro nas contas: ' + (x.message || x); }
+  render();
+}
+async function bmGravar(btn){
+  const p = bm.prev; if(!p) return; if(p.rank && p.rank.err.length) return toast('Arrume o texto do Ranking ou apague ele antes de gravar.');
+  btn.disabled = true; btn.textContent = 'Gravando…'; const agora = new Date().toISOString(), up = async (t, l, k) => { for(let i = 0; i < l.length; i += 500){ const r = await sb.from(t).upsert(l.slice(i, i + 500).map(x => ({ ...x, atualizado_em: agora })), { onConflict: k }); if(r.error) throw new Error(t + ': ' + r.error.message); } };
+  try{
+    const A = bm.arqs, marca = Object.keys(A).filter(k => k !== 'hist');
+    if(p.mes.length) await up('bold_perf_mes', p.mes, 'mes,barbeiro');
+    if(p.dest.length){ const r = await sb.from('bold_perf_destaques').upsert(p.dest, { onConflict: 'tipo,barbeiro,dia' }); if(r.error) throw new Error('destaques: ' + r.error.message); }
+    if(p.dias.length) await up('bold_perf_dia', p.dias, 'dia,barbeiro');
+    if(bm.modo === 'mes'){
+      // histórico: guarda o mês do Rel.03 (substitui) e o arquivo do robô, se veio
+      const hv = v => ({ tipo: 'hist_v2', chave: ('hv|' + v.c + '|' + v.b + '|' + v.d + '|' + v.h).slice(0, 300), dia: v.d, dados: { b: v.b, h: v.h, s: v.s, c: v.c }, importado_em: agora });
+      const ms = [...new Set(p.visM.map(v => v.d.slice(0, 7)))];
+      for(const m of ms){ const r = await sb.from('cb_registros').delete().eq('tipo', 'hist_v2').gte('dia', m + '-01').lte('dia', ultDia(m)); if(r.error) throw new Error('histórico: ' + r.error.message); }
+      const novos_ = [...(A.hist ? A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })).filter(v => !ms.includes(v.d.slice(0, 7))) : []), ...p.visM].map(hv);
+      const u = new Map(); for(const x of novos_) u.set(x.chave, x);
+      const hl = [...u.values()]; for(let i = 0; i < hl.length; i += 500){ const r = await sb.from('cb_registros').upsert(hl.slice(i, i + 500), { onConflict: 'chave' }); if(r.error) throw new Error('histórico: ' + r.error.message); }
+      if(p.sem.length) await up('bold_perf_semana', p.sem, 'semana,barbeiro');
+      if(p.hora.length){ await sb.from('bold_perf_hora').delete().eq('mes', p.M); await up('bold_perf_hora', p.hora, 'mes,barbeiro,dia_semana,hora'); }
+      if(p.club){ await sb.from('bold_perf_club').delete().eq('mes', p.M); if(p.club.length) await up('bold_perf_club', p.club, 'mes,vendedor,plano'); }
+      if(p.aus.length) await up('bold_ausentes', p.aus, 'codigo');
+      // os mesmos arquivos alimentam o resto do app: agenda, vendas por origem e financeiro
+      for(const [k, t] of [['rel03', 'agendamentos'], ['rel30', 'vendasorigem']]) if(A[k]){ const l = linhasCB(t, A[k].linhas); for(let i = 0; i < l.length; i += 500){ const r = await sb.from('cb_registros').upsert(l.slice(i, i + 500).map(x => ({ ...x, importado_em: agora })), { onConflict: 'chave' }); if(r.error) throw new Error('Cash Barber: ' + r.error.message); } }
+      if(A.rel20 && pode('financeiro') && finOk){ const f = await prepFin(A.rel20.linhas); for(let i = 0; i < f.novas.length; i += 500){ const r = await sb.from('financeiro').upsert(f.novas.slice(i, i + 500), { onConflict: 'chave', ignoreDuplicates: true }); if(r.error) throw new Error('financeiro: ' + r.error.message); } finCarr = false; }
+      if(p.rank && p.rank.lista.length){ const l = p.rank.lista.map(o => ({ mes: p.M, barbeiro: o.b, com_pote: o.x, com_servicos: o.y, com_produtos: o.z })); await up('bold_perf_mes', l, 'mes,barbeiro'); await window.vmBoldComOficial(p.M, { total: p.rank.total, n: p.rank.lista.length }); marca.push('ranking'); }
+    }
+    await marcaImp(marca);
+    perfCarr = false; perfPronto = false; cbCarr = false;
+    toast(`Bold Performance atualizado: ${p.mes.length ? p.mes.length + ' barbeiros em ' + nomeMes(p.M, true) : 'dia ' + fmtData(p.dia)}.`);
+    bm = { mes: bm.mes, modo: bm.modo, dia: bm.dia, arqs: {}, rank: '', r13: '', prev: null, erro: '', salvando: false }; render();
+  }catch(x){ toast('Não gravou: ' + (x.message || x)); btn.disabled = false; btn.textContent = 'Tentar de novo'; }
+}
+function blocoBM(){
+  if(!(soDono() || admin())) return '';
+  const M = bm.mes || anoMes(), ms = [0, -1, -2].map(k => addMes(anoMes(), k)), A = bm.arqs, p = bm.prev;
+  const precisa = ['rel20', 'rel02', 'rel13', 'rel24', 'rel03', 'rel06', 'rel30', 'rel17', 'clientes', 'pump'];
+  const chk = k => { const ok = A[k] || (k === 'rel13' && bm.r13.trim()); return `<span class="bm-k ${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${esc(BM_NOME[k])}${A[k] ? `<small>${esc(A[k].nome)}</small>` : ''}</span>`; };
+  const nf = (v, d = 0) => v == null ? '–' : fmtNum(v, d), cols = [['fat_avulso', 'Serviços R$', 0], ['fat_produtos', 'Produtos R$', 0], ['pote', 'Pote R$', 0], ['atendimentos', 'Atend.', 0], ['extras', 'Extras', 0], ['faltas_pct', 'Faltas %', 1], ['aval_media', 'Avaliação', 2], ['club_vendas', 'Club', 0], ['retorno_pct', 'Retorno %', 0], ['novos', 'Novos', 0], ['novos_voltaram', 'Voltaram', 0]];
+  const tab = p && p.mes.length ? `<div class="tbl-wrap"><table class="dre bm-t"><thead><tr><th>Barbeiro</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${p.mes.sort((a, b) => (b.fat_avulso || 0) - (a.fat_avulso || 0)).map(r => `<tr><td>${esc(r.barbeiro)}</td>${cols.map(c => `<td>${nf(r[c[0]], c[2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  const tabD = p && !p.mes.length && p.dias.length ? `<div class="tbl-wrap"><table class="dre bm-t"><thead><tr><th>Barbeiro</th><th>Serviços R$</th><th>Produtos R$</th><th>Agendados</th><th>Atend.</th><th>Faltas</th><th>Club</th></tr></thead><tbody>${p.dias.map(r => `<tr><td>${esc(r.barbeiro)}</td><td>${nf(r.fat_avulso)}</td><td>${nf(r.fat_produtos)}</td><td>${nf(r.agendados)}</td><td>${nf(r.atendimentos)}</td><td>${nf(r.faltas)}</td><td>${nf(r.club_vendas)}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const rk = p && p.rank ? (p.rank.err.length ? `<p class="bm-err">Ranking: ${p.rank.err.map(esc).join(' ')}</p>` : `<p class="bm-ok">Ranking conferido: ${p.rank.lista.length} profissionais, total ${brl(p.rank.total)}. As comissões de ${esc(nomeMes(M, true))} ficam como oficiais.</p>`) : '';
+  return `<div class="chart bm" id="bmBox"><h3>Bold Performance</h3><p class="count" style="margin:0 0 10px">Faz o que o robô fazia. Escolha o mês, jogue todos os arquivos de uma vez, confira a prévia e grave.</p>
+  <div class="bm-top"><label>Mês<select id="bmMes">${ms.map(m => `<option value="${m}" ${m === M ? 'selected' : ''}>${esc(nomeMes(m, true))}</option>`).join('')}</select></label>
+  <label>Os arquivos são de<select id="bmModo"><option value="mes" ${bm.modo === 'mes' ? 'selected' : ''}>o mês todo</option><option value="dia" ${bm.modo === 'dia' ? 'selected' : ''}>um dia só</option></select></label>
+  ${bm.modo === 'dia' ? `<label>Dia<input type="date" id="bmDia" value="${esc(bm.dia || addDias(hoje(), -1))}"></label>` : ''}</div>
+  <button type="button" class="drop" id="bmEscolher">${IC(ICONES.importar)}<b>Escolher os arquivos</b><span>pode marcar todos de uma vez</span></button>
+  <div class="bm-ks">${precisa.map(chk).join('')}${A.hist ? chk('hist') : ''}</div>
+  ${bm.erro ? `<p class="bm-err">${esc(bm.erro)}</p>` : ''}
+  ${A.rel13 ? '' : `<label>Rel. 13 copiado da tela (se o CSV não vier certo)<textarea id="bmR13" rows="3" placeholder="Selecione a tabela do Rel. 13 no Cash Barber, copie e cole aqui">${esc(bm.r13)}</textarea></label>`}
+  ${bm.modo === 'mes' ? `<label>Ranking de comissões (texto copiado, 1 vez por mês)<textarea id="bmRank" rows="3" placeholder="Cole aqui o texto da aba Ranking > Total">${esc(bm.rank)}</textarea></label>` : ''}
+  <div class="pf-acts"><button type="button" class="btn t" id="bmPrev"${Object.keys(A).length || bm.rank.trim() || bm.r13.trim() ? '' : ' disabled'}>Ver prévia</button>${p ? `<button type="button" class="btn pr" id="bmGrava">Gravar no Bold Performance</button>` : ''}${Object.keys(A).length ? '<button type="button" class="btn g" id="bmLimpa">Limpar</button>' : ''}</div>
+  ${p ? `${p.avisos.map(a => `<p class="bm-err">${esc(a)}</p>`).join('')}${rk}${tab || tabD || '<p class="count">Nada para gravar com esses arquivos.</p>'}` : ''}</div>`;
+}
+document.addEventListener('change', e => {
+  const id = e.target.id;
+  if(id === 'bmMes'){ bm.mes = e.target.value; bm.prev = null; render(); }
+  else if(id === 'bmModo'){ bm.modo = e.target.value; if(bm.modo === 'dia' && !bm.dia) bm.dia = addDias(hoje(), -1); bm.prev = null; render(); }
+  else if(id === 'bmDia'){ bm.dia = e.target.value; bm.prev = null; render(); }
+  else if(id === 'bmArq'){ const f = [...e.target.files]; e.target.value = ''; if(f.length) bmArquivos(f); }
+});
+document.addEventListener('input', e => { if(e.target.id === 'bmRank') bm.rank = e.target.value; if(e.target.id === 'bmR13') bm.r13 = e.target.value; if(e.target.id === 'bmRank' || e.target.id === 'bmR13') bm.prev = null; });
+document.addEventListener('click', e => {
+  const b = e.target.closest('#bmEscolher,#bmPrev,#bmGrava,#bmLimpa'); if(!b) return;
+  if(b.id === 'bmEscolher'){ let i = $('#bmArq'); if(!i){ i = document.createElement('input'); i.type = 'file'; i.id = 'bmArq'; i.multiple = true; i.accept = '.csv,.xlsx,.xls,.json,.html,text/csv'; i.hidden = true; document.body.appendChild(i); } i.click(); }
+  if(b.id === 'bmPrev') bmPrevia();
+  if(b.id === 'bmGrava') bmGravar(b);
+  if(b.id === 'bmLimpa'){ bm.arqs = {}; bm.prev = null; bm.erro = ''; render(); }
 });
 /* ================= DICAS DO BOLD (o que o robô pode fazer; o dono escolhe) ================= */
 // Lista fácil de editar: id fixo (não mude depois de publicado), título e explicação
