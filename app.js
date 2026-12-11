@@ -3563,7 +3563,10 @@ function vigiaCmd(){
   if(cmdAtivo(bCmd) && document.visibilityState === 'visible' && (tab === 'painel' || tab === 'bold' || tab === 'importar')) bCmdTimer = setTimeout(async () => { await carregarCmd(); if(tab === 'painel' || tab === 'bold' || tab === 'importar'){ const el = $('#cmdBox'); if(el) el.outerHTML = blocoAtualizar(); else render(); } }, 4000);
 }
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && bCmdCarr && cmdAtivo(bCmd)) vigiaCmd(); });
+const ROBO_PAUSADO = true; // 11/12: Cash Barber bloqueou o uso do robô; nada no app pede para o Bold acessar o Cash Barber
+const avisoRoboPausado = () => `<div class="chart cmd" id="cmdBox"><div class="cmd-top"><div><b>Robô pausado</b><p>Importe as planilhas manualmente em <button type="button" class="lnk" data-tab="importar">Importar planilhas</button>.</p></div></div></div>`;
 function blocoAtualizar(){
+  if(ROBO_PAUSADO) return admin() ? avisoRoboPausado() : '';
   if(!admin() || !bCmdCarr) return '';
   if(!bCmdOk) return `<div class="chart cmd" id="cmdBox"><div class="cmd-top"><div><b>Atualizar planilhas agora</b><p>Falta preparar o banco: rode o arquivo <b>schema-bold-atualizar.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor</a>.</p></div></div></div>`;
   const c = bCmd, ativo = cmdAtivo(c), resta = Math.max(0, LIMITE_MANUAL_DIA - bCmdHoje);
@@ -3579,6 +3582,7 @@ function blocoAtualizar(){
     <p class="cmd-ult">${bCmdUlt ? `Última atualização concluída: <b>${esc(dataHora(bCmdUlt.fim))}</b>${bCmdUlt.status === 'parcial' ? ' (com erro em alguma planilha)' : ''}.` : 'Ainda não há atualização concluída pelo botão.'}</p></div>`;
 }
 async function pedirAtualizacao(){
+  if(ROBO_PAUSADO) return toast('Robô pausado. Importe as planilhas manualmente em Importar planilhas.');
   const r = await sb.from('bold_comandos').insert({ status: 'pendente', progresso: 0, etapa: '', pedido_em: new Date().toISOString() });
   if(r.error) return toast('Erro: ' + r.error.message);
   toast('Pedido enviado para o robô.'); await carregarCmd(); render();
@@ -3622,6 +3626,7 @@ async function carregarPedCom(){
   if(comPed && cmdAtivo(comPed)) setTimeout(() => { if(tab === 'comissoes') carregarPedCom().then(render); }, 8000);
 }
 async function pedirComissoes(mes){
+  if(ROBO_PAUSADO) return toast('Robô pausado. Importe as planilhas manualmente em Importar planilhas.');
   const ini = new Date(hoje() + 'T00:00').getTime(), r0 = await sb.from('bold_comandos').select('pedido_em,etapa,status').gte('pedido_em', new Date(ini).toISOString()).range(0, 49);
   const r = await sb.from('bold_comandos').insert({ status: 'pendente', progresso: 0, etapa: 'comissoes:' + mes, pedido_em: new Date().toISOString() }).select();
   if(r.error) return toast('Erro: ' + r.error.message);
@@ -3645,7 +3650,7 @@ function viewComissoes(){
   const T = k => linhas.reduce((t, x) => t + x[k], 0), ped = comPed && ehPedCom(comPed) ? comPed : null, pedMes = ped ? ((ped.etapa || '').match(/comissoes:(\d{4}-\d{2})/) || [])[1] : '';
   const pedTxt = !ped ? '' : cmdAtivo(ped) ? `<p class="cm-ped run">${ped.status === 'rodando' ? `O Bold está lendo o fechamento${ped.progresso ? ` (${ped.progresso}%)` : ''}…` : 'Pedido enviado. O robô começa em até 1 minuto, com o seu Mac ligado.'}</p>`
     : diasEntre((ped.pedido_em || '').slice(0, 10), hoje()) <= 1 ? `<p class="cm-ped ${ped.status === 'ok' ? 'ok' : 'er'}">Último pedido (${esc(nmM(pedMes || comMes))}): ${esc((ped.etapa || '').replace(/^comissoes:\d{4}-\d{2}\s*·?\s*/, '') || (ped.status === 'ok' ? 'comissões atualizadas' : 'não deu certo'))}</p>` : '';
-  return cab + `<div class="pf-acts pf-topo"><button type="button" class="btn t" data-compede="${comMes}" ${ped && cmdAtivo(ped) ? 'disabled' : ''}>Atualizar comissões de ${esc(nmM(comMes))}</button><button type="button" class="btn pr" data-pfpag="*">PDF de pagamento</button><button type="button" class="btn g" data-pffolha="1">Folha de pagamento do mês</button></div>
+  return cab + `<div class="pf-acts pf-topo">${ROBO_PAUSADO ? '' : `<button type="button" class="btn t" data-compede="${comMes}" ${ped && cmdAtivo(ped) ? 'disabled' : ''}>Atualizar comissões de ${esc(nmM(comMes))}</button>`}<button type="button" class="btn pr" data-pfpag="*">PDF de pagamento</button><button type="button" class="btn g" data-pffolha="1">Folha de pagamento do mês</button></div>${ROBO_PAUSADO ? avisoRoboPausado() : ''}
   ${pedTxt}
   <div class="filt">${meses.map(m => `<button data-commes="${m}" aria-pressed="${m === comMes}">${esc(nmM(m))}${comOficial()[m] ? ' ✓' : ''}</button>`).join('')}</div>
   <div class="cm-fonte ${of ? 'ok' : 'pre'}">${of ? `<b>Oficial do Cash Barber.</b> Números lidos do fechamento (Gerar comissões > Ranking) em ${esc(new Date(of.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}. É o valor a pagar.`
