@@ -574,7 +574,7 @@ async function lerPlanilha(arquivo){
   const linhas = XLSX.utils.sheet_to_json(ws, {defval:'', raw:false});
   if(!linhas.length) throw new Error('A planilha está vazia.');
   const cabs = Object.keys(linhas[0]);
-  importacao = { arquivo: arquivo.name, linhas, cabs,
+  importacao = { arquivo: arquivo.name, lm: arquivo.lastModified || 0, linhas, cabs,
     col: {
       codigo: acha(cabs, h => h === 'id' || h === 'codigo' || h === 'cod' || h === 'id cliente'),
       nome: acha(cabs, h => h.includes('nome') || h === 'cliente'),
@@ -622,7 +622,7 @@ function telaImportacao(){
   if(!$('#dlg').open) $('#dlg').showModal();
 }
 async function confirmaImportacao(btn){
-  const { lista } = preparaImportacao(); btn.disabled = true; marcaImp(['clientes']);
+  const { lista } = preparaImportacao(); btn.disabled = true; marcaImp(['clientes'], { clientes: importacao.lm });
   const ja = new Set(clientes.map(c => c.codigo)), primeiraVez = !clientes.length;
   const chegaram = primeiraVez ? [] : lista.filter(c => !ja.has(c.codigo));
   const semB = ({ _barbeiro, ...c }) => c, porCodigo = new Map(clientes.map(c => [c.codigo, c]));
@@ -785,7 +785,7 @@ async function lerContratos(arquivo){
   // sumiu do relatório há poucos dias e ninguém chamou: foi só falha do relatório, não cancelamento
   const blips = voltasTodas.filter(c => c.status === 'A contatar' && !c.contatado_em && c.cancelado_em && (Date.now() - new Date(c.cancelado_em)) < 7 * 864e5);
   const voltas = voltasTodas.filter(c => !blips.includes(c));
-  impClub = { arquivo: arquivo.name, lista, saidas, voltas, blips };
+  impClub = { arquivo: arquivo.name, lm: arquivo.lastModified || 0, lista, saidas, voltas, blips };
   const total = lista.reduce((s,a) => s + a.valor, 0), atr = lista.filter(a => /atras/i.test(a.status)).length;
   cliAtual = null; atual = null; cliMsg = null;
   $('#frm').innerHTML = `<h2>Importar <span style="color:var(--teal)">contratos</span></h2>
@@ -826,7 +826,7 @@ async function confirmaContratos(btn){
     if(!ja || rh?.error || !rh?.data?.length) rh = await sb.from('club_historico').insert({ ...foto, ...mov }).select();
     if(rh && !rh.error && rh.data?.[0]){ hist = hist.filter(h => h.id !== rh.data[0].id).concat(rh.data[0]); } }
   if(cancOk && voltas.length){ await sb.from('cancelados').update({ status: 'Voltou', voltou_em: agora }).in('id', voltas.map(v => v.id)); }
-  $('#dlg').close(); impClub = null; marcaImp(['contratos']); bmProxFila(); toast(`${lista.length} contratos importados` + (saidas.length ? ` · ${saidas.length} foram para Cancelados` : '') + (voltas.length ? ` · ${voltas.length} voltaram` : '') + (blips.length ? ` · ${blips.length} reapareceram (não eram cancelamento)` : '')); carregarAssin();
+  $('#dlg').close(); const lmC = impClub.lm; impClub = null; marcaImp(['contratos'], { contratos: lmC }); bmProxFila(); toast(`${lista.length} contratos importados` + (saidas.length ? ` · ${saidas.length} foram para Cancelados` : '') + (voltas.length ? ` · ${voltas.length} voltaram` : '') + (blips.length ? ` · ${blips.length} reapareceram (não eram cancelamento)` : '')); carregarAssin();
 }
 
 /* ================= ROTINA DA RECEPÇÃO ================= */
@@ -3079,8 +3079,8 @@ const BAIXAR = [ // 12/12 (pedido dele): 12 por semana (o Ranking vale 1 vez por
 ];
 const CB_TIPO_DE = { rel03: 'agendamentos', rel30: 'vendasorigem', precancel: 'precancel', ausentes: 'ausentes', cancmotivo: 'cancmotivo', vendas: 'vendas', aniversariantes: 'aniversariantes', frequencia: 'frequencia', sempref: 'sempref', captacao: 'captacao', recompras: 'recompras' };
 const impUlt = () => { try{ return JSON.parse((cfg && cfg.imp_ultimos) || '{}') || {}; }catch(x){ return {}; } };
-async function marcaImp(ks){
-  if(!ks || !ks.length) return; const o = impUlt(), t = new Date().toISOString(); for(const k of ks) o[k] = t;
+async function marcaImp(ks, lm, mes){ // lm: data do arquivo (lastModified) de cada relatório, para recusar planilha antiga ou repetida depois
+  if(!ks || !ks.length) return; const o = impUlt(), t = new Date().toISOString(); for(const k of ks){ o[k] = t; if(lm && lm[k]){ o[k + '@f'] = lm[k]; if(mes) o[k + '@m'] = mes; else delete o[k + '@m']; } }
   const v = JSON.stringify(o); cfg.imp_ultimos = v; try{ await sb.from('config').upsert({ chave: 'imp_ultimos', valor: v }, { onConflict: 'chave' }); }catch(x){}
 }
 function ultImp(k){
@@ -3132,8 +3132,8 @@ async function bmArquivos(files){
       const cabs = Object.keys(linhas[0]).map(normCab); let tp = tipoBM(cabs);
       if(!tp){ const tc = tipoCB(cabs); if(tc && tc !== 'agendamentos' && tc !== 'vendasorigem') tp = 'cb:' + tc; else if(ehContratos(cabs)) tp = 'contratos'; }
       if(!tp){ nao.push(f.name); continue; }
-      if(bm.arqs[tp] && tp === 'rel03'){ bm.arqs[tp].linhas = bm.arqs[tp].linhas.concat(linhas); bm.arqs[tp].nome += ' + ' + f.name; }
-      else bm.arqs[tp] = { nome: f.name, linhas, f };
+      if(bm.arqs[tp] && tp === 'rel03'){ bm.arqs[tp].linhas = bm.arqs[tp].linhas.concat(linhas); bm.arqs[tp].nome += ' + ' + f.name; bm.arqs[tp].lm = Math.max(bm.arqs[tp].lm || 0, f.lastModified || 0); }
+      else bm.arqs[tp] = { nome: f.name, linhas, f, lm: f.lastModified || 0 };
     }catch(x){ nao.push(f.name); }
   }
   if(!bm.mesManual){ // mês do Bold pelas datas do Faturamento (ou da agenda até hoje)
@@ -3142,7 +3142,12 @@ async function bmArquivos(files){
     else if(A.rel03) for(const l of A.rel03.linhas){ const d = dataLivre(l[bmCol(l, x => x === 'data e hora')]).dia; if(d && d <= h) cont[d.slice(0, 7)] = (cont[d.slice(0, 7)] || 0) + 1; }
     const m = Object.entries(cont).sort((a, b) => b[1] - a[1])[0]; if(m) bm.mes = m[0];
   }
-  bm.prev = null; bm.res = ''; bm.nao = nao; bm.erro = ''; render();
+  // planilha antiga ou repetida: se já gravei uma baixada depois (do mesmo mês, nos relatórios do mês), não uso esta
+  const u = impUlt(), velhas = [];
+  for(const k of Object.keys(bm.arqs)){ const a = bm.arqs[k], mk = bmMarcaK(k), sf = u[mk + '@f']; if(!sf || !a.lm) continue;
+    if(PERF_K.includes(k) && u[mk + '@m'] && u[mk + '@m'] !== bm.mes) continue;
+    if(a.lm <= sf){ velhas.push({ n: a.nome, k, rep: a.lm === sf }); delete bm.arqs[k]; } }
+  bm.prev = null; bm.res = ''; bm.nao = nao; bm.velhas = velhas; bm.erro = ''; render();
 }
 const bmNomeK = k => k.startsWith('cb:') ? (CB[k.slice(3)] || {}).nome || k : k === 'contratos' ? 'Contratos VM Club' : BM_NOME[k] || k;
 const bmMarcaK = k => k.startsWith('cb:') ? (Object.keys(CB_TIPO_DE).find(x => CB_TIPO_DE[x] === k.slice(3)) || k.slice(3)) : k;
@@ -3390,7 +3395,8 @@ async function bmGravar(btn){
       if(A.rel20 && pode('financeiro') && finOk){ const f = await prepFin(A.rel20.linhas); for(let i = 0; i < f.novas.length; i += 500){ const r = await sb.from('financeiro').upsert(f.novas.slice(i, i + 500), { onConflict: 'chave', ignoreDuplicates: true }); if(r.error) throw new Error('financeiro: ' + r.error.message); } finCarr = false; feito.push('rel20'); }
       cbCarr = false;
     }
-    await marcaImp([...new Set(feito)]);
+    { const lm = {}; for(const k of Object.keys(A)) if(A[k].lm) lm[bmMarcaK(k)] = A[k].lm; const fm = [...new Set(feito)];
+      await marcaImp(fm.filter(k => !PERF_K.includes(k)), lm); await marcaImp(fm.filter(k => PERF_K.includes(k)), lm, bm.modo === 'mes' ? (p && p.M) || bm.mes : null); }
     bmFila = []; if(A.contratos && A.contratos.f) bmFila.push({ t: 'contratos', f: A.contratos.f }); if(A.clientes && A.clientes.f) bmFila.push({ t: 'clientes', f: A.clientes.f });
     const falta = BAIXAR.filter(it => it.g !== 'opc' && !emDia(it) && !(it.k === 'contratos' && A.contratos) && !(it.k === 'clientes' && A.clientes));
     bm = { mes: bm.mes, modo: bm.modo, dia: bm.dia, arqs: {}, rank: '', r13: '', prev: null, erro: '', nao: [], mesManual: bm.mesManual,
@@ -3403,7 +3409,7 @@ function blocoBM(){
   if(bm.pasta === undefined){ bm.pasta = ''; bmPastaSalva().then(h => { if(h){ bm.pasta = h.name; if(tab === 'importar') render(); } }); }
   const M = bm.mes || anoMes(), ms = [...new Set([0, -1, -2].map(k => addMes(anoMes(), k)).concat(M))].sort().reverse(), A = bm.arqs, p = bm.prev, pp = podePerf(), ks = Object.keys(A);
   const temPerf = pp && ks.some(k => PERF_K.includes(k));
-  const lst = ks.map(k => `<li class="ok">✓ <b>${esc(bmNomeK(k))}</b> <span>${esc(A[k].nome)} · ${A[k].linhas.length.toLocaleString('pt-BR')} linha${A[k].linhas.length === 1 ? '' : 's'}</span></li>`).join('') + (bm.nao || []).map(n => `<li class="nao">? <b>não reconhecido</b> <span>${esc(n)}</span></li>`).join('');
+  const lst = ks.map(k => `<li class="ok">✓ <b>${esc(bmNomeK(k))}</b> <span>${esc(A[k].nome)} · ${A[k].linhas.length.toLocaleString('pt-BR')} linha${A[k].linhas.length === 1 ? '' : 's'}</span></li>`).join('') + (bm.velhas || []).map(v => `<li class="nao">✕ <b>${esc(bmNomeK(v.k))}: não usei</b> <span>${esc(v.n)} · ${v.rep ? 'essa mesma planilha já foi gravada' : 'é mais antiga que a última gravada'}, nada muda</span></li>`).join('') + (bm.nao || []).map(n => `<li class="nao">? <b>não reconhecido</b> <span>${esc(n)}</span></li>`).join('');
   const nf = (v, d = 0) => v == null ? '–' : fmtNum(v, d), cols = [['fat_avulso', 'Serviços R$', 0], ['fat_produtos', 'Produtos R$', 0], ['pote', 'Pote R$', 0], ['atendimentos', 'Atend.', 0], ['extras', 'Extras', 0], ['faltas_pct', 'Faltas %', 1], ['aval_media', 'Avaliação', 2], ['club_vendas', 'Club', 0], ['retorno_pct', 'Retorno %', 0], ['novos', 'Novos', 0], ['novos_voltaram', 'Voltaram', 0]];
   const tab = p && p.mes.length ? `<div class="tbl-wrap"><table class="dre bm-t"><thead><tr><th>Barbeiro</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${p.mes.sort((a, b) => (b.fat_avulso || 0) - (a.fat_avulso || 0)).map(r => `<tr><td>${esc(r.barbeiro)}</td>${cols.map(c => `<td>${nf(r[c[0]], c[2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
   const tabD = p && !p.mes.length && p.dias.length ? `<div class="tbl-wrap"><table class="dre bm-t"><thead><tr><th>Barbeiro</th><th>Serviços R$</th><th>Produtos R$</th><th>Agendados</th><th>Atend.</th><th>Faltas</th><th>Club</th></tr></thead><tbody>${p.dias.map(r => `<tr><td>${esc(r.barbeiro)}</td><td>${nf(r.fat_avulso)}</td><td>${nf(r.fat_produtos)}</td><td>${nf(r.agendados)}</td><td>${nf(r.atendimentos)}</td><td>${nf(r.faltas)}</td><td>${nf(r.club_vendas)}</td></tr>`).join('')}</tbody></table></div>` : '';
@@ -3439,7 +3445,7 @@ document.addEventListener('click', e => {
   if(b.id === 'bmEscolher'){ let i = $('#bmArq'); if(!i){ i = document.createElement('input'); i.type = 'file'; i.id = 'bmArq'; i.multiple = true; i.accept = '.csv,.xlsx,.xls,.json,.html,text/csv'; i.hidden = true; document.body.appendChild(i); } i.click(); }
   if(b.id === 'bmPrev') bmPrevia();
   if(b.id === 'bmGrava') bmGravar(b);
-  if(b.id === 'bmLimpa'){ bm.arqs = {}; bm.prev = null; bm.erro = ''; bm.nao = []; bm.res = ''; render(); }
+  if(b.id === 'bmLimpa'){ bm.arqs = {}; bm.prev = null; bm.erro = ''; bm.nao = []; bm.velhas = []; bm.res = ''; render(); }
 });
 document.addEventListener('dragover', e => { if(e.target.closest && e.target.closest('#bmBox')){ e.preventDefault(); e.target.closest('#bmBox').classList.add('bm-drag'); } });
 document.addEventListener('dragleave', e => { const x = e.target.closest && e.target.closest('#bmBox'); if(x && !x.contains(e.relatedTarget)) x.classList.remove('bm-drag'); });
