@@ -3069,7 +3069,7 @@ const BAIXAR = [ // ordem de baixar (pedido dele 12/12: tudo o que o robô baixa
   { k: 'sempref', n: 'Sem preferência de barbeiro (Rel. 33)', u: '/relatorio/relatorio33', c: 'Mês atual > Exportar CSV' },
   { k: 'captacao', n: 'Captação (Rel. 11)', u: '/relatorio/relatorio11', c: 'Mês atual > Exportar CSV' },
   { k: 'recompras', n: 'Recompras', u: '/cliente-recompra', c: 'Exportar CSV' },
-  { k: 'precancel', n: 'Pré-cancelados do Club', u: '', c: 'No painel: Assinaturas > Cliente pré cancelado > Exportar CSV' },
+  { k: 'precancel', n: 'Pré-cancelados do Club', u: '/pre-cancelado', c: 'Exportar CSV (sai só 10 por página: mude para mostrar todos antes, se tiver a opção)' },
   { k: 'pump', n: 'Taxa de retorno (PUMP Rel. 02)', u: '', c: 'No painel: menu PUMP > Taxa de retorno · Mês atual > Exportar CSV' },
   { k: 'ranking', n: 'Ranking de comissões', u: '/comissoes?aba=ranking', c: '1 vez por mês, depois de gerar o fechamento: sub-aba Total, "Ocultar nomes" desligado. Copie o texto e cole no quadro de cima', mes: true }
 ];
