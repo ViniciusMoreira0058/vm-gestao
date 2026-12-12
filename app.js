@@ -643,7 +643,7 @@ async function confirmaImportacao(btn){
     const porCod = new Map(lista.filter(c => c._barbeiro).map(c => [c.codigo, c._barbeiro]));
     for(const n of novos.filter(n => !n.barbeiro && porCod.has(n.codigo)).slice(0, 300)) await sb.from('clientes_novos').update({ barbeiro: porCod.get(n.codigo) }).eq('id', n.id);
   }
-  $('#dlg').close(); importacao = null; toast(`${lista.length} clientes conferidos · ${mudou.length} novos ou atualizados` + (nNovos ? ` · ${nNovos} foram para Clientes novos` : '')); carregarClientes(); carregarNovos().then(render);
+  $('#dlg').close(); importacao = null; bmProxFila(); toast(`${lista.length} clientes conferidos · ${mudou.length} novos ou atualizados` + (nNovos ? ` · ${nNovos} foram para Clientes novos` : '')); carregarClientes(); carregarNovos().then(render);
 }
 
 /* ================= ASSINANTES VM CLUB ================= */
@@ -822,7 +822,7 @@ async function confirmaContratos(btn){
     if(!ja || rh?.error || !rh?.data?.length) rh = await sb.from('club_historico').insert({ ...foto, ...mov }).select();
     if(rh && !rh.error && rh.data?.[0]){ hist = hist.filter(h => h.id !== rh.data[0].id).concat(rh.data[0]); } }
   if(cancOk && voltas.length){ await sb.from('cancelados').update({ status: 'Voltou', voltou_em: agora }).in('id', voltas.map(v => v.id)); }
-  $('#dlg').close(); impClub = null; toast(`${lista.length} contratos importados` + (saidas.length ? ` · ${saidas.length} foram para Cancelados` : '') + (voltas.length ? ` · ${voltas.length} voltaram` : '') + (blips.length ? ` · ${blips.length} reapareceram (não eram cancelamento)` : '')); carregarAssin();
+  $('#dlg').close(); impClub = null; marcaImp(['contratos']); bmProxFila(); toast(`${lista.length} contratos importados` + (saidas.length ? ` · ${saidas.length} foram para Cancelados` : '') + (voltas.length ? ` · ${voltas.length} voltaram` : '') + (blips.length ? ` · ${blips.length} reapareceram (não eram cancelamento)` : '')); carregarAssin();
 }
 
 /* ================= ROTINA DA RECEPÇÃO ================= */
@@ -1618,7 +1618,8 @@ function viewImportar(){
     financeiro: !finOk ? 'Falta criar a tabela ('+SQL_NOVO+')' : !finCarr ? 'Pronto para importar' : finTotal ? `${finTotal.toLocaleString('pt-BR')} lançamentos no app` : finAviso || 'Nada importado ainda',
     cashbarber: !cbOk ? 'Falta criar a tabela (schema-cashbarber.sql)' : !cbCarr ? 'Pronto para importar' : cb.length ? `${cb.length.toLocaleString('pt-BR')} linhas de relatórios no app` : 'Nada importado ainda',
     club: !assinOk ? 'Falta criar a tabela (schema-vmclub.sql)' : assin.length ? `${assin.length} contratos · importado em ${esc(quandoClub)}` : 'Nenhum contrato importado ainda' };
-  return `<div class="hd"><h1>Importar <em>planilhas</em></h1></div>${brush}${ROBO_PAUSADO ? "" : blocoAtualizar()}${gestao() ? blocoBaixar() : ''}${blocoBM()}
+  return `<div class="hd"><h1>Importar <em>planilhas</em></h1></div>${brush}${ROBO_PAUSADO ? "" : blocoAtualizar()}${blocoBM()}${gestao() ? blocoBaixar() : ''}
+  <details class="bm-av imp-av"${gestao() ? '' : ' open'}><summary>Avançado: importar uma planilha por vez</summary>
   <p class="lead">Escolha ou arraste a planilha (CSV ou Excel). O app reconhece sozinho se é de clientes ou de contratos e mostra um resumo antes de salvar.</p>
   <button type="button" class="drop" id="importarAuto">${IC(ICONES.importar)}<b>Escolher planilha</b><span>ou arraste o arquivo para cá</span></button>
   <h2 class="s">Tipos de planilha</h2>
@@ -1626,7 +1627,7 @@ function viewImportar(){
     <p>${esc(t.desc)}</p><div class="meta"><span>${info[t.id]}</span></div></div>
     <div class="cli-acts"><button class="btn g" type="button" data-imptipo="${t.id}">Importar</button></div></div>`).join('')}
     <div class="cli imp"><div class="cli-main" style="cursor:default"><h3>${IC('<path d="M12 5v14M5 12h14"/>')} Outra planilha</h3><p>Tem outro relatório que quer ver aqui (agenda, caixa, produtos)? Me manda o arquivo que eu preparo a importação dele também.</p></div></div>
-  </div>`;
+  </div</details>`;
 }
 async function lerAuto(arquivo){
   await carregaSheetJS();
@@ -3049,29 +3050,30 @@ document.addEventListener('click', e => {
 /* ================= IMPORTAÇÃO MANUAL DO BOLD PERFORMANCE (11/12: robô desligado; mesmas contas do robô) ================= */
 // O que baixar no Cash Barber (checklist com link e situação)
 const CB_URL = 'https://painel.cashbarber.com.br';
-const BAIXAR = [
-  { g: 'semana', k: 'contratos', n: 'Contratos VM Club', u: '/contratos-ativos', c: 'Filtrar > CSV' },
-  { g: 'semana', k: 'clientes', n: 'Clientes', u: '/cliente', c: 'Lista de clientes > Exportar todos' },
-  { g: 'semana', k: 'rel20', n: 'Faturamento (Rel. 20)', u: '/relatorio/relatorio20', c: 'Financeiro > Faturamento · Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'rel02', n: 'Serviços por profissional (Rel. 02)', u: '/relatorio/relatorio02', c: 'Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'rel13', n: 'Comissão de produtos (Rel. 13)', u: '/relatorio/relatorio13', c: 'Mês atual > Exportar CSV (ou copie o texto da tela e cole aqui embaixo)' },
-  { g: 'semana', k: 'rel24', n: 'Ticket médio (Rel. 24)', u: '/relatorio/relatorio24', c: 'Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'rel06', n: 'Avaliações (Rel. 06)', u: '/relatorio/relatorio06', c: 'Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'rel03', n: 'Agendamentos (Rel. 03)', u: '/relatorio/relatorio03', c: 'Últimos 30 dias > Exportar CSV. Depois de novo: de hoje até daqui 60 dias' },
-  { g: 'semana', k: 'rel30', n: 'Vendas por origem (Rel. 30)', u: '/relatorio/relatorio30', c: 'Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'rel17', n: 'Novos clientes (Rel. 17)', u: '/relatorio/relatorio17', c: 'Tipo: Primeira visita · Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'pump', n: 'Taxa de retorno (PUMP Rel. 02)', u: '', c: 'Abra pelo menu PUMP do painel > Taxa de retorno · Mês atual > Exportar CSV' },
-  { g: 'mes', k: 'ranking', n: 'Ranking de comissões', u: '/comissoes?aba=ranking', c: 'Depois de gerar o fechamento: sub-aba Total, "Ocultar nomes" desligado. Selecione tudo, copie e cole aqui embaixo' },
-  { g: 'opc', k: 'ausentes', n: 'Clientes ausentes (Rel. 16)', u: '/relatorio/relatorio16', c: 'Exportar CSV' },
-  { g: 'opc', k: 'cancmotivo', n: 'Cancelados com motivo (Rel. 21)', u: '/relatorio/relatorio21', c: 'Mês atual > Exportar CSV' },
-  { g: 'opc', k: 'vendas', n: 'Vendas novas do Club (Rel. 22)', u: '/relatorio/relatorio22', c: 'Mês atual > Exportar CSV' },
-  { g: 'opc', k: 'aniversariantes', n: 'Aniversariantes (Rel. 14)', u: '/relatorio/relatorio14', c: 'Mês atual > Exportar CSV' },
-  { g: 'opc', k: 'frequencia', n: 'Frequência (Rel. 05)', u: '/relatorio/relatorio05', c: 'Exportar CSV' },
-  { g: 'opc', k: 'sempref', n: 'Sem preferência de barbeiro (Rel. 33)', u: '/relatorio/relatorio33', c: 'Mês atual > Exportar CSV' },
-  { g: 'opc', k: 'captacao', n: 'Captação (Rel. 11)', u: '/relatorio/relatorio11', c: 'Mês atual > Exportar CSV' },
-  { g: 'opc', k: 'recompras', n: 'Recompras', u: '/cliente-recompra', c: 'Exportar CSV' }
+const BAIXAR = [ // ordem de baixar (pedido dele 12/12: tudo o que o robô baixava)
+  { k: 'contratos', n: 'Contratos VM Club', u: '/contratos-ativos', c: 'Filtrar > CSV' },
+  { k: 'clientes', n: 'Clientes', u: '/cliente', c: 'Lista de clientes > Exportar todos' },
+  { k: 'rel20', n: 'Faturamento (Rel. 20)', u: '/relatorio/relatorio20', c: 'Financeiro > Faturamento · Mês atual > Exportar CSV' },
+  { k: 'rel03', n: 'Agendamentos (Rel. 03)', u: '/relatorio/relatorio03', c: 'Últimos 30 dias > Exportar CSV. Depois de novo: de hoje até daqui 60 dias' },
+  { k: 'rel02', n: 'Serviços por profissional (Rel. 02)', u: '/relatorio/relatorio02', c: 'Mês atual > Exportar CSV' },
+  { k: 'rel13', n: 'Comissão de produtos (Rel. 13)', u: '/relatorio/relatorio13', c: 'Mês atual > Exportar CSV (ou copie o texto da tela e cole no quadro de cima)' },
+  { k: 'rel24', n: 'Ticket médio (Rel. 24)', u: '/relatorio/relatorio24', c: 'Mês atual > Exportar CSV' },
+  { k: 'rel06', n: 'Avaliações (Rel. 06)', u: '/relatorio/relatorio06', c: 'Mês atual > Exportar CSV' },
+  { k: 'rel30', n: 'Vendas por origem (Rel. 30)', u: '/relatorio/relatorio30', c: 'Mês atual > Exportar CSV' },
+  { k: 'rel17', n: 'Novos clientes (Rel. 17)', u: '/relatorio/relatorio17', c: 'Tipo: Primeira visita · Mês atual > Exportar CSV' },
+  { k: 'ausentes', n: 'Clientes ausentes (Rel. 16)', u: '/relatorio/relatorio16', c: 'Exportar CSV' },
+  { k: 'cancmotivo', n: 'Cancelados com motivo (Rel. 21)', u: '/relatorio/relatorio21', c: 'Mês atual > Exportar CSV' },
+  { k: 'vendas', n: 'Vendas novas do Club (Rel. 22)', u: '/relatorio/relatorio22', c: 'Mês atual > Exportar CSV' },
+  { k: 'aniversariantes', n: 'Aniversariantes (Rel. 14)', u: '/relatorio/relatorio14', c: 'Mês atual > Exportar CSV' },
+  { k: 'frequencia', n: 'Frequência (Rel. 05)', u: '/relatorio/relatorio05', c: 'Exportar CSV' },
+  { k: 'sempref', n: 'Sem preferência de barbeiro (Rel. 33)', u: '/relatorio/relatorio33', c: 'Mês atual > Exportar CSV' },
+  { k: 'captacao', n: 'Captação (Rel. 11)', u: '/relatorio/relatorio11', c: 'Mês atual > Exportar CSV' },
+  { k: 'recompras', n: 'Recompras', u: '/cliente-recompra', c: 'Exportar CSV' },
+  { k: 'precancel', n: 'Pré-cancelados do Club', u: '', c: 'No painel: Assinaturas > Cliente pré cancelado > Exportar CSV' },
+  { k: 'pump', n: 'Taxa de retorno (PUMP Rel. 02)', u: '', c: 'No painel: menu PUMP > Taxa de retorno · Mês atual > Exportar CSV' },
+  { k: 'ranking', n: 'Ranking de comissões', u: '/comissoes?aba=ranking', c: '1 vez por mês, depois de gerar o fechamento: sub-aba Total, "Ocultar nomes" desligado. Copie o texto e cole no quadro de cima', mes: true }
 ];
-const CB_TIPO_DE = { rel03: 'agendamentos', rel30: 'vendasorigem', ausentes: 'ausentes', cancmotivo: 'cancmotivo', vendas: 'vendas', aniversariantes: 'aniversariantes', frequencia: 'frequencia', sempref: 'sempref', captacao: 'captacao', recompras: 'recompras' };
+const CB_TIPO_DE = { rel03: 'agendamentos', rel30: 'vendasorigem', precancel: 'precancel', ausentes: 'ausentes', cancmotivo: 'cancmotivo', vendas: 'vendas', aniversariantes: 'aniversariantes', frequencia: 'frequencia', sempref: 'sempref', captacao: 'captacao', recompras: 'recompras' };
 const impUlt = () => { try{ return JSON.parse((cfg && cfg.imp_ultimos) || '{}') || {}; }catch(x){ return {}; } };
 async function marcaImp(ks){
   if(!ks || !ks.length) return; const o = impUlt(), t = new Date().toISOString(); for(const k of ks) o[k] = t;
@@ -3084,13 +3086,15 @@ function ultImp(k){
   if(k === 'ranking'){ const o = comOficial(); for(const m in o) if(o[m] && o[m].em > t) t = o[m].em; }
   return t;
 }
+const emDia = it => { const t = ultImp(it.k); return t && (Date.now() - new Date(t)) / 864e5 <= (it.mes ? 35 : 7); };
 function blocoBaixar(){
-  const linha = it => { const t = ultImp(it.k), d = t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null, lim = it.g === 'mes' ? 35 : 7;
-    const st = d === null ? '<span class="chip s-off">nunca importado</span>' : d <= lim ? `<span class="chip s-ok">em dia · ${d === 0 ? 'hoje' : esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>` : `<span class="chip s-and">atrasado · ${esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>`;
-    return `<div class="bx-i"><div><b>${esc(it.n)}</b><small>${esc(it.c)}</small></div><div class="bx-a">${it.g === 'opc' ? '' : st}<a class="btn g" href="${esc(CB_URL + (it.u || '/'))}" target="_blank" rel="noopener">${it.u ? 'Abrir no Cash Barber' : 'Abrir o painel'}</a></div></div>`; };
-  const grupo = (g, tit, sub) => `<details class="bx-g"${g === 'semana' ? ' open' : ''}><summary><b>${tit}</b><span>${sub}</span></summary>${BAIXAR.filter(x => x.g === g).map(linha).join('')}</details>`;
-  return `<div class="chart bx"><h3>O que baixar no Cash Barber</h3><p class="count" style="margin:0 0 8px">Toque em <b>Abrir no Cash Barber</b>, escolha o período e clique em <b>Exportar CSV</b>. Depois jogue todos os arquivos de uma vez no quadro <b>Bold Performance</b> abaixo.</p>
-  ${grupo('semana', 'Toda semana', 'para o Bold Performance e o app')}${grupo('mes', 'Uma vez por mês', 'comissões oficiais')}${grupo('opc', 'Opcional', 'listas extras do app')}</div>`;
+  const falta = BAIXAR.filter(it => !emDia(it)), N = BAIXAR.length;
+  const linha = (it, i) => { const t = ultImp(it.k), d = t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null, ok = emDia(it);
+    const st = d === null ? '<span class="chip s-off">falta</span>' : ok ? `<span class="chip s-ok">em dia · ${d === 0 ? 'hoje' : esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>` : `<span class="chip s-and">atrasado · ${esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>`;
+    return `<div class="bx-i${ok ? ' bx-ok' : ''}"><div><b><span class="bx-n">${i + 1}</span>${esc(it.n)}</b><small>${esc(it.c)}</small></div><div class="bx-a">${st}<a class="btn g" href="${esc(CB_URL + (it.u || '/'))}" target="_blank" rel="noopener">${it.u ? 'Abrir no Cash Barber' : 'Abrir o painel'}</a></div></div>`; };
+  return `<div class="chart bx"><div class="bx-top"><h3>Kit de planilhas do Cash Barber</h3><span class="bx-cont ${falta.length ? '' : 'ok'}">${falta.length ? `faltam <b>${falta.length}</b> de ${N}` : `tudo em dia (${N} de ${N})`}</span></div>
+  <p class="count" style="margin:0 0 8px">Na ordem: toque em <b>Abrir no Cash Barber</b>, escolha o período e clique em <b>Exportar CSV</b>. Depois solte todos os arquivos no quadro de cima (ou use <b>Importar da pasta Downloads</b>). Em dia = importado nos últimos 7 dias (o Ranking, no último mês).</p>
+  <details class="bx-g"${falta.length ? ' open' : ''}><summary><b>Ver a lista</b><span>${N} relatórios</span></summary>${BAIXAR.map(linha).join('')}</details></div>`;
 }
 // ---- leitura e reconhecimento dos arquivos ----
 let bm = { mes: '', modo: 'mes', dia: '', arqs: {}, rank: '', r13: '', prev: null, erro: '', salvando: false };
@@ -3109,6 +3113,9 @@ function tipoBM(cabs){
   if(t('nome') && tem(h => h.includes('telefone')) && t('data')) return 'rel17';
   return null;
 }
+const ehContratos = cabs => cabs.some(h => h.includes('plano')) && cabs.some(h => h.includes('venc') || h.includes('cobranca')) && !cabs.some(h => h.startsWith('quem indicou'));
+let bmFila = [];
+function bmProxFila(){ const x = bmFila.shift(); if(!x) return; setTimeout(() => (x.t === 'contratos' ? lerContratos(x.f) : lerPlanilha(x.f)).catch(e => { toast(e.message || 'Não consegui ler ' + x.f.name); bmProxFila(); }), 500); }
 async function bmArquivos(files){
   await carregaSheetJS(); const nao = [];
   for(const f of files){
@@ -3116,12 +3123,36 @@ async function bmArquivos(files){
       if(/\.json$/i.test(f.name)){ const j = JSON.parse(await f.text()); const l = Array.isArray(j) ? j : (j.visitas || []); if(!l.length || !('d' in l[0])) throw 0; bm.arqs.hist = { nome: f.name, linhas: l }; continue; }
       const wb = await abrePlanilha(f), linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
       if(!linhas.length){ nao.push(f.name); continue; }
-      const tp = tipoBM(Object.keys(linhas[0]).map(normCab)); if(!tp){ nao.push(f.name); continue; }
+      const cabs = Object.keys(linhas[0]).map(normCab); let tp = tipoBM(cabs);
+      if(!tp){ const tc = tipoCB(cabs); if(tc && tc !== 'agendamentos' && tc !== 'vendasorigem') tp = 'cb:' + tc; else if(ehContratos(cabs)) tp = 'contratos'; }
+      if(!tp){ nao.push(f.name); continue; }
       if(bm.arqs[tp] && tp === 'rel03'){ bm.arqs[tp].linhas = bm.arqs[tp].linhas.concat(linhas); bm.arqs[tp].nome += ' + ' + f.name; }
-      else bm.arqs[tp] = { nome: f.name, linhas };
+      else bm.arqs[tp] = { nome: f.name, linhas, f };
     }catch(x){ nao.push(f.name); }
   }
-  bm.prev = null; bm.erro = nao.length ? 'Não reconheci: ' + nao.join(', ') : ''; render();
+  if(!bm.mesManual){ // mês do Bold pelas datas do Faturamento (ou da agenda até hoje)
+    const cont = {}, h = hoje(), A = bm.arqs;
+    if(A.rel20){ const c = bmCol(A.rel20.linhas[0], x => x.includes('data')); for(const l of A.rel20.linhas){ const d = dataHoraBR(l[c]).slice(0, 7); if(d) cont[d] = (cont[d] || 0) + 1; } }
+    else if(A.rel03) for(const l of A.rel03.linhas){ const d = dataLivre(l[bmCol(l, x => x === 'data e hora')]).dia; if(d && d <= h) cont[d.slice(0, 7)] = (cont[d.slice(0, 7)] || 0) + 1; }
+    const m = Object.entries(cont).sort((a, b) => b[1] - a[1])[0]; if(m) bm.mes = m[0];
+  }
+  bm.prev = null; bm.res = ''; bm.nao = nao; bm.erro = ''; render();
+}
+const bmNomeK = k => k.startsWith('cb:') ? (CB[k.slice(3)] || {}).nome || k : k === 'contratos' ? 'Contratos VM Club' : BM_NOME[k] || k;
+const bmMarcaK = k => k.startsWith('cb:') ? (Object.keys(CB_TIPO_DE).find(x => CB_TIPO_DE[x] === k.slice(3)) || k.slice(3)) : k;
+async function bmDownloads(){
+  if(!window.showDirectoryPicker){ $('#bmEscolher').click(); toast('Neste navegador, escolha os arquivos da pasta Downloads (pode marcar vários).'); return; }
+  const db = await new Promise((ok, er) => { const r = indexedDB.open('vm-imp', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => ok(r.result); r.onerror = () => er(r.error); });
+  const get = () => new Promise(ok => { const t = db.transaction('h').objectStore('h').get('dl'); t.onsuccess = () => ok(t.result); t.onerror = () => ok(null); });
+  let h = null; try{ h = await get(); }catch(x){}
+  try{
+    if(h && (await h.queryPermission({ mode: 'read' })) !== 'granted' && (await h.requestPermission({ mode: 'read' })) !== 'granted') h = null;
+    if(!h){ h = await window.showDirectoryPicker({ id: 'vm-downloads', mode: 'read', startIn: 'downloads' }); try{ db.transaction('h', 'readwrite').objectStore('h').put(h, 'dl'); }catch(x){} }
+    const lim = Date.now() - 3 * 864e5, fs = [];
+    for await (const e of h.values()){ if(e.kind !== 'file' || !/\.(csv|xlsx?|json)$/i.test(e.name)) continue; const f = await e.getFile(); if(f.lastModified >= lim) fs.push(f); }
+    if(!fs.length) return toast('Não achei planilhas baixadas nos últimos 3 dias nessa pasta.');
+    toast(`${fs.length} arquivo${fs.length > 1 ? 's' : ''} da pasta. Lendo…`); await bmArquivos(fs);
+  }catch(x){ if(x && x.name !== 'AbortError') toast('Não consegui abrir a pasta: ' + (x.message || x)); }
 }
 // ---- contas (mesmas regras do robô) ----
 const bmBarb = p => { const s = String(p ?? '').trim(); if(!s || /^(n\/?a|sem profissional)$/i.test(s)) return ''; const n = normCab(s), w = n.split(/\s+/);
@@ -3285,73 +3316,98 @@ async function bmPrevia(){
   try{ const p = await bmCalcular(); if(bm.rank.trim() && bm.modo === 'mes') p.rank = bmRanking(bm.rank, p.M); bm.prev = p; }catch(x){ bm.erro = 'Erro nas contas: ' + (x.message || x); }
   render();
 }
+const PERF_K = ['rel20', 'rel02', 'rel13', 'rel24', 'rel03', 'rel06', 'rel30', 'rel17', 'pump', 'hist'];
+const podePerf = () => soDono() || admin();
 async function bmGravar(btn){
-  const p = bm.prev; if(!p) return; if(p.rank && p.rank.err.length) return toast('Arrume o texto do Ranking ou apague ele antes de gravar.');
+  const A = bm.arqs, temPerf = podePerf() && (Object.keys(A).some(k => PERF_K.includes(k)) || bm.rank.trim() || bm.r13.trim());
   btn.disabled = true; btn.textContent = 'Gravando…'; const agora = new Date().toISOString(), up = async (t, l, k) => { for(let i = 0; i < l.length; i += 500){ const r = await sb.from(t).upsert(l.slice(i, i + 500).map(x => ({ ...x, atualizado_em: agora })), { onConflict: k }); if(r.error) throw new Error(t + ': ' + r.error.message); } };
+  const feito = [];
   try{
-    const A = bm.arqs, marca = Object.keys(A).filter(k => k !== 'hist');
-    if(p.mes.length) await up('bold_perf_mes', p.mes, 'mes,barbeiro');
-    if(p.dest.length){ const r = await sb.from('bold_perf_destaques').upsert(p.dest, { onConflict: 'tipo,barbeiro,dia' }); if(r.error) throw new Error('destaques: ' + r.error.message); }
-    if(p.dias.length) await up('bold_perf_dia', p.dias, 'dia,barbeiro');
-    if(bm.modo === 'mes'){
-      // histórico: guarda o mês do Rel.03 (substitui) e o arquivo do robô, se veio
-      const hv = v => ({ tipo: 'hist_v2', chave: ('hv|' + v.c + '|' + v.b + '|' + v.d + '|' + v.h).slice(0, 300), dia: v.d, dados: { b: v.b, h: v.h, s: v.s, c: v.c }, importado_em: agora });
-      const ms = [...new Set(p.visM.map(v => v.d.slice(0, 7)))];
-      for(const m of ms){ const r = await sb.from('cb_registros').delete().eq('tipo', 'hist_v2').gte('dia', m + '-01').lte('dia', ultDia(m)); if(r.error) throw new Error('histórico: ' + r.error.message); }
-      const novos_ = [...(A.hist ? A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })).filter(v => !ms.includes(v.d.slice(0, 7))) : []), ...p.visM].map(hv);
-      const u = new Map(); for(const x of novos_) u.set(x.chave, x);
-      const hl = [...u.values()]; for(let i = 0; i < hl.length; i += 500){ const r = await sb.from('cb_registros').upsert(hl.slice(i, i + 500), { onConflict: 'chave' }); if(r.error) throw new Error('histórico: ' + r.error.message); }
-      if(p.sem.length) await up('bold_perf_semana', p.sem, 'semana,barbeiro');
-      if(p.hora.length){ await sb.from('bold_perf_hora').delete().eq('mes', p.M); await up('bold_perf_hora', p.hora, 'mes,barbeiro,dia_semana,hora'); }
-      if(p.club){ await sb.from('bold_perf_club').delete().eq('mes', p.M); if(p.club.length) await up('bold_perf_club', p.club, 'mes,vendedor,plano'); }
-      if(p.aus.length) await up('bold_ausentes', p.aus, 'codigo');
-      // os mesmos arquivos alimentam o resto do app: agenda, vendas por origem e financeiro
-      for(const [k, t] of [['rel03', 'agendamentos'], ['rel30', 'vendasorigem']]) if(A[k]){ const l = linhasCB(t, A[k].linhas); for(let i = 0; i < l.length; i += 500){ const r = await sb.from('cb_registros').upsert(l.slice(i, i + 500).map(x => ({ ...x, importado_em: agora })), { onConflict: 'chave' }); if(r.error) throw new Error('Cash Barber: ' + r.error.message); } }
-      if(A.rel20 && pode('financeiro') && finOk){ const f = await prepFin(A.rel20.linhas); for(let i = 0; i < f.novas.length; i += 500){ const r = await sb.from('financeiro').upsert(f.novas.slice(i, i + 500), { onConflict: 'chave', ignoreDuplicates: true }); if(r.error) throw new Error('financeiro: ' + r.error.message); } finCarr = false; }
-      if(p.rank && p.rank.lista.length){ const l = p.rank.lista.map(o => ({ mes: p.M, barbeiro: o.b, com_pote: o.x, com_servicos: o.y, com_produtos: o.z })); await up('bold_perf_mes', l, 'mes,barbeiro'); await window.vmBoldComOficial(p.M, { total: p.rank.total, n: p.rank.lista.length }); marca.push('ranking'); }
+    let p = bm.prev;
+    if(temPerf && !p){ p = await bmCalcular(); if(bm.rank.trim() && bm.modo === 'mes') p.rank = bmRanking(bm.rank, p.M); bm.prev = p; }
+    if(temPerf && p.rank && p.rank.err.length){ render(); throw new Error('arrume o texto do Ranking (ou apague ele) e grave de novo.'); }
+    if(temPerf){
+      if(p.mes.length) await up('bold_perf_mes', p.mes, 'mes,barbeiro');
+      if(p.dest.length){ const r = await sb.from('bold_perf_destaques').upsert(p.dest, { onConflict: 'tipo,barbeiro,dia' }); if(r.error) throw new Error('destaques: ' + r.error.message); }
+      if(p.dias.length) await up('bold_perf_dia', p.dias, 'dia,barbeiro');
+      if(bm.modo === 'mes'){
+        const hv = v => ({ tipo: 'hist_v2', chave: ('hv|' + v.c + '|' + v.b + '|' + v.d + '|' + v.h).slice(0, 300), dia: v.d, dados: { b: v.b, h: v.h, s: v.s, c: v.c }, importado_em: agora });
+        const ms = [...new Set(p.visM.map(v => v.d.slice(0, 7)))];
+        for(const m of ms){ const r = await sb.from('cb_registros').delete().eq('tipo', 'hist_v2').gte('dia', m + '-01').lte('dia', ultDia(m)); if(r.error) throw new Error('histórico: ' + r.error.message); }
+        const nv = [...(A.hist ? A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })).filter(v => !ms.includes(v.d.slice(0, 7))) : []), ...p.visM].map(hv);
+        const u = new Map(); for(const x of nv) u.set(x.chave, x); const hl = [...u.values()];
+        for(let i = 0; i < hl.length; i += 500){ const r = await sb.from('cb_registros').upsert(hl.slice(i, i + 500), { onConflict: 'chave' }); if(r.error) throw new Error('histórico: ' + r.error.message); }
+        if(p.sem.length) await up('bold_perf_semana', p.sem, 'semana,barbeiro');
+        if(p.hora.length){ await sb.from('bold_perf_hora').delete().eq('mes', p.M); await up('bold_perf_hora', p.hora, 'mes,barbeiro,dia_semana,hora'); }
+        if(p.club){ await sb.from('bold_perf_club').delete().eq('mes', p.M); if(p.club.length) await up('bold_perf_club', p.club, 'mes,vendedor,plano'); }
+        if(p.aus.length) await up('bold_ausentes', p.aus, 'codigo');
+        if(p.rank && p.rank.lista.length){ const l = p.rank.lista.map(o => ({ mes: p.M, barbeiro: o.b, com_pote: o.x, com_servicos: o.y, com_produtos: o.z })); await up('bold_perf_mes', l, 'mes,barbeiro'); await window.vmBoldComOficial(p.M, { total: p.rank.total, n: p.rank.lista.length }); feito.push('ranking'); }
+      }
+      feito.push(...Object.keys(A).filter(k => PERF_K.includes(k) && k !== 'hist'));
+      if(bm.r13.trim()) feito.push('rel13');
+      perfCarr = false; perfPronto = false;
     }
-    await marcaImp(marca);
-    perfCarr = false; perfPronto = false; cbCarr = false;
-    toast(`Bold Performance atualizado: ${p.mes.length ? p.mes.length + ' barbeiros em ' + nomeMes(p.M, true) : 'dia ' + fmtData(p.dia)}.`);
-    bm = { mes: bm.mes, modo: bm.modo, dia: bm.dia, arqs: {}, rank: '', r13: '', prev: null, erro: '', salvando: false }; render();
+    if(bm.modo === 'mes' || !temPerf){
+      // os mesmos arquivos alimentam o resto do app: agenda, vendas por origem, listas do Cash Barber e financeiro
+      const cbs = [['rel03', 'agendamentos'], ['rel30', 'vendasorigem'], ...Object.keys(A).filter(k => k.startsWith('cb:')).map(k => [k, k.slice(3)])];
+      if(cbs.some(([k]) => A[k]) && cbOk) for(const [k, t] of cbs){ if(!A[k]) continue; const l = linhasCB(t, A[k].linhas);
+        if(CB[t] && CB[t].foto){ const d = await sb.from('cb_registros').delete().eq('tipo', t); if(d.error) throw new Error('Cash Barber: ' + d.error.message); }
+        for(let i = 0; i < l.length; i += 500){ const r = await sb.from('cb_registros').upsert(l.slice(i, i + 500).map(x => ({ ...x, importado_em: agora })), { onConflict: 'chave' }); if(r.error) throw new Error('Cash Barber: ' + r.error.message); }
+        feito.push(bmMarcaK(k)); }
+      if(A.rel20 && pode('financeiro') && finOk){ const f = await prepFin(A.rel20.linhas); for(let i = 0; i < f.novas.length; i += 500){ const r = await sb.from('financeiro').upsert(f.novas.slice(i, i + 500), { onConflict: 'chave', ignoreDuplicates: true }); if(r.error) throw new Error('financeiro: ' + r.error.message); } finCarr = false; feito.push('rel20'); }
+      cbCarr = false;
+    }
+    await marcaImp([...new Set(feito)]);
+    bmFila = []; if(A.contratos && A.contratos.f) bmFila.push({ t: 'contratos', f: A.contratos.f }); if(A.clientes && A.clientes.f) bmFila.push({ t: 'clientes', f: A.clientes.f });
+    const falta = BAIXAR.filter(it => !emDia(it) && !(it.k === 'contratos' && A.contratos) && !(it.k === 'clientes' && A.clientes));
+    bm = { mes: bm.mes, modo: bm.modo, dia: bm.dia, arqs: {}, rank: '', r13: '', prev: null, erro: '', nao: [], mesManual: bm.mesManual,
+      res: `Gravado: ${[...new Set(feito)].length + bmFila.length} relatório${[...new Set(feito)].length + bmFila.length === 1 ? '' : 's'}${temPerf && p && p.mes.length ? ` · Bold Performance de ${nomeMes(p.M, true)} atualizado` : ''}.${bmFila.length ? ' Agora confira os ' + bmFila.map(x => x.t).join(' e os ') + ' na janela que vai abrir.' : ''} ${falta.length ? 'Ainda falta: ' + falta.map(x => x.n).join(', ') + '.' : 'Tudo em dia!'}` };
+    toast('Planilhas gravadas.'); render(); bmProxFila();
   }catch(x){ toast('Não gravou: ' + (x.message || x)); btn.disabled = false; btn.textContent = 'Tentar de novo'; }
 }
 function blocoBM(){
-  if(!(soDono() || admin())) return '';
-  const M = bm.mes || anoMes(), ms = [0, -1, -2].map(k => addMes(anoMes(), k)), A = bm.arqs, p = bm.prev;
-  const precisa = ['rel20', 'rel02', 'rel13', 'rel24', 'rel03', 'rel06', 'rel30', 'rel17', 'clientes', 'pump'];
-  const chk = k => { const ok = A[k] || (k === 'rel13' && bm.r13.trim()); return `<span class="bm-k ${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${esc(BM_NOME[k])}${A[k] ? `<small>${esc(A[k].nome)}</small>` : ''}</span>`; };
+  if(!gestao()) return '';
+  const M = bm.mes || anoMes(), ms = [...new Set([0, -1, -2].map(k => addMes(anoMes(), k)).concat(M))].sort().reverse(), A = bm.arqs, p = bm.prev, pp = podePerf(), ks = Object.keys(A);
+  const temPerf = pp && ks.some(k => PERF_K.includes(k));
+  const lst = ks.map(k => `<li class="ok">✓ <b>${esc(bmNomeK(k))}</b> <span>${esc(A[k].nome)} · ${A[k].linhas.length.toLocaleString('pt-BR')} linha${A[k].linhas.length === 1 ? '' : 's'}</span></li>`).join('') + (bm.nao || []).map(n => `<li class="nao">? <b>não reconhecido</b> <span>${esc(n)}</span></li>`).join('');
   const nf = (v, d = 0) => v == null ? '–' : fmtNum(v, d), cols = [['fat_avulso', 'Serviços R$', 0], ['fat_produtos', 'Produtos R$', 0], ['pote', 'Pote R$', 0], ['atendimentos', 'Atend.', 0], ['extras', 'Extras', 0], ['faltas_pct', 'Faltas %', 1], ['aval_media', 'Avaliação', 2], ['club_vendas', 'Club', 0], ['retorno_pct', 'Retorno %', 0], ['novos', 'Novos', 0], ['novos_voltaram', 'Voltaram', 0]];
   const tab = p && p.mes.length ? `<div class="tbl-wrap"><table class="dre bm-t"><thead><tr><th>Barbeiro</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${p.mes.sort((a, b) => (b.fat_avulso || 0) - (a.fat_avulso || 0)).map(r => `<tr><td>${esc(r.barbeiro)}</td>${cols.map(c => `<td>${nf(r[c[0]], c[2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
   const tabD = p && !p.mes.length && p.dias.length ? `<div class="tbl-wrap"><table class="dre bm-t"><thead><tr><th>Barbeiro</th><th>Serviços R$</th><th>Produtos R$</th><th>Agendados</th><th>Atend.</th><th>Faltas</th><th>Club</th></tr></thead><tbody>${p.dias.map(r => `<tr><td>${esc(r.barbeiro)}</td><td>${nf(r.fat_avulso)}</td><td>${nf(r.fat_produtos)}</td><td>${nf(r.agendados)}</td><td>${nf(r.atendimentos)}</td><td>${nf(r.faltas)}</td><td>${nf(r.club_vendas)}</td></tr>`).join('')}</tbody></table></div>` : '';
   const rk = p && p.rank ? (p.rank.err.length ? `<p class="bm-err">Ranking: ${p.rank.err.map(esc).join(' ')}</p>` : `<p class="bm-ok">Ranking conferido: ${p.rank.lista.length} profissionais, total ${brl(p.rank.total)}. As comissões de ${esc(nomeMes(M, true))} ficam como oficiais.</p>`) : '';
-  return `<div class="chart bm" id="bmBox"><h3>Bold Performance</h3><p class="count" style="margin:0 0 10px">Faz o que o robô fazia. Escolha o mês, jogue todos os arquivos de uma vez, confira a prévia e grave.</p>
-  <div class="bm-top"><label>Mês<select id="bmMes">${ms.map(m => `<option value="${m}" ${m === M ? 'selected' : ''}>${esc(nomeMes(m, true))}</option>`).join('')}</select></label>
+  return `<div class="chart bm" id="bmBox"><h3>Solte aqui tudo o que você baixou</h3><p class="count" style="margin:0 0 10px">Pode jogar todos os arquivos do Cash Barber de uma vez. O app reconhece cada um, mostra o que achou e grava tudo com um botão, igual o robô fazia.</p>
+  <div class="bm-bts"><button type="button" class="drop" id="bmEscolher">${IC(ICONES.importar)}<b>Escolher os arquivos</b><span>ou arraste para cá · pode marcar vários</span></button>
+  <button type="button" class="drop drop2" id="bmDown">${IC('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/>')}<b>Importar da pasta Downloads</b><span>pega o que você baixou nos últimos 3 dias</span></button></div>
+  ${bm.res ? `<p class="bm-ok bm-res">${esc(bm.res)}</p>` : ''}
+  ${lst ? `<ul class="bm-l">${lst}</ul>` : ''}
+  ${bm.erro ? `<p class="bm-err">${esc(bm.erro)}</p>` : ''}
+  ${pp ? `<details class="bm-av"${bm.rank.trim() || bm.r13.trim() || bm.modo === 'dia' ? ' open' : ''}><summary>Textos colados e mês do Bold Performance</summary>
+  <div class="bm-top"><label>Mês do Bold Performance<select id="bmMes">${ms.map(m => `<option value="${m}" ${m === M ? 'selected' : ''}>${esc(nomeMes(m, true))}</option>`).join('')}</select></label>
   <label>Os arquivos são de<select id="bmModo"><option value="mes" ${bm.modo === 'mes' ? 'selected' : ''}>o mês todo</option><option value="dia" ${bm.modo === 'dia' ? 'selected' : ''}>um dia só</option></select></label>
   ${bm.modo === 'dia' ? `<label>Dia<input type="date" id="bmDia" value="${esc(bm.dia || addDias(hoje(), -1))}"></label>` : ''}</div>
-  <button type="button" class="drop" id="bmEscolher">${IC(ICONES.importar)}<b>Escolher os arquivos</b><span>pode marcar todos de uma vez</span></button>
-  <div class="bm-ks">${precisa.map(chk).join('')}${A.hist ? chk('hist') : ''}</div>
-  ${bm.erro ? `<p class="bm-err">${esc(bm.erro)}</p>` : ''}
   ${A.rel13 ? '' : `<label>Rel. 13 copiado da tela (se o CSV não vier certo)<textarea id="bmR13" rows="3" placeholder="Selecione a tabela do Rel. 13 no Cash Barber, copie e cole aqui">${esc(bm.r13)}</textarea></label>`}
-  ${bm.modo === 'mes' ? `<label>Ranking de comissões (texto copiado, 1 vez por mês)<textarea id="bmRank" rows="3" placeholder="Cole aqui o texto da aba Ranking > Total">${esc(bm.rank)}</textarea></label>` : ''}
-  <div class="pf-acts"><button type="button" class="btn t" id="bmPrev"${Object.keys(A).length || bm.rank.trim() || bm.r13.trim() ? '' : ' disabled'}>Ver prévia</button>${p ? `<button type="button" class="btn pr" id="bmGrava">Gravar no Bold Performance</button>` : ''}${Object.keys(A).length ? '<button type="button" class="btn g" id="bmLimpa">Limpar</button>' : ''}</div>
-  ${p ? `${p.avisos.map(a => `<p class="bm-err">${esc(a)}</p>`).join('')}${rk}${tab || tabD || '<p class="count">Nada para gravar com esses arquivos.</p>'}` : ''}</div>`;
+  ${bm.modo === 'mes' ? `<label>Ranking de comissões (texto copiado, 1 vez por mês)<textarea id="bmRank" rows="3" placeholder="Cole aqui o texto da aba Ranking > Total">${esc(bm.rank)}</textarea></label>` : ''}</details>` : ''}
+  ${ks.length || bm.rank.trim() || bm.r13.trim() ? `<div class="pf-acts">${temPerf || bm.rank.trim() || bm.r13.trim() ? `<button type="button" class="btn t" id="bmPrev">Ver prévia do Bold</button>` : ''}<button type="button" class="btn pr" id="bmGrava">Gravar tudo</button><button type="button" class="btn g" id="bmLimpa">Limpar</button></div>` : ''}
+  ${p ? `${p.avisos.map(a => `<p class="bm-err">${esc(a)}</p>`).join('')}${rk}${tab || tabD || '<p class="count">Nada do Bold Performance nesses arquivos.</p>'}` : ''}</div>`;
 }
 document.addEventListener('change', e => {
   const id = e.target.id;
-  if(id === 'bmMes'){ bm.mes = e.target.value; bm.prev = null; render(); }
+  if(id === 'bmMes'){ bm.mes = e.target.value; bm.mesManual = true; bm.prev = null; render(); }
   else if(id === 'bmModo'){ bm.modo = e.target.value; if(bm.modo === 'dia' && !bm.dia) bm.dia = addDias(hoje(), -1); bm.prev = null; render(); }
   else if(id === 'bmDia'){ bm.dia = e.target.value; bm.prev = null; render(); }
   else if(id === 'bmArq'){ const f = [...e.target.files]; e.target.value = ''; if(f.length) bmArquivos(f); }
 });
 document.addEventListener('input', e => { if(e.target.id === 'bmRank') bm.rank = e.target.value; if(e.target.id === 'bmR13') bm.r13 = e.target.value; if(e.target.id === 'bmRank' || e.target.id === 'bmR13') bm.prev = null; });
 document.addEventListener('click', e => {
-  const b = e.target.closest('#bmEscolher,#bmPrev,#bmGrava,#bmLimpa'); if(!b) return;
+  const b = e.target.closest('#bmEscolher,#bmPrev,#bmGrava,#bmLimpa,#bmDown'); if(!b) return;
+  if(b.id === 'bmDown'){ bmDownloads(); return; }
   if(b.id === 'bmEscolher'){ let i = $('#bmArq'); if(!i){ i = document.createElement('input'); i.type = 'file'; i.id = 'bmArq'; i.multiple = true; i.accept = '.csv,.xlsx,.xls,.json,.html,text/csv'; i.hidden = true; document.body.appendChild(i); } i.click(); }
   if(b.id === 'bmPrev') bmPrevia();
   if(b.id === 'bmGrava') bmGravar(b);
-  if(b.id === 'bmLimpa'){ bm.arqs = {}; bm.prev = null; bm.erro = ''; render(); }
+  if(b.id === 'bmLimpa'){ bm.arqs = {}; bm.prev = null; bm.erro = ''; bm.nao = []; bm.res = ''; render(); }
 });
+document.addEventListener('dragover', e => { if(e.target.closest && e.target.closest('#bmBox')){ e.preventDefault(); e.target.closest('#bmBox').classList.add('bm-drag'); } });
+document.addEventListener('dragleave', e => { const x = e.target.closest && e.target.closest('#bmBox'); if(x && !x.contains(e.relatedTarget)) x.classList.remove('bm-drag'); });
+document.addEventListener('drop', e => { const x = e.target.closest && e.target.closest('#bmBox'); if(!x) return; e.preventDefault(); e.stopPropagation(); x.classList.remove('bm-drag'); const f = [...(e.dataTransfer.files || [])]; if(f.length) bmArquivos(f); }, true);
 /* ================= DICAS DO BOLD (o que o robô pode fazer; o dono escolhe) ================= */
 // Lista fácil de editar: id fixo (não mude depois de publicado), título e explicação
 const DICAS_BOLD = [
@@ -6122,7 +6178,7 @@ document.addEventListener('click', async e => {
   if(b.id==='fab' && tab==='clientes'){ abrirCliente(null); return; }
   if(b.id==='fab'){ abrir(null, tab==='painel'?'ideias':tab, tab==='reunioes'?{titulo:'Reunião mensal',data:primeiraQuinta(),hora:'09:00'}:null); return; }
   if(b.id==='agendar'){ abrir(null,'reunioes',{titulo:'Reunião mensal',data:primeiraQuinta(),hora:'09:00'}); return; }
-  if(b.id==='cancel'){ $('#dlg').close(); importacao = null; return; }
+  if(b.id==='cancel'){ $('#dlg').close(); importacao = null; bmProxFila(); return; }
   if(b.dataset.fclub){ filtroClub = b.dataset.fclub; render(); return; }
   if(b.dataset.usomes){ usoMes = b.dataset.usomes; render(); return; }
   if(b.dataset.usosub){ usoSub = b.dataset.usosub; render(); return; }
