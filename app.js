@@ -3070,7 +3070,7 @@ const BAIXAR = [ // 12/12 (pedido dele): 12 por semana (o Ranking vale 1 vez por
   { g: 'semana', k: 'rel24', n: 'Ticket médio (Rel. 24)', u: '/relatorio/relatorio24', c: 'Mês atual > Exportar CSV' },
   { g: 'semana', k: 'rel30', n: 'Vendas por origem (Rel. 30)', u: '/relatorio/relatorio30', c: 'Mês atual > Exportar CSV' },
   { g: 'semana', k: 'rel06', n: 'Avaliações (Rel. 06)', u: '/relatorio/relatorio06', c: 'Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'pump', n: 'Taxa de retorno (PUMP Rel. 02)', u: '', c: 'No painel: menu PUMP > Taxa de retorno · Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'pump', n: 'Taxa de retorno (PUMP Rel. 02)', u: '', c: 'No painel: menu PUMP > Taxa de retorno. Avaliação: dia 1 ao último dia do mês PASSADO. Data final de retorno: HOJE. Filtrar > Exportar CSV' },
   { g: 'semana', k: 'ranking', mes: true, n: 'Ranking de comissões', u: '/comissoes?aba=ranking', c: 'Só existe depois de gerar o fechamento do mês (vale 1 vez por mês): sub-aba Total, "Ocultar nomes" desligado. Copie o texto e cole em "Textos colados"' },
   { g: 'semana', k: 'cancmotivo', n: 'Cancelados com motivo (Rel. 21)', u: '/relatorio/relatorio21', c: 'Mês atual > Exportar CSV' },
   { g: 'opc', k: 'recompras', n: 'Recompras', u: '/cliente-recompra', c: 'Exportar CSV' },
