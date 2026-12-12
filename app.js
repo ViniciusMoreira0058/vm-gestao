@@ -3093,7 +3093,7 @@ function blocoBaixar(){
     const st = d === null ? '<span class="chip s-off">falta</span>' : ok ? `<span class="chip s-ok">em dia · ${d === 0 ? 'hoje' : esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>` : `<span class="chip s-and">atrasado · ${esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>`;
     return `<div class="bx-i${ok ? ' bx-ok' : ''}"><div><b><span class="bx-n">${i + 1}</span>${esc(it.n)}</b><small>${esc(it.c)}</small></div><div class="bx-a">${st}<a class="btn g" href="${esc(CB_URL + (it.u || '/'))}" target="_blank" rel="noopener">${it.u ? 'Abrir no Cash Barber' : 'Abrir o painel'}</a></div></div>`; };
   return `<div class="chart bx"><div class="bx-top"><h3>Kit de planilhas do Cash Barber</h3><span class="bx-cont ${falta.length ? '' : 'ok'}">${falta.length ? `faltam <b>${falta.length}</b> de ${N}` : `tudo em dia (${N} de ${N})`}</span></div>
-  <p class="count" style="margin:0 0 8px">Na ordem: toque em <b>Abrir no Cash Barber</b>, escolha o período e clique em <b>Exportar CSV</b>. Depois solte todos os arquivos no quadro de cima (ou use <b>Importar da pasta Downloads</b>). Em dia = importado nos últimos 7 dias (o Ranking, no último mês).</p>
+  <p class="count" style="margin:0 0 8px">Na ordem: toque em <b>Abrir no Cash Barber</b>, escolha o período e clique em <b>Exportar CSV</b>. Depois solte todos os arquivos no quadro de cima (ou use <b>Importar da pasta Cash Barber</b>). Em dia = importado nos últimos 7 dias (o Ranking, no último mês).</p>
   <details class="bx-g"${falta.length ? ' open' : ''}><summary><b>Ver a lista</b><span>${N} relatórios</span></summary>${BAIXAR.map(linha).join('')}</details></div>`;
 }
 // ---- leitura e reconhecimento dos arquivos ----
@@ -3140,18 +3140,29 @@ async function bmArquivos(files){
 }
 const bmNomeK = k => k.startsWith('cb:') ? (CB[k.slice(3)] || {}).nome || k : k === 'contratos' ? 'Contratos VM Club' : BM_NOME[k] || k;
 const bmMarcaK = k => k.startsWith('cb:') ? (Object.keys(CB_TIPO_DE).find(x => CB_TIPO_DE[x] === k.slice(3)) || k.slice(3)) : k;
-async function bmDownloads(){
-  if(!window.showDirectoryPicker){ $('#bmEscolher').click(); toast('Neste navegador, escolha os arquivos da pasta Downloads (pode marcar vários).'); return; }
-  const db = await new Promise((ok, er) => { const r = indexedDB.open('vm-imp', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => ok(r.result); r.onerror = () => er(r.error); });
-  const get = () => new Promise(ok => { const t = db.transaction('h').objectStore('h').get('dl'); t.onsuccess = () => ok(t.result); t.onerror = () => ok(null); });
-  let h = null; try{ h = await get(); }catch(x){}
+const bmIDB = () => new Promise((ok, er) => { const r = indexedDB.open('vm-imp', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => ok(r.result); r.onerror = () => er(r.error); });
+async function bmPastaSalva(){ try{ const db = await bmIDB(); return await new Promise(ok => { const t = db.transaction('h').objectStore('h').get('dl'); t.onsuccess = () => ok(t.result || null); t.onerror = () => ok(null); }); }catch(x){ return null; } }
+function bmAjudaPasta(){ // o Chrome não deixa abrir a própria Downloads (tem arquivos do sistema): usar uma subpasta
+  $('#frm').innerHTML = `<h2>Pasta do <span style="color:var(--teal)">Cash Barber</span></h2>
+  <p style="margin:0">O Chrome não deixa o app abrir a pasta Downloads inteira. Por isso a gente usa uma pasta só para as planilhas. É só fazer 1 vez:</p>
+  <ol class="bm-passos"><li>Toque em <b>Escolher a pasta</b> aqui embaixo. Na janela que abrir, entre em <b>Downloads</b>, clique em <b>Nova pasta</b> e dê o nome <b>Cash Barber</b>.</li>
+  <li>Selecione a pasta <b>Cash Barber</b> e clique em <b>Selecionar</b> (ou <b>Abrir</b>). Se o Chrome perguntar, clique em <b>Ver arquivos</b> / <b>Permitir</b>.</li>
+  <li>No Chrome, vá em <b>⋮ > Configurações > Downloads</b> e, em <b>Local</b>, clique em <b>Alterar</b> e escolha essa pasta <b>Cash Barber</b>. Assim tudo que você exportar do Cash Barber já cai lá.</li></ol>
+  <p style="margin:0;color:var(--mut);font-size:13px">Depois disso, é só 1 toque em <b>Importar da pasta Cash Barber</b>: o app pega o que você baixou nos últimos 3 dias.</p>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Agora não</button><button type="button" class="btn t" id="bmPastaEsc">Escolher a pasta</button></div></div>`;
+  if(!$('#dlg').open) $('#dlg').showModal();
+}
+async function bmDownloads(escolher){
+  if(!window.showDirectoryPicker){ $('#bmEscolher').click(); toast('Neste navegador, escolha os arquivos da pasta onde você baixou (pode marcar vários).'); return; }
+  let h = await bmPastaSalva();
+  if(!h && !escolher) return bmAjudaPasta();
   try{
-    if(h && (await h.queryPermission({ mode: 'read' })) !== 'granted' && (await h.requestPermission({ mode: 'read' })) !== 'granted') h = null;
-    if(!h){ h = await window.showDirectoryPicker({ id: 'vm-downloads', mode: 'read', startIn: 'downloads' }); try{ db.transaction('h', 'readwrite').objectStore('h').put(h, 'dl'); }catch(x){} }
+    if(escolher){ h = await window.showDirectoryPicker({ id: 'vm-cashbarber', mode: 'read', startIn: 'downloads' }); try{ const db = await bmIDB(); db.transaction('h', 'readwrite').objectStore('h').put(h, 'dl'); }catch(x){} if($('#dlg').open) $('#dlg').close(); bm.pasta = h.name; }
+    else if((await h.queryPermission({ mode: 'read' })) !== 'granted' && (await h.requestPermission({ mode: 'read' })) !== 'granted') return bmAjudaPasta();
     const lim = Date.now() - 3 * 864e5, fs = [];
     for await (const e of h.values()){ if(e.kind !== 'file' || !/\.(csv|xlsx?|json)$/i.test(e.name)) continue; const f = await e.getFile(); if(f.lastModified >= lim) fs.push(f); }
-    if(!fs.length) return toast('Não achei planilhas baixadas nos últimos 3 dias nessa pasta.');
-    toast(`${fs.length} arquivo${fs.length > 1 ? 's' : ''} da pasta. Lendo…`); await bmArquivos(fs);
+    if(!fs.length){ toast(`Pasta "${h.name}" pronta. Ainda não há planilhas baixadas nos últimos 3 dias nela.`); render(); return; }
+    toast(`${fs.length} arquivo${fs.length > 1 ? 's' : ''} da pasta "${h.name}". Lendo…`); await bmArquivos(fs);
   }catch(x){ if(x && x.name !== 'AbortError') toast('Não consegui abrir a pasta: ' + (x.message || x)); }
 }
 // ---- contas (mesmas regras do robô) ----
@@ -3367,6 +3378,7 @@ async function bmGravar(btn){
 }
 function blocoBM(){
   if(!gestao()) return '';
+  if(bm.pasta === undefined){ bm.pasta = ''; bmPastaSalva().then(h => { if(h){ bm.pasta = h.name; if(tab === 'importar') render(); } }); }
   const M = bm.mes || anoMes(), ms = [...new Set([0, -1, -2].map(k => addMes(anoMes(), k)).concat(M))].sort().reverse(), A = bm.arqs, p = bm.prev, pp = podePerf(), ks = Object.keys(A);
   const temPerf = pp && ks.some(k => PERF_K.includes(k));
   const lst = ks.map(k => `<li class="ok">✓ <b>${esc(bmNomeK(k))}</b> <span>${esc(A[k].nome)} · ${A[k].linhas.length.toLocaleString('pt-BR')} linha${A[k].linhas.length === 1 ? '' : 's'}</span></li>`).join('') + (bm.nao || []).map(n => `<li class="nao">? <b>não reconhecido</b> <span>${esc(n)}</span></li>`).join('');
@@ -3376,7 +3388,7 @@ function blocoBM(){
   const rk = p && p.rank ? (p.rank.err.length ? `<p class="bm-err">Ranking: ${p.rank.err.map(esc).join(' ')}</p>` : `<p class="bm-ok">Ranking conferido: ${p.rank.lista.length} profissionais, total ${brl(p.rank.total)}. As comissões de ${esc(nomeMes(M, true))} ficam como oficiais.</p>`) : '';
   return `<div class="chart bm" id="bmBox"><h3>Solte aqui tudo o que você baixou</h3><p class="count" style="margin:0 0 10px">Pode jogar todos os arquivos do Cash Barber de uma vez. O app reconhece cada um, mostra o que achou e grava tudo com um botão, igual o robô fazia.</p>
   <div class="bm-bts"><button type="button" class="drop" id="bmEscolher">${IC(ICONES.importar)}<b>Escolher os arquivos</b><span>ou arraste para cá · pode marcar vários</span></button>
-  <button type="button" class="drop drop2" id="bmDown">${IC('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/>')}<b>Importar da pasta Downloads</b><span>pega o que você baixou nos últimos 3 dias</span></button></div>
+  <button type="button" class="drop drop2" id="bmDown">${IC('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/>')}<b>Importar da pasta Cash Barber</b><span>pega o que você baixou nos últimos 3 dias</span></button></div>${window.showDirectoryPicker ? `<p class="count bm-pasta">${bm.pasta ? `Pasta: <b>${esc(bm.pasta)}</b> · ` : ''}<button type="button" class="lnk" id="bmPastaAjuda">${bm.pasta ? 'trocar pasta' : 'Como deixar a pasta pronta'}</button></p>` : ''}
   ${bm.res ? `<p class="bm-ok bm-res">${esc(bm.res)}</p>` : ''}
   ${lst ? `<ul class="bm-l">${lst}</ul>` : ''}
   ${bm.erro ? `<p class="bm-err">${esc(bm.erro)}</p>` : ''}
@@ -3398,8 +3410,10 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => { if(e.target.id === 'bmRank') bm.rank = e.target.value; if(e.target.id === 'bmR13') bm.r13 = e.target.value; if(e.target.id === 'bmRank' || e.target.id === 'bmR13') bm.prev = null; });
 document.addEventListener('click', e => {
-  const b = e.target.closest('#bmEscolher,#bmPrev,#bmGrava,#bmLimpa,#bmDown'); if(!b) return;
-  if(b.id === 'bmDown'){ bmDownloads(); return; }
+  const b = e.target.closest('#bmEscolher,#bmPrev,#bmGrava,#bmLimpa,#bmDown,#bmPastaEsc,#bmPastaAjuda'); if(!b) return;
+  if(b.id === 'bmDown'){ bmDownloads(false); return; }
+  if(b.id === 'bmPastaEsc'){ bmDownloads(true); return; }
+  if(b.id === 'bmPastaAjuda'){ bmAjudaPasta(); return; }
   if(b.id === 'bmEscolher'){ let i = $('#bmArq'); if(!i){ i = document.createElement('input'); i.type = 'file'; i.id = 'bmArq'; i.multiple = true; i.accept = '.csv,.xlsx,.xls,.json,.html,text/csv'; i.hidden = true; document.body.appendChild(i); } i.click(); }
   if(b.id === 'bmPrev') bmPrevia();
   if(b.id === 'bmGrava') bmGravar(b);
