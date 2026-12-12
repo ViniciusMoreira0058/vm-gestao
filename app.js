@@ -3056,7 +3056,7 @@ const BAIXAR = [ // ordem de baixar (pedido dele 12/12: tudo o que o robô baixa
   { k: 'rel20', n: 'Faturamento (Rel. 20)', u: '/relatorio/relatorio20', c: 'Financeiro > Faturamento · Mês atual > Exportar CSV' },
   { k: 'rel03', n: 'Agendamentos (Rel. 03)', u: '/relatorio/relatorio03', c: 'Últimos 30 dias > Exportar CSV. Depois de novo: de hoje até daqui 60 dias' },
   { k: 'rel02', n: 'Serviços por profissional (Rel. 02)', u: '/relatorio/relatorio02', c: 'Mês atual > Exportar CSV' },
-  { k: 'rel13', n: 'Comissão de produtos (Rel. 13)', u: '/relatorio/relatorio13', c: 'Mês atual > Exportar CSV (ou copie o texto da tela e cole no quadro de cima)' },
+  { k: 'rel13', n: 'Comissão de produtos (Rel. 13)', u: '/relatorio/relatorio13', c: 'Não tem exportar: clique em Mês atual, selecione a tabela de Resultados inteira, copie (Cmd+C) e cole em "Textos colados" no quadro de cima', cola: true },
   { k: 'rel24', n: 'Ticket médio (Rel. 24)', u: '/relatorio/relatorio24', c: 'Mês atual > Exportar CSV' },
   { k: 'rel06', n: 'Avaliações (Rel. 06)', u: '/relatorio/relatorio06', c: 'Mês atual > Exportar CSV' },
   { k: 'rel30', n: 'Vendas por origem (Rel. 30)', u: '/relatorio/relatorio30', c: 'Mês atual > Exportar CSV' },
@@ -3192,6 +3192,23 @@ async function bmHistorico(){ // histórico guardado no app (cb_registros tipo h
   for(let i = 0; ; i += 1000){ const r = await sb.from('cb_registros').select('dia,dados').eq('tipo', 'hist_v2').order('chave').range(i, i + 999); if(r.error) throw r.error; out = out.concat(r.data); if(r.data.length < 1000) break; }
   return out.map(x => ({ ...x.dados, d: x.dia }));
 }
+function bmLerR13(txt){ // tabela de Resultados do Rel.13 copiada da tela (não tem exportar)
+  const CAB = new Set(['id', 'filial', 'profissional', 'produtos', 'categoria', 'quantidade', 'produto', 'valor unidade', 'total', 'total vendido', 'comissao']);
+  const T = txt.split(/[\t\r\n]+/).map(x => x.trim()).filter(x => x && !CAB.has(normCab(x)));
+  const ehN = x => /^\d+$/.test(x), ehR = x => /^R\$\s*-?[\d.]+(,\d{1,2})?$/.test(x), ehB = x => ['gabriel', 'felipe', 'matheus', 'natan', 'vinicius'].includes(normCab(x).split(/\s+/)[0]) && !ehR(x);
+  const out = {}; let cur = '';
+  for(let i = 0; i < T.length; i++){
+    const t = T[i]; if(ehB(t)){ cur = bmBarb(t); continue; }
+    if(!cur || ehN(t) || ehR(t) || !ehN(T[i + 1] || '')) continue;
+    let j = i + 1; const q = []; while(j < T.length && ehN(T[j])) q.push(+T[j++]);
+    let k = 0; while(j < T.length && k < q.length && !ehR(T[j])){ j++; k++; }
+    const m = []; while(j < T.length && ehR(T[j])) m.push(bmN(T[j++]));
+    if(m.length < 2) continue;
+    if(!/bar/i.test(normCab(t))){ const x = out[cur] || (out[cur] = { fat: 0, qtd: 0, com: 0 }); x.fat += m[m.length - 2]; x.com += m[m.length - 1]; x.qtd += q.reduce((s, v) => s + v, 0); }
+    i = j - 1;
+  }
+  return out;
+}
 async function bmCalcular(){
   const M = bm.mes || anoMes(), ini = M + '-01', fim = ultDia(M), A = bm.arqs, dentro = d => d && d >= ini && d <= fim, R = {}, avisos = [];
   const row = b => R[b] || (R[b] = { mes: M, barbeiro: b });
@@ -3220,14 +3237,8 @@ async function bmCalcular(){
   if(A.rel13){ const l0 = A.rel13.linhas[0], cP = bmCol(l0, h => h.includes('profissional')), cK = bmCol(l0, h => h.includes('categoria')), cQ = bmCol(l0, h => h.includes('quantidade') || h === 'qtd' || h === 'qtde'), cT = bmCol(l0, h => h.includes('total')), cC = bmCol(l0, h => h.includes('comiss'));
     let cur = ''; for(const l of A.rel13.linhas){ if(cP && String(l[cP] || '').trim()) cur = bmBarb(l[cP]); const k = String(l[cK] || ''); if(!cur || !k.trim() || /bar/i.test(k) || /^total/i.test(k)) continue;
       const x = r13[cur] || (r13[cur] = { fat: 0, qtd: 0, com: 0 }); x.fat += bmN(l[cT]); x.qtd += Math.round(numBR(l[cQ])); x.com += bmN(l[cC]); } }
-  else if(bm.r13.trim()){ let cur = '';
-    for(const ln of bm.r13.split(/\r?\n/)){ const cs = ln.split('\t').map(s => s.trim()).filter(Boolean); if(!cs.length) continue;
-      const nm = cs.find(c => /^[A-Za-zÀ-ú][A-Za-zÀ-ú ]+$/.test(c) && ['gabriel', 'felipe', 'matheus', 'natan', 'vinicius'].includes(normCab(c).split(' ')[0]));
-      if(nm){ cur = bmBarb(nm); }
-      const din = cs.filter(c => /R\$|^\d{1,3}(\.\d{3})*,\d{2}$/.test(c)); const cat = cs.find(c => /[a-zà-ú]/i.test(c) && !/R\$/.test(c) && c !== nm);
-      if(!cur || din.length < 2 || !cat || /bar|total/i.test(cat)) continue; const qs = cs.filter(c => /^\d+$/.test(c));
-      const x = r13[cur] || (r13[cur] = { fat: 0, qtd: 0, com: 0 }); x.fat += bmN(din[din.length - 2]); x.com += bmN(din[din.length - 1]); x.qtd += qs.reduce((t, q) => t + Number(q), 0); }
-    if(!Object.keys(r13).length) avisos.push('Não consegui ler o texto do Rel. 13. Tente exportar o CSV.'); }
+  else if(bm.r13.trim()) Object.assign(r13, bmLerR13(bm.r13));
+  if(!A.rel13 && bm.r13.trim() && !Object.keys(r13).length) avisos.push('Não consegui ler o texto do Rel. 13. Copie a tabela inteira de Resultados (do ID até a última comissão) e cole de novo.');
   // Rel.24
   const r24 = {};
   if(A.rel24){ const l0 = A.rel24.linhas[0], cP = Object.keys(l0)[0], cTA = bmCol(l0, h => h.includes('ticket medio assinatura')), cVA = bmCol(l0, h => h.includes('valor em assinatura'));
@@ -3392,11 +3403,11 @@ function blocoBM(){
   ${bm.res ? `<p class="bm-ok bm-res">${esc(bm.res)}</p>` : ''}
   ${lst ? `<ul class="bm-l">${lst}</ul>` : ''}
   ${bm.erro ? `<p class="bm-err">${esc(bm.erro)}</p>` : ''}
-  ${pp ? `<details class="bm-av"${bm.rank.trim() || bm.r13.trim() || bm.modo === 'dia' ? ' open' : ''}><summary>Textos colados e mês do Bold Performance</summary>
+  ${pp ? `<details class="bm-av"${bm.rank.trim() || bm.r13.trim() || bm.modo === 'dia' ? ' open' : ''}><summary>Textos colados (Rel. 13 e Ranking) e mês do Bold Performance</summary>
   <div class="bm-top"><label>Mês do Bold Performance<select id="bmMes">${ms.map(m => `<option value="${m}" ${m === M ? 'selected' : ''}>${esc(nomeMes(m, true))}</option>`).join('')}</select></label>
   <label>Os arquivos são de<select id="bmModo"><option value="mes" ${bm.modo === 'mes' ? 'selected' : ''}>o mês todo</option><option value="dia" ${bm.modo === 'dia' ? 'selected' : ''}>um dia só</option></select></label>
   ${bm.modo === 'dia' ? `<label>Dia<input type="date" id="bmDia" value="${esc(bm.dia || addDias(hoje(), -1))}"></label>` : ''}</div>
-  ${A.rel13 ? '' : `<label>Rel. 13 copiado da tela (se o CSV não vier certo)<textarea id="bmR13" rows="3" placeholder="Selecione a tabela do Rel. 13 no Cash Barber, copie e cole aqui">${esc(bm.r13)}</textarea></label>`}
+  ${A.rel13 ? '' : `<label>Rel. 13 copiado da tela (se o CSV não vier certo)<textarea id="bmR13" rows="3" placeholder="No Rel. 13, selecione a tabela de Resultados inteira (do ID até a última comissão), copie e cole aqui">${esc(bm.r13)}</textarea></label>`}
   ${bm.modo === 'mes' ? `<label>Ranking de comissões (texto copiado, 1 vez por mês)<textarea id="bmRank" rows="3" placeholder="Cole aqui o texto da aba Ranking > Total">${esc(bm.rank)}</textarea></label>` : ''}</details>` : ''}
   ${ks.length || bm.rank.trim() || bm.r13.trim() ? `<div class="pf-acts">${temPerf || bm.rank.trim() || bm.r13.trim() ? `<button type="button" class="btn t" id="bmPrev">Ver prévia do Bold</button>` : ''}<button type="button" class="btn pr" id="bmGrava">Gravar tudo</button><button type="button" class="btn g" id="bmLimpa">Limpar</button></div>` : ''}
   ${p ? `${p.avisos.map(a => `<p class="bm-err">${esc(a)}</p>`).join('')}${rk}${tab || tabD || '<p class="count">Nada do Bold Performance nesses arquivos.</p>'}` : ''}</div>`;
