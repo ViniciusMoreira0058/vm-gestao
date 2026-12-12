@@ -1355,3 +1355,4 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .bm-passos{margin:4px 0;padding-left:20px;display:grid;gap:8px;font-size:15px;line-height:1.45}
 .bm-pasta{margin:6px 0 0;font-size:13px}
 .bm-resumo{border:1px solid #D0D5DD;border-radius:4px;padding:10px 14px;margin:10px 0;background:#fff}.bm-resumo h4{margin:0 0 6px;font-size:15px}.bm-resumo ul{margin:4px 0 0 18px;padding:0}.bm-resumo li{margin:2px 0}.bm-falta{color:#B54708;font-size:14px;margin:6px 0}
+.bx-dir{display:flex;align-items:center;gap:10px;flex-wrap:wrap}

@@ -3097,7 +3097,7 @@ function blocoBaixar(){
     const st = it.g === 'opc' ? (t ? `<span class="chip s-off">último ${esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>` : '') : d === null ? '<span class="chip s-off">falta</span>' : ok ? `<span class="chip s-ok">em dia · ${d === 0 ? 'hoje' : esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>` : `<span class="chip s-and">atrasado · ${esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>`;
     return `<div class="bx-i${ok && it.g !== 'opc' ? ' bx-ok' : ''}"><div><b>${it.g === 'opc' ? '' : `<span class="bx-n">${i + 1}</span>`}${esc(it.n)}</b><small>${esc(it.c)}</small></div><div class="bx-a">${st}<a class="btn g" href="${esc(CB_URL + (it.u || '/'))}" target="_blank" rel="noopener">${it.u ? 'Abrir no Cash Barber' : 'Abrir o painel'}</a></div></div>`; };
   const cont = (f, n) => `<span class="bx-cont ${f.length ? '' : 'ok'}">${f.length ? `faltam <b>${f.length}</b> de ${n}` : `em dia (${n} de ${n})`}</span>`;
-  return `<div class="chart bx"><div class="bx-top"><h3>Kit de planilhas do Cash Barber</h3>${cont(fs, G('semana').length)}</div>
+  return `<div class="chart bx"><div class="bx-top"><h3>Kit de planilhas do Cash Barber</h3><div class="bx-dir">${cont(fs, G('semana').length)}<button type="button" class="btn pr" data-robo="1">Importar todas (robô)</button></div></div>
   <p class="count" style="margin:0 0 8px">Na ordem: toque em <b>Abrir no Cash Barber</b>, escolha o período e clique em <b>Exportar CSV</b>. Depois solte tudo no quadro de cima (ou use <b>Importar da pasta Cash Barber</b>). Aniversariantes, ausentes, frequência, novos clientes e vendas novas do Club o app calcula sozinho.</p>
   <details class="bx-g"${fs.length ? ' open' : ''}><summary><b>Toda semana</b><span>${G('semana').length} relatórios</span></summary>${G('semana').map(linha).join('')}</details>
   <details class="bx-g"><summary><b>Opcional</b><span>só quando quiser</span></summary>${G('opc').map(linha).join('')}</details></div>`;
@@ -3437,7 +3437,7 @@ function blocoBM(){
   const rk = p && p.rank ? (p.rank.err.length ? `<p class="bm-err">Ranking: ${p.rank.err.map(esc).join(' ')}</p>` : `<p class="bm-ok">Ranking conferido: ${p.rank.lista.length} profissionais, total ${brl(p.rank.total)}. As comissões de ${esc(nomeMes(M, true))} ficam como oficiais.</p>`) : '';
   return `<div class="chart bm" id="bmBox"><h3>Solte aqui tudo o que você baixou</h3><p class="count" style="margin:0 0 10px">Pode jogar todos os arquivos do Cash Barber de uma vez. O app reconhece cada um, grava sozinho, igual o robô fazia, e no fim mostra o que entrou, o que veio errado e o que falta.</p>
   <div class="bm-bts"><button type="button" class="drop" id="bmEscolher">${IC(ICONES.importar)}<b>Escolher os arquivos</b><span>ou arraste para cá · pode marcar vários</span></button>
-  <button type="button" class="drop drop2" id="bmDown">${IC('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/>')}<b>Importar da pasta Cash Barber</b><span>pega o que você baixou nos últimos 3 dias</span></button></div>${window.showDirectoryPicker ? `<p class="count bm-pasta">${bm.pasta ? `Pasta: <b>${esc(bm.pasta)}</b> · ` : ''}<button type="button" class="lnk" id="bmPastaAjuda">${bm.pasta ? 'trocar pasta' : 'Como deixar a pasta pronta'}</button></p>` : ''}
+  <button type="button" class="drop drop2" id="bmDown">${IC('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/>')}<b>Importar todas (robô)</b><span>lê a pasta Cash Barber, grava tudo sozinho e mostra o resumo</span></button></div>${window.showDirectoryPicker ? `<p class="count bm-pasta">${bm.pasta ? `Pasta: <b>${esc(bm.pasta)}</b> · ` : ''}<button type="button" class="lnk" id="bmPastaAjuda">${bm.pasta ? 'trocar pasta' : 'Como deixar a pasta pronta'}</button></p>` : ''}
   ${bm.resumo ? (z => `<div class="bm-resumo" id="bmResumo"><h4>Resumo da importação</h4>
     <p class="bm-ok"><b>✓ Entrou (${z.ok.length})</b>${z.ok.length ? ': ' + z.ok.map(esc).join(', ') : ': nada novo'}</p>
     ${z.prob.length ? `<div class="bm-err"><b>✕ Com problema (${z.prob.length})</b><ul>${z.prob.map(x => `<li>${x.n ? `<b>${esc(x.n)}</b>: ` : ''}${esc(x.msg)}</li>`).join('')}</ul></div>` : ''}
@@ -3461,6 +3461,11 @@ document.addEventListener('change', e => {
   else if(id === 'bmArq'){ const f = [...e.target.files]; e.target.value = ''; if(f.length) bmArquivos(f); }
 });
 document.addEventListener('input', e => { if(e.target.id === 'bmRank') bm.rank = e.target.value; if(e.target.id === 'bmR13') bm.r13 = e.target.value; if(e.target.id === 'bmRank' || e.target.id === 'bmR13') bm.prev = null; });
+document.addEventListener('click', e => { // botão "Importar todas (robô)" de qualquer lugar
+  const b = e.target.closest('[data-robo]'); if(!b) return; e.preventDefault();
+  if(tab !== 'importar'){ const t = document.querySelector('[data-tab="importar"]'); if(t) t.click(); }
+  bmDownloads(false);
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('#bmEscolher,#bmPrev,#bmGrava,#bmLimpa,#bmDown,#bmPastaEsc,#bmPastaAjuda'); if(!b) return;
   if(b.id === 'bmDown'){ bmDownloads(false); return; }
@@ -3998,7 +4003,7 @@ function vigiaCmd(){
 }
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && bCmdCarr && cmdAtivo(bCmd)) vigiaCmd(); });
 const ROBO_PAUSADO = true; // 11/12: Cash Barber bloqueou o uso do robô; nada no app pede para o Bold acessar o Cash Barber
-const avisoRoboPausado = () => `<div class="chart cmd" id="cmdBox"><div class="cmd-top"><div><b>Robô pausado</b><p>Importe as planilhas manualmente em <button type="button" class="lnk" data-tab="importar">Importar planilhas</button>.</p></div></div></div>`;
+const avisoRoboPausado = () => `<div class="chart cmd" id="cmdBox"><div class="cmd-top"><div><b>Robô do app</b><p>Baixe as planilhas do Kit e toque aqui: o app lê a pasta Cash Barber, grava tudo e mostra o que entrou, o que veio errado e o que falta.</p></div><button type="button" class="btn pr" data-robo="1">Importar todas (robô)</button></div></div>`;
 function blocoAtualizar(){
   if(ROBO_PAUSADO) return admin() ? avisoRoboPausado() : '';
   if(!admin() || !bCmdCarr) return '';
