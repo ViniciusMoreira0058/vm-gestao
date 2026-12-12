@@ -3147,7 +3147,26 @@ async function bmArquivos(files){
   for(const k of Object.keys(bm.arqs)){ const a = bm.arqs[k], mk = bmMarcaK(k), sf = u[mk + '@f']; if(!sf || !a.lm) continue;
     if(PERF_K.includes(k) && u[mk + '@m'] && u[mk + '@m'] !== bm.mes) continue;
     if(a.lm <= sf){ velhas.push({ n: a.nome, k, rep: a.lm === sf }); delete bm.arqs[k]; } }
-  bm.prev = null; bm.res = ''; bm.nao = nao; bm.velhas = velhas; bm.erro = ''; render();
+  // período errado: confere as datas dos relatórios que têm data
+  const per = [], A2 = bm.arqs, hj = hoje();
+  if(A2.rel20){ const c = bmCol(A2.rel20.linhas[0], x => x.includes('data')), ms = new Set(); for(const l of A2.rel20.linhas){ const d = dataHoraBR(l[c]).slice(0, 7); if(d) ms.add(d); }
+    if(ms.size > 1) per.push({ n: A2.rel20.nome, k: 'rel20', msg: `tem datas de ${ms.size} meses. Baixe de novo com o período "Mês atual"` });
+    else if(ms.size === 1 && !ms.has(anoMes()) && !bm.mesManual) per.push({ n: A2.rel20.nome, k: 'rel20', msg: `é de ${nomeMes([...ms][0], true)}, não do mês atual. Gravei como ${nomeMes([...ms][0], true)}`, info: true }); }
+  if(A2.rel03){ let fut = 0, pas = 0; for(const l of A2.rel03.linhas){ const d = dataLivre(l[bmCol(l, x => x === 'data e hora')]).dia; if(!d) continue; if(d > hj) fut++; else pas++; }
+    if(!fut) per.push({ n: A2.rel03.nome, k: 'rel03', msg: 'faltou a 2ª parte da agenda: de hoje até daqui 60 dias', info: true });
+    if(!pas) per.push({ n: A2.rel03.nome, k: 'rel03', msg: 'faltou a 1ª parte da agenda: os últimos 30 dias', info: true }); }
+  for(const x of per) if(!x.info) delete bm.arqs[x.k];
+  bm.prev = null; bm.res = ''; bm.resumo = null; bm.nao = nao; bm.velhas = velhas; bm.per = per; bm.erro = ''; render();
+  // igual o robô: grava sozinho e mostra o resumo no fim
+  if(Object.keys(bm.arqs).length) await bmGravar({ disabled: false, textContent: '' });
+  else if(Object.keys(bm.arqs).length || velhas.length || nao.length || per.length) bmResumo([], []);
+}
+function bmResumo(ok, extra){ // quadro final: entrou, com problema, falta
+  const prob = [...(bm.velhas || []).map(v => ({ n: bmNomeK(v.k), msg: v.rep ? 'essa mesma planilha já tinha sido gravada (nada mudou)' : 'é mais antiga que a última gravada (não usei)' })),
+    ...(bm.per || []).map(x => ({ n: bmNomeK(x.k), msg: x.msg + (x.info ? '' : ' (não usei este arquivo; baixe de novo e importe)') })),
+    ...(bm.nao || []).map(n => ({ n, msg: 'não reconheci este arquivo. É do Kit?' })), ...extra.map(m => ({ n: '', msg: m }))];
+  const A = bm.jaArq || bm.arqs || {}, falta = BAIXAR.filter(it => it.g !== 'opc' && !emDia(it) && !(it.k === 'contratos' && A.contratos) && !(it.k === 'clientes' && A.clientes)).map(x => x.n); bm.jaArq = null;
+  bm.resumo = { ok, prob, falta }; render(); const b = $('#bmResumo'); if(b) b.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 const bmNomeK = k => k.startsWith('cb:') ? (CB[k.slice(3)] || {}).nome || k : k === 'contratos' ? 'Contratos VM Club' : BM_NOME[k] || k;
 const bmMarcaK = k => k.startsWith('cb:') ? (Object.keys(CB_TIPO_DE).find(x => CB_TIPO_DE[x] === k.slice(3)) || k.slice(3)) : k;
@@ -3399,25 +3418,30 @@ async function bmGravar(btn){
       await marcaImp(fm.filter(k => !PERF_K.includes(k)), lm); await marcaImp(fm.filter(k => PERF_K.includes(k)), lm, bm.modo === 'mes' ? (p && p.M) || bm.mes : null); }
     bmFila = []; if(A.contratos && A.contratos.f) bmFila.push({ t: 'contratos', f: A.contratos.f }); if(A.clientes && A.clientes.f) bmFila.push({ t: 'clientes', f: A.clientes.f });
     const falta = BAIXAR.filter(it => it.g !== 'opc' && !emDia(it) && !(it.k === 'contratos' && A.contratos) && !(it.k === 'clientes' && A.clientes));
+    const okN = [...new Set(feito)].map(k => (BAIXAR.find(x => x.k === k) || {}).n || bmNomeK(k)).concat(bmFila.map(x => x.t === 'contratos' ? 'Contratos VM Club (confira na janela)' : 'Clientes (confira na janela)'));
+    const ext = temPerf && p ? p.avisos.slice() : [], keep = { velhas: bm.velhas, per: bm.per, nao: bm.nao, arqs: {}, jaArq: { contratos: !!A.contratos, clientes: !!A.clientes } };
     bm = { mes: bm.mes, modo: bm.modo, dia: bm.dia, arqs: {}, rank: '', r13: '', prev: null, erro: '', nao: [], mesManual: bm.mesManual,
-      res: `Gravado: ${[...new Set(feito)].length + bmFila.length} relatório${[...new Set(feito)].length + bmFila.length === 1 ? '' : 's'}${temPerf && p && p.mes.length ? ` · Bold Performance de ${nomeMes(p.M, true)} atualizado` : ''}.${bmFila.length ? ' Agora confira os ' + bmFila.map(x => x.t).join(' e os ') + ' na janela que vai abrir.' : ''} ${falta.length ? 'Ainda falta: ' + falta.map(x => x.n).join(', ') + '.' : 'Tudo em dia!'}` };
-    toast('Planilhas gravadas.'); render(); bmProxFila();
-  }catch(x){ toast('Não gravou: ' + (x.message || x)); btn.disabled = false; btn.textContent = 'Tentar de novo'; }
+      xres: `Gravado: ${[...new Set(feito)].length + bmFila.length} relatório${[...new Set(feito)].length + bmFila.length === 1 ? '' : 's'}${temPerf && p && p.mes.length ? ` · Bold Performance de ${nomeMes(p.M, true)} atualizado` : ''}.${bmFila.length ? ' Agora confira os ' + bmFila.map(x => x.t).join(' e os ') + ' na janela que vai abrir.' : ''} ${falta.length ? 'Ainda falta: ' + falta.map(x => x.n).join(', ') + '.' : 'Tudo em dia!'}` };
+    Object.assign(bm, keep); bmResumo(okN, ext); bm.arqs = {}; bm.velhas = []; bm.per = []; bm.nao = []; toast('Planilhas gravadas.'); render(); bmProxFila();
+  }catch(x){ toast('Não gravou: ' + (x.message || x)); btn.disabled = false; btn.textContent = 'Tentar de novo'; bm.erro = 'Não gravou: ' + (x.message || x) + ' Toque em Gravar tudo para tentar de novo.'; render(); }
 }
 function blocoBM(){
   if(!gestao()) return '';
   if(bm.pasta === undefined){ bm.pasta = ''; bmPastaSalva().then(h => { if(h){ bm.pasta = h.name; if(tab === 'importar') render(); } }); }
   const M = bm.mes || anoMes(), ms = [...new Set([0, -1, -2].map(k => addMes(anoMes(), k)).concat(M))].sort().reverse(), A = bm.arqs, p = bm.prev, pp = podePerf(), ks = Object.keys(A);
   const temPerf = pp && ks.some(k => PERF_K.includes(k));
-  const lst = ks.map(k => `<li class="ok">✓ <b>${esc(bmNomeK(k))}</b> <span>${esc(A[k].nome)} · ${A[k].linhas.length.toLocaleString('pt-BR')} linha${A[k].linhas.length === 1 ? '' : 's'}</span></li>`).join('') + (bm.velhas || []).map(v => `<li class="nao">✕ <b>${esc(bmNomeK(v.k))}: não usei</b> <span>${esc(v.n)} · ${v.rep ? 'essa mesma planilha já foi gravada' : 'é mais antiga que a última gravada'}, nada muda</span></li>`).join('') + (bm.nao || []).map(n => `<li class="nao">? <b>não reconhecido</b> <span>${esc(n)}</span></li>`).join('');
+  const lst = ks.map(k => `<li class="ok">✓ <b>${esc(bmNomeK(k))}</b> <span>${esc(A[k].nome)} · ${A[k].linhas.length.toLocaleString('pt-BR')} linha${A[k].linhas.length === 1 ? '' : 's'}</span></li>`).join('') + (bm.per || []).filter(x => !x.info).map(x => `<li class="nao">✕ <b>${esc(bmNomeK(x.k))}: período errado</b> <span>${esc(x.n)} · ${esc(x.msg)}</span></li>`).join('') + (bm.velhas || []).map(v => `<li class="nao">✕ <b>${esc(bmNomeK(v.k))}: não usei</b> <span>${esc(v.n)} · ${v.rep ? 'essa mesma planilha já foi gravada' : 'é mais antiga que a última gravada'}, nada muda</span></li>`).join('') + (bm.nao || []).map(n => `<li class="nao">? <b>não reconhecido</b> <span>${esc(n)}</span></li>`).join('');
   const nf = (v, d = 0) => v == null ? '–' : fmtNum(v, d), cols = [['fat_avulso', 'Serviços R$', 0], ['fat_produtos', 'Produtos R$', 0], ['pote', 'Pote R$', 0], ['atendimentos', 'Atend.', 0], ['extras', 'Extras', 0], ['faltas_pct', 'Faltas %', 1], ['aval_media', 'Avaliação', 2], ['club_vendas', 'Club', 0], ['retorno_pct', 'Retorno %', 0], ['novos', 'Novos', 0], ['novos_voltaram', 'Voltaram', 0]];
   const tab = p && p.mes.length ? `<div class="tbl-wrap"><table class="dre bm-t"><thead><tr><th>Barbeiro</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${p.mes.sort((a, b) => (b.fat_avulso || 0) - (a.fat_avulso || 0)).map(r => `<tr><td>${esc(r.barbeiro)}</td>${cols.map(c => `<td>${nf(r[c[0]], c[2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
   const tabD = p && !p.mes.length && p.dias.length ? `<div class="tbl-wrap"><table class="dre bm-t"><thead><tr><th>Barbeiro</th><th>Serviços R$</th><th>Produtos R$</th><th>Agendados</th><th>Atend.</th><th>Faltas</th><th>Club</th></tr></thead><tbody>${p.dias.map(r => `<tr><td>${esc(r.barbeiro)}</td><td>${nf(r.fat_avulso)}</td><td>${nf(r.fat_produtos)}</td><td>${nf(r.agendados)}</td><td>${nf(r.atendimentos)}</td><td>${nf(r.faltas)}</td><td>${nf(r.club_vendas)}</td></tr>`).join('')}</tbody></table></div>` : '';
   const rk = p && p.rank ? (p.rank.err.length ? `<p class="bm-err">Ranking: ${p.rank.err.map(esc).join(' ')}</p>` : `<p class="bm-ok">Ranking conferido: ${p.rank.lista.length} profissionais, total ${brl(p.rank.total)}. As comissões de ${esc(nomeMes(M, true))} ficam como oficiais.</p>`) : '';
-  return `<div class="chart bm" id="bmBox"><h3>Solte aqui tudo o que você baixou</h3><p class="count" style="margin:0 0 10px">Pode jogar todos os arquivos do Cash Barber de uma vez. O app reconhece cada um, mostra o que achou e grava tudo com um botão, igual o robô fazia.</p>
+  return `<div class="chart bm" id="bmBox"><h3>Solte aqui tudo o que você baixou</h3><p class="count" style="margin:0 0 10px">Pode jogar todos os arquivos do Cash Barber de uma vez. O app reconhece cada um, grava sozinho, igual o robô fazia, e no fim mostra o que entrou, o que veio errado e o que falta.</p>
   <div class="bm-bts"><button type="button" class="drop" id="bmEscolher">${IC(ICONES.importar)}<b>Escolher os arquivos</b><span>ou arraste para cá · pode marcar vários</span></button>
   <button type="button" class="drop drop2" id="bmDown">${IC('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/>')}<b>Importar da pasta Cash Barber</b><span>pega o que você baixou nos últimos 3 dias</span></button></div>${window.showDirectoryPicker ? `<p class="count bm-pasta">${bm.pasta ? `Pasta: <b>${esc(bm.pasta)}</b> · ` : ''}<button type="button" class="lnk" id="bmPastaAjuda">${bm.pasta ? 'trocar pasta' : 'Como deixar a pasta pronta'}</button></p>` : ''}
-  ${bm.res ? `<p class="bm-ok bm-res">${esc(bm.res)}</p>` : ''}
+  ${bm.resumo ? (z => `<div class="bm-resumo" id="bmResumo"><h4>Resumo da importação</h4>
+    <p class="bm-ok"><b>✓ Entrou (${z.ok.length})</b>${z.ok.length ? ': ' + z.ok.map(esc).join(', ') : ': nada novo'}</p>
+    ${z.prob.length ? `<div class="bm-err"><b>✕ Com problema (${z.prob.length})</b><ul>${z.prob.map(x => `<li>${x.n ? `<b>${esc(x.n)}</b>: ` : ''}${esc(x.msg)}</li>`).join('')}</ul></div>` : ''}
+    <p class="${z.falta.length ? 'bm-falta' : 'bm-ok'}"><b>${z.falta.length ? `Falta baixar (${z.falta.length} de 12)` : '✓ Tudo em dia, nada faltando'}</b>${z.falta.length ? ': ' + z.falta.map(esc).join(', ') + '. Use os links do Kit aqui embaixo.' : ''}</p></div>`)(bm.resumo) : ''}
   ${lst ? `<ul class="bm-l">${lst}</ul>` : ''}
   ${bm.erro ? `<p class="bm-err">${esc(bm.erro)}</p>` : ''}
   ${pp ? `<details class="bm-av"${bm.rank.trim() || bm.r13.trim() || bm.modo === 'dia' ? ' open' : ''}><summary>Textos colados (Rel. 13 e Ranking) e mês do Bold Performance</summary>
@@ -3445,7 +3469,7 @@ document.addEventListener('click', e => {
   if(b.id === 'bmEscolher'){ let i = $('#bmArq'); if(!i){ i = document.createElement('input'); i.type = 'file'; i.id = 'bmArq'; i.multiple = true; i.accept = '.csv,.xlsx,.xls,.json,.html,text/csv'; i.hidden = true; document.body.appendChild(i); } i.click(); }
   if(b.id === 'bmPrev') bmPrevia();
   if(b.id === 'bmGrava') bmGravar(b);
-  if(b.id === 'bmLimpa'){ bm.arqs = {}; bm.prev = null; bm.erro = ''; bm.nao = []; bm.velhas = []; bm.res = ''; render(); }
+  if(b.id === 'bmLimpa'){ bm.arqs = {}; bm.prev = null; bm.erro = ''; bm.nao = []; bm.velhas = []; bm.per = []; bm.res = ''; bm.resumo = null; render(); }
 });
 document.addEventListener('dragover', e => { if(e.target.closest && e.target.closest('#bmBox')){ e.preventDefault(); e.target.closest('#bmBox').classList.add('bm-drag'); } });
 document.addEventListener('dragleave', e => { const x = e.target.closest && e.target.closest('#bmBox'); if(x && !x.contains(e.relatedTarget)) x.classList.remove('bm-drag'); });
