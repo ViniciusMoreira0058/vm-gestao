@@ -169,6 +169,9 @@ footer img{height:34px;display:block;margin:0 auto 10px}
 .exemplo{background:#fff;border:1px solid var(--bd);border-left:4px solid var(--grn);padding:14px 16px;margin:0 0 12px}
 .exemplo b{display:block;font-size:15px}
 .exemplo span{color:var(--mut);font-size:14.5px}
+.sub4{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:2px}
+.eco{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:860px){.eco{grid-template-columns:repeat(3,1fr)}.eco .exemplo{margin:0}}
 .calc{background:#fff;border:1px solid var(--bd);border-top:4px solid var(--grn);padding:22px 16px}
 @media(min-width:600px){.calc{padding:22px}}
 .calc h3{margin:0 0 4px;font-size:20px}
@@ -278,27 +281,12 @@ footer img{height:34px;display:block;margin:0 auto 10px}
 
 <section class="sec" id="porque" style="padding-top:8px"><div class="wrap">
   <p class="eyebrow">Economia</p>
-  <h2>Por que assinar <em>o plano?</em></h2>
-  <p class="lead">Faça a conta: quem vem com frequência gasta mais no avulso do que no plano.</p>
-  <div class="porque">
-    <div class="texto">
-      <p>Um corte avulso na VM custa <b>R$ 50</b>. Quem corta a cada 15 dias já gasta <b>R$ 100 por mês</b> só no corte.</p>
-      <div class="exemplo"><b>2 cortes por mês: R$ 100 no avulso</b><span>No Plano Start você paga R$ 89,90, economiza <strong>R$ 10,10</strong> e ainda ganha 8% OFF em produtos e extras.</span></div>
-      <div class="exemplo"><b>1 corte por semana: R$ 200 no avulso</b><span>No Plano Prime você paga R$ 109,90, corta sem limite e economiza <strong>R$ 90,10 por mês</strong>, mais de R$ 1.000 por ano.</span></div>
-      <div class="exemplo"><b>Corte e barba toda semana: R$ 400 no avulso</b><span>No Plano Prime Corte e Barba você paga R$ 179,90 e economiza <strong>R$ 220,10 por mês</strong>.</span></div>
-      <p>Além da economia, você tem agenda liberada, descontos em empresas parceiras e o visual sempre em dia, sem precisar pensar em pagar cada visita.</p>
-    </div>
-    <div class="calc">
-      <h3>Calcule a sua economia</h3>
-      <p class="aj">Escolha o serviço e quantas vezes você vem por mês.</p>
-      <label>SERVIÇO</label>
-      <div class="seg" id="c-serv"><button type="button" data-v="corte" aria-pressed="true">Corte</button><button type="button" data-v="corte_barba" aria-pressed="false">Corte e barba</button><button type="button" data-v="barba" aria-pressed="false">Barba</button></div>
-      <label>VEZES POR MÊS</label>
-      <div class="seg" id="c-vez"><button type="button" data-v="2" aria-pressed="true">2</button><button type="button" data-v="3" aria-pressed="false">3</button><button type="button" data-v="4" aria-pressed="false">4</button><button type="button" data-v="5" aria-pressed="false">5+</button></div>
-      <div class="gasto"><span>Você gasta no avulso</span><b id="c-gasto">R$ 100,00</b></div>
-      <div class="res" id="c-res"></div>
-      <p class="obs">Comparação com os valores avulsos da tabela. O Start vale para até 4 serviços por mês, de segunda a quarta.</p>
-    </div>
+  <h2>Assinante <em>economiza.</em></h2>
+  <p class="lead">Sendo assinante, você paga menos pelo mesmo serviço e ainda ganha descontos.</p>
+  <div class="eco">
+    <div class="exemplo"><b>Paga menos que no avulso</b><span>Um valor fixo por mês, mais em conta do que pagar cada serviço separado.</span></div>
+    <div class="exemplo"><b>Até 10% OFF em produtos e extras</b><span>8% no Start e 10% no Prime e no Black.</span></div>
+    <div class="exemplo"><b>Descontos em empresas parceiras</b><span>A economia continua fora da VM, em todos os planos.</span></div>
   </div>
 </div></section>
 
@@ -308,7 +296,7 @@ footer img{height:34px;display:block;margin:0 auto 10px}
   <p class="lead">Assinar é a forma mais simples de manter o visual em dia e ainda ganhar vantagens.</p>
   <div class="vant">
     <div class="rev"><b>01</b><h4>Benefícios exclusivos</h4><p>Descontos em produtos e serviços extras, agenda liberada e vantagens só de quem é do Club.</p></div>
-    <div class="rev"><b>02</b><h4>Cortes ilimitados nos planos Prime e Black</h4><p>Corte quantas vezes quiser, de segunda a sábado.</p></div>
+    <div class="rev"><b>02</b><h4>Cortes ilimitados<small class="sub4">nos planos Prime e Black</small></h4><p>Corte quantas vezes quiser, de segunda a sábado.</p></div>
     <div class="rev"><b>03</b><h4>Descontos em empresas parceiras</h4><p>Vantagens também fora da VM, válidas em todos os planos.</p></div>
     <div class="rev"><b>04</b><h4>Visual sempre em dia</h4><p>Agenda liberada para manter o corte e a barba em dia todo mês.</p></div>
   </div>
