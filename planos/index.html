@@ -23,8 +23,10 @@
 <meta name="twitter:image" content="https://vm-gestao-two.vercel.app/planos/capa.jpg?v=1">
 <link rel="icon" href="/icon-192.png?v=2">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="preload" href="/fonts/LeagueGothic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/IBMPlexSans-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:LGothic;font-weight:400;font-display:block;src:url(/fonts/LeagueGothic-400.woff2) format('woff2')}
 @font-face{font-family:Plex;font-weight:400;font-display:swap;src:url(/fonts/IBMPlexSans-400.woff2) format('woff2')}
 @font-face{font-family:Plex;font-weight:500;font-display:swap;src:url(/fonts/IBMPlexSans-500.woff2) format('woff2')}
 @font-face{font-family:Plex;font-weight:600;font-display:swap;src:url(/fonts/IBMPlexSans-600.woff2) format('woff2')}
@@ -144,7 +146,7 @@ tr.sep td{background:var(--soft);font-size:11px;font-weight:600;letter-spacing:.
 #abre>*{position:relative}
 #abre.sai{opacity:0;visibility:hidden}
 #abre img{width:190px;height:auto;opacity:0;transform:scale(.55);animation:abreLogo 1s cubic-bezier(.2,.8,.2,1) .1s forwards}
-#abre p{margin:0;max-width:440px;min-height:2.5em;font-size:clamp(22px,6vw,30px);line-height:1.25;font-weight:700;letter-spacing:-.01em}
+#abre p{margin:0;max-width:460px;min-height:2.2em;font-family:LGothic,Plex,sans-serif;font-size:clamp(34px,10vw,48px);line-height:1.05;font-weight:400;letter-spacing:.01em;text-transform:uppercase}
 #abre p em{font-style:normal;color:var(--grn)}
 #abre p .cur{display:inline-block;width:2px;height:1em;background:var(--tx);margin-left:2px;vertical-align:-.12em;animation:pisca .7s steps(1) infinite}
 #abre i{display:block;width:140px;height:3px;background:#E5E5E5;overflow:hidden}
