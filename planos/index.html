@@ -210,6 +210,19 @@ footer img{height:34px;display:block;margin:0 auto 10px}
 .rede{display:flex;justify-content:center;gap:10px;margin-bottom:14px}
 .rede a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;color:var(--tx)}
 .rede svg{width:18px;height:18px}
+/* depoimentos */
+.nota{display:inline-flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--bd);padding:12px 16px;margin-bottom:18px}
+.nota b{font-size:30px;line-height:1}
+.nota .est{color:#F5B400;font-size:18px;letter-spacing:2px}
+.nota small{display:block;color:var(--mut);font-size:13px}
+.dep{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:860px){.dep{grid-template-columns:repeat(3,1fr)}}
+.dep figure{margin:0;background:#fff;border:1px solid var(--bd);border-top:3px solid var(--grn);padding:20px;display:flex;flex-direction:column;gap:12px}
+.dep .est{color:#F5B400;letter-spacing:2px}
+.dep blockquote{margin:0;font-size:15px;line-height:1.55}
+.dep figcaption{margin-top:auto;font-weight:600;font-size:14px}
+.dep figcaption span{display:block;color:var(--mut);font-weight:400;font-size:12.5px}
+.mais-av{display:inline-block;margin-top:14px;font-weight:600}
 /* botão flutuante */
 .flut{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:58px;height:58px;border-radius:50%;background:var(--wa);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.22);text-decoration:none}
 .flut svg{width:30px;height:30px}
@@ -307,6 +320,19 @@ footer img{height:34px;display:block;margin:0 auto 10px}
   <h2>Compare e <em>escolha o seu</em></h2>
   <p class="lead">Tudo o que cada plano oferece, lado a lado.</p>
   <div class="tab-wrap"><table id="comp"></table></div>
+</div></section>
+
+<section class="sec" id="avaliacoes" style="padding-top:8px"><div class="wrap">
+  <p class="eyebrow">Avaliações</p>
+  <h2>Quem vem, <em>recomenda</em></h2>
+  <p class="lead">O que os clientes dizem da VM no Google.</p>
+  <div class="nota"><b>5,0</b><div><span class="est">★★★★★</span><small>187 avaliações no Google</small></div></div>
+  <div class="dep">
+    <figure class="rev"><span class="est">★★★★★</span><blockquote>“A barbearia oferece serviços top, com boa qualidade nos produtos e com um atendimento sensacional da galera. Ambiente super confortável, limpo e climatizado, e os atendimentos seguem os horários marcados.”</blockquote><figcaption>Leonardo S.<span>Avaliação no Google</span></figcaption></figure>
+    <figure class="rev"><span class="est">★★★★★</span><blockquote>“Ambiente incrível e super acolhedor! O corte ficou ótimo. Não é apenas um corte simples, é uma experiência única e maravilhosa!”</blockquote><figcaption>Edson B.<span>Local Guide no Google</span></figcaption></figure>
+    <figure class="rev"><span class="est">★★★★★</span><blockquote>“Ambiente excelente e leve, as atendentes são atenciosas e preparam um ótimo café. Além disso, os cabeleireiros sabem o que estão fazendo.”</blockquote><figcaption>Fabrício A.<span>Avaliação no Google</span></figcaption></figure>
+  </div>
+  <a class="mais-av" target="_blank" rel="noopener" href="https://share.google/UqwLh4tT4ehIcESh0">Ver todas as avaliações no Google →</a>
 </div></section>
 
 <section class="sec" id="duvidas" style="padding-top:8px"><div class="wrap">
