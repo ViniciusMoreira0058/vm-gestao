@@ -47,3 +47,27 @@
   else document.querySelectorAll('.rev').forEach(function(el){el.classList.add('vis')});
 })();
 (function(){var u=(window.VM_PLANOS||{}).assinar;if(u&&/^https:\/\//.test(u))document.querySelectorAll('.js-assinar').forEach(function(a){a.href=u;a.target='_blank';a.rel='noopener'})})();
+(function(){
+  var SERV=[['Corte',50,1],['Barba',50,1],['Limpeza facial',50],['Hidratação cabelo',35],['Hidratação barba',35],['Selagem',115],['Depilação nariz',25],['Depilação orelha',25],['Camuflagem barba',30],['Camuflagem cabelo',35],['Relaxamento',35],['Sobrancelha',20],['Pezinho',15],['Penteado',20]];
+  var ul=document.getElementById('lista-serv');
+  if(ul) ul.innerHTML=SERV.map(function(s){return '<li'+(s[2]?' class="pr"':'')+'><span>'+s[0]+'</span><b>R$ '+s[1]+',00</b></li>'}).join('');
+  var AV={corte:50,corte_barba:100,barba:50};
+  var PL=[['START',{corte:89.9,corte_barba:159.9,barba:109.9},4],['PRIME',{corte:109.9,corte_barba:179.9,barba:125.9},99],['BLACK',{corte:149.9,corte_barba:259.9,barba:159.9},99]];
+  var serv='corte',vez=2;
+  function brl(v){return 'R$ '+v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
+  function calc(){
+    var g=AV[serv]*vez; document.getElementById('c-gasto').textContent=brl(g)+(vez>=5?'+':'');
+    var linhas=PL.map(function(p){var pr=p[1][serv],ok=vez<=p[2];return {n:p[0],pr:pr,ok:ok,ec:g-pr}});
+    var best=null; linhas.forEach(function(l){if(l.ok&&l.ec>0&&(!best||l.ec>best.ec))best=l});
+    document.getElementById('c-res').innerHTML=linhas.map(function(l){
+      var e;
+      if(!l.ok) e='<span class="e neg">até 4 por mês</span>';
+      else if(l.ec>0) e='<span class="e">economiza '+brl(l.ec)+'</span>';
+      else { var n=Math.floor(l.pr/AV[serv])+1; e='<span class="e neg">compensa a partir de '+n+'x</span>'; }
+      return '<div'+(l===best?' class="melhor"':'')+'><span class="n">'+l.n+'</span><span class="v">'+brl(l.pr)+'/mês</span>'+e+'</div>';
+    }).join('');
+  }
+  function seg(id,fn){var el=document.getElementById(id);if(!el)return;el.querySelectorAll('button').forEach(function(b){b.onclick=function(){el.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});fn(b.dataset.v);calc()}})}
+  seg('c-serv',function(v){serv=v}); seg('c-vez',function(v){vez=+v});
+  if(document.getElementById('c-res')) calc();
+})();
