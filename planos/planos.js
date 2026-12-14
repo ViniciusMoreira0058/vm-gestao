@@ -9,7 +9,7 @@
     {id:'prime',nome:'Prime',frase:'Mais liberdade para cortar quando quiser e + vantagens do Club!',selo:'O MAIS VENDIDO',
      preco:{corte:'109,90',corte_barba:'179,90',barba:'125,90'},
      ben:[[1,'Agenda liberada semanalmente'],[1,'Serviços ilimitados'],[1,'Dias disponíveis: segunda a sábado'],[0,'Agendamentos simultâneos'],[0,'Descontos exclusivos cliente Black'],[1,'10% OFF em produtos'],[1,'10% OFF em serviços extras'],[1,'Descontos em empresas parceiras']]},
-    {id:'black',nome:'Black',frase:'A experiência máxima da VM com exclusividade e prioridade!',selo:'PRA QUEM QUER ACESSO TOTAL',
+    {id:'black',nome:'Black',frase:'A experiência máxima da VM com exclusividade e prioridade!',selo:'PRA QUEM GOSTA DE ACESSO',
      preco:{corte:'149,90',corte_barba:'259,90',barba:'159,90'},
      ben:[[1,'Agenda liberada o mês todo'],[1,'Serviços ilimitados'],[1,'Dias disponíveis: segunda a sábado'],[1,'Agendamentos simultâneos'],[1,'Descontos exclusivos cliente Black'],[1,'10% OFF em produtos'],[1,'10% OFF em serviços extras'],[1,'Descontos em empresas parceiras'],[1,'Plano exclusivo']]}
   ];
