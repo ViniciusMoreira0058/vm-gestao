@@ -62,9 +62,9 @@
     document.getElementById('c-res').innerHTML=linhas.map(function(l){
       var e;
       if(!l.ok) e='<span class="e neg">até 4 por mês</span>';
-      else if(l.ec>0) e='<span class="e">economiza '+brl(l.ec)+'</span>';
-      else { var n=Math.floor(l.pr/AV[serv])+1; e='<span class="e neg">compensa a partir de '+n+'x</span>'; }
-      return '<div'+(l===best?' class="melhor"':'')+'><span class="n">'+l.n+'</span><span class="v">'+brl(l.pr)+'/mês</span>'+e+'</div>';
+      else if(l.ec>0) e='<span class="e"><small>ECONOMIZA</small>'+brl(l.ec)+'</span>';
+      else { var n=Math.floor(l.pr/AV[serv])+1; e='<span class="e neg">vale a partir de '+n+'x</span>'; }
+      return '<div'+(l===best?' class="melhor"':'')+'><span><span class="n">'+l.n+'</span><span class="v">'+brl(l.pr)+'/mês</span></span>'+e+'</div>';
     }).join('');
   }
   function seg(id,fn){var el=document.getElementById(id);if(!el)return;el.querySelectorAll('button').forEach(function(b){b.onclick=function(){el.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});fn(b.dataset.v);calc()}})}
