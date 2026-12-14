@@ -71,3 +71,15 @@
   seg('c-serv',function(v){serv=v}); seg('c-vez',function(v){vez=+v});
   if(document.getElementById('c-res')) calc();
 })();
+(function(){
+  var pp=document.getElementById('painel-planos'),ps=document.getElementById('painel-servicos');
+  if(!pp||!ps)return;
+  function abrir(q,rolar){
+    var sv=q==='servicos'; pp.hidden=sv; ps.hidden=!sv;
+    document.querySelectorAll('.abas a').forEach(function(a){a.classList.toggle('on',a.dataset.aba===q);a.setAttribute('aria-selected',a.dataset.aba===q)});
+    if(rolar)document.getElementById('planos').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  document.querySelectorAll('[data-aba]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();abrir(a.dataset.aba,true)})});
+  document.querySelectorAll('a[href="#planos"]:not([data-aba])').forEach(function(a){a.addEventListener('click',function(){abrir('planos',false)})});
+  if(location.hash==='#servicos')abrir('servicos',true);
+})();
