@@ -143,6 +143,86 @@ tr.sep td{background:var(--soft);font-size:11px;font-weight:600;letter-spacing:.
 .cta p{margin:6px 0 0;color:#A3A3A3}
 footer{position:relative;z-index:1;text-align:center;color:var(--mut);font-size:12px;padding:26px 16px calc(96px + env(safe-area-inset-bottom))}
 footer img{height:34px;display:block;margin:0 auto 10px}
+/* serviços e economia */
+.nav{display:flex;gap:18px;align-items:center}
+.nav a.l{display:none;text-decoration:none;font-size:14px;font-weight:600;color:var(--mut)}
+@media(min-width:700px){.nav a.l{display:inline}}
+.serv{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:860px){.serv{grid-template-columns:1.1fr .9fr;align-items:start}}
+.lista{background:#fff;border:1px solid var(--bd);border-top:4px solid var(--tx)}
+.lista h3{margin:0;padding:16px 20px 12px;font-size:13px;letter-spacing:.08em;color:var(--mut);display:flex;justify-content:space-between;border-bottom:1px solid var(--bd)}
+.lista ul{list-style:none;margin:0;padding:0}
+.lista li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 20px;border-bottom:1px solid var(--bd);font-size:15px}
+.lista li:last-child{border-bottom:0}
+.lista li:nth-child(even){background:#FAFAFA}
+.lista li b{white-space:nowrap}
+.lista li.pr{font-weight:600}
+.lista li.pr span::after{content:"principal";margin-left:8px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;background:var(--soft);border:1px solid var(--bd);padding:1px 6px;color:var(--mut);font-weight:600;vertical-align:middle}
+.dica{position:sticky;top:80px;background:var(--tx);color:#fff;border-top:4px solid var(--grn);padding:22px}
+.dica h3{margin:0 0 8px;font-size:20px}
+.dica p{margin:0 0 14px;color:#C9C9C9;font-size:15px}
+.dica .btn{width:100%}
+.porque{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:860px){.porque{grid-template-columns:1fr 1fr;align-items:start}}
+.texto p{margin:0 0 14px;font-size:16.5px;line-height:1.6}
+.texto p strong{color:var(--grn)}
+.exemplo{background:#fff;border:1px solid var(--bd);border-left:4px solid var(--grn);padding:14px 16px;margin:0 0 12px}
+.exemplo b{display:block;font-size:15px}
+.exemplo span{color:var(--mut);font-size:14.5px}
+.calc{background:#fff;border:1px solid var(--bd);border-top:4px solid var(--grn);padding:22px 16px}
+@media(min-width:600px){.calc{padding:22px}}
+.calc h3{margin:0 0 4px;font-size:20px}
+.calc .aj{margin:0 0 16px;color:var(--mut);font-size:14px}
+.calc label{display:block;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--mut);margin:0 0 6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--tx);border-radius:4px;overflow:hidden;margin-bottom:14px}
+.seg button{border:0;background:#fff;font:600 14px Plex,sans-serif;padding:10px 6px;cursor:pointer;color:var(--tx)}
+.seg button[aria-pressed=true]{background:var(--tx);color:#fff}
+.gasto{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);margin-bottom:12px}
+.gasto span{color:var(--mut);font-size:14px}.gasto b{font-size:24px}
+.res{display:grid;gap:8px}
+.res div{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--bd);background:#FAFAFA}
+.res div.melhor{border-color:var(--grn);background:#F0FAF5}
+.res .n{font-weight:700;font-size:14px;letter-spacing:.04em}
+.res .v{display:block;color:var(--mut);font-size:13px}
+.res .e{font-weight:700;color:var(--grn);text-align:right;font-size:15px;white-space:nowrap}
+.res .e small{display:block;font-size:11px;font-weight:600;color:var(--mut);letter-spacing:.04em}
+.res .e.neg{color:var(--mut);font-weight:500;font-size:13px}
+.calc .obs{margin:12px 0 0;font-size:12.5px;color:var(--mut)}
+/* faq e local */
+.faq{display:grid;gap:10px;max-width:820px}
+.faq details{background:#fff;border:1px solid var(--bd);border-left:4px solid var(--tx)}
+.faq details[open]{border-left-color:var(--grn)}
+.faq summary{cursor:pointer;list-style:none;padding:16px 18px;font-weight:600;font-size:16px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:22px;line-height:1;color:var(--grn);font-weight:500}
+.faq details[open] summary::after{content:"–"}
+.faq details p{margin:0;padding:0 18px 16px;color:var(--mut);font-size:15px}
+.faq details p b{color:var(--tx)}
+.local{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:860px){.local{grid-template-columns:.9fr 1.1fr;align-items:stretch}}
+.end{background:var(--tx);color:#fff;border-top:4px solid var(--grn);padding:24px;display:flex;flex-direction:column;gap:14px}
+.end h3{margin:0;font-size:22px;line-height:1.2}
+.end p{margin:0;color:#C9C9C9}
+.end .acoes{margin-top:auto}
+.b-ig{background:#fff;color:var(--tx)}
+.mapa{min-height:300px;border:1px solid var(--bd);background:#eee}
+.mapa iframe{display:block;width:100%;height:100%;min-height:300px;border:0;filter:grayscale(.3)}
+.rede{display:flex;justify-content:center;gap:10px;margin-bottom:14px}
+.rede a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;color:var(--tx)}
+.rede svg{width:18px;height:18px}
+/* depoimentos */
+.nota{display:inline-flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--bd);padding:12px 16px;margin-bottom:18px}
+.nota b{font-size:30px;line-height:1}
+.nota .est{color:#F5B400;font-size:18px;letter-spacing:2px}
+.nota small{display:block;color:var(--mut);font-size:13px}
+.dep{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:860px){.dep{grid-template-columns:repeat(3,1fr)}}
+.dep figure{margin:0;background:#fff;border:1px solid var(--bd);border-top:3px solid var(--grn);padding:20px;display:flex;flex-direction:column;gap:12px}
+.dep .est{color:#F5B400;letter-spacing:2px}
+.dep blockquote{margin:0;font-size:15px;line-height:1.55}
+.dep figcaption{margin-top:auto;font-weight:600;font-size:14px}
+.dep figcaption span{display:block;color:var(--mut);font-weight:400;font-size:12.5px}
+.mais-av{display:inline-block;margin-top:14px;font-weight:600}
 /* botão flutuante */
 .flut{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:58px;height:58px;border-radius:50%;background:var(--wa);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.22);text-decoration:none}
 .flut svg{width:30px;height:30px}
@@ -154,7 +234,7 @@ footer img{height:34px;display:block;margin:0 auto 10px}
 <body>
 <header class="topo"><div class="wrap">
   <img src="/logo-preto.png" alt="VM BARBEARIA">
-  <a class="btn b-pre" href="#planos">Ver planos</a>
+  <nav class="nav"><a class="l" href="#planos">Planos</a><a class="l" href="#servicos">Serviços</a><a class="l" href="#porque">Por que assinar</a><a class="l" href="#duvidas">Dúvidas</a><a class="btn b-pre" href="#planos">Ver planos</a></nav>
 </div></header>
 
 <section class="hero">
@@ -182,6 +262,42 @@ footer img{height:34px;display:block;margin:0 auto 10px}
   <div class="cards" id="cards"></div>
 </div></section>
 
+<section class="sec" id="servicos" style="padding-top:8px"><div class="wrap">
+  <p class="eyebrow">Serviços</p>
+  <h2>Serviços e <em>valores</em></h2>
+  <p class="lead">Valores avulsos de cada serviço da VM.</p>
+  <div class="serv">
+    <div class="lista"><h3><span>SERVIÇO</span><span>VALOR</span></h3><ul id="lista-serv"></ul></div>
+    <div class="dica"><h3>Assinante paga menos</h3><p>Quem é do VM Club tem de 8% a 10% OFF nos serviços extras, como limpeza facial, hidratação e selagem, e também em produtos.</p><a class="btn b-grn" href="#porque">Ver quanto eu economizo</a></div>
+  </div>
+</div></section>
+
+<section class="sec" id="porque" style="padding-top:8px"><div class="wrap">
+  <p class="eyebrow">Economia</p>
+  <h2>Por que assinar <em>o plano?</em></h2>
+  <p class="lead">Faça a conta: quem vem com frequência gasta mais no avulso do que no plano.</p>
+  <div class="porque">
+    <div class="texto">
+      <p>Um corte avulso na VM custa <b>R$ 50</b>. Quem corta a cada 15 dias já gasta <b>R$ 100 por mês</b> só no corte.</p>
+      <div class="exemplo"><b>2 cortes por mês: R$ 100 no avulso</b><span>No Plano Start você paga R$ 89,90, economiza <strong>R$ 10,10</strong> e ainda ganha 8% OFF em produtos e extras.</span></div>
+      <div class="exemplo"><b>1 corte por semana: R$ 200 no avulso</b><span>No Plano Prime você paga R$ 109,90, corta sem limite e economiza <strong>R$ 90,10 por mês</strong>, mais de R$ 1.000 por ano.</span></div>
+      <div class="exemplo"><b>Corte e barba toda semana: R$ 400 no avulso</b><span>No Plano Prime Corte e Barba você paga R$ 179,90 e economiza <strong>R$ 220,10 por mês</strong>.</span></div>
+      <p>Além da economia, você tem agenda liberada, descontos em empresas parceiras e o visual sempre em dia, sem precisar pensar em pagar cada visita.</p>
+    </div>
+    <div class="calc">
+      <h3>Calcule a sua economia</h3>
+      <p class="aj">Escolha o serviço e quantas vezes você vem por mês.</p>
+      <label>SERVIÇO</label>
+      <div class="seg" id="c-serv"><button type="button" data-v="corte" aria-pressed="true">Corte</button><button type="button" data-v="corte_barba" aria-pressed="false">Corte e barba</button><button type="button" data-v="barba" aria-pressed="false">Barba</button></div>
+      <label>VEZES POR MÊS</label>
+      <div class="seg" id="c-vez"><button type="button" data-v="2" aria-pressed="true">2</button><button type="button" data-v="3" aria-pressed="false">3</button><button type="button" data-v="4" aria-pressed="false">4</button><button type="button" data-v="5" aria-pressed="false">5+</button></div>
+      <div class="gasto"><span>Você gasta no avulso</span><b id="c-gasto">R$ 100,00</b></div>
+      <div class="res" id="c-res"></div>
+      <p class="obs">Comparação com os valores avulsos da tabela. O Start vale para até 4 serviços por mês, de segunda a quarta.</p>
+    </div>
+  </div>
+</div></section>
+
 <section class="sec" style="padding-top:8px"><div class="wrap">
   <p class="eyebrow">O Club</p>
   <h2>Por que ser <em>VM Club?</em></h2>
@@ -206,6 +322,46 @@ footer img{height:34px;display:block;margin:0 auto 10px}
   <div class="tab-wrap"><table id="comp"></table></div>
 </div></section>
 
+<section class="sec" id="avaliacoes" style="padding-top:8px"><div class="wrap">
+  <p class="eyebrow">Avaliações</p>
+  <h2>Quem vem, <em>recomenda</em></h2>
+  <p class="lead">O que os clientes dizem da VM no Google.</p>
+  <div class="nota"><b>5,0</b><div><span class="est">★★★★★</span><small>187 avaliações no Google</small></div></div>
+  <div class="dep">
+    <figure class="rev"><span class="est">★★★★★</span><blockquote>“A barbearia oferece serviços top, com boa qualidade nos produtos e com um atendimento sensacional da galera. Ambiente super confortável, limpo e climatizado, e os atendimentos seguem os horários marcados.”</blockquote><figcaption>Leonardo S.<span>Avaliação no Google</span></figcaption></figure>
+    <figure class="rev"><span class="est">★★★★★</span><blockquote>“Ambiente incrível e super acolhedor! O corte ficou ótimo. Não é apenas um corte simples, é uma experiência única e maravilhosa!”</blockquote><figcaption>Edson B.<span>Local Guide no Google</span></figcaption></figure>
+    <figure class="rev"><span class="est">★★★★★</span><blockquote>“Ambiente excelente e leve, as atendentes são atenciosas e preparam um ótimo café. Além disso, os cabeleireiros sabem o que estão fazendo.”</blockquote><figcaption>Fabrício A.<span>Avaliação no Google</span></figcaption></figure>
+  </div>
+  <a class="mais-av" target="_blank" rel="noopener" href="https://share.google/UqwLh4tT4ehIcESh0">Ver todas as avaliações no Google →</a>
+</div></section>
+
+<section class="sec" id="duvidas" style="padding-top:8px"><div class="wrap">
+  <p class="eyebrow">Dúvidas</p>
+  <h2>Perguntas <em>frequentes</em></h2>
+  <p class="lead">Tudo o que você precisa saber antes de assinar.</p>
+  <div class="faq">
+    <details open><summary>Como é feita a cobrança?</summary><p>Exclusivamente no <b>cartão de crédito recorrente</b>: todo mês o valor do plano é debitado no cartão. Nos planos não aceitamos Pix nem outra forma de pagamento.</p></details>
+    <details><summary>Tem fidelidade?</summary><p><b>Não.</b> Os planos são mensais e você pode cancelar quando quiser, desde que avise antes da cobrança do mês atual.</p></details>
+    <details><summary>Como faço para cancelar?</summary><p>O cancelamento é feito pela <b>recepção da barbearia</b>.</p></details>
+    <details><summary>Dá para trocar de plano?</summary><p><b>Sim.</b> Você pode trocar de plano quando quiser.</p></details>
+    <details><summary>E se eu faltar?</summary><p>Pedimos que avise com <b>1 hora de antecedência</b>. Se faltar sem avisar, fica <b>12 horas sem conseguir agendar</b> o próximo horário.</p></details>
+  </div>
+</div></section>
+
+<section class="sec" id="local" style="padding-top:8px"><div class="wrap">
+  <p class="eyebrow">Onde estamos</p>
+  <h2>Venha conhecer <em>a VM</em></h2>
+  <p class="lead">De segunda a sábado, em Franca/SP.</p>
+  <div class="local">
+    <div class="end">
+      <h3>Avenida Adhemar Pereira de Barros, 2051</h3>
+      <p>Brasilândia · Franca/SP</p>
+      <div class="acoes"><a class="btn b-grn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=VM+Barbearia+Avenida+Adhemar+Pereira+de+Barros+2051+Franca+SP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Abrir no mapa</a><a class="btn b-ig" target="_blank" rel="noopener" href="https://www.instagram.com/vmbarbearia_/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@vmbarbearia_</a></div>
+    </div>
+    <div class="mapa"><iframe loading="lazy" title="Mapa da VM BARBEARIA" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=Avenida%20Adhemar%20Pereira%20de%20Barros%202051%2C%20Franca%20SP&amp;z=16&amp;output=embed"></iframe></div>
+  </div>
+</div></section>
+
 <section class="sec" style="padding-top:8px"><div class="wrap">
   <div class="cta rev">
     <div><h2>Pronto para fazer parte do <em style="font-style:normal;color:var(--grn)">VM Club?</em></h2><p>Assine agora ou chame a gente no WhatsApp. A equipe ajuda você a escolher o plano ideal.</p></div>
@@ -213,11 +369,11 @@ footer img{height:34px;display:block;margin:0 auto 10px}
   </div>
 </div></section>
 
-<footer><img src="/logo-preto.png" alt="VM BARBEARIA">VM BARBEARIA · CNPJ 46.867.713/0001-58<br>Valores "a partir de", por mês. Condições na recepção.</footer>
+<footer><img src="/logo-preto.png" alt="VM BARBEARIA"><div class="rede"><a target="_blank" rel="noopener" href="https://www.instagram.com/vmbarbearia_/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@vmbarbearia_</a></div>Av. Adhemar Pereira de Barros, 2051 · Brasilândia · Franca/SP<br>VM BARBEARIA · CNPJ 46.867.713/0001-58<br>Valores "a partir de", por mês. Condições na recepção.</footer>
 <a class="flut js-wa" data-msg="Olá! Vi os planos do VM Club e quero saber mais." href="#" aria-label="Falar no WhatsApp"><svg viewBox="0 0 24 24" fill="#fff"><use href="#i-wa"/></svg></a>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-wa" viewBox="0 0 24 24"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.93.95-3.48-.22-.36a9.42 9.42 0 0 1-1.44-5.02c0-5.2 4.23-9.43 9.44-9.43a9.37 9.37 0 0 1 9.43 9.44c0 5.2-4.24 9.43-9.44 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.7C5.79.7.7 5.79.7 12.04c0 2 .52 3.95 1.52 5.67L.6 23.3l5.73-1.5a11.32 11.32 0 0 0 5.71 1.46h.01c6.25 0 11.34-5.09 11.34-11.35 0-3.03-1.18-5.88-3.31-8.02z"/></symbol></svg>
-<script src="/planos/config-planos.js?v=1"></script>
-<script src="/planos/planos.js?v=1"></script>
+<script src="/planos/config-planos.js?v=3"></script>
+<script src="/planos/planos.js?v=3"></script>
 </body>
 </html>
