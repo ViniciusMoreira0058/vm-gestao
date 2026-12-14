@@ -137,6 +137,18 @@ tr.sep td{background:var(--soft);font-size:11px;font-weight:600;letter-spacing:.
 .ok,.x{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:middle}
 .ok{background:var(--grn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/12px no-repeat}
 .x{background:#D4D4D4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center/10px no-repeat}
+@media(max-width:699px){table{min-width:0;font-size:12.5px;table-layout:fixed}th,td{padding:10px 4px}th:first-child,td:first-child{width:36%;padding-left:10px}thead th{font-size:11px;letter-spacing:.03em}tr.sep td{padding:7px 10px;font-size:10px}td.g{font-size:12px}.ok,.x{width:16px;height:16px;background-size:10px}}
+/* carregamento */
+#abre{position:fixed;inset:0;z-index:100;background:#0A0A0A;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:30px;text-align:center;transition:opacity .6s,visibility .6s}
+#abre.sai{opacity:0;visibility:hidden}
+#abre img{width:170px;height:auto;opacity:0;animation:abreIn .7s .1s forwards}
+#abre p{margin:0;max-width:420px;font-size:clamp(22px,6vw,30px);line-height:1.2;font-weight:700;letter-spacing:-.01em;opacity:0;animation:abreIn .8s .5s forwards}
+#abre p em{font-style:normal;color:#5BD49A}
+#abre i{display:block;width:120px;height:3px;background:#2A2A2A;overflow:hidden;position:relative;opacity:0;animation:abreIn .5s .8s forwards}
+#abre i::after{content:"";position:absolute;inset:0;background:var(--grn);transform:translateX(-100%);animation:barra 1.6s .8s ease-in-out forwards}
+@keyframes abreIn{to{opacity:1}}
+@keyframes barra{to{transform:none}}
+@media(prefers-reduced-motion:reduce){#abre *{animation:none!important;opacity:1!important}}
 /* CTA final */
 .cta{background:var(--tx);color:#fff;border-left:5px solid var(--grn);padding:34px 26px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
 .cta h2{margin:0;font-size:clamp(26px,5vw,34px);line-height:1.1}
@@ -244,6 +256,8 @@ footer img{height:34px;display:block;margin:0 auto 10px}
 </style>
 </head>
 <body>
+<div id="abre" aria-hidden="true"><img src="/planos/logo-branco.png" alt=""><p>Faça parte do VM Club e conheça a <em>sua melhor versão.</em></p><i></i></div>
+<script>(function(){var t0=Date.now(),a=document.getElementById('abre');function fim(){setTimeout(function(){a.classList.add('sai');setTimeout(function(){a.remove()},700)},Math.max(0,2400-(Date.now()-t0)))}if(document.readyState==='complete')fim();else window.addEventListener('load',fim);setTimeout(function(){a.classList.add('sai')},5000)})();</script>
 <header class="topo"><div class="wrap">
   <img src="/logo-preto.png" alt="VM BARBEARIA">
   <nav class="nav"><a class="l" href="#planos">Planos</a><a class="l" href="#servicos" data-aba="servicos">Serviços</a><a class="l" href="#porque">Por que assinar</a><a class="l" href="#duvidas">Dúvidas</a><a class="btn b-pre" href="#planos">Ver planos</a></nav>
