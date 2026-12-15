@@ -220,7 +220,7 @@ function tabs(){
   add('ausentes', 'Clientes ausentes', 0);
   add('possiveis', 'Possíveis assinantes', 0);
   add(['vmclub','indicacoes'], 'VM Club', assin.filter(a => /atras/i.test(a.status)).length + (indOk ? indic.filter(i => i.status === 'Veio').length : 0));
-  if(admin()) add('site', 'Site dos planos', 0);
+  if(admin()) add('site', 'Site e links', 0);
   G('Dia a dia');
   if(gestao()) add('agenda', 'Agenda', 0);
   const r = gestao() && rotinaOk && tarefas.length ? resumoDia(hoje()) : null; add('rotina', 'Rotina da recepção', r ? r.total - r.feitas : 0);
@@ -3706,7 +3706,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', formularios: 'Todos os formulários', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site dos planos', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', formularios: 'Todos os formulários', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
@@ -6414,8 +6414,8 @@ async function iniciar(){
 }
 
 // ===== Site dos planos (contador de visitas e cliques da landing /p) — só dono e admin =====
-let siteP = '7', siteRes = null, siteCarr = false, siteErr = '';
-const SITE_URL = 'https://vm-gestao-two.vercel.app/p';
+let siteP = '7', sitePg = 'planos', siteRes = null, siteCarr = false, siteErr = '';
+const SITE_URL = 'https://vm-gestao-two.vercel.app/p', SITE_LINKS = 'https://vm-gestao-two.vercel.app/links';
 function sitePer(){ const h = hoje(), d = new Date(h + 'T12:00');
   if(siteP === 'hoje') return [h, h];
   if(siteP === 'mes') return [h.slice(0, 8) + '01', h];
@@ -6423,16 +6423,18 @@ function sitePer(){ const h = hoje(), d = new Date(h + 'T12:00');
   const n = +siteP || 7; d.setDate(d.getDate() - (n - 1)); return [iso(d), h]; }
 async function siteCarregar(){
   if(siteCarr) return; siteCarr = true; siteErr = '';
-  const [a, b] = sitePer(), r = await sb.rpc('site_resumo', { ini: a, fim: b });
+  const [a, b] = sitePer(), r = await sb.rpc('site_resumo', { ini: a, fim: b, pg: sitePg });
   siteCarr = false;
   if(r.error){ siteRes = null; siteErr = /site_resumo|function|schema cache/i.test(r.error.message || '') ? 'sql' : (r.error.message || 'erro'); }
   else siteRes = r.data || {};
   if(tab === 'site') render();
 }
 function viewSite(){
-  const cab = `<div class="hd"><div><p class="eyebrow">Só dono e admin</p><h1>Site dos <em>planos</em></h1></div></div>${brush}`;
+  const cab = `<div class="hd"><div><p class="eyebrow">Só dono e admin</p><h1>Site e <em>links</em></h1></div></div>${brush}`;
   const per = [['hoje','Hoje'],['7','7 dias'],['30','30 dias'],['mes','Este mês'],['mesant','Mês passado']];
-  const topo = `<div class="pf-acts pf-topo"><a class="btn pr" href="${SITE_URL}" target="_blank" rel="noopener">Abrir o site</a><button type="button" class="btn t" data-sitecopia="ig">Copiar link do Instagram</button><button type="button" class="btn t" data-sitecopia="wa">Copiar link do WhatsApp</button></div>
+  const LK = sitePg === 'links';
+  const topo = `<div class="pf-chips">${[['planos','Site dos planos'],['links','Links da bio']].map(([k, n]) => `<button type="button" data-sitepg="${k}" aria-pressed="${sitePg === k}">${n}</button>`).join('')}</div>
+    <div class="pf-acts pf-topo"><a class="btn pr" href="${LK ? SITE_LINKS : SITE_URL}" target="_blank" rel="noopener">Abrir ${LK ? 'a página de links' : 'o site'}</a>${LK ? `<button type="button" class="btn t" data-sitecopia="bio">Copiar link da bio</button>` : `<button type="button" class="btn t" data-sitecopia="ig">Copiar link do Instagram</button><button type="button" class="btn t" data-sitecopia="wa">Copiar link do WhatsApp</button>`}</div>
     <div class="pf-chips">${per.map(([k, n]) => `<button type="button" data-sitep="${k}" aria-pressed="${siteP === k}">${n}</button>`).join('')}</div>`;
   if(siteErr === 'sql') return cab + topo + `<div class="empty">Falta preparar o contador no banco.<br>Rode o arquivo <b>schema-site-planos.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
   if(siteErr) return cab + topo + `<div class="empty">Não consegui ler os números agora (${esc(siteErr)}).</div>`;
@@ -6442,14 +6444,15 @@ function viewSite(){
   const pess = (t) => { const m = ev.filter(x => x.tipo === t); return m.length ? Math.max(...m.map(x => x.p || 0)) : 0; };
   const visitas = soma('visita'), pessoas = R.pessoas || 0, viu = pess('viu_planos'), ass = soma('assinar'), wa = soma('whatsapp');
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
-  const kp = [[visitas, 'visitas', 'vezes que o site foi aberto'], [pessoas, 'pessoas', 'aparelhos diferentes'], [viu, 'viram os planos', pct(viu, pessoas) + ' das pessoas'], [ass, 'cliques em Assinar', pct(ass, pessoas) + ' sobre as pessoas'], [wa, 'cliques no WhatsApp', 'todos os botões']];
+  const kpL = [[visitas, 'visitas', 'vezes que a página foi aberta'], [pessoas, 'pessoas', 'aparelhos diferentes'], [soma('agendar'), 'cliques em Agendar', pct(soma('agendar'), pessoas) + ' sobre as pessoas'], [soma('planos'), 'foram ver o VM Club', pct(soma('planos'), pessoas) + ' sobre as pessoas'], [wa, 'cliques no WhatsApp', '']];
+  const kp = LK ? kpL : [[visitas, 'visitas', 'vezes que o site foi aberto'], [pessoas, 'pessoas', 'aparelhos diferentes'], [viu, 'viram os planos', pct(viu, pessoas) + ' das pessoas'], [ass, 'cliques em Assinar', pct(ass, pessoas) + ' sobre as pessoas'], [wa, 'cliques no WhatsApp', 'todos os botões']];
   const mx = Math.max(1, ...dias.map(d => d.visitas || 0));
   const barras = dias.length ? `<div class="site-bars">${dias.map(d => `<div title="${esc(fmtData(d.dia))}: ${d.visitas} visitas, ${d.pessoas} pessoas"><i style="height:${Math.max(3, Math.round((d.visitas || 0) / mx * 100))}%"></i><b>${d.visitas || 0}</b><small>${esc(String(d.dia).slice(8, 10))}/${esc(String(d.dia).slice(5, 7))}</small></div>`).join('')}</div>` : '';
   const PL = { start: 'Start', prime: 'Prime', black: 'Black' }, TP = { corte: 'Corte', corte_barba: 'Corte e barba', barba: 'Barba' };
   const planos = {}; for(const x of ev.filter(x => x.tipo === 'assinar' && x.detalhe !== 'final')){ const [p, t] = String(x.detalhe).split(':'); const k = (PL[p] || p) + (t ? ' · ' + (TP[t] || t) : ''); planos[k] = (planos[k] || 0) + x.n; }
   const fin = soma('assinar', d => d === 'final'); if(fin) planos['Botão do fim da página'] = fin;
-  const NOME = { servicos: 'Abriu a aba Serviços', instagram: 'Instagram', mapa: 'Abrir no mapa', avaliacoes: 'Avaliações do Google', galeria: 'Abriu foto da galeria', tipo: 'Trocou Corte / Corte e barba / Barba' };
-  const outros = Object.keys(NOME).map(k => [NOME[k], soma(k)]).filter(x => x[1]);
+  const NOME = { agendar: 'Agendar horário', planos: 'Conheça o VM Club', whatsapp: 'Falar no WhatsApp', servicos: 'Abriu a aba Serviços', instagram: 'Instagram', mapa: 'Abrir no mapa', avaliacoes: 'Avaliações do Google', galeria: 'Abriu foto da galeria', tipo: 'Trocou Corte / Corte e barba / Barba' };
+  const outros = Object.keys(NOME).filter(k => LK || (k !== 'agendar' && k !== 'planos' && k !== 'whatsapp')).map(k => [NOME[k], soma(k)]).filter(x => x[1]);
   const WAN = { topo: 'Topo da página', final: 'Fim da página', flutuante: 'Botão verde flutuante' };
   const was = {}; for(const x of ev.filter(x => x.tipo === 'whatsapp')){ const k = WAN[x.detalhe] || (/^plano /.test(x.detalhe) ? 'Dúvida no plano ' + (PL[x.detalhe.slice(6)] || x.detalhe.slice(6)) : x.detalhe); was[k] = (was[k] || 0) + x.n; }
   const ORI = { direto: 'Link direto (WhatsApp, digitado)', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', google: 'Google', status: 'Status do WhatsApp', outro: 'Outros sites' };
@@ -6458,16 +6461,16 @@ function viewSite(){
   const duv = ev.filter(x => x.tipo === 'duvida').reduce((s, x) => s + x.n, 0);
   return cab + topo + `<div class="kpis">${kp.map(([v, t, s2]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s2}</small></div>`).join('')}</div>
     ${barras ? `<h3 class="site-h">Visitas por dia</h3>${barras}` : ''}
-    ${lista('Cliques em Assinar agora', Object.entries(planos))}
-    ${lista('Cliques no WhatsApp', Object.entries(was))}
+    ${LK ? lista('Cliques em cada botão', outros) : lista('Cliques em Assinar agora', Object.entries(planos)) + lista('Cliques no WhatsApp', Object.entries(was))}
     ${lista('De onde as pessoas vieram', ori)}
-    ${lista('Outros cliques', outros.concat(duv ? [['Abriu uma dúvida do FAQ', duv]] : []))}
+    ${LK ? '' : lista('Outros cliques', outros.concat(duv ? [['Abriu uma dúvida do FAQ', duv]] : []))}
     <p class="count">Não guarda nome, telefone nem IP de ninguém. "Pessoas" conta aparelhos diferentes. Para saber de onde veio, use os links copiados acima no Instagram e no WhatsApp. Abra o site uma vez com <b>?teste=1</b> no fim do link para os seus testes não contarem nesse aparelho.</p>`;
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-sitep],[data-sitecopia]'); if(!t) return;
+  const t = e.target.closest('[data-sitep],[data-sitepg],[data-sitecopia]'); if(!t) return;
+  if(t.dataset.sitepg){ sitePg = t.dataset.sitepg; siteRes = null; siteErr = ''; render(); return; }
   if(t.dataset.sitep){ siteP = t.dataset.sitep; siteRes = null; siteErr = ''; render(); return; }
-  const u = SITE_URL + '?o=' + t.dataset.sitecopia;
+  const u = t.dataset.sitecopia === 'bio' ? SITE_LINKS : SITE_URL + '?o=' + t.dataset.sitecopia;
   try{ await navigator.clipboard.writeText(u); toast('Link copiado: ' + u); }catch(x){ prompt('Copie o link:', u); }
 });
 sb.auth.onAuthStateChange(ev => { if(ev==='PASSWORD_RECOVERY'){ recuperando = true; telaNovaSenha(); return; } if(ev==='SIGNED_IN' || ev==='SIGNED_OUT') setTimeout(iniciar, 0); });

@@ -9,28 +9,34 @@ create table if not exists public.site_eventos (
   visitante text not null,
   tipo text not null,
   detalhe text not null default '',
-  origem text not null default ''
+  origem text not null default '',
+  pagina text not null default 'planos'
 );
+alter table public.site_eventos add column if not exists pagina text not null default 'planos';
 create index if not exists site_eventos_dia_idx on public.site_eventos(criado_em);
 create index if not exists site_eventos_vis_idx on public.site_eventos(visitante, criado_em);
 alter table public.site_eventos enable row level security;
 drop policy if exists se_ver on public.site_eventos;
 create policy se_ver on public.site_eventos for select using (exists(select 1 from public.perfis where id = auth.uid() and aprovado and papel in ('dono','admin')));
 
-create or replace function public.site_evento(v text, t text, d text default '', o text default '')
+drop function if exists public.site_evento(text,text,text,text);
+create or replace function public.site_evento(v text, t text, d text default '', o text default '', p text default 'planos')
 returns void language plpgsql security definer set search_path = public as $$
 begin
+  p := coalesce(p, 'planos');
   if v is null or v !~ '^[A-Za-z0-9]{8,32}$' then return; end if;
-  if t not in ('visita','viu_planos','assinar','whatsapp','servicos','tipo','instagram','mapa','avaliacoes','duvida','galeria') then return; end if;
+  if t not in ('visita','viu_planos','assinar','whatsapp','servicos','tipo','instagram','mapa','avaliacoes','duvida','galeria','agendar','planos')
+     or p not in ('planos','links') then return; end if;
   if (select count(*) from public.site_eventos where visitante = v and criado_em > now() - interval '1 day') >= 300 then return; end if;
-  insert into public.site_eventos(visitante, tipo, detalhe, origem)
-  values (v, t, left(regexp_replace(coalesce(d,''), '[^A-Za-z0-9_ .:-]', '', 'g'), 40), left(regexp_replace(coalesce(o,''), '[^A-Za-z0-9_.-]', '', 'g'), 20));
+  insert into public.site_eventos(visitante, tipo, detalhe, origem, pagina)
+  values (v, t, left(regexp_replace(coalesce(d,''), '[^A-Za-z0-9_ .:-]', '', 'g'), 40), left(regexp_replace(coalesce(o,''), '[^A-Za-z0-9_.-]', '', 'g'), 20), p);
 end $$;
-revoke all on function public.site_evento(text,text,text,text) from public;
-grant execute on function public.site_evento(text,text,text,text) to anon, authenticated;
+revoke all on function public.site_evento(text,text,text,text,text) from public;
+grant execute on function public.site_evento(text,text,text,text,text) to anon, authenticated;
 
 -- Resumo do período (datas no horário de Brasília)
-create or replace function public.site_resumo(ini date, fim date)
+drop function if exists public.site_resumo(date,date);
+create or replace function public.site_resumo(ini date, fim date, pg text default 'planos')
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare r jsonb;
 begin
@@ -40,7 +46,7 @@ begin
   with e as (
     select (criado_em at time zone 'America/Sao_Paulo')::date as dia, visitante, tipo, detalhe, origem
     from public.site_eventos
-    where criado_em >= (ini::timestamp at time zone 'America/Sao_Paulo') and criado_em < ((fim + 1)::timestamp at time zone 'America/Sao_Paulo')
+    where criado_em >= (ini::timestamp at time zone 'America/Sao_Paulo') and criado_em < ((fim + 1)::timestamp at time zone 'America/Sao_Paulo') and pagina = pg
   )
   select jsonb_build_object(
     'pessoas', (select count(distinct visitante) from e),
@@ -50,5 +56,5 @@ begin
   ) into r;
   return r;
 end $$;
-revoke all on function public.site_resumo(date,date) from public;
-grant execute on function public.site_resumo(date,date) to authenticated;
+revoke all on function public.site_resumo(date,date,text) from public;
+grant execute on function public.site_resumo(date,date,text) to authenticated;

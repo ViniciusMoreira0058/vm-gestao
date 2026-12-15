@@ -10,10 +10,11 @@
   if(!o){ var r = ''; try{ r = new URL(document.referrer).hostname; }catch(e){}
     o = !r ? 'direto' : /instagram/.test(r) ? 'instagram' : /facebook|fb\./.test(r) ? 'facebook' : /whatsapp|wa\.me/.test(r) ? 'whatsapp' : /google/.test(r) ? 'google' : r === location.hostname ? 'direto' : 'outro'; }
   o = ({ wa: 'whatsapp', ig: 'instagram', fb: 'facebook', st: 'status' })[o] || o;
+  var pg = /\/links/.test(location.pathname) ? 'links' : 'planos';
   var vistos = {};
   function manda(t, d, uma){
     var k = t + '|' + (d || ''); if(uma){ if(vistos[k]) return; vistos[k] = 1; }
-    try{ fetch(C.url + '/rest/v1/rpc/site_evento', { method: 'POST', keepalive: true, headers: { apikey: C.key, Authorization: 'Bearer ' + C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ v: v, t: t, d: d || '', o: o }) }).catch(function(){}); }catch(e){}
+    try{ fetch(C.url + '/rest/v1/rpc/site_evento', { method: 'POST', keepalive: true, headers: { apikey: C.key, Authorization: 'Bearer ' + C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ v: v, t: t, d: d || '', o: o, p: pg }) }).catch(function(){}); }catch(e){}
   }
   manda('visita', window.innerWidth < 760 ? 'celular' : 'computador');
   var pl = document.getElementById('cards');
@@ -21,6 +22,7 @@
   function tipoAtivo(){ var b = document.querySelector('.tabs button[aria-pressed="true"]'); return b ? b.dataset.tipo || '' : ''; }
   document.addEventListener('click', function(e){
     var el = e.target.closest('a,button,summary'); if(!el) return;
+    if(el.dataset.ev) return manda(el.dataset.ev, el.dataset.evd || '');
     var card = el.closest('.card'), h = el.getAttribute('href') || '';
     if(card && el.matches('a.btn')) return manda('assinar', card.id.replace('pl-', '') + ':' + tipoAtivo());
     if(card && el.closest('.wa-mini')) return manda('whatsapp', 'plano ' + card.id.replace('pl-', ''));

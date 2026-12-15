@@ -1,5 +1,12 @@
 {
   "rewrites": [
-    { "source": "/p", "destination": "/planos/index.html" }
+    {
+      "source": "/p",
+      "destination": "/planos/index.html"
+    },
+    {
+      "source": "/links",
+      "destination": "/links/index.html"
+    }
   ]
 }
