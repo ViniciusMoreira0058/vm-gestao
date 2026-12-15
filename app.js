@@ -6418,6 +6418,7 @@ let siteP = '7', sitePg = 'planos', siteRes = null, siteCarr = false, siteErr = 
 const SITE_URL = 'https://vm-gestao-two.vercel.app/p', SITE_LINKS = 'https://vm-gestao-two.vercel.app/links';
 function sitePer(){ const h = hoje(), d = new Date(h + 'T12:00');
   if(siteP === 'hoje') return [h, h];
+  if(siteP === 'ontem'){ d.setDate(d.getDate() - 1); const o = iso(d); return [o, o]; }
   if(siteP === 'mes') return [h.slice(0, 8) + '01', h];
   if(siteP === 'mesant'){ const a = new Date(d.getFullYear(), d.getMonth() - 1, 1), b = new Date(d.getFullYear(), d.getMonth(), 0); return [iso(a), iso(b)]; }
   const n = +siteP || 7; d.setDate(d.getDate() - (n - 1)); return [iso(d), h]; }
@@ -6431,7 +6432,7 @@ async function siteCarregar(){
 }
 function viewSite(){
   const cab = `<div class="hd"><div><p class="eyebrow">Só dono e admin</p><h1>Site e <em>links</em></h1></div></div>${brush}`;
-  const per = [['hoje','Hoje'],['7','7 dias'],['30','30 dias'],['mes','Este mês'],['mesant','Mês passado']];
+  const per = [['hoje','Hoje'],['ontem','Ontem'],['7','7 dias'],['30','30 dias'],['mes','Este mês'],['mesant','Mês passado']];
   const LK = sitePg === 'links';
   const topo = `<div class="pf-chips">${[['planos','Site dos planos'],['links','Links da bio']].map(([k, n]) => `<button type="button" data-sitepg="${k}" aria-pressed="${sitePg === k}">${n}</button>`).join('')}</div>
     <div class="pf-acts pf-topo"><a class="btn pr" href="${LK ? SITE_LINKS : SITE_URL}" target="_blank" rel="noopener">Abrir ${LK ? 'a página de links' : 'o site'}</a>${LK ? `<button type="button" class="btn t" data-sitecopia="bio">Copiar link da bio</button>` : `<button type="button" class="btn t" data-sitecopia="ig">Copiar link do Instagram</button><button type="button" class="btn t" data-sitecopia="wa">Copiar link do WhatsApp</button>`}</div>
