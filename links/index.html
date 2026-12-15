@@ -79,7 +79,7 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
 <body>
 <div id="barra" aria-hidden="true"></div>
 <main>
-  <div class="capa" id="capa" role="img" aria-label="Fotos da VM BARBEARIA"><i style="background-position:45% 35%" data-src="/primeira-vez/img/fachada.jpg"></i><i style="background-position:50% 45%" data-src="/primeira-vez/img/salao.jpg"></i><i style="background-position:50% 50%" data-src="/primeira-vez/img/cadeiras.jpg"></i><i style="background-position:50% 30%" data-src="/primeira-vez/img/hoje.jpg"></i><i style="background-position:50% 50%" data-src="/primeira-vez/img/lavatorio.jpg"></i><i style="background-position:50% 50%" data-src="/primeira-vez/img/quadros.jpg"></i><i style="background-position:50% 55%" data-src="/primeira-vez/img/cadeira.jpg"></i><i style="background-position:50% 35%" data-src="/primeira-vez/img/poste.jpg"></i></div>
+  <div class="capa" id="capa" role="img" aria-label="Fotos da VM BARBEARIA"><i style="background-position:45% 35%" data-src="/primeira-vez/img/fachada.jpg"></i><i style="background-position:50% 50%" data-src="/primeira-vez/img/cadeiras.jpg"></i><i style="background-position:50% 45%" data-src="/primeira-vez/img/salao.jpg"></i><i style="background-position:50% 50%" data-src="/primeira-vez/img/lavatorio.jpg"></i><i style="background-position:50% 50%" data-src="/primeira-vez/img/quadros.jpg"></i><i style="background-position:50% 55%" data-src="/primeira-vez/img/cadeira.jpg"></i><i style="background-position:50% 35%" data-src="/primeira-vez/img/poste.jpg"></i></div>
   <section class="perfil">
     <img src="/logo-preto.png" alt="VM BARBEARIA" width="533" height="258">
     <p class="arroba">@vmbarbearia_ · Franca/SP</p>
@@ -154,7 +154,8 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
   var c = document.getElementById('capa'); if(!c) return; var fs = c.querySelectorAll('i'), k = 0;
   function carrega(i){ var e = fs[i]; if(e && !e.style.backgroundImage) e.style.backgroundImage = 'url(' + e.dataset.src + ')'; }
   carrega(0); carrega(1); requestAnimationFrame(function(){ fs[0].classList.add('on'); });
-  setInterval(function(){ if(document.hidden) return; fs[k].classList.remove('on'); k = (k + 1) % fs.length; carrega(k); carrega((k + 1) % fs.length); fs[k].classList.add('on'); }, 4000);
+  function passa(){ if(!document.hidden){ fs[k].classList.remove('on'); k = (k + 1) % fs.length; carrega(k); carrega((k + 1) % fs.length); fs[k].classList.add('on'); } setTimeout(passa, 3500); }
+  setTimeout(passa, 1500); // a 1ª troca vem rápido, para notarem que as fotos se movem
 })();
 </script>
 <script src="/config.js"></script>
