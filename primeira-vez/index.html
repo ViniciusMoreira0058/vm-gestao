@@ -68,6 +68,18 @@ h3 em{font-style:normal;color:var(--grn)}
 .linha b{display:block;font-size:14px;letter-spacing:.08em;color:var(--grn)}
 .linha span{font-size:16px}
 .passos{display:grid;gap:10px}
+.antes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 22px}
+.antes figure{margin:0}.antes img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border:1px solid var(--bd);cursor:zoom-in}
+.antes b{display:block;margin-top:8px;font-size:13px;letter-spacing:.1em;color:var(--grn)}
+.antes figcaption{font-size:13px;font-style:italic;color:var(--mut);line-height:1.4}
+.curtir{display:flex;align-items:center;gap:14px;margin-top:14px}
+.curtir button{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--bd);padding:12px 16px;font:inherit;font-weight:600;font-size:15px;color:var(--tx);cursor:pointer;transition:transform .15s}
+.curtir button:active{transform:scale(.96)}
+.curtir svg{width:24px;height:24px;color:#E0245E;transition:transform .25s}
+.curtir button[aria-pressed="true"] svg{fill:#E0245E;animation:pop .45s}
+.curtir button[aria-pressed="true"]{border-color:#E0245E}
+@keyframes pop{40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.curtir small{color:var(--mut);font-size:14px}
 .ft{margin:6px 0 20px}.ft img{display:block;width:100%;height:auto;border:1px solid var(--bd)}
 .ft figcaption{font-size:14px;font-style:italic;color:var(--mut);margin-top:6px}
 .gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 6px;scrollbar-width:none}
@@ -128,15 +140,16 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
   <section class="hist up">
     <h2>Nossa história</h2>
     <h3>Um sonho de pai que virou <em>realidade.</em></h3>
-    <p>Antes de a VM existir, ela já era um sonho. Meu pai, <b>Antonio Moreira</b>, sonhava em me ver com a minha própria barbearia. Ele tinha até um espacinho na nossa casa em Ibiraci (MG) e dizia que ali seria a barbearia onde eu ia trabalhar.</p>
-    <p>Em 2015 ele faleceu. Antes disso, tinha me dado de presente a minha primeira máquina de cortar cabelo.</p>
-    <figure class="ft"><img src="/primeira-vez/img/inicio.jpg" alt="Vinicius cortando o cabelo do irmão no quintal de casa" loading="lazy" width="960" height="960"><figcaption>O começo: eu cortando o cabelo do meu irmão no quintal de casa.</figcaption></figure>
-    <p>Com ela, me mudei para Franca, fiz o curso de barbeiro e, em 2016, nasceu a VM. De lá para cá, cada ano foi uma evolução, sempre construindo aquilo que o meu pai sonhava para mim.</p>
+    <p>Antes de a VM existir, ela já era um sonho. O pai de Vinicius, <b>Antonio Moreira</b>, sonhava em ver o filho com a própria barbearia. Ele tinha até um espacinho na casa da família, em Ibiraci (MG), e dizia que ali seria a barbearia onde o Vinicius ia trabalhar.</p>
+    <p>Em 2015, Antonio faleceu. Antes disso, deu ao filho um presente que mudaria tudo: a primeira máquina de cortar cabelo.</p>
+    <p>Com ela, Vinicius se mudou para Franca, fez o curso de barbeiro e, em 2016, nasceu a VM. De lá para cá, cada ano foi uma evolução, sempre construindo aquilo que o pai sonhava para ele.</p>
     <p>Hoje, com 11 anos de história, a VM é uma barbearia consolidada em Franca, com 6 barbeiros e mais de 1.600 atendimentos todos os meses.</p>
-    <figure class="ft"><img src="/primeira-vez/img/hoje.jpg" alt="Vinicius atendendo na barbearia nova" loading="lazy" width="1000" height="1040"><figcaption>Hoje, atendendo na VM.</figcaption></figure>
+    <div class="antes">
+      <figure><img src="/primeira-vez/img/inicio.jpg" alt="Vinicius Moreira em 2015 cortando o cabelo do irmão no quintal de casa" loading="lazy"><b>2015</b><figcaption>Cortando o cabelo do irmão no quintal de casa, em Ibiraci (MG).</figcaption></figure>
+      <figure><img src="/primeira-vez/img/hoje.jpg" alt="Vinicius Moreira hoje, atendendo na VM" loading="lazy"><b>HOJE</b><figcaption>Atendendo na VM, em Franca.</figcaption></figure>
+    </div>
     <div class="linha">
-      <div><b>2015</b><span>A primeira máquina, presente do meu pai</span></div>
-      <div><b>O COMEÇO</b><span>Cortando no quintal de casa</span></div>
+      <div><b>2015</b><span>A primeira máquina, presente do pai, e os primeiros cortes no quintal em Ibiraci (MG)</span></div>
       <div><b>2016</b><span>Nasce a VM BARBEARIA em Franca</span></div>
       <div><b>HOJE</b><span>11 anos, 6 barbeiros e +1.600 atendimentos por mês</span></div>
     </div>
@@ -144,6 +157,7 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
       <p>A VM não existe só para cortar cabelo. Existe para descobrir, junto com você, a sua melhor versão e deixar você pronto pra qualquer ocasião.</p>
       <small>Vinicius Moreira, fundador</small>
     </div>
+    <div class="curtir"><button type="button" id="curtir" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.2 1.7-2 3.2-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span>Curtir esta história</span></button><small id="curtidas"></small></div>
   </section>
 
   <section class="up">
@@ -208,8 +222,20 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
     var a = c1.getBoundingClientRect().bottom < 0, z = fim.getBoundingClientRect().top < innerHeight; f.classList.toggle('on', a && !z); }
   addEventListener('scroll', rola, { passive: true }); rola();
   var z = document.getElementById('zoom'), zi = z.querySelector('img');
-  document.querySelectorAll('.gal img,.ft img').forEach(function(i){ i.addEventListener('click', function(){ zi.src = i.src; zi.alt = i.alt; z.classList.add('on'); }); });
+  document.querySelectorAll('.gal img,.antes img').forEach(function(i){ i.addEventListener('click', function(){ zi.src = i.src; zi.alt = i.alt; z.classList.add('on'); }); });
   z.addEventListener('click', function(){ z.classList.remove('on'); });
+})();
+(function(){
+  // Coração "Curtir esta história": 1 curtida por aparelho, sem nome nem telefone
+  var C = window.VM_CONFIG, bt = document.getElementById('curtir'), ct = document.getElementById('curtidas'); if(!C || !bt) return;
+  var H = { apikey: C.key, Authorization: 'Bearer ' + C.key, 'Content-Type': 'application/json' }, n = null, ja = false, v;
+  try{ ja = localStorage.getItem('vm-curtiu-hist') === '1'; v = localStorage.getItem('vm-site-v'); if(!v){ v = ''; var a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; for(var i = 0; i < 16; i++) v += a[Math.floor(Math.random() * a.length)]; localStorage.setItem('vm-site-v', v); } }catch(e){ v = 'semstorage' + Math.floor(Math.random() * 1e6); }
+  function mostra(){ bt.setAttribute('aria-pressed', ja ? 'true' : 'false'); bt.querySelector('span').textContent = ja ? 'Você curtiu' : 'Curtir esta história';
+    ct.textContent = n == null ? '' : n === 1 ? '1 pessoa curtiu' : n > 1 ? n.toLocaleString('pt-BR') + ' pessoas curtiram' : ''; }
+  mostra();
+  fetch(C.url + '/rest/v1/rpc/site_curtidas', { method: 'POST', headers: H, body: JSON.stringify({ p: 'primeira' }) }).then(function(r){ return r.ok ? r.json() : null; }).then(function(x){ if(typeof x === 'number'){ n = Math.max(x, ja ? 1 : 0); mostra(); } }).catch(function(){});
+  bt.addEventListener('click', function(){ if(ja) return; ja = true; if(n != null) n++; try{ localStorage.setItem('vm-curtiu-hist', '1'); }catch(e){} mostra();
+    fetch(C.url + '/rest/v1/rpc/site_evento', { method: 'POST', keepalive: true, headers: H, body: JSON.stringify({ v: v, t: 'curtiu', d: '', o: '', p: 'primeira' }) }).catch(function(){}); });
 })();
 </script>
 <script src="/config.js"></script>
