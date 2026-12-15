@@ -1,0 +1,39 @@
+// Contador do site dos planos: visitas e cliques (sem nome, telefone ou IP). Resultado no app > Site dos planos.
+(function(){
+  var C = window.VM_CONFIG; if(!C || !C.url || !C.key) return;
+  var q = new URLSearchParams(location.search);
+  if(q.has('teste')){ try{ localStorage.setItem('vm-site-teste', '1'); }catch(e){} }
+  try{ if(localStorage.getItem('vm-site-teste')) return; }catch(e){}
+  if(/^(localhost|127\.)/.test(location.hostname)) return;
+  var v; try{ v = localStorage.getItem('vm-site-v'); if(!v){ v = ''; var a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; for(var i = 0; i < 16; i++) v += a[Math.floor(Math.random() * a.length)]; localStorage.setItem('vm-site-v', v); } }catch(e){ v = 'semstorage' + Math.floor(Math.random() * 1e6); }
+  var o = (q.get('o') || q.get('utm_source') || '').toLowerCase();
+  if(!o){ var r = ''; try{ r = new URL(document.referrer).hostname; }catch(e){}
+    o = !r ? 'direto' : /instagram/.test(r) ? 'instagram' : /facebook|fb\./.test(r) ? 'facebook' : /whatsapp|wa\.me/.test(r) ? 'whatsapp' : /google/.test(r) ? 'google' : r === location.hostname ? 'direto' : 'outro'; }
+  o = ({ wa: 'whatsapp', ig: 'instagram', fb: 'facebook', st: 'status' })[o] || o;
+  var pg = /\/links/.test(location.pathname) ? 'links' : 'planos';
+  var vistos = {};
+  function manda(t, d, uma){
+    var k = t + '|' + (d || ''); if(uma){ if(vistos[k]) return; vistos[k] = 1; }
+    try{ fetch(C.url + '/rest/v1/rpc/site_evento', { method: 'POST', keepalive: true, headers: { apikey: C.key, Authorization: 'Bearer ' + C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ v: v, t: t, d: d || '', o: o, p: pg }) }).catch(function(){}); }catch(e){}
+  }
+  manda('visita', window.innerWidth < 760 ? 'celular' : 'computador');
+  var pl = document.getElementById('cards');
+  if(pl && 'IntersectionObserver' in window){ var io = new IntersectionObserver(function(es){ if(es.some(function(x){ return x.isIntersecting; })){ manda('viu_planos', '', true); io.disconnect(); } }, { threshold: .25 }); io.observe(pl); }
+  function tipoAtivo(){ var b = document.querySelector('.tabs button[aria-pressed="true"]'); return b ? b.dataset.tipo || '' : ''; }
+  document.addEventListener('click', function(e){
+    var el = e.target.closest('a,button,summary'); if(!el) return;
+    if(el.dataset.ev) return manda(el.dataset.ev, el.dataset.evd || '');
+    var card = el.closest('.card'), h = el.getAttribute('href') || '';
+    if(card && el.matches('a.btn')) return manda('assinar', card.id.replace('pl-', '') + ':' + tipoAtivo());
+    if(card && el.closest('.wa-mini')) return manda('whatsapp', 'plano ' + card.id.replace('pl-', ''));
+    if(el.matches('.js-assinar')) return manda('assinar', 'final');
+    if(el.matches('.js-wa')) return manda('whatsapp', el.matches('.flut') ? 'flutuante' : el.closest('.hero') ? 'topo' : 'final');
+    if(el.dataset.aba === 'servicos') return manda('servicos', '', true);
+    if(el.matches('.tabs button')) return manda('tipo', el.dataset.tipo || '', true);
+    if(/instagram\.com/.test(h)) return manda('instagram');
+    if(/google\.com\/maps/.test(h)) return manda('mapa');
+    if(/share\.google/.test(h)) return manda('avaliacoes');
+    if(el.matches('summary')){ var d = el.closest('details'), all = Array.prototype.slice.call(document.querySelectorAll('details')); return manda('duvida', String(all.indexOf(d) + 1), true); }
+    if(el.matches('.gf')) return manda('galeria', '', true);
+  }, true);
+})();
