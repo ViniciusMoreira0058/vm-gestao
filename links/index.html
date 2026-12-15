@@ -29,9 +29,12 @@ html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 Plex,syst
 body::after{content:"";position:fixed;inset:-8%;z-index:0;pointer-events:none;background:url(/img/relevo.svg) center/cover no-repeat;opacity:.22;animation:rel 60s ease-in-out infinite alternate}
 @keyframes rel{to{transform:translate3d(-3%,-2%,0) scale(1.08)}}
 main{position:relative;z-index:1;max-width:460px;margin:0 auto;padding:0 18px calc(34px + env(safe-area-inset-bottom))}
-.capa{height:150px;margin:0 -18px;background:#000 url(/planos/foto.jpg) 50% 30%/cover;border-bottom:3px solid var(--grn)}
+.capa{position:relative;overflow:hidden;height:250px;margin:0 -18px;background:#1a1f26;border-bottom:3px solid var(--grn)}
+.capa i{position:absolute;inset:0;background-size:cover;background-position:50% 40%;opacity:0;transform:scale(1.04);transition:opacity 1.2s ease,transform 6s ease-out}
+.capa i.on{opacity:1;transform:scale(1.12)}
+@media(prefers-reduced-motion:reduce){.capa i{transition:opacity 1.2s}.capa i.on{transform:none}}
 @media(min-width:500px){.capa{margin:18px 0 0}}
-.perfil{background:#fff;border:1px solid var(--bd);margin:-46px 0 0;position:relative;padding:22px 20px 20px;text-align:center}
+.perfil{background:#fff;border:1px solid var(--bd);margin:-22px 0 0;position:relative;padding:22px 20px 20px;text-align:center}
 .perfil img{width:150px;height:auto;display:block;margin:0 auto}
 .arroba{margin:10px 0 0;font-size:14px;color:var(--mut);letter-spacing:.02em}
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
@@ -76,7 +79,7 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
 <body>
 <div id="barra" aria-hidden="true"></div>
 <main>
-  <div class="capa" role="img" aria-label="VM BARBEARIA"></div>
+  <div class="capa" id="capa" role="img" aria-label="Fotos da VM BARBEARIA"><i style="background-position:45% 35%" data-src="/primeira-vez/img/fachada.jpg"></i><i style="background-position:50% 45%" data-src="/primeira-vez/img/salao.jpg"></i><i style="background-position:50% 50%" data-src="/primeira-vez/img/cadeiras.jpg"></i><i style="background-position:50% 30%" data-src="/primeira-vez/img/hoje.jpg"></i><i style="background-position:50% 50%" data-src="/primeira-vez/img/lavatorio.jpg"></i><i style="background-position:50% 50%" data-src="/primeira-vez/img/quadros.jpg"></i><i style="background-position:50% 55%" data-src="/primeira-vez/img/cadeira.jpg"></i><i style="background-position:50% 35%" data-src="/primeira-vez/img/poste.jpg"></i></div>
   <section class="perfil">
     <img src="/logo-preto.png" alt="VM BARBEARIA" width="533" height="258">
     <p class="arroba">@vmbarbearia_ · Franca/SP</p>
@@ -144,6 +147,14 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
   else { var k = d, add = 0; if(x && h < x[0]) add = 0; else { do{ k = (k + 1) % 7; add++; } while(!H[k]); }
     var nm = add === 0 ? 'hoje' : add === 1 ? 'amanhã' : ['domingo','segunda','terça','quarta','quinta','sexta','sábado'][k];
     t.textContent = 'Fechado · abre ' + nm + ' às ' + String(H[k][0]).padStart(2,'0') + 'h'; }
+})();
+</script>
+<script>
+(function(){ // capa: fotos reais passando sozinhas
+  var c = document.getElementById('capa'); if(!c) return; var fs = c.querySelectorAll('i'), k = 0;
+  function carrega(i){ var e = fs[i]; if(e && !e.style.backgroundImage) e.style.backgroundImage = 'url(' + e.dataset.src + ')'; }
+  carrega(0); carrega(1); requestAnimationFrame(function(){ fs[0].classList.add('on'); });
+  setInterval(function(){ if(document.hidden) return; fs[k].classList.remove('on'); k = (k + 1) % fs.length; carrega(k); carrega((k + 1) % fs.length); fs[k].classList.add('on'); }, 4000);
 })();
 </script>
 <script src="/config.js"></script>
