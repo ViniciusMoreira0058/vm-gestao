@@ -57,6 +57,15 @@ h2::before{content:"";width:22px;height:2px;background:var(--grn)}
 h3{font-size:30px;line-height:1.12;margin:0 0 16px;font-weight:600}
 h3 em{font-style:normal;color:var(--grn)}
 .hist p{margin:0 0 14px;font-size:17px}
+.pai{float:right;width:118px;margin:4px 0 8px 16px}
+.pai img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border:1px solid var(--bd);filter:grayscale(1);cursor:zoom-in}
+.pai figcaption{margin-top:6px;font-size:12px;line-height:1.3;color:var(--mut)}.pai figcaption b{display:block;color:var(--tx);font-size:13px;font-weight:600}
+.hist{position:relative}
+.marca .pai{display:none}
+.marca .hist::before{content:"";position:absolute;right:-20px;top:-10px;width:300px;height:540px;background:url(/primeira-vez/img/pai-marca.jpg) center top/cover;opacity:.12;filter:grayscale(1);pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}
+.marca .hist>*{position:relative}
+.marca .memo{display:block}
+.memo{display:none;margin:-4px 0 16px;font-size:13px;font-style:italic;color:var(--mut)}
 .frase{margin:24px 0 0;background:var(--tx);color:#fff;padding:24px 22px;box-shadow:inset 0 3px 0 var(--grn)}
 .frase p{margin:0;font-size:20px;line-height:1.4;font-weight:500}
 .frase p::before{content:"“";display:block;color:var(--grn);font-size:52px;line-height:.6;margin-bottom:8px}
@@ -140,6 +149,8 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
   <section class="hist up">
     <h2>Nossa história</h2>
     <h3>Um sonho de pai que virou <em>realidade.</em></h3>
+    <figure class="pai"><img src="/primeira-vez/img/pai.jpg" alt="Antonio Moreira, pai do Vinicius" loading="lazy"><figcaption><b>Antonio Moreira</b>em memória</figcaption></figure>
+    <p class="memo">Em memória de Antonio Moreira.</p>
     <p>Antes de a VM existir, ela já era um sonho. Meu pai, <b>Antonio Moreira</b>, sonhava em me ver com a minha própria barbearia. Ele tinha até um espacinho na nossa casa, em Ibiraci (MG), e dizia que ali seria a barbearia onde eu ia trabalhar.</p>
     <p>Em 2015 ele faleceu. Antes disso, me deu um presente que mudaria tudo: a minha primeira máquina de cortar cabelo.</p>
     <p>Com ela, me mudei para Franca, fiz o curso de barbeiro e, em 2016, nasceu a VM. De lá para cá, cada ano foi uma evolução, sempre construindo aquilo que o meu pai sonhava para mim.</p>
@@ -222,7 +233,7 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
     var a = c1.getBoundingClientRect().bottom < 0, z = fim.getBoundingClientRect().top < innerHeight; f.classList.toggle('on', a && !z); }
   addEventListener('scroll', rola, { passive: true }); rola();
   var z = document.getElementById('zoom'), zi = z.querySelector('img');
-  document.querySelectorAll('.gal img,.antes img').forEach(function(i){ i.addEventListener('click', function(){ zi.src = i.src; zi.alt = i.alt; z.classList.add('on'); }); });
+  document.querySelectorAll('.gal img,.antes img,.pai img').forEach(function(i){ i.addEventListener('click', function(){ zi.src = i.src; zi.alt = i.alt; z.classList.add('on'); }); });
   z.addEventListener('click', function(){ z.classList.remove('on'); });
 })();
 (function(){
@@ -240,5 +251,6 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
 </script>
 <script src="/config.js"></script>
 <script src="/planos/conta.js?v=6" defer></script>
+<script>if(/[?&]pai=marca/.test(location.search))document.documentElement.classList.add("marca")</script>
 </body>
 </html>
