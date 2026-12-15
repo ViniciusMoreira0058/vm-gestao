@@ -26,7 +26,7 @@ begin
   p := coalesce(p, 'planos');
   if v is null or v !~ '^[A-Za-z0-9]{8,32}$' then return; end if;
   if t not in ('visita','viu_planos','assinar','whatsapp','servicos','tipo','instagram','mapa','avaliacoes','duvida','galeria','agendar','planos')
-     or p not in ('planos','links') then return; end if;
+     or p not in ('planos','links','primeira') then return; end if;
   if (select count(*) from public.site_eventos where visitante = v and criado_em > now() - interval '1 day') >= 300 then return; end if;
   insert into public.site_eventos(visitante, tipo, detalhe, origem, pagina)
   values (v, t, left(regexp_replace(coalesce(d,''), '[^A-Za-z0-9_ .:-]', '', 'g'), 40), left(regexp_replace(coalesce(o,''), '[^A-Za-z0-9_.-]', '', 'g'), 20), p);
