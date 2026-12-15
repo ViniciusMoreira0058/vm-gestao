@@ -7,6 +7,9 @@
   if(/^(localhost|127\.)/.test(location.hostname)) return;
   var v; try{ v = localStorage.getItem('vm-site-v'); if(!v){ v = ''; var a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; for(var i = 0; i < 16; i++) v += a[Math.floor(Math.random() * a.length)]; localStorage.setItem('vm-site-v', v); } }catch(e){ v = 'semstorage' + Math.floor(Math.random() * 1e6); }
   var o = (q.get('o') || q.get('utm_source') || '').toLowerCase();
+  var ua = navigator.userAgent || '';
+  if(!o && /Instagram/i.test(ua)) o = 'instagram';
+  if(!o && /FBAN|FBAV|FB_IAB/i.test(ua)) o = 'facebook';
   if(!o){ var r = ''; try{ r = new URL(document.referrer).hostname; }catch(e){}
     o = !r ? 'direto' : /instagram/.test(r) ? 'instagram' : /facebook|fb\./.test(r) ? 'facebook' : /whatsapp|wa\.me/.test(r) ? 'whatsapp' : /google/.test(r) ? 'google' : r === location.hostname ? 'direto' : 'outro'; }
   o = ({ wa: 'whatsapp', ig: 'instagram', fb: 'facebook', st: 'status' })[o] || o;
