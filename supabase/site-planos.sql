@@ -58,3 +58,31 @@ begin
 end $$;
 revoke all on function public.site_resumo(date,date,text) from public;
 grant execute on function public.site_resumo(date,date,text) to authenticated;
+
+-- Lista de aparelhos (um por linha; sem nome, telefone ou IP) — 15/12/2026
+create or replace function public.site_aparelhos(ini date, fim date, pg text default 'planos')
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare r jsonb;
+begin
+  if not exists(select 1 from public.perfis where id = auth.uid() and aprovado and papel in ('dono','admin')) then
+    raise exception 'sem permissão';
+  end if;
+  with e as (
+    select * from public.site_eventos
+    where criado_em >= (ini::timestamp at time zone 'America/Sao_Paulo') and criado_em < ((fim + 1)::timestamp at time zone 'America/Sao_Paulo') and pagina = pg
+  ), v as (
+    select visitante,
+      min(criado_em) primeira, max(criado_em) ultima,
+      count(*) filter (where tipo = 'visita') visitas,
+      (array_agg(detalhe order by criado_em desc) filter (where tipo = 'visita'))[1] aparelho,
+      (array_agg(origem order by criado_em) filter (where tipo = 'visita'))[1] origem
+    from e group by visitante
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('v', v.visitante, 'primeira', v.primeira, 'ultima', v.ultima, 'visitas', v.visitas, 'aparelho', v.aparelho, 'origem', v.origem,
+    'cliques', coalesce((select jsonb_agg(jsonb_build_object('tipo', c.tipo, 'detalhe', c.detalhe, 'n', c.n)) from (select tipo, detalhe, count(*) n from e where e.visitante = v.visitante and tipo not in ('visita','viu_planos') group by tipo, detalhe) c), '[]'::jsonb)
+  ) order by v.ultima desc), '[]'::jsonb) into r
+  from (select * from v order by ultima desc limit 300) v;
+  return r;
+end $$;
+revoke all on function public.site_aparelhos(date,date,text) from public;
+grant execute on function public.site_aparelhos(date,date,text) to authenticated;
