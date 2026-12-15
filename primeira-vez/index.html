@@ -215,6 +215,7 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
 
   <footer><img src="/logo-preto.png" alt="">VM BARBEARIA · CNPJ 46.867.713/0001-58</footer>
 </main>
+<script src="/config.js"></script>
 <div id="zoom" role="dialog" aria-label="Foto ampliada"><img alt=""></div>
 <div class="fixo" id="fixo"><a class="btn" data-ev="agendar" data-evd="fixo" target="_blank" rel="noopener" href="https://www.cashbarber.com.br/vmbarbearia">Agendar meu primeiro horário</a></div>
 <script>
@@ -243,7 +244,6 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
     fetch(C.url + '/rest/v1/rpc/site_evento', { method: 'POST', keepalive: true, headers: H, body: JSON.stringify({ v: v, t: 'curtiu', d: '', o: '', p: 'primeira' }) }).catch(function(){}); });
 })();
 </script>
-<script src="/config.js"></script>
 <script src="/planos/conta.js?v=6" defer></script>
 </body>
 </html>
