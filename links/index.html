@@ -154,7 +154,8 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
   var c = document.getElementById('capa'); if(!c) return; var fs = c.querySelectorAll('i'), k = 0;
   function carrega(i){ var e = fs[i]; if(e && !e.style.backgroundImage) e.style.backgroundImage = 'url(' + e.dataset.src + ')'; }
   carrega(0); carrega(1); requestAnimationFrame(function(){ fs[0].classList.add('on'); });
-  setInterval(function(){ if(document.hidden) return; fs[k].classList.remove('on'); k = (k + 1) % fs.length; carrega(k); carrega((k + 1) % fs.length); fs[k].classList.add('on'); }, 4000);
+  function passa(){ if(!document.hidden){ fs[k].classList.remove('on'); k = (k + 1) % fs.length; carrega(k); carrega((k + 1) % fs.length); fs[k].classList.add('on'); } setTimeout(passa, 3500); }
+  setTimeout(passa, 1500); // a 1ª troca vem rápido, para notarem que as fotos se movem
 })();
 </script>
 <script src="/config.js"></script>
