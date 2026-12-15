@@ -11,6 +11,10 @@
     {
       "source": "/primeira-vez",
       "destination": "/primeira-vez/index.html"
+    },
+    {
+      "source": "/historia",
+      "destination": "/historia/index.html"
     }
   ]
 }
