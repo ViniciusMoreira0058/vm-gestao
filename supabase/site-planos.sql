@@ -25,7 +25,7 @@ returns void language plpgsql security definer set search_path = public as $$
 begin
   p := coalesce(p, 'planos');
   if v is null or v !~ '^[A-Za-z0-9]{8,32}$' then return; end if;
-  if t not in ('visita','viu_planos','assinar','whatsapp','servicos','tipo','instagram','mapa','avaliacoes','duvida','galeria','agendar','planos')
+  if t not in ('visita','viu_planos','assinar','whatsapp','servicos','tipo','instagram','mapa','avaliacoes','duvida','galeria','agendar','planos','curtiu')
      or p not in ('planos','links','primeira') then return; end if;
   if (select count(*) from public.site_eventos where visitante = v and criado_em > now() - interval '1 day') >= 300 then return; end if;
   insert into public.site_eventos(visitante, tipo, detalhe, origem, pagina)
@@ -86,3 +86,11 @@ begin
 end $$;
 revoke all on function public.site_aparelhos(date,date,text) from public;
 grant execute on function public.site_aparelhos(date,date,text) to authenticated;
+
+-- Curtidas da história (página /primeira-vez): o site só lê o TOTAL, nunca quem curtiu
+create or replace function public.site_curtidas(p text default 'primeira')
+returns integer language sql stable security definer set search_path = public as $$
+  select count(distinct visitante)::int from public.site_eventos where tipo = 'curtiu' and pagina = p;
+$$;
+revoke all on function public.site_curtidas(text) from public;
+grant execute on function public.site_curtidas(text) to anon, authenticated;
