@@ -125,7 +125,7 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
 .up{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s cubic-bezier(.2,.7,.2,1)}
 .up.vis{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.up{opacity:1;transform:none;transition:none}}
-.vermapa{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;padding:12px;border:1px solid var(--bd);background:#fff;color:var(--tx);text-decoration:none;font-weight:600;font-size:15px}.vermapa svg{width:18px;height:18px;color:var(--grn)}
+.mapas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.mapas .vermapa{margin-top:0}.vermapa{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;padding:12px;border:1px solid var(--bd);background:#fff;color:var(--tx);text-decoration:none;font-weight:600;font-size:15px}.vermapa svg{width:18px;height:18px;color:var(--grn)}
 </style>
 </head>
 <body>
@@ -210,7 +210,7 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
       <div class="hr"><span>Domingo</span><span>Fechado</span></div>
       <p class="end">Av. Adhemar Pereira de Barros, 2051<br>Brasilândia · Franca/SP · <a data-ev="mapa" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=VM+Barbearia+Avenida+Adhemar+Pereira+de+Barros+2051+Franca+SP">Como chegar</a></p>
       <iframe class="mapa" title="Mapa da VM BARBEARIA" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=VM%20Barbearia%2C%20Avenida%20Adhemar%20Pereira%20de%20Barros%202051%2C%20Franca%20SP&amp;z=16&amp;hl=pt-BR&amp;output=embed"></iframe>
-    <a class="vermapa" data-ev="mapa" data-evd="botao" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=VM+Barbearia+Avenida+Adhemar+Pereira+de+Barros+2051+Franca+SP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Abrir no mapa</a>
+    <div class="mapas"><a class="vermapa" data-ev="mapa" data-evd="botao" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=VM+Barbearia+Avenida+Adhemar+Pereira+de+Barros+2051+Franca+SP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Google Maps</a><a class="vermapa" data-ev="mapa" data-evd="waze" target="_blank" rel="noopener" href="https://waze.com/ul?q=Avenida%20Adhemar%20Pereira%20de%20Barros%202051%20Franca%20SP&amp;navigate=yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15c-1-6 4-11 9-11s8 4 8 8-3 6-6 6H9"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/><path d="M10 10h.01M15 10h.01M10 13.5c1.2 1 2.8 1 4 0"/></svg>Waze</a></div>
     </div>
   </section>
 
