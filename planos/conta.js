@@ -13,7 +13,7 @@
   if(!o){ var r = ''; try{ r = new URL(document.referrer).hostname; }catch(e){}
     o = !r ? 'direto' : /instagram/.test(r) ? 'instagram' : /facebook|fb\./.test(r) ? 'facebook' : /whatsapp|wa\.me/.test(r) ? 'whatsapp' : /google/.test(r) ? 'google' : r === location.hostname ? 'direto' : 'outro'; }
   o = ({ wa: 'whatsapp', ig: 'instagram', fb: 'facebook', st: 'status' })[o] || o;
-  var pg = /\/links/.test(location.pathname) ? 'links' : 'planos';
+  var pg = /\/links/.test(location.pathname) ? 'links' : /\/primeira/.test(location.pathname) ? 'primeira' : 'planos';
   var vistos = {};
   function manda(t, d, uma){
     var k = t + '|' + (d || ''); if(uma){ if(vistos[k]) return; vistos[k] = 1; }
@@ -24,7 +24,7 @@
   var mod = '', mi = ua.match(/\((iPhone\d+,\d+|iPad\d+,\d+);/), ma = ua.match(/Android \(\d+\/[\d.]+; [^;]+; [^;]+; ([^;]+); ([^;]+);/);
   if(mi) mod = mi[1].replace(',', '.'); else if(ma) mod = (ma[1].trim() + ' ' + ma[2].trim());
   manda('visita', (mod ? mod : so) + ' - ' + nav);
-  var pl = document.getElementById('cards');
+  var pl = document.getElementById('cards') || document.getElementById('leu');
   if(pl && 'IntersectionObserver' in window){ var io = new IntersectionObserver(function(es){ if(es.some(function(x){ return x.isIntersecting; })){ manda('viu_planos', '', true); io.disconnect(); } }, { threshold: .25 }); io.observe(pl); }
   function tipoAtivo(){ var b = document.querySelector('.tabs button[aria-pressed="true"]'); return b ? b.dataset.tipo || '' : ''; }
   document.addEventListener('click', function(e){

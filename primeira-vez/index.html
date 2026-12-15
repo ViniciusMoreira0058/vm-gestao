@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FAFAFA">
+<title>Primeira vez na VM? · VM BARBEARIA</title>
+<meta name="description" content="Conheça a história da VM BARBEARIA, desde 2016 em Franca/SP, e agende o seu primeiro horário.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VM BARBEARIA">
+<meta property="og:title" content="Primeira vez na VM?">
+<meta property="og:description" content="Conheça a nossa história e agende o seu primeiro horário.">
+<meta property="og:image" content="https://vmbarbearia.vercel.app/primeira-vez/capa.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://vmbarbearia.vercel.app/primeira-vez">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="preload" href="/fonts/IBMPlexSans-600.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Plex;font-weight:400;font-display:swap;src:url(/fonts/IBMPlexSans-400.woff2) format('woff2')}
+@font-face{font-family:Plex;font-weight:500;font-display:swap;src:url(/fonts/IBMPlexSans-500.woff2) format('woff2')}
+@font-face{font-family:Plex;font-weight:600;font-display:swap;src:url(/fonts/IBMPlexSans-600.woff2) format('woff2')}
+@font-face{font-family:Plex;font-weight:700;font-display:swap;src:url(/fonts/IBMPlexSans-700.woff2) format('woff2')}
+:root{--bg:#FAFAFA;--tx:#0A0A0A;--mut:#6B6B6B;--bd:#E5E5E5;--grn:#11A765;--yel:#FFDE59}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 Plex,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body::after{content:"";position:fixed;inset:-8%;z-index:0;pointer-events:none;background:url(/img/relevo.svg) center/cover no-repeat;opacity:.22;animation:rel 60s ease-in-out infinite alternate}
+@keyframes rel{to{transform:translate3d(-3%,-2%,0) scale(1.08)}}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:0 20px calc(110px + env(safe-area-inset-bottom))}
+a{color:inherit}
+.capa{position:relative;height:330px;margin:0 -20px;background:#1a1f26 url(/primeira-vez/img/fachada.jpg) 45% 30%/cover}
+.capa::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(250,250,250,0) 45%,var(--bg) 100%)}
+@media(min-width:560px){.capa{margin:20px 0 0}}
+.topo{position:relative;margin-top:-70px;text-align:center}
+.topo img{width:150px;height:auto}
+.selo{display:inline-block;background:var(--yel);color:#000;font-size:12px;font-weight:600;letter-spacing:.12em;padding:5px 10px;margin:14px 0 0}
+h1{font-size:44px;line-height:1.05;margin:14px 0 0;font-weight:600;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--grn)}
+.lead{color:var(--mut);font-size:17px;margin:12px auto 0;max-width:400px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:18px 20px;background:var(--tx);color:#fff;text-decoration:none;font-weight:600;font-size:17px;box-shadow:inset 0 3px 0 var(--grn);border:0;transition:transform .15s}
+.btn:active{transform:scale(.985)}
+.btn svg{width:20px;height:20px}
+.btn.cl{background:#fff;color:var(--tx);border:1px solid var(--bd);box-shadow:none;font-weight:500}
+.btn.cl svg{color:#1DA851}
+.cta1{margin-top:22px}
+.mini{display:block;text-align:center;color:var(--mut);font-size:13px;margin-top:8px}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--bd);border:1px solid var(--bd);margin-top:28px}
+.nums div{background:#fff;padding:14px 16px}
+.nums b{display:block;font-size:24px;font-weight:600;line-height:1.1}
+.nums span{font-size:13px;color:var(--mut)}
+section{margin-top:42px}
+h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:10px;margin:0 0 10px}
+h2::before{content:"";width:22px;height:2px;background:var(--grn)}
+h3{font-size:30px;line-height:1.12;margin:0 0 16px;font-weight:600}
+h3 em{font-style:normal;color:var(--grn)}
+.hist p{margin:0 0 14px;font-size:17px}
+.frase{margin:24px 0 0;background:var(--tx);color:#fff;padding:24px 22px;box-shadow:inset 0 3px 0 var(--grn)}
+.frase p{margin:0;font-size:20px;line-height:1.4;font-weight:500}
+.frase p::before{content:"“";display:block;color:var(--grn);font-size:52px;line-height:.6;margin-bottom:8px}
+.frase small{display:block;margin-top:14px;color:#BDBDBD;font-size:14px}
+.linha{margin-top:20px;border-left:2px solid var(--bd);padding-left:20px}
+.linha div{position:relative;padding:0 0 18px}
+.linha div::before{content:"";position:absolute;left:-27px;top:6px;width:12px;height:12px;background:var(--bg);border:2px solid var(--grn)}
+.linha div:last-child::before{background:var(--grn)}
+.linha b{display:block;font-size:14px;letter-spacing:.08em;color:var(--grn)}
+.linha span{font-size:16px}
+.passos{display:grid;gap:10px}
+.ft{margin:6px 0 20px}.ft img{display:block;width:100%;height:auto;border:1px solid var(--bd)}
+.ft figcaption{font-size:14px;font-style:italic;color:var(--mut);margin-top:6px}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 6px;scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.gal img{flex:none;height:340px;width:227px;object-fit:cover;scroll-snap-align:start;border:1px solid var(--bd);cursor:zoom-in}
+.gal img.lg{width:440px;max-width:80vw}
+.dica{display:block;font-size:13px;color:var(--mut);margin-top:6px}
+#zoom{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:20px}
+#zoom.on{display:flex}#zoom img{max-width:100%;max-height:100%}
+.passo{display:flex;gap:16px;background:#fff;border:1px solid var(--bd);padding:16px 18px}
+.passo i{flex:none;width:36px;height:36px;display:grid;place-items:center;background:var(--grn);color:#fff;font-style:normal;font-weight:700}
+.passo b{display:block;font-weight:600}
+.passo span{color:var(--mut);font-size:15px}
+.aval{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--bd);padding:18px;text-decoration:none}
+.aval strong{font-size:40px;font-weight:600;line-height:1}
+.aval .est{color:#E8B400;letter-spacing:2px}
+.aval small{display:block;color:var(--mut);font-size:14px}
+.box{background:#fff;border:1px solid var(--bd);padding:16px 18px}
+.hr{display:flex;justify-content:space-between;font-size:15px;padding:5px 0;border-bottom:1px dashed var(--bd)}
+.hr:last-of-type{border:0}
+.end{font-size:15px;margin:14px 0 10px}
+.mapa{display:block;width:100%;height:170px;border:1px solid var(--bd);filter:grayscale(1) contrast(1.05)}
+.fim{margin-top:46px;text-align:center}
+.fim h3{font-size:32px}
+.fim .btn.cl{margin-top:10px}
+.club{display:inline-block;margin-top:18px;font-size:14px;color:var(--mut)}
+footer{margin-top:34px;text-align:center;color:var(--mut);font-size:12px}
+footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
+.fixo{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(250,250,250,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--bd);transform:translateY(110%);transition:transform .3s}
+.fixo.on{transform:none}
+.fixo .btn{max-width:480px;margin:0 auto;padding:15px}
+#barra{position:fixed;top:0;left:0;height:2px;width:0;background:var(--grn);z-index:5}
+.up{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s cubic-bezier(.2,.7,.2,1)}
+.up.vis{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.up{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+<div id="barra" aria-hidden="true"></div>
+<main>
+  <div class="capa" role="img" aria-label="VM BARBEARIA"></div>
+  <header class="topo">
+    <img src="/logo-preto.png" alt="VM BARBEARIA" width="533" height="258">
+    <div><span class="selo">DESDE 2016 · FRANCA/SP</span></div>
+    <h1>Primeira vez<br><em>na VM?</em></h1>
+    <p class="lead">Seja bem-vindo. Antes de sentar na cadeira, conheça a história por trás de cada corte.</p>
+    <a class="btn cta1" id="cta1" data-ev="agendar" data-evd="topo" target="_blank" rel="noopener" href="https://www.cashbarber.com.br/vmbarbearia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="1"/><path d="M16 2v4M8 2v4M3 9h18M8 14l3 3 5-5"/></svg>Agendar meu primeiro horário</a>
+    <span class="mini">Escolha o barbeiro, o dia e a hora em poucos toques</span>
+  </header>
+
+  <div class="nums up">
+    <div><b>11 anos</b><span>de história</span></div>
+    <div><b>+1.600</b><span>atendimentos por mês</span></div>
+    <div><b>6</b><span>barbeiros</span></div>
+    <div><b>5,0 ★</b><span>no Google</span></div>
+  </div>
+
+  <section class="hist up">
+    <h2>Nossa história</h2>
+    <h3>Um sonho de pai que virou <em>realidade.</em></h3>
+    <p>Antes de a VM existir, ela já era um sonho. Meu pai, <b>Antonio Moreira</b>, sonhava em me ver com a minha própria barbearia. Ele tinha até um espacinho na nossa casa em Ibiraci (MG) e dizia que ali seria a barbearia onde eu ia trabalhar.</p>
+    <p>Em 2015 ele faleceu. Antes disso, tinha me dado de presente a minha primeira máquina de cortar cabelo.</p>
+    <figure class="ft"><img src="/primeira-vez/img/inicio.jpg" alt="Vinicius cortando o cabelo do irmão no quintal de casa" loading="lazy" width="960" height="960"><figcaption>O começo: eu cortando o cabelo do meu irmão no quintal de casa.</figcaption></figure>
+    <p>Com ela, me mudei para Franca, fiz o curso de barbeiro e, em 2016, nasceu a VM. De lá para cá, cada ano foi uma evolução, sempre construindo aquilo que o meu pai sonhava para mim.</p>
+    <p>Hoje, com 11 anos de história, a VM é uma barbearia consolidada em Franca, com 6 barbeiros e mais de 1.600 atendimentos todos os meses.</p>
+    <figure class="ft"><img src="/primeira-vez/img/hoje.jpg" alt="Vinicius atendendo na barbearia nova" loading="lazy" width="1000" height="1040"><figcaption>Hoje, atendendo na VM.</figcaption></figure>
+    <div class="linha">
+      <div><b>2015</b><span>A primeira máquina, presente do meu pai</span></div>
+      <div><b>O COMEÇO</b><span>Cortando no quintal de casa</span></div>
+      <div><b>2016</b><span>Nasce a VM BARBEARIA em Franca</span></div>
+      <div><b>HOJE</b><span>11 anos, 6 barbeiros e +1.600 atendimentos por mês</span></div>
+    </div>
+    <div class="frase" id="leu">
+      <p>A VM não existe só para cortar cabelo. Existe para descobrir, junto com você, a sua melhor versão, para você estar pronto todos os dias, para qualquer ocasião.</p>
+      <small>Vinicius Moreira, fundador</small>
+    </div>
+  </section>
+
+  <section class="up">
+    <h2>O nosso espaço</h2>
+    <h3>Feito para você se <em>sentir bem.</em></h3>
+    <div class="gal" id="gal">
+      <img src="/primeira-vez/img/salao.jpg" alt="Salão da VM com as cadeiras e espelhos" loading="lazy">
+      <img src="/primeira-vez/img/cadeiras.jpg" alt="Cadeiras de barbeiro" loading="lazy" class="lg">
+      <img src="/primeira-vez/img/cadeira.jpg" alt="Cadeira e balcão com a logo da VM" loading="lazy">
+      <img src="/primeira-vez/img/lavatorio.jpg" alt="Lavatório com parede verde" loading="lazy">
+      <img src="/primeira-vez/img/quadros.jpg" alt="Sala de espera com sofá e quadros" loading="lazy">
+      <img src="/primeira-vez/img/poste.jpg" alt="Entrada da barbearia" loading="lazy">
+    </div>
+    <small class="dica">Arraste para o lado para ver mais</small>
+  </section>
+
+  <section class="up">
+    <h2>Sua primeira visita</h2>
+    <h3>Como <em>funciona.</em></h3>
+    <div class="passos">
+      <div class="passo"><i>1</i><div><b>Agende pelo link</b><span>Escolha o barbeiro, o dia e o horário que cabem na sua rotina.</span></div></div>
+      <div class="passo"><i>2</i><div><b>Chegue e seja bem recebido</b><span>A recepção te espera. É só chegar no horário marcado.</span></div></div>
+      <div class="passo"><i>3</i><div><b>Uma conversa antes do corte</b><span>O barbeiro entende o seu estilo e a sua rotina antes de começar.</span></div></div>
+      <div class="passo"><i>4</i><div><b>Saia pronto</b><span>E com dicas para manter o visual em casa até a próxima visita.</span></div></div>
+    </div>
+  </section>
+
+  <section class="up">
+    <h2>Quem já veio</h2>
+    <a class="aval" data-ev="avaliacoes" target="_blank" rel="noopener" href="https://share.google/UqwLh4tT4ehIcESh0"><strong>5,0</strong><div><span class="est">★★★★★</span><small>187 avaliações no Google · toque para ler</small></div></a>
+  </section>
+
+  <section class="up">
+    <h2>Onde estamos</h2>
+    <div class="box">
+      <div class="hr"><span>Segunda a sexta</span><span>09h às 20h</span></div>
+      <div class="hr"><span>Sábado</span><span>08h às 18h</span></div>
+      <div class="hr"><span>Domingo</span><span>Fechado</span></div>
+      <p class="end">Av. Adhemar Pereira de Barros, 2051<br>Brasilândia · Franca/SP · <a data-ev="mapa" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=VM+Barbearia+Avenida+Adhemar+Pereira+de+Barros+2051+Franca+SP">Como chegar</a></p>
+      <iframe class="mapa" title="Mapa da VM BARBEARIA" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=Avenida%20Adhemar%20Pereira%20de%20Barros%202051%20Franca%20SP&amp;z=15&amp;output=embed"></iframe>
+    </div>
+  </section>
+
+  <section class="fim up">
+    <h3>Sua melhor versão começa no <em>primeiro corte.</em></h3>
+    <a class="btn" data-ev="agendar" data-evd="final" target="_blank" rel="noopener" href="https://www.cashbarber.com.br/vmbarbearia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="1"/><path d="M16 2v4M8 2v4M3 9h18M8 14l3 3 5-5"/></svg>Agendar meu primeiro horário</a>
+    <a class="btn cl" data-ev="whatsapp" data-evd="final" target="_blank" rel="noopener" href="https://wa.me/5516988139242?text=Ol%C3%A1!%20Vai%20ser%20minha%20primeira%20vez%20na%20VM%20e%20tenho%20uma%20d%C3%BAvida."><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.05 21.5a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.93.95-3.48-.22-.36a9.42 9.42 0 0 1-1.44-5.02c0-5.2 4.23-9.43 9.44-9.43a9.37 9.37 0 0 1 9.43 9.44c0 5.2-4.24 9.43-9.44 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.7C5.79.7.7 5.79.7 12.04c0 2 .52 3.95 1.52 5.67L.6 23.3l5.73-1.5a11.32 11.32 0 0 0 5.71 1.46c6.25 0 11.34-5.09 11.34-11.35 0-3.03-1.18-5.88-3.31-8.02z"/></svg>Dúvida? Fale com a recepção</a>
+    <a class="club" data-ev="planos" href="/p?o=primeira">Já é de casa? Conheça o VM Club →</a>
+  </section>
+
+  <footer><img src="/logo-preto.png" alt="">VM BARBEARIA · CNPJ 46.867.713/0001-58</footer>
+</main>
+<div id="zoom" role="dialog" aria-label="Foto ampliada"><img alt=""></div>
+<div class="fixo" id="fixo"><a class="btn" data-ev="agendar" data-evd="fixo" target="_blank" rel="noopener" href="https://www.cashbarber.com.br/vmbarbearia">Agendar meu primeiro horário</a></div>
+<script>
+(function(){
+  var ups = document.querySelectorAll('.up');
+  if('IntersectionObserver' in window){ var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('vis'); io.unobserve(e.target); } }); }, { threshold: .12 }); ups.forEach(function(u){ io.observe(u); }); }
+  else ups.forEach(function(u){ u.classList.add('vis'); });
+  var b = document.getElementById('barra'), f = document.getElementById('fixo'), c1 = document.getElementById('cta1'), fim = document.querySelector('.fim');
+  function rola(){ var h = document.documentElement.scrollHeight - innerHeight; b.style.width = (h > 0 ? scrollY / h * 100 : 0) + '%';
+    var a = c1.getBoundingClientRect().bottom < 0, z = fim.getBoundingClientRect().top < innerHeight; f.classList.toggle('on', a && !z); }
+  addEventListener('scroll', rola, { passive: true }); rola();
+  var z = document.getElementById('zoom'), zi = z.querySelector('img');
+  document.querySelectorAll('.gal img,.ft img').forEach(function(i){ i.addEventListener('click', function(){ zi.src = i.src; zi.alt = i.alt; z.classList.add('on'); }); });
+  z.addEventListener('click', function(){ z.classList.remove('on'); });
+})();
+</script>
+<script src="/config.js"></script>
+<script src="/planos/conta.js?v=6" defer></script>
+</body>
+</html>
