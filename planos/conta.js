@@ -19,7 +19,9 @@
     var k = t + '|' + (d || ''); if(uma){ if(vistos[k]) return; vistos[k] = 1; }
     try{ fetch(C.url + '/rest/v1/rpc/site_evento', { method: 'POST', keepalive: true, headers: { apikey: C.key, Authorization: 'Bearer ' + C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ v: v, t: t, d: d || '', o: o, p: pg }) }).catch(function(){}); }catch(e){}
   }
-  manda('visita', window.innerWidth < 760 ? 'celular' : 'computador');
+  var so = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Outro';
+  var nav = /Instagram/i.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'Facebook' : /WhatsApp/i.test(ua) ? 'WhatsApp' : /SamsungBrowser/.test(ua) ? 'Samsung' : /EdgA?\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : 'Navegador';
+  manda('visita', so + ' - ' + nav);
   var pl = document.getElementById('cards');
   if(pl && 'IntersectionObserver' in window){ var io = new IntersectionObserver(function(es){ if(es.some(function(x){ return x.isIntersecting; })){ manda('viu_planos', '', true); io.disconnect(); } }, { threshold: .25 }); io.observe(pl); }
   function tipoAtivo(){ var b = document.querySelector('.tabs button[aria-pressed="true"]'); return b ? b.dataset.tipo || '' : ''; }

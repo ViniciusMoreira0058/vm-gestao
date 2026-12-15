@@ -6414,16 +6414,18 @@ async function iniciar(){
 }
 
 // ===== Site dos planos (contador de visitas e cliques da landing /p) — só dono e admin =====
-let siteP = '7', sitePg = 'planos', siteRes = null, siteCarr = false, siteErr = '';
+let siteP = '7', sitePg = 'planos', siteRes = null, siteAp = null, siteCarr = false, siteErr = '';
 const SITE_URL = 'https://vm-gestao-two.vercel.app/p', SITE_LINKS = 'https://vm-gestao-two.vercel.app/links';
 function sitePer(){ const h = hoje(), d = new Date(h + 'T12:00');
   if(siteP === 'hoje') return [h, h];
+  if(siteP === 'ontem'){ d.setDate(d.getDate() - 1); const o = iso(d); return [o, o]; }
   if(siteP === 'mes') return [h.slice(0, 8) + '01', h];
   if(siteP === 'mesant'){ const a = new Date(d.getFullYear(), d.getMonth() - 1, 1), b = new Date(d.getFullYear(), d.getMonth(), 0); return [iso(a), iso(b)]; }
   const n = +siteP || 7; d.setDate(d.getDate() - (n - 1)); return [iso(d), h]; }
 async function siteCarregar(){
   if(siteCarr) return; siteCarr = true; siteErr = '';
-  const [a, b] = sitePer(), r = await sb.rpc('site_resumo', { ini: a, fim: b, pg: sitePg });
+  const [a, b] = sitePer(), [r, ap] = await Promise.all([sb.rpc('site_resumo', { ini: a, fim: b, pg: sitePg }), sb.rpc('site_aparelhos', { ini: a, fim: b, pg: sitePg })]);
+  siteAp = ap.error ? (/site_aparelhos|function|schema cache/i.test(ap.error.message || '') ? 'sql' : 'erro') : (ap.data || []);
   siteCarr = false;
   if(r.error){ siteRes = null; siteErr = /site_resumo|function|schema cache/i.test(r.error.message || '') ? 'sql' : (r.error.message || 'erro'); }
   else siteRes = r.data || {};
@@ -6431,7 +6433,7 @@ async function siteCarregar(){
 }
 function viewSite(){
   const cab = `<div class="hd"><div><p class="eyebrow">Só dono e admin</p><h1>Site e <em>links</em></h1></div></div>${brush}`;
-  const per = [['hoje','Hoje'],['7','7 dias'],['30','30 dias'],['mes','Este mês'],['mesant','Mês passado']];
+  const per = [['hoje','Hoje'],['ontem','Ontem'],['7','7 dias'],['30','30 dias'],['mes','Este mês'],['mesant','Mês passado']];
   const LK = sitePg === 'links';
   const topo = `<div class="pf-chips">${[['planos','Site dos planos'],['links','Links da bio']].map(([k, n]) => `<button type="button" data-sitepg="${k}" aria-pressed="${sitePg === k}">${n}</button>`).join('')}</div>
     <div class="pf-acts pf-topo"><a class="btn pr" href="${LK ? SITE_LINKS : SITE_URL}" target="_blank" rel="noopener">Abrir ${LK ? 'a página de links' : 'o site'}</a>${LK ? `<button type="button" class="btn t" data-sitecopia="bio">Copiar link da bio</button>` : `<button type="button" class="btn t" data-sitecopia="ig">Copiar link do Instagram</button><button type="button" class="btn t" data-sitecopia="wa">Copiar link do WhatsApp</button>`}</div>
@@ -6464,12 +6466,27 @@ function viewSite(){
     ${LK ? lista('Cliques em cada botão', outros.concat(soma('duvida', d => d === 'vaga') ? [['Trabalhe conosco', soma('duvida', d => d === 'vaga')]] : [])) : lista('Cliques em Assinar agora', Object.entries(planos)) + lista('Cliques no WhatsApp', Object.entries(was))}
     ${lista('De onde as pessoas vieram', ori)}
     ${LK ? '' : lista('Outros cliques', outros.concat(duv ? [['Abriu uma dúvida do FAQ', duv]] : []))}
+    ${siteApHTML()}
     <p class="count">Não guarda nome, telefone nem IP de ninguém. "Pessoas" conta aparelhos diferentes. Para saber de onde veio, use os links copiados acima no Instagram e no WhatsApp. Abra o site uma vez com <b>?teste=1</b> no fim do link para os seus testes não contarem nesse aparelho.</p>`;
+}
+function siteApHTML(){
+  const tit = '<h3 class="site-h">Aparelhos</h3>';
+  if(siteAp === 'sql') return tit + `<div class="empty">Para ver a lista de aparelhos, rode o arquivo <b>schema-site-aparelhos.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(!Array.isArray(siteAp)) return tit + '<div class="empty">Não consegui carregar a lista de aparelhos.</div>';
+  if(!siteAp.length) return tit + '<div class="empty">Nenhum aparelho nesse período.</div>';
+  let eu = ''; try{ eu = localStorage.getItem('vm-site-v') || ''; }catch(x){}
+  const ordem = siteAp.slice().sort((a, b) => String(a.primeira).localeCompare(String(b.primeira))), num = {}; ordem.forEach((x, i) => num[x.v] = i + 1);
+  const AP = d => !d ? 'Aparelho' : d === 'celular' ? 'Celular' : d === 'computador' ? 'Computador' : String(d).replace(' - ', ' · ');
+  const ORI = { direto: 'link direto', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', google: 'Google', status: 'Status', bio: 'bio', ig: 'Instagram', wa: 'WhatsApp', outro: 'outro site' };
+  const CL = { agendar: 'Agendar', planos: 'VM Club', whatsapp: 'WhatsApp', mapa: 'Mapa', avaliacoes: 'Avaliações', instagram: 'Instagram', servicos: 'Serviços', tipo: 'trocou tipo', galeria: 'galeria', assinar: 'Assinar' };
+  const cl = x => (x.cliques || []).map(c => { let n = c.tipo === 'duvida' ? (c.detalhe === 'vaga' ? 'Trabalhe conosco' : 'FAQ') : c.tipo === 'assinar' && c.detalhe && c.detalhe !== 'final' ? 'Assinar ' + String(c.detalhe).split(':')[0].replace(/^./, m => m.toUpperCase()) : (CL[c.tipo] || c.tipo); return n + (c.n > 1 ? ' ×' + c.n : ''); });
+  const hr = t => { try{ return new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).replace(',', ''); }catch(x){ return ''; } };
+  return tit + `<div class="list">${siteAp.map(x => { const c = cl(x); return `<div class="pessoa site-ap"><span><b>Aparelho ${num[x.v]}${x.v === eu ? ' <em class="site-eu">você</em>' : ''}</b> <small class="count">${esc(AP(x.aparelho))}${x.origem ? ' · veio de ' + esc(ORI[x.origem] || x.origem) : ''}</small><br><small class="count">${c.length ? 'Clicou: ' + esc(c.join(', ')) : 'Só olhou, sem clicar'} · última vez ${esc(hr(x.ultima))}</small></span><b>${x.visitas || 0} ${x.visitas == 1 ? "visita" : "visitas"}</b></div>`; }).join('')}</div>`;
 }
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-sitep],[data-sitepg],[data-sitecopia]'); if(!t) return;
-  if(t.dataset.sitepg){ sitePg = t.dataset.sitepg; siteRes = null; siteErr = ''; render(); return; }
-  if(t.dataset.sitep){ siteP = t.dataset.sitep; siteRes = null; siteErr = ''; render(); return; }
+  if(t.dataset.sitepg){ sitePg = t.dataset.sitepg; siteRes = null; siteAp = null; siteErr = ''; render(); return; }
+  if(t.dataset.sitep){ siteP = t.dataset.sitep; siteRes = null; siteAp = null; siteErr = ''; render(); return; }
   const u = t.dataset.sitecopia === 'bio' ? SITE_LINKS : SITE_URL + '?o=' + t.dataset.sitecopia;
   try{ await navigator.clipboard.writeText(u); toast('Link copiado: ' + u); }catch(x){ prompt('Copie o link:', u); }
 });
