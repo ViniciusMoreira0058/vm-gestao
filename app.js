@@ -6461,7 +6461,7 @@ function viewSite(){
   const duv = ev.filter(x => x.tipo === 'duvida').reduce((s, x) => s + x.n, 0);
   return cab + topo + `<div class="kpis">${kp.map(([v, t, s2]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s2}</small></div>`).join('')}</div>
     ${barras ? `<h3 class="site-h">Visitas por dia</h3>${barras}` : ''}
-    ${LK ? lista('Cliques em cada botão', outros) : lista('Cliques em Assinar agora', Object.entries(planos)) + lista('Cliques no WhatsApp', Object.entries(was))}
+    ${LK ? lista('Cliques em cada botão', outros.concat(soma('duvida', d => d === 'vaga') ? [['Trabalhe conosco', soma('duvida', d => d === 'vaga')]] : [])) : lista('Cliques em Assinar agora', Object.entries(planos)) + lista('Cliques no WhatsApp', Object.entries(was))}
     ${lista('De onde as pessoas vieram', ori)}
     ${LK ? '' : lista('Outros cliques', outros.concat(duv ? [['Abriu uma dúvida do FAQ', duv]] : []))}
     <p class="count">Não guarda nome, telefone nem IP de ninguém. "Pessoas" conta aparelhos diferentes. Para saber de onde veio, use os links copiados acima no Instagram e no WhatsApp. Abra o site uma vez com <b>?teste=1</b> no fim do link para os seus testes não contarem nesse aparelho.</p>`;
