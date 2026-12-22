@@ -2,7 +2,7 @@
 // Mudou um benefício ou uma regra? Altere aqui e rode: node scripts/gerar-bem-vindo.js
 // Os benefícios também aparecem em planos/planos.js (site) e em PLANO_INCLUI no app.js (mensagens).
 const fs = require('fs'), path = require('path');
-const raiz = path.join(__dirname, '..', 'bem-vindo'), SITE = 'https://vmbarbearia.vercel.app', V = 1;
+const raiz = path.join(__dirname, '..', 'bem-vindo'), SITE = 'https://vmbarbearia.vercel.app', V = 2;
 const AGENDAR = 'https://www.cashbarber.com.br/vmbarbearia';
 const wa = m => 'https://wa.me/5516988139242?text=' + encodeURIComponent(m);
 
@@ -47,11 +47,11 @@ function pagina(pk, sk) {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="${pk === 'black' ? '#0A0A0A' : '#FAFAFA'}">
-<title>Bem-vindo ao VM Club · Plano ${plano}</title>
+<title>Agora você faz parte do VM Club · Plano ${plano}</title>
 <meta name="description" content="Tudo sobre o seu plano ${plano}: o que está incluso, como agendar e as regras.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="VM BARBEARIA">
-<meta property="og:title" content="Bem-vindo ao VM Club!">
+<meta property="og:title" content="Aí sim! Agora você faz parte do VM Club">
 <meta property="og:description" content="Seu plano ${plano}: o que está incluso, como agendar e as regras.">
 <meta property="og:image" content="${capa}">
 <meta property="og:image:type" content="image/jpeg">
@@ -70,9 +70,9 @@ function pagina(pk, sk) {
   <div class="foto" role="img" aria-label="Salão da VM BARBEARIA" style="background-image:url(/primeira-vez/img/${p.foto}.jpg);background-position:${p.pos}"></div>
   <div class="txt">
     <img class="logo" src="${pk === 'black' ? '/bem-vindo/logo-branco.png' : '/logo-preto.png'}" alt="VM BARBEARIA" width="533" height="258">
-    <h1><span id="oi">Seja</span> <span class="nb">bem-vindo</span> ao <em>VM Club!</em></h1>
+    <h1><span id="oi">Aí sim!</span> Agora você faz parte do <em class="nb">VM Club.</em></h1>
     <p class="plano"><span>Plano</span> <b>${p.nome}</b> · ${s.nome}</p>
-    <p class="sub">Obrigado por confiar na VM BARBEARIA. Aqui está tudo o que você precisa para usar o seu plano.</p>
+    <p class="sub">Seu visual sempre alinhado e você sempre pronto, para qualquer ocasião. Obrigado por confiar na VM BARBEARIA!</p>
     <a class="btn grn" target="_blank" rel="noopener" href="${AGENDAR}">${IC.ag}Agendar meu horário</a>
   </div>
 </header>
@@ -133,7 +133,7 @@ ${REGRAS.map(r => `      <details${r[2] ? ' open' : ''}><summary>${r[0]}</summar
 (function(){
   var n = (new URLSearchParams(location.search).get('n') || '').trim().split(/\\s+/)[0];
   if(!/^[A-Za-zÀ-ÿ'-]{2,20}$/.test(n)) return;
-  document.getElementById('oi').textContent = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() + ', seja';
+  document.getElementById('oi').textContent = 'Aí sim, ' + n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() + '!';
 })();
 </script>
 </body>

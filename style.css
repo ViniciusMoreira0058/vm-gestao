@@ -1366,6 +1366,16 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .site-ap>span{flex:1;min-width:0}
 .site-ap>b{white-space:nowrap;font-size:13px}
 .site-eu{font-style:normal;font-size:10px;font-weight:600;letter-spacing:.06em;background:#FFDE59;color:#000;padding:1px 6px;margin-left:4px;text-transform:uppercase}
-.bv-box .two{gap:12px;margin-bottom:12px}
+.bv-grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+@media(min-width:900px){.bv-grid{grid-template-columns:1.1fr .9fr}}
+.bv-grid>*{margin:0}
+.bv-box{display:grid;gap:14px}.bv-box h3,.bv-box .count{margin:0}
+.bv-rot{font-weight:600;font-size:14px;margin-bottom:-8px}
+.bv-box .pf-chips{margin:0;flex-wrap:wrap}.bv-box .pf-chips button{min-height:44px;padding:8px 16px;font-size:15px}
+.bv-box label small{display:block;margin-top:5px;font-weight:400;color:#737373}
+.bv-links{display:grid;gap:12px;margin-top:10px}
+@media(min-width:1100px){.bv-links{grid-template-columns:repeat(3,1fr)}}
+.bv-links .chart{margin:0}
+.bv-lk{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid #EFEFEF;font-size:14px}.bv-lk span{flex:1}.bv-lk .btn{padding:8px 10px;font-size:13px;white-space:nowrap}
 .bv-box label{display:block;font-weight:600;font-size:14px}
 .bv-box input,.bv-box select{display:block;width:100%;min-height:44px;margin-top:5px;padding:9px 12px;border:1px solid #D4D4D4;border-radius:6px;background:#fff;color:#0A0A0A;font:inherit;font-size:16px;font-weight:400}
