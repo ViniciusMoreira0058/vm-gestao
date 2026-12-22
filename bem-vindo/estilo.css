@@ -65,3 +65,10 @@ footer a{color:var(--tx);font-weight:600}
 .aviso{margin-top:12px;padding:14px 18px;background:#FFF6D1;border:1px solid #F0DC8A}
 .hist{margin-top:18px}
 @media(min-width:900px){.acoes.duas{grid-template-columns:1fr 1fr}}
+/* fala do Vinicius, igual à do vídeo da TV */
+.olho{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.olho::before{content:"";width:26px;height:2px;background:var(--grn)}
+.frase{margin:18px 0 0;padding:24px 22px;background:var(--tx);color:#fff;border-top:4px solid var(--grn)}
+.frase::before{content:"\201C";display:block;height:28px;color:#3CCB8C;font-size:60px;line-height:1}
+.frase blockquote{margin:0;font-size:18px;line-height:1.45}
+.frase figcaption{margin-top:12px;color:#BDBDBD;font-size:14px}
