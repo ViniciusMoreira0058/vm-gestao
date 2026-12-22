@@ -1707,7 +1707,7 @@ const tipoPlano = p => /barba/i.test(p) && /corte/i.test(p) ? 'Corte e Barba' : 
 const BV_URL = 'https://vmbarbearia.vercel.app/bem-vindo/', BV_PLANOS = ['Start', 'Prime', 'Black'], BV_SERV = ['Corte', 'Barba', 'Corte e Barba'];
 const bvLink = (plano, serv, nome) => { const n = primeiro(nome || ''); return BV_URL + (plano + '-' + serv).toLowerCase().replace(/ /g, '-') + (/^[A-Za-zÀ-ÿ'-]{2,20}$/.test(n) ? '?n=' + encodeURIComponent(n) : ''); };
 // Uma mensagem só para tudo: o texto de Mensagens > Novos assinantes (dá para mudar lá)
-const bvMsg = (plano, serv, nome) => { let t = dispModelo(DISP.find(x => x.k === 'assinantes')); const link = bvLink(plano, serv, nome); if(!nome) t = t.replace(/,?\s*\{nome\}/gi, '');
+const bvMsg = (plano, serv, nome) => { let t = dispModelo(DISP.find(x => x.k === 'bvclub')); const link = bvLink(plano, serv, nome); if(!nome) t = t.replace(/,?\s*\{nome\}/gi, '');
   t = dispFill(t, { nome: nome || '', plano: plano + ' ' + serv, inclui: PLANO_INCLUI[plano] }).replace(/\{pagina\}/gi, link); return t.includes(link) ? t : t + '\n' + link; };
 const msgAssinante = v => BV_PLANOS.includes(familia(v.dados.plano || '')) ? bvMsg(familia(v.dados.plano), tipoPlano(v.dados.plano), v.dados.nome)
   : comLink(`Olá, ${primeiro(v.dados.nome)}! Seja muito bem-vindo ao VM Club! 🎉 Obrigado por confiar na VM BARBEARIA. Seu plano ${v.dados.plano} já está ativo.`);
@@ -2884,7 +2884,7 @@ function listaUso(){
 let usoSub = 'ranking';
 /* ================= MENSAGENS: página só de disparo (WhatsApp pronto por grupo) ================= */
 let dispCat = 'niver', dispPerC = {}, dispDe = '', dispAte = '', dispFalta = false, dispTxt = {};
-const DISP_PER0 = { niver: 'hoje', novos: '7d', pesqnovos: '30d', cadastro: '30d', assinantes: '7d', upgrade: 'mes', naousou: 'mesant', inadimplentes: 'tudo', sumidos: 'tudo' };
+const DISP_PER0 = { niver: 'hoje', novos: '7d', pesqnovos: '30d', cadastro: '30d', bvclub: '7d', upgrade: 'mes', naousou: 'mesant', inadimplentes: 'tudo', sumidos: 'tudo' };
 const dispPerDe = k => dispPerC[k] || DISP_PER0[k] || 'tudo';
 function dispRange(k){
   const h = hoje(), per = dispPerDe(k), fut = k === 'niver', m = anoMes(), ma = addMes(m, -1), fimMes = x => iso(new Date(+x.slice(0, 4), +x.slice(5, 7), 0));
@@ -2901,7 +2901,7 @@ const DISP = [
   { k: 'novos', nome: 'Clientes novos', ic: '👋', link: true, d: 'Vieram pela primeira vez. Agradeça a visita.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Muito obrigado pela visita! Foi um prazer te receber. Esperamos te ver de novo em breve.' },
   { k: 'pesqnovos', nome: 'Pesquisa do cliente novo', ic: '📋', pesq: true, d: 'Clientes novos que já vieram: peça para responder a pesquisa. Cada um recebe o link pessoal, e a resposta chega com o nome e o barbeiro.', txt: PESQ_TXT0 },
   { k: 'cadastro', nome: 'Só fizeram cadastro', ic: '📝', link: true, d: 'Se cadastraram e ainda não vieram.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você fez seu cadastro com a gente, obrigado! Que tal marcar seu primeiro horário? Vai ser um prazer te receber.' },
-  { k: 'assinantes', nome: 'Novos assinantes', ic: '⭐', link: false, d: 'Fecharam plano do VM Club. Boas-vindas com o link da página do plano de cada um.', txt: 'Aí sim, {nome}! 👏 Agora você faz parte do VM Club e vai manter o visual sempre alinhado, sempre pronto para qualquer ocasião.\n\nObrigado por confiar na VM BARBEARIA! Preparamos uma página com tudo sobre o seu plano {plano}: o que está incluso, como agendar e as regras. É só abrir:\n{pagina}' },
+  { k: 'bvclub', nome: 'Novos assinantes', ic: '⭐', link: false, d: 'Fecharam plano do VM Club. Boas-vindas com o link da página do plano de cada um.', txt: 'Aí sim, {nome}! 👊 Agora você faz parte do VM Club e vai manter seu visual sempre alinhado, pronto para qualquer ocasião. Preparamos uma página com tudo sobre o seu plano. É só abrir:\n{pagina}' },
   { k: 'upgrade', nome: 'Upgrade de plano', ic: '🚀', link: false, d: 'Assinantes que usam muito o plano: oferecer o plano acima.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você está aproveitando muito o seu plano {plano}, que bom! Tenho uma condição especial para você passar para o {novo}, com mais vantagens. Posso te explicar?' },
   { k: 'naousou', nome: 'Assinantes que não vieram', ic: '💤', link: true, d: 'Têm plano ativo e não vieram no período. Risco de cancelar.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Sentimos sua falta este mês! Seu plano VM Club está ativo, quer que eu já reserve um horário para você?' },
   { k: 'inadimplentes', nome: 'Inadimplentes', ic: '💳', link: false, d: 'Mensalidade do VM Club em aberto. Cobre no mesmo dia, com jeito.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que a mensalidade do seu {plano} com vencimento em {vencimento} ainda não aparece como paga. Pode ter sido só um problema no cartão. Se precisar de ajuda pra regularizar, é só chamar aqui. Obrigado!' },
@@ -2927,7 +2927,7 @@ function dispLista(k){
     }
     return L;
   }
-  if(k === 'assinantes'){
+  if(k === 'bvclub'){
     for(const v of cbDe('vendas').filter(v => noR(v.dia)).sort((a, b) => b.dia.localeCompare(a.dia))){ const f = familia(v.dados.plano);
       add({ nome: v.dados.nome, tel: v.dados.tel, info: 'fechou ' + fmtData(v.dia) + ' · ' + (v.dados.plano || ''), plano: f !== 'Outros' && f !== 'Planos antigos' ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano, inclui: PLANO_INCLUI[f], planoOrig: v.dados.plano || '' }); }
     return L;
@@ -3067,9 +3067,9 @@ function viewDisparos(){
   if(!cbCarr) return cab + carregandoHTML('Juntando as listas');
   const c = DISP.find(x => x.k === dispCat) || DISP[0], tudo = DISP.map(x => [x, x.k === c.k ? null : dispLista(x.k)]);
   const lista = dispLista(c.k), env = lista.filter(p => dispEnviado(c, p.tel)).length, mostra = dispFalta ? lista.filter(p => !dispEnviado(c, p.tel)) : lista;
-  const modelo = dispModelo(c), txtDe = p => { if(c.pesq) return pesqMsg(primeiro(p.nome), pesqLink(pesqTok[p.nid] || 'exemplo'), modelo); if(c.k === 'assinantes') return msgAssinante({ dados: { nome: p.nome, plano: p.planoOrig } }); const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
+  const modelo = dispModelo(c), txtDe = p => { if(c.pesq) return pesqMsg(primeiro(p.nome), pesqLink(pesqTok[p.nid] || 'exemplo'), modelo); if(c.k === 'bvclub') return msgAssinante({ dados: { nome: p.nome, plano: p.planoOrig } }); const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
   const cats = `<div class="ds-cats">${tudo.map(([x, l]) => { const n = l ? l.length : lista.length; return `<button type="button" class="ds-cat" data-dcat="${x.k}" aria-pressed="${x.k === c.k}"><span class="ds-ic">${x.ic}</span><b>${esc(x.nome)}</b><small>${n} ${n === 1 ? 'pessoa' : 'pessoas'}</small></button>`; }).join('')}</div>`;
-  const Rg = dispRange(c.k), pk = dispPerDe(c.k), rotP = { niver: 'Aniversário', novos: 'Primeira visita', pesqnovos: 'Primeira visita', cadastro: 'Data do cadastro', assinantes: 'Fechou o plano', upgrade: 'Uso do plano', naousou: 'Não veio', inadimplentes: 'Vencimento', sumidos: 'Última visita' }[c.k];
+  const Rg = dispRange(c.k), pk = dispPerDe(c.k), rotP = { niver: 'Aniversário', novos: 'Primeira visita', pesqnovos: 'Primeira visita', cadastro: 'Data do cadastro', bvclub: 'Fechou o plano', upgrade: 'Uso do plano', naousou: 'Não veio', inadimplentes: 'Vencimento', sumidos: 'Última visita' }[c.k];
   const per = `<div class="ds-per"><span>${esc(rotP)}:</span><div class="filt">${[['hoje', 'Hoje'], ['7d', c.k === 'niver' ? 'Próximos 7 dias' : 'Últimos 7 dias'], ...(c.k === 'niver' ? [] : [['30d', 'Últimos 30 dias']]), ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['datas', 'Escolher datas'], ['tudo', 'Tudo']].map(([k, t]) => `<button data-dper="${k}" aria-pressed="${pk === k}">${t}</button>`).join('')}</div>${pk === 'datas' ? `<div class="two"><label>De<input type="date" id="dsDe" value="${esc(Rg.ini)}"></label><label>Até<input type="date" id="dsAte" value="${esc(Rg.fim)}"></label></div>` : ''}</div>`;
   const vars = (c.txt.match(/\{\w+\}/g) || []).join(' ');
   return cab + `<p class="lead">Escolha o grupo, confira o texto e toque em <b>Enviar</b> em cada pessoa: o WhatsApp abre com a mensagem pronta e o app marca como enviado.</p>${cats}
