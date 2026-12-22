@@ -76,7 +76,7 @@ function pagina(pk, sk) {
     <h1><span id="oi">Aí sim!</span> Agora você faz parte do <em class="nb">VM Club.</em></h1>
     <p class="plano"><span>Plano</span> <b>${p.nome}</b> · ${s.nome}</p>
     <p class="sub">Seu visual sempre alinhado e você sempre pronto, para qualquer ocasião. Obrigado por confiar na VM BARBEARIA!</p>
-    <a class="btn grn" target="_blank" rel="noopener" href="${AGENDAR}">${IC.ag}Agendar meu horário</a>
+    <a class="btn grn" data-ev="agendar" target="_blank" rel="noopener" href="${AGENDAR}">${IC.ag}Agendar meu horário</a>
   </div>
 </header>
 <main>
@@ -99,26 +99,26 @@ ${p.ben(s).map(b => `      <li><b>${b[0]}</b><span>${b[1]}</span></li>`).join('\
   <section>
     <h2>Serviços <em>extras</em></h2>
     <p class="lead">Cuidados que você pode somar ao seu plano, com ${pk === 'start' ? 8 : 10}% de desconto.</p>
-    <details class="extras"><summary class="btn pre">Conhecer os serviços extras</summary>
+    <details class="extras"><summary class="btn pre" data-ev="extras">Conhecer os serviços extras</summary>
       <ul>
 ${EXTRAS.map(e => `        <li><span>${e[0]}</span><b>R$ ${e[1]},00</b></li>`).join('\n')}
       </ul>
       <p>Valores sem o desconto do seu plano.</p>
     </details>
-    <a class="btn ln duv" target="_blank" rel="noopener" href="${wa(`Olá! Sou assinante do VM Club, plano ${plano}, e tenho uma dúvida sobre os serviços extras.`)}">${IC.wa}Tirar dúvida no WhatsApp</a>
+    <a class="btn ln duv" data-ev="whatsapp" data-evd="extras" target="_blank" rel="noopener" href="${wa(`Olá! Sou assinante do VM Club, plano ${plano}, e tenho uma dúvida sobre os serviços extras.`)}">${IC.wa}Tirar dúvida no WhatsApp</a>
   </section>
   <section>
     <h2>Bom <em>saber</em></h2>
     <div class="faq">
 ${REGRAS.map(r => `      <details${r[2] ? ' open' : ''}><summary>${r[0]}</summary><p>${r[1]}</p></details>`).join('\n')}
     </div>
-    <a class="btn ln duv" href="/contrato">${IC.dc}Ver o contrato do VM Club</a>
+    <a class="btn ln duv" data-ev="contrato" href="/contrato">${IC.dc}Ver o contrato do VM Club</a>
   </section>
   <section>
     <p class="olho">Nossa história</p>
     <h2>Um sonho de pai que se tornou <em>realidade!</em></h2>
     <figure class="frase"><blockquote>Tudo começou com um sonho do meu pai e a primeira maquininha que ele me deu. Desde 2016, a VM cuida do seu visual com carinho.</blockquote><figcaption>Vinicius Moreira, fundador da VM BARBEARIA</figcaption></figure>
-    <a class="btn ln hist" href="/historia">Conhecer a história da VM</a>
+    <a class="btn ln hist" data-ev="historia" href="/historia">Conhecer a história da VM</a>
   </section>
   <section>
     <h2>Acompanhe <em>a VM</em></h2>
@@ -132,8 +132,8 @@ ${REGRAS.map(r => `      <details${r[2] ? ' open' : ''}><summary>${r[0]}</summar
     <h2>Fale com <em>a gente</em></h2>
     <p class="lead">Salve o nosso contato e chame sempre que precisar.</p>
     <div class="acoes">
-      <a class="btn pre" href="/bem-vindo/vm-barbearia.vcf">${IC.ct}Salvar contato</a>
-      <a class="btn ln" target="_blank" rel="noopener" href="${wa(`Olá! Sou assinante do VM Club, plano ${plano}, e quero tirar uma dúvida.`)}">${IC.wa}Chamar no WhatsApp</a>
+      <a class="btn pre" data-ev="contato" href="/bem-vindo/vm-barbearia.vcf">${IC.ct}Salvar contato</a>
+      <a class="btn ln" data-ev="whatsapp" data-evd="final" target="_blank" rel="noopener" href="${wa(`Olá! Sou assinante do VM Club, plano ${plano}, e quero tirar uma dúvida.`)}">${IC.wa}Chamar no WhatsApp</a>
       <a class="btn ln" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=VM+Barbearia+Avenida+Adhemar+Pereira+de+Barros+2051+Franca+SP">${IC.mp}Como chegar</a>
     </div>
     <dl class="hr">
@@ -152,6 +152,8 @@ ${REGRAS.map(r => `      <details${r[2] ? ' open' : ''}><summary>${r[0]}</summar
   document.getElementById('oi').textContent = 'Aí sim, ' + n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() + '!';
 })();
 </script>
+<script src="/config.js"></script>
+<script src="/planos/conta.js?v=8" defer></script>
 </body>
 </html>
 `;

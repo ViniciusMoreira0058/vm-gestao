@@ -25,8 +25,8 @@ returns void language plpgsql security definer set search_path = public as $$
 begin
   p := coalesce(p, 'planos');
   if v is null or v !~ '^[A-Za-z0-9]{8,32}$' then return; end if;
-  if t not in ('visita','viu_planos','assinar','whatsapp','servicos','tipo','instagram','mapa','avaliacoes','duvida','galeria','agendar','planos','curtiu','tempo')
-     or p not in ('planos','links','primeira') then return; end if;
+  if t not in ('visita','viu_planos','assinar','whatsapp','servicos','tipo','instagram','mapa','avaliacoes','duvida','galeria','agendar','planos','curtiu','tempo','plano','extras','contrato','historia','contato')
+     or p not in ('planos','links','primeira','boasvindas') then return; end if;
   if (select count(*) from public.site_eventos where visitante = v and criado_em > now() - interval '1 day') >= 300 then return; end if;
   insert into public.site_eventos(visitante, tipo, detalhe, origem, pagina)
   values (v, t, left(regexp_replace(coalesce(d,''), '[^A-Za-z0-9_ .:-]', '', 'g'), 40), left(regexp_replace(coalesce(o,''), '[^A-Za-z0-9_.-]', '', 'g'), 20), p);
@@ -48,10 +48,11 @@ begin
     from public.site_eventos
     where criado_em >= (ini::timestamp at time zone 'America/Sao_Paulo') and criado_em < ((fim + 1)::timestamp at time zone 'America/Sao_Paulo') and pagina = pg and tipo <> 'tempo'
   ), vis as (
-    select visitante, bool_or(tipo not in ('visita','viu_planos')) clicou, bool_or(tipo in ('agendar','assinar')) agendou
+    select visitante, bool_or(tipo not in ('visita','viu_planos','plano')) clicou, bool_or(tipo in ('agendar','assinar')) agendou
     from e group by visitante having bool_or(tipo = 'visita')
   )
   select jsonb_build_object(
+    'versao', 2,
     'pessoas', (select count(distinct visitante) from e),
     'dias', coalesce((select jsonb_agg(x order by x->>'dia') from (select jsonb_build_object('dia', dia, 'visitas', count(*) filter (where tipo = 'visita'), 'pessoas', count(distinct visitante)) x from e group by dia) s), '[]'::jsonb),
     'eventos', coalesce((select jsonb_agg(jsonb_build_object('tipo', tipo, 'detalhe', detalhe, 'n', n, 'p', p)) from (select tipo, detalhe, count(*) n, count(distinct visitante) p from e group by tipo, detalhe) s), '[]'::jsonb),

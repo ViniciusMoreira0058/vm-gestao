@@ -4,6 +4,7 @@
   var q = new URLSearchParams(location.search);
   if(q.has('teste')){ try{ localStorage.setItem('vm-site-teste', '1'); }catch(e){} }
   try{ if(localStorage.getItem('vm-site-teste')) return; }catch(e){}
+  if(q.has('previa')) return; // aberto pelo app para conferir: não conta
   if(/^(localhost|127\.)/.test(location.hostname)) return;
   var v; try{ v = localStorage.getItem('vm-site-v'); if(!v){ v = ''; var a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; for(var i = 0; i < 16; i++) v += a[Math.floor(Math.random() * a.length)]; localStorage.setItem('vm-site-v', v); } }catch(e){ v = 'semstorage' + Math.floor(Math.random() * 1e6); }
   var o = (q.get('o') || q.get('utm_source') || '').toLowerCase();
@@ -13,7 +14,7 @@
   if(!o){ var r = ''; try{ r = new URL(document.referrer).hostname; }catch(e){}
     o = !r ? 'direto' : /instagram/.test(r) ? 'instagram' : /facebook|fb\./.test(r) ? 'facebook' : /whatsapp|wa\.me/.test(r) ? 'whatsapp' : /google/.test(r) ? 'google' : r === location.hostname ? 'direto' : 'outro'; }
   o = ({ wa: 'whatsapp', ig: 'instagram', fb: 'facebook', st: 'status' })[o] || o;
-  var pg = /\/links/.test(location.pathname) ? 'links' : /\/primeira/.test(location.pathname) ? 'primeira' : 'planos';
+  var pg = /\/links/.test(location.pathname) ? 'links' : /\/primeira/.test(location.pathname) ? 'primeira' : /\/bem-vindo\//.test(location.pathname) ? 'boasvindas' : 'planos';
   var vistos = {};
   function manda(t, d, uma){
     var k = t + '|' + (d || ''); if(uma){ if(vistos[k]) return; vistos[k] = 1; }
@@ -24,6 +25,7 @@
   var mod = '', mi = ua.match(/\((iPhone\d+,\d+|iPad\d+,\d+);/), ma = ua.match(/Android \(\d+\/[\d.]+; [^;]+; [^;]+; ([^;]+); ([^;]+);/);
   if(mi) mod = mi[1].replace(',', '.'); else if(ma) mod = (ma[1].trim() + ' ' + ma[2].trim());
   manda('visita', (mod ? mod : so) + ' - ' + nav);
+  if(pg === 'boasvindas') manda('plano', location.pathname.split('/')[2] || ''); // qual plano abriu; o nome do cliente (?n=) nunca é enviado
   // Tempo na página: só conta com a tela aberta e em uso (para depois de 1 minuto sem mexer). Manda ao sair ou trocar de tela.
   var OCIOSO = 60000, de = document.hidden ? 0 : Date.now(), mexeu = Date.now(), ms = 0;
   function soma(){ if(de){ var f = Math.min(Date.now(), mexeu + OCIOSO); if(f > de) ms += f - de; de = Date.now(); } }
