@@ -50,6 +50,7 @@ const ICONES = {
   gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
   comissoes:'<rect x="3" y="6" width="18" height="12" rx="1"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
   site:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 14l3 2 4-4 3 2"/>',
+  boasvindas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   possiveis:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   ausentes:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 11-5.7M17 14v4l2.5 1.5"/><circle cx="18" cy="18" r="4.5"/>',
   disparos:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h6M9 13h4"/>',
@@ -217,6 +218,7 @@ function tabs(){
   add(['clientes','espera','novos'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
   add(['formularios','pesquisa','entrevista'], 'Formulários', formPend(), 'formularios');
   add('disparos', 'Mensagens', 0);
+  add('boasvindas', 'Boas-vindas VM Club', 0);
   add('ausentes', 'Clientes ausentes', 0);
   add('possiveis', 'Possíveis assinantes', 0);
   add(['vmclub','indicacoes'], 'VM Club', assin.filter(a => /atras/i.test(a.status)).length + (indOk ? indic.filter(i => i.status === 'Veio').length : 0));
@@ -334,8 +336,8 @@ function render(){
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== 'hoje'){ siteP = 'hoje'; siteRes = null; siteAp = null; }
   siteTabAnt = tab;
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='disparos' ? viewDisparos() : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'disparos' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='disparos' ? viewDisparos() : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'disparos' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -696,7 +698,7 @@ function listaCanc(){
 const MODELOS_CANC = [
   {id:'volta', nome:'Convite para voltar', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você saiu do VM Club e sentimos sua falta por aqui. Aconteceu alguma coisa? Se quiser voltar, a gente prepara uma condição especial pra você.'},
   {id:'feedback', nome:'Perguntar o motivo', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Notamos que seu plano do VM Club foi cancelado. Pode contar pra gente o que motivou? Sua opinião ajuda muito a melhorar.'},
-  {id:'planos', nome:'Apresentar os planos novos', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Agora o VM Club tem os planos Start, Prime e Black, com opções pra todo bolso e benefícios como trazer amigos e descontos em produtos. Quer que eu te mostre qual combina com você?'}
+  {id:'planos', nome:'Apresentar os planos novos', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Agora o VM Club tem os planos Start, Prime e Black, com opções pra todo bolso e descontos em produtos e serviços extras. Quer que eu te mostre qual combina com você?'}
 ];
 function abrirMsgCanc(id){
   const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
@@ -722,7 +724,7 @@ async function salvarCanc(id, up){
 }
 const MODELOS_CLUB = [
   {id:'cobranca', nome:'Cobrança gentil (inadimplente)', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que a mensalidade do seu {plano} com vencimento em {vencimento} ainda não aparece como paga. Pode ter sido só um problema no cartão. Se precisar de ajuda pra regularizar, é só chamar aqui. Obrigado!'},
-  {id:'migrar', nome:'Migrar do plano antigo', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Você está no {plano}, da versão antiga do VM Club. Agora temos os planos Start, Prime e Black, com mais benefícios, como trazer amigos e descontos em produtos. Quer que eu te explique qual combina mais com você?'},
+  {id:'migrar', nome:'Migrar do plano antigo', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Você está no {plano}, da versão antiga do VM Club. Agora temos os planos Start, Prime e Black, com mais benefícios, como descontos em produtos e serviços extras. Quer que eu te explique qual combina mais com você?'},
   {id:'geral', nome:'Só abrir a conversa', txt:'Olá, {nome}! Aqui é da VM BARBEARIA.'}
 ];
 function viewClub(){
@@ -1674,7 +1676,7 @@ const barbeirosLista = () => [...new Set([...perfis.filter(p => p.aprovado && p.
 const MODELOS_NOVO = [
   {id:'boasvindas', nome:'Boas-vindas', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Obrigado por vir cortar com a gente{com}! Esperamos que tenha curtido. Salva nosso número: por aqui você marca seu próximo horário rapidinho.'},
   {id:'avaliacao', nome:'Pedir avaliação', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Como ficou o corte? Se puder, deixa sua avaliação no Google pra gente. Ajuda muito!'},
-  {id:'club', nome:'Oferta VM Club', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Que tal manter o visual sempre em dia? No VM Club você tem os planos Start, Prime e Black, com cortes no mês e benefícios como trazer amigos. Quer que eu te mostre qual combina com você?'}
+  {id:'club', nome:'Oferta VM Club', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Que tal manter o visual sempre em dia? No VM Club você tem os planos Start, Prime e Black, com um valor fixo por mês e descontos em produtos e serviços extras. Quer que eu te mostre qual combina com você?'}
 ];
 const txtNovo = (m, n) => preenche(m.txt.replace('{com}', n.barbeiro ? ' com o ' + n.barbeiro.split(' ')[0] : ''), n);
 // ---- Clientes novos (05/12, pedido dele): período, quem VEIO x quem só fez cadastro, novos assinantes com boas-vindas do plano ----
@@ -1695,18 +1697,51 @@ function veioNovo(n){
 }
 const PLANO_INCLUI = {
   Start: 'até 4 serviços por mês, de segunda a quarta, agenda liberada toda semana, 8% de desconto em produtos e serviços extras e descontos nos parceiros',
-  Prime: 'serviços ilimitados de segunda a sábado, agenda liberada toda semana, 1 amigo por mês com você, 10% de desconto em produtos e serviços extras e descontos nos parceiros',
-  Black: 'serviços ilimitados de segunda a sábado, agenda liberada o mês todo com prioridade, 2 amigos por mês com você, agendamentos simultâneos, 10% de desconto em produtos e extras, descontos exclusivos Black e nos parceiros'
+  Prime: 'serviços ilimitados de segunda a sábado, agenda liberada toda semana, 10% de desconto em produtos e serviços extras e descontos nos parceiros',
+  Black: 'serviços ilimitados de segunda a sábado, agenda liberada o mês todo com prioridade, até 4 horários agendados de uma vez, 10% de desconto em produtos e extras, descontos exclusivos Black e nos parceiros'
 };
 const linkAg = () => (cfg && cfg.link_agenda) || '';
 const comLink = t => linkAg() ? `${t} Para marcar seus próximos horários é só usar este link: ${linkAg()}` : t;
 const tipoPlano = p => /barba/i.test(p) && /corte/i.test(p) ? 'Corte e Barba' : /barba/i.test(p) ? 'Barba' : 'Corte';
-const msgAssinante = v => { const f = familia(v.dados.plano), inc = PLANO_INCLUI[f];
-  return comLink(`Olá, ${primeiro(v.dados.nome)}! Seja muito bem-vindo ao VM Club! 🎉 Obrigado por confiar na VM BARBEARIA. Seu plano ${f !== 'Outros' && f !== 'Planos antigos' ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano}${inc ? ' inclui ' + inc + '.' : ' já está ativo.'}`); };
+// Página de boas-vindas de cada plano (22/12, pedido dele): 9 links em /bem-vindo, gerados por scripts/gerar-bem-vindo.js
+const BV_URL = 'https://vmbarbearia.vercel.app/bem-vindo/', BV_PLANOS = ['Start', 'Prime', 'Black'], BV_SERV = ['Corte', 'Barba', 'Corte e Barba'];
+const bvLink = (plano, serv, nome) => { const n = primeiro(nome || ''); return BV_URL + (plano + '-' + serv).toLowerCase().replace(/ /g, '-') + (/^[A-Za-zÀ-ÿ'-]{2,20}$/.test(n) ? '?n=' + encodeURIComponent(n) : ''); };
+// Uma mensagem só para tudo: o texto de Mensagens > Novos assinantes (dá para mudar lá)
+const bvMsg = (plano, serv, nome) => { let t = dispModelo(DISP.find(x => x.k === 'bvclub')); const link = bvLink(plano, serv, nome); if(!nome) t = t.replace(/,?\s*\{nome\}/gi, '');
+  t = dispFill(t, { nome: nome || '', plano: plano + ' ' + serv, inclui: PLANO_INCLUI[plano] }).replace(/\{pagina\}/gi, link); return t.includes(link) ? t : t + '\n' + link; };
+const msgAssinante = v => BV_PLANOS.includes(familia(v.dados.plano || '')) ? bvMsg(familia(v.dados.plano), tipoPlano(v.dados.plano), v.dados.nome)
+  : comLink(`Olá, ${primeiro(v.dados.nome)}! Seja muito bem-vindo ao VM Club! 🎉 Obrigado por confiar na VM BARBEARIA. Seu plano ${v.dados.plano} já está ativo.`);
+// ---- Página "Boas-vindas VM Club" (22/12, pedido dele): os 9 links, a mensagem e a prévia do WhatsApp ----
+const bvS = { nome: '', tel: '', plano: 'Start', serv: 'Corte' };
+const bvSlug = (p, s) => (p + '-' + s).toLowerCase().replace(/ /g, '-');
+const bvTel = () => { const t = numWa(bvS.tel); return /^55\d{10,11}$/.test(t) ? t : ''; };
+const bvPrevia = () => `<b>Como chega no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="bem-vindo/${bvSlug(bvS.plano, bvS.serv)}/capa.jpg?v=2" alt=""><div><strong>Aí sim! Agora você faz parte do VM Club</strong><span>Seu plano ${esc(bvS.plano)} ${esc(bvS.serv)}: o que está incluso, como agendar e as regras.</span><small>vmbarbearia.vercel.app</small></div></div><p>${esc(bvMsg(bvS.plano, bvS.serv, bvS.nome)).replace(/\n/g, '<br>')}</p></div>`;
+const bvEnviar = () => `<a class="btn pr" target="_blank" rel="noopener" data-bv="wa" href="${esc(waTxt({ telefone: bvTel() }, bvMsg(bvS.plano, bvS.serv, bvS.nome)))}" ${bvTel() ? lg('Mensagens', 'Novos assinantes', bvS.nome || 'Novo assinante', bvTel()) : ''}>Enviar no WhatsApp</a>`;
+const bvChips = (k, l) => `<div class="pf-chips">${l.map(x => `<button type="button" data-bvset="${k}" data-v="${x}" aria-pressed="${bvS[k] === x}">${x}</button>`).join('')}</div>`;
+function viewBoasVindas(){
+  return `<div class="hd"><div><p class="eyebrow">Para quem acabou de assinar</p><h1>Boas-vindas <em>VM Club</em></h1></div></div>${brush}
+  <div class="bv-grid"><div class="chart ds-box bv-box"><h3>Montar a mensagem</h3>
+    <label>Primeiro nome do cliente<input id="bvNome" maxlength="40" autocomplete="off" placeholder="Ex.: Carlos" value="${esc(bvS.nome)}"></label>
+    <span class="bv-rot">Plano</span>${bvChips('plano', BV_PLANOS)}<span class="bv-rot">Serviço</span>${bvChips('serv', BV_SERV)}
+    <label>WhatsApp com DDD (opcional)<input id="bvTel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="Ex.: 16 99999-9999" value="${esc(bvS.tel)}"><small>Sem o número, o WhatsApp abre para você escolher o contato.</small></label>
+    <div class="ds-acts"><span id="bvEnv">${bvEnviar()}</span><button type="button" class="btn g" data-bv="msg">Copiar mensagem</button></div>
+    <p class="count">Para mudar o texto: Mensagens, grupo Novos assinantes.</p></div>
+  <div class="pq-wa" id="bvPrev">${bvPrevia()}</div></div>
+  <h2 class="s">Os 9 links</h2><p class="count">Um para cada plano e serviço. Aqui eles vão sem o nome do cliente.</p>
+  <div class="bv-links">${BV_PLANOS.map(p => `<div class="chart"><h3>${p}</h3>${BV_SERV.map(s => `<div class="bv-lk"><span>${s}</span><button type="button" class="btn g" data-bvcopia="${p}|${s}">Copiar link</button><a class="btn g" target="_blank" rel="noopener" href="/bem-vindo/${bvSlug(p, s)}">Abrir</a></div>`).join('')}</div>`).join('')}</div>`;
+}
+const bvAtualiza = () => { $('#bvPrev').innerHTML = bvPrevia(); $('#bvEnv').innerHTML = bvEnviar(); };
+document.addEventListener('input', e => { if(e.target.id === 'bvNome') bvS.nome = e.target.value.trim(); else if(e.target.id === 'bvTel') bvS.tel = e.target.value; else return; bvAtualiza(); });
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-bvset]'); if(c){ bvS[c.dataset.bvset] = c.dataset.v; document.querySelectorAll(`[data-bvset="${c.dataset.bvset}"]`).forEach(x => x.setAttribute('aria-pressed', x === c)); bvAtualiza(); return; }
+  const b = e.target.closest('[data-bv],[data-bvcopia]'); if(!b) return;
+  if(b.dataset.bv === 'wa'){ if(bvS.tel.trim() && !bvTel()){ e.preventDefault(); toast('Confira o WhatsApp: precisa do DDD e do número.'); } return; }
+  const [p, s] = (b.dataset.bvcopia || '').split('|'), t = p ? bvLink(p, s, '') : bvMsg(bvS.plano, bvS.serv, bvS.nome);
+  try{ await navigator.clipboard.writeText(t); toast(p ? 'Link copiado! É só colar no WhatsApp.' : 'Mensagem copiada! É só colar no WhatsApp.'); }catch(x){ prompt('Copie:', t); } });
 const MODELOS_VEIO = [
   { id: 'obrigado', nome: 'Agradecer a visita', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Muito obrigado pela visita{com}! Foi um prazer te receber. Esperamos te ver de novo em breve.' },
   { id: 'avaliacao', nome: 'Pedir avaliação', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Como ficou o corte? Se puder, deixa sua avaliação no Google pra gente. Ajuda muito!' },
-  { id: 'club', nome: 'Oferta VM Club', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Que tal manter o visual sempre em dia? No VM Club você tem os planos Start, Prime e Black, com cortes no mês e benefícios como trazer amigos. Quer que eu te mostre qual combina com você?' }
+  { id: 'club', nome: 'Oferta VM Club', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Que tal manter o visual sempre em dia? No VM Club você tem os planos Start, Prime e Black, com um valor fixo por mês e descontos em produtos e serviços extras. Quer que eu te mostre qual combina com você?' }
 ];
 const MODELOS_CAD = [
   { id: 'convite', nome: 'Convidar para o 1º horário', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você fez seu cadastro com a gente, obrigado! Que tal marcar seu primeiro horário? Vai ser um prazer te receber.' }
@@ -1724,7 +1759,7 @@ function viewNovos(){
   const linkBox = admin() ? `<div class="nv-link"><label>Link para o cliente agendar (vai no fim das mensagens)<input id="novLink" maxlength="300" value="${esc(linkAg())}" placeholder="Cole aqui o link de agendamento da barbearia"></label><button type="button" class="btn g" data-novlink="1">Salvar link</button></div>` : '';
   if(novAba === 'assinantes'){
     const fams = {}; for(const v of assinP){ const f = familia(v.dados.plano); fams[f] = (fams[f] || 0) + 1; }
-    return cab + per + abas + `<p class="lead">Quem fechou plano do VM Club ${esc(P.rot)} (relatório Vendas novas do Club). Toque em <b>Boas-vindas</b> para abrir o WhatsApp com a mensagem do plano dele${linkAg() ? ' e o link para agendar' : ''}.</p>
+    return cab + per + abas + `<p class="lead">Quem fechou plano do VM Club ${esc(P.rot)} (relatório Vendas novas do Club). Toque em <b>Boas-vindas</b> para abrir o WhatsApp com a mensagem e o link da página do plano dele. Acabou de assinar e não está na lista? <button class="lnk" type="button" data-tab="boasvindas">Abrir Boas-vindas</button></p>
     <div class="flow"><div><strong>${assinP.length}</strong><span>novos assinantes</span></div>${FAM_ORDEM.filter(f => fams[f]).map(f => `<div><strong>${fams[f]}</strong><span>${esc(f)}</span></div>`).join('')}</div>${linkBox}
     <div class="list">${assinP.length ? assinP.slice(0, 200).map((v, i) => `<div class="cli"><div class="cli-main"><h3>${esc(v.dados.nome || 'Sem nome')}</h3><div class="meta"><span>fechou ${esc(fmtData(v.dia))}</span><span>${esc(v.dados.plano || '')}</span>${v.dados.tel ? `<span class="tel">${esc(fmtTel(v.dados.tel))}</span>` : ''}</div></div>
       <div class="cli-acts"><span class="chip s-ok">${esc(familia(v.dados.plano))}</span>${v.dados.tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: v.dados.tel }, msgAssinante(v)))}" target="_blank" rel="noopener" ${lg('Novo assinante', 'Boas-vindas do plano', v.dados.nome, v.dados.tel)}>Boas-vindas</a>` : '<span class="chip s-off">sem telefone</span>'}</div></div>`).join('')
@@ -2040,6 +2075,7 @@ const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s 
 function pode(k){
   if(!eu) return false; if(admin()) return true;
   if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
+  if(k === 'boasvindas') return pode('novos') && gestao();
   if(k === 'meudesempenho') return !!meuBarb();
   return acessosDe(eu).includes(k);
 }
@@ -2848,7 +2884,7 @@ function listaUso(){
 let usoSub = 'ranking';
 /* ================= MENSAGENS: página só de disparo (WhatsApp pronto por grupo) ================= */
 let dispCat = 'niver', dispPerC = {}, dispDe = '', dispAte = '', dispFalta = false, dispTxt = {};
-const DISP_PER0 = { niver: 'hoje', novos: '7d', pesqnovos: '30d', cadastro: '30d', assinantes: '7d', upgrade: 'mes', naousou: 'mesant', inadimplentes: 'tudo', sumidos: 'tudo' };
+const DISP_PER0 = { niver: 'hoje', novos: '7d', pesqnovos: '30d', cadastro: '30d', bvclub: '7d', upgrade: 'mes', naousou: 'mesant', inadimplentes: 'tudo', sumidos: 'tudo' };
 const dispPerDe = k => dispPerC[k] || DISP_PER0[k] || 'tudo';
 function dispRange(k){
   const h = hoje(), per = dispPerDe(k), fut = k === 'niver', m = anoMes(), ma = addMes(m, -1), fimMes = x => iso(new Date(+x.slice(0, 4), +x.slice(5, 7), 0));
@@ -2865,7 +2901,7 @@ const DISP = [
   { k: 'novos', nome: 'Clientes novos', ic: '👋', link: true, d: 'Vieram pela primeira vez. Agradeça a visita.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Muito obrigado pela visita! Foi um prazer te receber. Esperamos te ver de novo em breve.' },
   { k: 'pesqnovos', nome: 'Pesquisa do cliente novo', ic: '📋', pesq: true, d: 'Clientes novos que já vieram: peça para responder a pesquisa. Cada um recebe o link pessoal, e a resposta chega com o nome e o barbeiro.', txt: PESQ_TXT0 },
   { k: 'cadastro', nome: 'Só fizeram cadastro', ic: '📝', link: true, d: 'Se cadastraram e ainda não vieram.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você fez seu cadastro com a gente, obrigado! Que tal marcar seu primeiro horário? Vai ser um prazer te receber.' },
-  { k: 'assinantes', nome: 'Novos assinantes', ic: '⭐', link: true, d: 'Fecharam plano do VM Club. Boas-vindas com o que o plano inclui.', txt: 'Olá, {nome}! Seja muito bem-vindo ao VM Club! 🎉 Obrigado por confiar na VM BARBEARIA. Seu plano {plano} inclui {inclui}.' },
+  { k: 'bvclub', nome: 'Novos assinantes', ic: '⭐', link: false, d: 'Fecharam plano do VM Club. Boas-vindas com o link da página do plano de cada um.', txt: 'Aí sim, {nome}! 👊 Agora você faz parte do VM Club e vai manter seu visual sempre alinhado, pronto para qualquer ocasião. Preparamos uma página com tudo sobre o seu plano. É só abrir:\n{pagina}' },
   { k: 'upgrade', nome: 'Upgrade de plano', ic: '🚀', link: false, d: 'Assinantes que usam muito o plano: oferecer o plano acima.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você está aproveitando muito o seu plano {plano}, que bom! Tenho uma condição especial para você passar para o {novo}, com mais vantagens. Posso te explicar?' },
   { k: 'naousou', nome: 'Assinantes que não vieram', ic: '💤', link: true, d: 'Têm plano ativo e não vieram no período. Risco de cancelar.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Sentimos sua falta este mês! Seu plano VM Club está ativo, quer que eu já reserve um horário para você?' },
   { k: 'inadimplentes', nome: 'Inadimplentes', ic: '💳', link: false, d: 'Mensalidade do VM Club em aberto. Cobre no mesmo dia, com jeito.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que a mensalidade do seu {plano} com vencimento em {vencimento} ainda não aparece como paga. Pode ter sido só um problema no cartão. Se precisar de ajuda pra regularizar, é só chamar aqui. Obrigado!' },
@@ -2891,9 +2927,9 @@ function dispLista(k){
     }
     return L;
   }
-  if(k === 'assinantes'){
+  if(k === 'bvclub'){
     for(const v of cbDe('vendas').filter(v => noR(v.dia)).sort((a, b) => b.dia.localeCompare(a.dia))){ const f = familia(v.dados.plano);
-      add({ nome: v.dados.nome, tel: v.dados.tel, info: 'fechou ' + fmtData(v.dia) + ' · ' + (v.dados.plano || ''), plano: f !== 'Outros' && f !== 'Planos antigos' ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano, inclui: PLANO_INCLUI[f] }); }
+      add({ nome: v.dados.nome, tel: v.dados.tel, info: 'fechou ' + fmtData(v.dia) + ' · ' + (v.dados.plano || ''), plano: f !== 'Outros' && f !== 'Planos antigos' ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano, inclui: PLANO_INCLUI[f], planoOrig: v.dados.plano || '' }); }
     return L;
   }
   if(k === 'upgrade' || k === 'naousou'){
@@ -3031,9 +3067,9 @@ function viewDisparos(){
   if(!cbCarr) return cab + carregandoHTML('Juntando as listas');
   const c = DISP.find(x => x.k === dispCat) || DISP[0], tudo = DISP.map(x => [x, x.k === c.k ? null : dispLista(x.k)]);
   const lista = dispLista(c.k), env = lista.filter(p => dispEnviado(c, p.tel)).length, mostra = dispFalta ? lista.filter(p => !dispEnviado(c, p.tel)) : lista;
-  const modelo = dispModelo(c), txtDe = p => { if(c.pesq) return pesqMsg(primeiro(p.nome), pesqLink(pesqTok[p.nid] || 'exemplo'), modelo); const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
+  const modelo = dispModelo(c), txtDe = p => { if(c.pesq) return pesqMsg(primeiro(p.nome), pesqLink(pesqTok[p.nid] || 'exemplo'), modelo); if(c.k === 'bvclub') return msgAssinante({ dados: { nome: p.nome, plano: p.planoOrig } }); const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
   const cats = `<div class="ds-cats">${tudo.map(([x, l]) => { const n = l ? l.length : lista.length; return `<button type="button" class="ds-cat" data-dcat="${x.k}" aria-pressed="${x.k === c.k}"><span class="ds-ic">${x.ic}</span><b>${esc(x.nome)}</b><small>${n} ${n === 1 ? 'pessoa' : 'pessoas'}</small></button>`; }).join('')}</div>`;
-  const Rg = dispRange(c.k), pk = dispPerDe(c.k), rotP = { niver: 'Aniversário', novos: 'Primeira visita', pesqnovos: 'Primeira visita', cadastro: 'Data do cadastro', assinantes: 'Fechou o plano', upgrade: 'Uso do plano', naousou: 'Não veio', inadimplentes: 'Vencimento', sumidos: 'Última visita' }[c.k];
+  const Rg = dispRange(c.k), pk = dispPerDe(c.k), rotP = { niver: 'Aniversário', novos: 'Primeira visita', pesqnovos: 'Primeira visita', cadastro: 'Data do cadastro', bvclub: 'Fechou o plano', upgrade: 'Uso do plano', naousou: 'Não veio', inadimplentes: 'Vencimento', sumidos: 'Última visita' }[c.k];
   const per = `<div class="ds-per"><span>${esc(rotP)}:</span><div class="filt">${[['hoje', 'Hoje'], ['7d', c.k === 'niver' ? 'Próximos 7 dias' : 'Últimos 7 dias'], ...(c.k === 'niver' ? [] : [['30d', 'Últimos 30 dias']]), ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['datas', 'Escolher datas'], ['tudo', 'Tudo']].map(([k, t]) => `<button data-dper="${k}" aria-pressed="${pk === k}">${t}</button>`).join('')}</div>${pk === 'datas' ? `<div class="two"><label>De<input type="date" id="dsDe" value="${esc(Rg.ini)}"></label><label>Até<input type="date" id="dsAte" value="${esc(Rg.fim)}"></label></div>` : ''}</div>`;
   const vars = (c.txt.match(/\{\w+\}/g) || []).join(' ');
   return cab + `<p class="lead">Escolha o grupo, confira o texto e toque em <b>Enviar</b> em cada pessoa: o WhatsApp abre com a mensagem pronta e o app marca como enviado.</p>${cats}
@@ -3708,7 +3744,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', formularios: 'Todos os formulários', disparos: 'Mensagens', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', formularios: 'Todos os formulários', disparos: 'Mensagens', boasvindas: 'Boas-vindas VM Club', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
