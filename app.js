@@ -1728,7 +1728,7 @@ function viewBoasVindas(){
     <p class="count">Para mudar o texto: Mensagens, grupo Novos assinantes.</p></div>
   <div class="pq-wa" id="bvPrev">${bvPrevia()}</div></div>
   <h2 class="s">Os 9 links</h2><p class="count">Um para cada plano e serviço. Aqui eles vão sem o nome do cliente.</p>
-  <div class="bv-links">${BV_PLANOS.map(p => `<div class="chart"><h3>${p}</h3>${BV_SERV.map(s => `<div class="bv-lk"><span>${s}</span><button type="button" class="btn g" data-bvcopia="${p}|${s}">Copiar link</button><a class="btn g" target="_blank" rel="noopener" href="/bem-vindo/${bvSlug(p, s)}">Abrir</a></div>`).join('')}</div>`).join('')}</div>`;
+  <div class="bv-links">${BV_PLANOS.map(p => `<div class="chart"><h3>${p}</h3>${BV_SERV.map(s => `<div class="bv-lk"><span>${s}</span><button type="button" class="btn g" data-bvcopia="${p}|${s}">Copiar link</button><a class="btn g" target="_blank" rel="noopener" href="/bem-vindo/${bvSlug(p, s)}?previa=1">Abrir</a></div>`).join('')}</div>`).join('')}</div>`;
 }
 const bvAtualiza = () => { $('#bvPrev').innerHTML = bvPrevia(); $('#bvEnv').innerHTML = bvEnviar(); };
 document.addEventListener('input', e => { if(e.target.id === 'bvNome') bvS.nome = e.target.value.trim(); else if(e.target.id === 'bvTel') bvS.tel = e.target.value; else return; bvAtualiza(); });
@@ -6472,13 +6472,14 @@ async function siteCarregar(){
 function viewSite(){
   const cab = `<div class="hd"><div><p class="eyebrow">Só dono e admin</p><h1>Site e <em>links</em></h1></div></div>${brush}`;
   const per = [['hoje','Hoje'],['ontem','Ontem'],['7','7 dias'],['30','30 dias'],['mes','Este mês'],['mesant','Mês passado']];
-  const LK = sitePg === 'links', PV = sitePg === 'primeira';
-  const topo = `<div class="pf-chips">${[['planos','Site dos planos'],['links','Links da bio'],['primeira','Primeira vez']].map(([k, n]) => `<button type="button" data-sitepg="${k}" aria-pressed="${sitePg === k}">${n}</button>`).join('')}</div>
-    <div class="pf-acts pf-topo"><a class="btn pr" href="${PV ? SITE_PRIMEIRA : LK ? SITE_LINKS : SITE_URL}" target="_blank" rel="noopener">Abrir ${PV ? 'a página' : LK ? 'a página de links' : 'o site'}</a>${PV ? `<button type="button" class="btn t" data-sitecopia="pv">Copiar link para o story</button>` : LK ? `<button type="button" class="btn t" data-sitecopia="bio">Copiar link da bio</button>` : `<button type="button" class="btn t" data-sitecopia="ig">Copiar link do Instagram</button><button type="button" class="btn t" data-sitecopia="wa">Copiar link do WhatsApp</button>`}</div>
+  const LK = sitePg === 'links', PV = sitePg === 'primeira', BV = sitePg === 'boasvindas';
+  const topo = `<div class="pf-chips">${[['planos','Site dos planos'],['links','Links da bio'],['primeira','Primeira vez'],['boasvindas','Boas-vindas VM Club']].map(([k, n]) => `<button type="button" data-sitepg="${k}" aria-pressed="${sitePg === k}">${n}</button>`).join('')}</div>
+    ${BV ? '' : `<div class="pf-acts pf-topo"><a class="btn pr" href="${PV ? SITE_PRIMEIRA : LK ? SITE_LINKS : SITE_URL}" target="_blank" rel="noopener">Abrir ${PV ? 'a página' : LK ? 'a página de links' : 'o site'}</a>${PV ? `<button type="button" class="btn t" data-sitecopia="pv">Copiar link para o story</button>` : LK ? `<button type="button" class="btn t" data-sitecopia="bio">Copiar link da bio</button>` : `<button type="button" class="btn t" data-sitecopia="ig">Copiar link do Instagram</button><button type="button" class="btn t" data-sitecopia="wa">Copiar link do WhatsApp</button>`}</div>`}
     <div class="pf-chips">${per.map(([k, n]) => `<button type="button" data-sitep="${k}" aria-pressed="${siteP === k}">${n}</button>`).join('')}</div>`;
   if(siteErr === 'sql') return cab + topo + `<div class="empty">Falta preparar o contador no banco.<br>Rode o arquivo <b>schema-site-planos.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
   if(siteErr) return cab + topo + `<div class="empty">Não consegui ler os números agora (${esc(siteErr)}).</div>`;
   if(!siteRes){ siteCarregar(); return cab + topo + carregandoHTML('Contando as visitas'); }
+  if(BV && !(siteRes.versao >= 2)) return cab + topo + `<div class="empty">Falta preparar este contador no banco.<br>Rode o arquivo <b>schema-site-boas-vindas.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
   const R = siteRes, ev = R.eventos || [], dias = R.dias || [];
   const soma = (t, f) => ev.filter(x => x.tipo === t && (!f || f(x.detalhe))).reduce((s, x) => s + (x.n || 0), 0);
   const pess = (t) => { const m = ev.filter(x => x.tipo === t); return m.length ? Math.max(...m.map(x => x.p || 0)) : 0; };
@@ -6486,7 +6487,8 @@ function viewSite(){
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
   const kpL = [[visitas, 'visitas', 'vezes que a página foi aberta'], [pessoas, 'pessoas', 'aparelhos diferentes'], [soma('agendar'), 'cliques em Agendar', pct(soma('agendar'), pessoas) + ' sobre as pessoas'], [soma('planos'), 'foram ver o VM Club', pct(soma('planos'), pessoas) + ' sobre as pessoas'], [wa, 'cliques no WhatsApp', '']];
   const kpP = [[visitas, 'visitas', 'vezes que a página foi aberta'], [pessoas, 'pessoas', 'aparelhos diferentes'], [viu, 'leram a história', pct(viu, pessoas) + ' das pessoas'], [soma('agendar'), 'cliques em Agendar', pct(soma('agendar'), pessoas) + ' sobre as pessoas'], [wa, 'cliques no WhatsApp', ''], [pess('curtiu'), 'curtiram a história', '']];
-  const kp = PV ? kpP : LK ? kpL : [[visitas, 'visitas', 'vezes que o site foi aberto'], [pessoas, 'pessoas', 'aparelhos diferentes'], [viu, 'viram os planos', pct(viu, pessoas) + ' das pessoas'], [ass, 'cliques em Assinar', pct(ass, pessoas) + ' sobre as pessoas'], [wa, 'cliques no WhatsApp', 'todos os botões']];
+  const kpB = [[visitas, 'aberturas', 'vezes que a página foi aberta'], [pessoas, 'pessoas', 'aparelhos diferentes'], [soma('agendar'), 'cliques em Agendar', pct(soma('agendar'), pessoas) + ' sobre as pessoas'], [soma('contrato'), 'abriram o contrato', ''], [wa, 'cliques no WhatsApp', '']];
+  const kp = BV ? kpB : PV ? kpP : LK ? kpL : [[visitas, 'visitas', 'vezes que o site foi aberto'], [pessoas, 'pessoas', 'aparelhos diferentes'], [viu, 'viram os planos', pct(viu, pessoas) + ' das pessoas'], [ass, 'cliques em Assinar', pct(ass, pessoas) + ' sobre as pessoas'], [wa, 'cliques no WhatsApp', 'todos os botões']];
   const ct = Array.isArray(siteAp) ? siteAp.filter(x => x.segundos) : [];
   if(ct.length) kp.push([siteTempo(ct.reduce((s, x) => s + +x.segundos, 0) / ct.length), 'tempo médio', 'por pessoa na página']);
   const mx = Math.max(1, ...dias.map(d => d.visitas || 0));
@@ -6494,8 +6496,8 @@ function viewSite(){
   const PL = { start: 'Start', prime: 'Prime', black: 'Black' }, TP = { corte: 'Corte', corte_barba: 'Corte e barba', barba: 'Barba' };
   const planos = {}; for(const x of ev.filter(x => x.tipo === 'assinar' && x.detalhe !== 'final')){ const [p, t] = String(x.detalhe).split(':'); const k = (PL[p] || p) + (t ? ' · ' + (TP[t] || t) : ''); planos[k] = (planos[k] || 0) + x.n; }
   const fin = soma('assinar', d => d === 'final'); if(fin) planos['Botão do fim da página'] = fin;
-  const NOME = { agendar: 'Agendar horário', planos: 'Conheça o VM Club', whatsapp: 'Falar no WhatsApp', servicos: 'Abriu a aba Serviços', instagram: 'Instagram', mapa: 'Abrir no mapa', avaliacoes: 'Avaliações do Google', galeria: 'Abriu foto da galeria', tipo: 'Trocou Corte / Corte e barba / Barba', curtiu: 'Curtiu a história' };
-  const outros = Object.keys(NOME).filter(k => LK || PV || (k !== 'agendar' && k !== 'planos' && k !== 'whatsapp')).map(k => [NOME[k], soma(k)]).filter(x => x[1]);
+  const NOME = { agendar: 'Agendar horário', planos: 'Conheça o VM Club', whatsapp: 'Falar no WhatsApp', servicos: 'Abriu a aba Serviços', instagram: 'Instagram', mapa: 'Abrir no mapa', avaliacoes: 'Avaliações do Google', galeria: 'Abriu foto da galeria', tipo: 'Trocou Corte / Corte e barba / Barba', curtiu: 'Curtiu a história', contrato: 'Ver o contrato', extras: 'Conhecer os serviços extras', historia: 'Conhecer a história', contato: 'Salvar contato' };
+  const outros = Object.keys(NOME).filter(k => LK || PV || BV || (k !== 'agendar' && k !== 'planos' && k !== 'whatsapp')).map(k => [NOME[k], soma(k)]).filter(x => x[1]);
   const WAN = { topo: 'Topo da página', final: 'Fim da página', flutuante: 'Botão verde flutuante' };
   const was = {}; for(const x of ev.filter(x => x.tipo === 'whatsapp')){ const k = WAN[x.detalhe] || (/^plano /.test(x.detalhe) ? 'Dúvida no plano ' + (PL[x.detalhe.slice(6)] || x.detalhe.slice(6)) : x.detalhe); was[k] = (was[k] || 0) + x.n; }
   const ORI = { direto: 'Link direto (WhatsApp, digitado)', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', google: 'Google', status: 'Status do WhatsApp', outro: 'Outros sites' };
@@ -6508,23 +6510,24 @@ function viewSite(){
     const hB = []; for(let h = h0; h <= h1; h++) hB.push(`<div title="${h}h: ${hn[h] || 0} visitas"><i style="height:${hn[h] ? Math.max(3, Math.round(hn[h] / mh * 78)) + '%' : '0;min-height:0'}"></i><b>${hn[h] || ''}</b><small>${h}h</small></div>`);
     const DS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], ds = {}; for(const d of dias){ const k = new Date(d.dia + 'T12:00').getDay(); (ds[k] = ds[k] || []).push(d.visitas || 0); }
     const sem = dias.length >= 7 ? Object.entries(ds).map(([k, v]) => [DS[k], Math.round(v.reduce((a, b) => a + b, 0) / v.length)]).sort((a, b) => b[1] - a[1]) : [];
-    const ac = PV || LK ? 'clicou em Agendar' : 'clicou em Assinar';
+    const ac = PV || LK || BV ? 'clicou em Agendar' : 'clicou em Assinar';
     extra = cartao('Quem visitou', [['Pessoas novas', `${R.novos} (${pct(R.novos, VT)})`], ['Já tinham visitado antes', `${VT - R.novos} (${pct(VT - R.novos, VT)})`], ['Saíram sem clicar em nada', `${R.sem_clique} (${pct(R.sem_clique, VT)})`]])
       + (hs.length ? `<h3 class="site-h">Visitas por horário</h3><div class="site-bars">${hB.join('')}</div>` : '')
       + cartao('Média de visitas por dia da semana', sem)
-      + cartao('De cada origem, quem ' + ac, (R.origens || []).filter(x => x.p).sort((a, b) => b.p - a.p).map(x => [ORI[x.origem] || x.origem || 'Direto', `${x.ag || 0} de ${x.p} (${pct(x.ag || 0, x.p)})`]));
+      + (BV ? '' : cartao('De cada origem, quem ' + ac, (R.origens || []).filter(x => x.p).sort((a, b) => b.p - a.p).map(x => [ORI[x.origem] || x.origem || 'Direto', `${x.ag || 0} de ${x.p} (${pct(x.ag || 0, x.p)})`])));
   }
   const lista = (tit, arr) => `<h3 class="site-h">${tit}</h3><div class="list">${arr.length ? arr.sort((a, b) => b[1] - a[1]).map(([n, q]) => `<div class="pessoa"><span>${esc(n)}</span><b>${q}</b></div>`).join('') : '<div class="empty">Nada ainda nesse período.</div>'}</div>`;
   const duv = ev.filter(x => x.tipo === 'duvida').reduce((s, x) => s + x.n, 0);
   return cab + topo + `<div class="kpis">${kp.map(([v, t, s2]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s2}</small></div>`).join('')}</div>
     ${barras ? `<h3 class="site-h">Visitas por dia</h3>${barras}` : ''}
-    ${PV ? lista('Cliques em cada botão', outros.concat(soma('agendar', d => d === 'fixo') ? [['Agendar (barra fixa embaixo)', soma('agendar', d => d === 'fixo')]] : [])) : LK ? lista('Cliques em cada botão', outros.concat(soma('duvida', d => d === 'primeira') ? [['Primeira vez na VM?', soma('duvida', d => d === 'primeira')]] : [], soma('duvida', d => d === 'vaga') ? [['Trabalhe conosco', soma('duvida', d => d === 'vaga')]] : [])) : lista('Cliques em Assinar agora', Object.entries(planos)) + lista('Cliques no WhatsApp', Object.entries(was))}
-    ${lista('De onde as pessoas vieram', ori)}
-    ${LK || PV ? '' : lista('Outros cliques', outros.concat(duv ? [['Abriu uma dúvida do FAQ', duv]] : []))}
+    ${BV ? lista('Pessoas que abriram, por plano', ev.filter(x => x.tipo === 'plano').map(x => [nomePlanoBV(x.detalhe), x.p])) + lista('Cliques em cada botão', outros.concat(duv ? [['Abriu uma pergunta de Bom saber', duv]] : [])) : PV ? lista('Cliques em cada botão', outros.concat(soma('agendar', d => d === 'fixo') ? [['Agendar (barra fixa embaixo)', soma('agendar', d => d === 'fixo')]] : [])) : LK ? lista('Cliques em cada botão', outros.concat(soma('duvida', d => d === 'primeira') ? [['Primeira vez na VM?', soma('duvida', d => d === 'primeira')]] : [], soma('duvida', d => d === 'vaga') ? [['Trabalhe conosco', soma('duvida', d => d === 'vaga')]] : [])) : lista('Cliques em Assinar agora', Object.entries(planos)) + lista('Cliques no WhatsApp', Object.entries(was))}
+    ${BV ? '' : lista('De onde as pessoas vieram', ori)}
+    ${LK || PV || BV ? '' : lista('Outros cliques', outros.concat(duv ? [['Abriu uma dúvida do FAQ', duv]] : []))}
     ${extra}
     ${siteApHTML()}
     <p class="count">Não guarda nome, telefone nem IP de ninguém. "Pessoas" conta aparelhos diferentes. O tempo só conta com a página aberta na tela e para depois de 1 minuto sem mexer. Para saber de onde veio, use os links copiados acima no Instagram e no WhatsApp. Abra o site uma vez com <b>?teste=1</b> no fim do link para os seus testes não contarem nesse aparelho.</p>`;
 }
+const nomePlanoBV = d => { const [p, ...s] = String(d).split('-'); return p.replace(/^./, m => m.toUpperCase()) + ' · ' + ({ corte: 'Corte', barba: 'Barba', 'corte-e-barba': 'Corte e Barba' }[s.join('-')] || s.join(' ')); };
 const siteTempo = s => { s = Math.round(+s || 0); if(s < 60) return s + ' s'; const m = Math.floor(s / 60), r = s % 60; return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min' + (r ? ' ' + r + ' s' : ''); };
 function siteApHTML(){
   const tit = '<h3 class="site-h">Aparelhos</h3>';
@@ -6537,10 +6540,10 @@ function siteApHTML(){
   const MOD = m => { const i = String(m).match(/^iPhone(\d+\.\d+)$/); if(i) return IPH[i[1]] ? 'iPhone ' + IPH[i[1]] : (+i[1].split('.')[0] >= 18 ? 'iPhone 17 (linha)' : 'iPhone'); return String(m).replace(/^samsung /i, 'Samsung ').replace(/^motorola /i, 'Motorola ').replace(/^xiaomi /i, 'Xiaomi ').replace(/^redmi /i, 'Redmi '); };
   const AP = d => { if(!d) return 'Aparelho'; if(d === 'celular') return 'Celular'; if(d === 'computador') return 'Computador'; const [m, n] = String(d).split(' - '); return MOD(m) + (n ? ' · ' + n : ''); };
   const ORI = { direto: 'link direto', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', google: 'Google', status: 'Status', bio: 'bio', ig: 'Instagram', wa: 'WhatsApp', outro: 'outro site' };
-  const CL = { agendar: 'Agendar', planos: 'VM Club', whatsapp: 'WhatsApp', mapa: 'Mapa', avaliacoes: 'Avaliações', instagram: 'Instagram', servicos: 'Serviços', tipo: 'trocou tipo', galeria: 'galeria', assinar: 'Assinar' };
-  const cl = x => (x.cliques || []).map(c => { let n = c.tipo === 'duvida' ? (c.detalhe === 'vaga' ? 'Trabalhe conosco' : c.detalhe === 'primeira' ? 'Nossa história' : 'FAQ') : c.tipo === 'assinar' && c.detalhe && c.detalhe !== 'final' ? 'Assinar ' + String(c.detalhe).split(':')[0].replace(/^./, m => m.toUpperCase()) : (CL[c.tipo] || c.tipo); return n + (c.n > 1 ? ' ×' + c.n : ''); });
+  const CL = { agendar: 'Agendar', planos: 'VM Club', whatsapp: 'WhatsApp', mapa: 'Mapa', avaliacoes: 'Avaliações', instagram: 'Instagram', servicos: 'Serviços', tipo: 'trocou tipo', galeria: 'galeria', assinar: 'Assinar', contrato: 'Contrato', extras: 'Serviços extras', historia: 'Nossa história', contato: 'Salvar contato' };
+  const cl = x => (x.cliques || []).filter(c => c.tipo !== 'plano').map(c => { let n = c.tipo === 'duvida' ? (c.detalhe === 'vaga' ? 'Trabalhe conosco' : c.detalhe === 'primeira' ? 'Nossa história' : 'FAQ') : c.tipo === 'assinar' && c.detalhe && c.detalhe !== 'final' ? 'Assinar ' + String(c.detalhe).split(':')[0].replace(/^./, m => m.toUpperCase()) : (CL[c.tipo] || c.tipo); return n + (c.n > 1 ? ' ×' + c.n : ''); });
   const hr = t => { try{ return new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).replace(',', ''); }catch(x){ return ''; } };
-  return tit + `<div class="list">${siteAp.map(x => { const c = cl(x); return `<div class="pessoa site-ap"><span><b>Aparelho ${num[x.v]}${x.v === eu ? ' <em class="site-eu">você</em>' : ''}</b> <small class="count">${esc(AP(x.aparelho))}${x.origem ? ' · veio de ' + esc(ORI[x.origem] || x.origem) : ''}</small><br><small class="count">${c.length ? 'Clicou: ' + esc(c.join(', ')) : 'Só olhou, sem clicar'}</small><br><small class="count">Entrou pela 1ª vez ${esc(hr(x.primeira))}${x.visitas > 1 ? ' · última vez ' + esc(hr(x.ultima)) : ''}</small>${x.segundos ? `<br><small class="count">Ficou <b>${siteTempo(x.segundos)}</b> na página${x.visitas > 1 ? ', somando as visitas' : ''}</small>` : ''}</span><b>${x.visitas || 0} ${x.visitas == 1 ? "visita" : "visitas"}</b></div>`; }).join('')}</div>`;
+  return tit + `<div class="list">${siteAp.map(x => { const c = cl(x); return `<div class="pessoa site-ap"><span><b>Aparelho ${num[x.v]}${x.v === eu ? ' <em class="site-eu">você</em>' : ''}</b> <small class="count">${esc(AP(x.aparelho))}${sitePg === 'boasvindas' ? (x.cliques || []).filter(c => c.tipo === 'plano').map(c => ' · plano ' + esc(nomePlanoBV(c.detalhe))).join('') : x.origem ? ' · veio de ' + esc(ORI[x.origem] || x.origem) : ''}</small><br><small class="count">${c.length ? 'Clicou: ' + esc(c.join(', ')) : 'Só olhou, sem clicar'}</small><br><small class="count">Entrou pela 1ª vez ${esc(hr(x.primeira))}${x.visitas > 1 ? ' · última vez ' + esc(hr(x.ultima)) : ''}</small>${x.segundos ? `<br><small class="count">Ficou <b>${siteTempo(x.segundos)}</b> na página${x.visitas > 1 ? ', somando as visitas' : ''}</small>` : ''}</span><b>${x.visitas || 0} ${x.visitas == 1 ? "visita" : "visitas"}</b></div>`; }).join('')}</div>`;
 }
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-sitep],[data-sitepg],[data-sitecopia]'); if(!t) return;
