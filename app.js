@@ -6490,7 +6490,7 @@ function viewSite(){
   const ct = Array.isArray(siteAp) ? siteAp.filter(x => x.segundos) : [];
   if(ct.length) kp.push([siteTempo(ct.reduce((s, x) => s + +x.segundos, 0) / ct.length), 'tempo médio', 'por pessoa na página']);
   const mx = Math.max(1, ...dias.map(d => d.visitas || 0));
-  const barras = dias.length ? `<div class="site-bars">${dias.map(d => `<div title="${esc(fmtData(d.dia))}: ${d.visitas} visitas, ${d.pessoas} pessoas"><i style="height:${Math.max(3, Math.round((d.visitas || 0) / mx * 100))}%"></i><b>${d.visitas || 0}</b><small>${esc(String(d.dia).slice(8, 10))}/${esc(String(d.dia).slice(5, 7))}</small></div>`).join('')}</div>` : '';
+  const barras = dias.length ? `<div class="site-bars">${dias.map(d => `<div title="${esc(fmtData(d.dia))}: ${d.visitas} visitas, ${d.pessoas} pessoas"><i style="height:${Math.max(3, Math.round((d.visitas || 0) / mx * 78))}%"></i><b>${d.visitas || 0}</b><small>${esc(String(d.dia).slice(8, 10))}/${esc(String(d.dia).slice(5, 7))}</small></div>`).join('')}</div>` : '';
   const PL = { start: 'Start', prime: 'Prime', black: 'Black' }, TP = { corte: 'Corte', corte_barba: 'Corte e barba', barba: 'Barba' };
   const planos = {}; for(const x of ev.filter(x => x.tipo === 'assinar' && x.detalhe !== 'final')){ const [p, t] = String(x.detalhe).split(':'); const k = (PL[p] || p) + (t ? ' · ' + (TP[t] || t) : ''); planos[k] = (planos[k] || 0) + x.n; }
   const fin = soma('assinar', d => d === 'final'); if(fin) planos['Botão do fim da página'] = fin;
@@ -6505,7 +6505,7 @@ function viewSite(){
   let extra = '';
   if(R.visitantes){
     const VT = R.visitantes, hs = R.horas || [], mh = Math.max(1, ...hs.map(x => x.n)), hn = Object.fromEntries(hs.map(x => [x.h, x.n])), h0 = Math.min(...hs.map(x => x.h)), h1 = Math.max(...hs.map(x => x.h));
-    const hB = []; for(let h = h0; h <= h1; h++) hB.push(`<div title="${h}h: ${hn[h] || 0} visitas"><i style="height:${hn[h] ? Math.max(3, Math.round(hn[h] / mh * 100)) : 0}%"></i><b>${hn[h] || ''}</b><small>${h}h</small></div>`);
+    const hB = []; for(let h = h0; h <= h1; h++) hB.push(`<div title="${h}h: ${hn[h] || 0} visitas"><i style="height:${hn[h] ? Math.max(3, Math.round(hn[h] / mh * 78)) + '%' : '0;min-height:0'}"></i><b>${hn[h] || ''}</b><small>${h}h</small></div>`);
     const DS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], ds = {}; for(const d of dias){ const k = new Date(d.dia + 'T12:00').getDay(); (ds[k] = ds[k] || []).push(d.visitas || 0); }
     const sem = dias.length >= 7 ? Object.entries(ds).map(([k, v]) => [DS[k], Math.round(v.reduce((a, b) => a + b, 0) / v.length)]).sort((a, b) => b[1] - a[1]) : [];
     const ac = PV || LK ? 'clicou em Agendar' : 'clicou em Assinar';
