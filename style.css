@@ -1366,3 +1366,6 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .site-ap>span{flex:1;min-width:0}
 .site-ap>b{white-space:nowrap;font-size:13px}
 .site-eu{font-style:normal;font-size:10px;font-weight:600;letter-spacing:.06em;background:#FFDE59;color:#000;padding:1px 6px;margin-left:4px;text-transform:uppercase}
+.bv-box .two{gap:12px;margin-bottom:12px}
+.bv-box label{display:block;font-weight:600;font-size:14px}
+.bv-box input,.bv-box select{display:block;width:100%;min-height:44px;margin-top:5px;padding:9px 12px;border:1px solid #D4D4D4;border-radius:6px;background:#fff;color:#0A0A0A;font:inherit;font-size:16px;font-weight:400}
