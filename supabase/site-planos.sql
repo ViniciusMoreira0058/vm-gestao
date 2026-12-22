@@ -25,7 +25,7 @@ returns void language plpgsql security definer set search_path = public as $$
 begin
   p := coalesce(p, 'planos');
   if v is null or v !~ '^[A-Za-z0-9]{8,32}$' then return; end if;
-  if t not in ('visita','viu_planos','assinar','whatsapp','servicos','tipo','instagram','mapa','avaliacoes','duvida','galeria','agendar','planos','curtiu')
+  if t not in ('visita','viu_planos','assinar','whatsapp','servicos','tipo','instagram','mapa','avaliacoes','duvida','galeria','agendar','planos','curtiu','tempo')
      or p not in ('planos','links','primeira') then return; end if;
   if (select count(*) from public.site_eventos where visitante = v and criado_em > now() - interval '1 day') >= 300 then return; end if;
   insert into public.site_eventos(visitante, tipo, detalhe, origem, pagina)
@@ -44,15 +44,22 @@ begin
     raise exception 'sem permissão';
   end if;
   with e as (
-    select (criado_em at time zone 'America/Sao_Paulo')::date as dia, visitante, tipo, detalhe, origem
+    select (criado_em at time zone 'America/Sao_Paulo')::date as dia, extract(hour from criado_em at time zone 'America/Sao_Paulo')::int as hora, visitante, tipo, detalhe, origem
     from public.site_eventos
-    where criado_em >= (ini::timestamp at time zone 'America/Sao_Paulo') and criado_em < ((fim + 1)::timestamp at time zone 'America/Sao_Paulo') and pagina = pg
+    where criado_em >= (ini::timestamp at time zone 'America/Sao_Paulo') and criado_em < ((fim + 1)::timestamp at time zone 'America/Sao_Paulo') and pagina = pg and tipo <> 'tempo'
+  ), vis as (
+    select visitante, bool_or(tipo not in ('visita','viu_planos')) clicou, bool_or(tipo in ('agendar','assinar')) agendou
+    from e group by visitante having bool_or(tipo = 'visita')
   )
   select jsonb_build_object(
     'pessoas', (select count(distinct visitante) from e),
     'dias', coalesce((select jsonb_agg(x order by x->>'dia') from (select jsonb_build_object('dia', dia, 'visitas', count(*) filter (where tipo = 'visita'), 'pessoas', count(distinct visitante)) x from e group by dia) s), '[]'::jsonb),
     'eventos', coalesce((select jsonb_agg(jsonb_build_object('tipo', tipo, 'detalhe', detalhe, 'n', n, 'p', p)) from (select tipo, detalhe, count(*) n, count(distinct visitante) p from e group by tipo, detalhe) s), '[]'::jsonb),
-    'origens', coalesce((select jsonb_agg(jsonb_build_object('origem', origem, 'p', p)) from (select origem, count(distinct visitante) p from e where tipo = 'visita' group by origem) s), '[]'::jsonb)
+    'origens', coalesce((select jsonb_agg(jsonb_build_object('origem', origem, 'p', p, 'ag', ag)) from (select e.origem, count(distinct e.visitante) p, count(distinct e.visitante) filter (where vis.agendou) ag from e join vis using (visitante) where e.tipo = 'visita' group by e.origem) s), '[]'::jsonb),
+    'horas', coalesce((select jsonb_agg(jsonb_build_object('h', hora, 'n', n) order by hora) from (select hora, count(*) n from e where tipo = 'visita' group by hora) s), '[]'::jsonb),
+    'visitantes', (select count(*) from vis),
+    'sem_clique', (select count(*) from vis where not clicou),
+    'novos', (select count(*) from vis where not exists (select 1 from public.site_eventos a where a.visitante = vis.visitante and a.pagina = pg and a.tipo = 'visita' and a.criado_em < (ini::timestamp at time zone 'America/Sao_Paulo')))
   ) into r;
   return r;
 end $$;
@@ -76,10 +83,11 @@ begin
       count(*) filter (where tipo = 'visita') visitas,
       (array_agg(detalhe order by criado_em desc) filter (where tipo = 'visita'))[1] aparelho,
       (array_agg(origem order by criado_em) filter (where tipo = 'visita'))[1] origem
-    from e group by visitante
+    from e where tipo <> 'tempo' group by visitante
   )
   select coalesce(jsonb_agg(jsonb_build_object('v', v.visitante, 'primeira', v.primeira, 'ultima', v.ultima, 'visitas', v.visitas, 'aparelho', v.aparelho, 'origem', v.origem,
-    'cliques', coalesce((select jsonb_agg(jsonb_build_object('tipo', c.tipo, 'detalhe', c.detalhe, 'n', c.n)) from (select tipo, detalhe, count(*) n from e where e.visitante = v.visitante and tipo not in ('visita','viu_planos') group by tipo, detalhe) c), '[]'::jsonb)
+    'segundos', (select sum(least(detalhe::int, 3600)) from e where e.visitante = v.visitante and e.tipo = 'tempo' and e.detalhe ~ '^[0-9]{1,4}$'),
+    'cliques', coalesce((select jsonb_agg(jsonb_build_object('tipo', c.tipo, 'detalhe', c.detalhe, 'n', c.n)) from (select tipo, detalhe, count(*) n from e where e.visitante = v.visitante and tipo not in ('visita','viu_planos','tempo') group by tipo, detalhe) c), '[]'::jsonb)
   ) order by v.ultima desc), '[]'::jsonb) into r
   from (select * from v order by ultima desc limit 300) v;
   return r;

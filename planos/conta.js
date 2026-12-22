@@ -24,6 +24,14 @@
   var mod = '', mi = ua.match(/\((iPhone\d+,\d+|iPad\d+,\d+);/), ma = ua.match(/Android \(\d+\/[\d.]+; [^;]+; [^;]+; ([^;]+); ([^;]+);/);
   if(mi) mod = mi[1].replace(',', '.'); else if(ma) mod = (ma[1].trim() + ' ' + ma[2].trim());
   manda('visita', (mod ? mod : so) + ' - ' + nav);
+  // Tempo na página: só conta com a tela aberta e em uso (para depois de 1 minuto sem mexer). Manda ao sair ou trocar de tela.
+  var OCIOSO = 60000, de = document.hidden ? 0 : Date.now(), mexeu = Date.now(), ms = 0;
+  function soma(){ if(de){ var f = Math.min(Date.now(), mexeu + OCIOSO); if(f > de) ms += f - de; de = Date.now(); } }
+  function saiu(){ soma(); de = 0; var s = Math.round(ms / 1000); if(s >= 1){ ms = 0; manda('tempo', String(Math.min(s, 3600))); } }
+  ['scroll', 'touchstart', 'pointermove', 'keydown', 'click'].forEach(function(n){ window.addEventListener(n, function(){ if(Date.now() - mexeu > 1000){ soma(); mexeu = Date.now(); } }, { passive: true, capture: true }); });
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) saiu(); else { de = mexeu = Date.now(); } });
+  window.addEventListener('pagehide', saiu);
+  window.addEventListener('pageshow', function(e){ if(e.persisted) de = mexeu = Date.now(); });
   var pl = document.getElementById('cards') || document.getElementById('leu');
   if(pl && 'IntersectionObserver' in window){ var io = new IntersectionObserver(function(es){ if(es.some(function(x){ return x.isIntersecting; })){ manda('viu_planos', '', true); io.disconnect(); } }, { threshold: .25 }); io.observe(pl); }
   function tipoAtivo(){ var b = document.querySelector('.tabs button[aria-pressed="true"]'); return b ? b.dataset.tipo || '' : ''; }

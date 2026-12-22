@@ -6487,8 +6487,10 @@ function viewSite(){
   const kpL = [[visitas, 'visitas', 'vezes que a página foi aberta'], [pessoas, 'pessoas', 'aparelhos diferentes'], [soma('agendar'), 'cliques em Agendar', pct(soma('agendar'), pessoas) + ' sobre as pessoas'], [soma('planos'), 'foram ver o VM Club', pct(soma('planos'), pessoas) + ' sobre as pessoas'], [wa, 'cliques no WhatsApp', '']];
   const kpP = [[visitas, 'visitas', 'vezes que a página foi aberta'], [pessoas, 'pessoas', 'aparelhos diferentes'], [viu, 'leram a história', pct(viu, pessoas) + ' das pessoas'], [soma('agendar'), 'cliques em Agendar', pct(soma('agendar'), pessoas) + ' sobre as pessoas'], [wa, 'cliques no WhatsApp', ''], [pess('curtiu'), 'curtiram a história', '']];
   const kp = PV ? kpP : LK ? kpL : [[visitas, 'visitas', 'vezes que o site foi aberto'], [pessoas, 'pessoas', 'aparelhos diferentes'], [viu, 'viram os planos', pct(viu, pessoas) + ' das pessoas'], [ass, 'cliques em Assinar', pct(ass, pessoas) + ' sobre as pessoas'], [wa, 'cliques no WhatsApp', 'todos os botões']];
+  const ct = Array.isArray(siteAp) ? siteAp.filter(x => x.segundos) : [];
+  if(ct.length) kp.push([siteTempo(ct.reduce((s, x) => s + +x.segundos, 0) / ct.length), 'tempo médio', 'por pessoa na página']);
   const mx = Math.max(1, ...dias.map(d => d.visitas || 0));
-  const barras = dias.length ? `<div class="site-bars">${dias.map(d => `<div title="${esc(fmtData(d.dia))}: ${d.visitas} visitas, ${d.pessoas} pessoas"><i style="height:${Math.max(3, Math.round((d.visitas || 0) / mx * 100))}%"></i><b>${d.visitas || 0}</b><small>${esc(String(d.dia).slice(8, 10))}/${esc(String(d.dia).slice(5, 7))}</small></div>`).join('')}</div>` : '';
+  const barras = dias.length ? `<div class="site-bars">${dias.map(d => `<div title="${esc(fmtData(d.dia))}: ${d.visitas} visitas, ${d.pessoas} pessoas"><i style="height:${Math.max(3, Math.round((d.visitas || 0) / mx * 78))}%"></i><b>${d.visitas || 0}</b><small>${esc(String(d.dia).slice(8, 10))}/${esc(String(d.dia).slice(5, 7))}</small></div>`).join('')}</div>` : '';
   const PL = { start: 'Start', prime: 'Prime', black: 'Black' }, TP = { corte: 'Corte', corte_barba: 'Corte e barba', barba: 'Barba' };
   const planos = {}; for(const x of ev.filter(x => x.tipo === 'assinar' && x.detalhe !== 'final')){ const [p, t] = String(x.detalhe).split(':'); const k = (PL[p] || p) + (t ? ' · ' + (TP[t] || t) : ''); planos[k] = (planos[k] || 0) + x.n; }
   const fin = soma('assinar', d => d === 'final'); if(fin) planos['Botão do fim da página'] = fin;
@@ -6498,6 +6500,20 @@ function viewSite(){
   const was = {}; for(const x of ev.filter(x => x.tipo === 'whatsapp')){ const k = WAN[x.detalhe] || (/^plano /.test(x.detalhe) ? 'Dúvida no plano ' + (PL[x.detalhe.slice(6)] || x.detalhe.slice(6)) : x.detalhe); was[k] = (was[k] || 0) + x.n; }
   const ORI = { direto: 'Link direto (WhatsApp, digitado)', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', google: 'Google', status: 'Status do WhatsApp', outro: 'Outros sites' };
   const ori = (R.origens || []).map(x => [ORI[x.origem] || x.origem || 'Direto', x.p]).sort((a, b) => b[1] - a[1]);
+  // Leitura do período: só aparece depois que o banco manda os campos novos (schema-site-tempo.sql)
+  const cartao = (tit, L) => L.length ? `<h3 class="site-h">${tit}</h3><div class="list">${L.map(([n, q]) => `<div class="pessoa"><span>${esc(n)}</span><b>${esc(String(q))}</b></div>`).join('')}</div>` : '';
+  let extra = '';
+  if(R.visitantes){
+    const VT = R.visitantes, hs = R.horas || [], mh = Math.max(1, ...hs.map(x => x.n)), hn = Object.fromEntries(hs.map(x => [x.h, x.n])), h0 = Math.min(...hs.map(x => x.h)), h1 = Math.max(...hs.map(x => x.h));
+    const hB = []; for(let h = h0; h <= h1; h++) hB.push(`<div title="${h}h: ${hn[h] || 0} visitas"><i style="height:${hn[h] ? Math.max(3, Math.round(hn[h] / mh * 78)) + '%' : '0;min-height:0'}"></i><b>${hn[h] || ''}</b><small>${h}h</small></div>`);
+    const DS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], ds = {}; for(const d of dias){ const k = new Date(d.dia + 'T12:00').getDay(); (ds[k] = ds[k] || []).push(d.visitas || 0); }
+    const sem = dias.length >= 7 ? Object.entries(ds).map(([k, v]) => [DS[k], Math.round(v.reduce((a, b) => a + b, 0) / v.length)]).sort((a, b) => b[1] - a[1]) : [];
+    const ac = PV || LK ? 'clicou em Agendar' : 'clicou em Assinar';
+    extra = cartao('Quem visitou', [['Pessoas novas', `${R.novos} (${pct(R.novos, VT)})`], ['Já tinham visitado antes', `${VT - R.novos} (${pct(VT - R.novos, VT)})`], ['Saíram sem clicar em nada', `${R.sem_clique} (${pct(R.sem_clique, VT)})`]])
+      + (hs.length ? `<h3 class="site-h">Visitas por horário</h3><div class="site-bars">${hB.join('')}</div>` : '')
+      + cartao('Média de visitas por dia da semana', sem)
+      + cartao('De cada origem, quem ' + ac, (R.origens || []).filter(x => x.p).sort((a, b) => b.p - a.p).map(x => [ORI[x.origem] || x.origem || 'Direto', `${x.ag || 0} de ${x.p} (${pct(x.ag || 0, x.p)})`]));
+  }
   const lista = (tit, arr) => `<h3 class="site-h">${tit}</h3><div class="list">${arr.length ? arr.sort((a, b) => b[1] - a[1]).map(([n, q]) => `<div class="pessoa"><span>${esc(n)}</span><b>${q}</b></div>`).join('') : '<div class="empty">Nada ainda nesse período.</div>'}</div>`;
   const duv = ev.filter(x => x.tipo === 'duvida').reduce((s, x) => s + x.n, 0);
   return cab + topo + `<div class="kpis">${kp.map(([v, t, s2]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s2}</small></div>`).join('')}</div>
@@ -6505,9 +6521,11 @@ function viewSite(){
     ${PV ? lista('Cliques em cada botão', outros.concat(soma('agendar', d => d === 'fixo') ? [['Agendar (barra fixa embaixo)', soma('agendar', d => d === 'fixo')]] : [])) : LK ? lista('Cliques em cada botão', outros.concat(soma('duvida', d => d === 'primeira') ? [['Primeira vez na VM?', soma('duvida', d => d === 'primeira')]] : [], soma('duvida', d => d === 'vaga') ? [['Trabalhe conosco', soma('duvida', d => d === 'vaga')]] : [])) : lista('Cliques em Assinar agora', Object.entries(planos)) + lista('Cliques no WhatsApp', Object.entries(was))}
     ${lista('De onde as pessoas vieram', ori)}
     ${LK || PV ? '' : lista('Outros cliques', outros.concat(duv ? [['Abriu uma dúvida do FAQ', duv]] : []))}
+    ${extra}
     ${siteApHTML()}
-    <p class="count">Não guarda nome, telefone nem IP de ninguém. "Pessoas" conta aparelhos diferentes. Para saber de onde veio, use os links copiados acima no Instagram e no WhatsApp. Abra o site uma vez com <b>?teste=1</b> no fim do link para os seus testes não contarem nesse aparelho.</p>`;
+    <p class="count">Não guarda nome, telefone nem IP de ninguém. "Pessoas" conta aparelhos diferentes. O tempo só conta com a página aberta na tela e para depois de 1 minuto sem mexer. Para saber de onde veio, use os links copiados acima no Instagram e no WhatsApp. Abra o site uma vez com <b>?teste=1</b> no fim do link para os seus testes não contarem nesse aparelho.</p>`;
 }
+const siteTempo = s => { s = Math.round(+s || 0); if(s < 60) return s + ' s'; const m = Math.floor(s / 60), r = s % 60; return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min' + (r ? ' ' + r + ' s' : ''); };
 function siteApHTML(){
   const tit = '<h3 class="site-h">Aparelhos</h3>';
   if(siteAp === 'sql') return tit + `<div class="empty">Para ver a lista de aparelhos, rode o arquivo <b>schema-site-aparelhos.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
@@ -6522,7 +6540,7 @@ function siteApHTML(){
   const CL = { agendar: 'Agendar', planos: 'VM Club', whatsapp: 'WhatsApp', mapa: 'Mapa', avaliacoes: 'Avaliações', instagram: 'Instagram', servicos: 'Serviços', tipo: 'trocou tipo', galeria: 'galeria', assinar: 'Assinar' };
   const cl = x => (x.cliques || []).map(c => { let n = c.tipo === 'duvida' ? (c.detalhe === 'vaga' ? 'Trabalhe conosco' : c.detalhe === 'primeira' ? 'Nossa história' : 'FAQ') : c.tipo === 'assinar' && c.detalhe && c.detalhe !== 'final' ? 'Assinar ' + String(c.detalhe).split(':')[0].replace(/^./, m => m.toUpperCase()) : (CL[c.tipo] || c.tipo); return n + (c.n > 1 ? ' ×' + c.n : ''); });
   const hr = t => { try{ return new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).replace(',', ''); }catch(x){ return ''; } };
-  return tit + `<div class="list">${siteAp.map(x => { const c = cl(x); return `<div class="pessoa site-ap"><span><b>Aparelho ${num[x.v]}${x.v === eu ? ' <em class="site-eu">você</em>' : ''}</b> <small class="count">${esc(AP(x.aparelho))}${x.origem ? ' · veio de ' + esc(ORI[x.origem] || x.origem) : ''}</small><br><small class="count">${c.length ? 'Clicou: ' + esc(c.join(', ')) : 'Só olhou, sem clicar'}</small><br><small class="count">Entrou pela 1ª vez ${esc(hr(x.primeira))}${x.visitas > 1 ? ' · última vez ' + esc(hr(x.ultima)) : ''}</small></span><b>${x.visitas || 0} ${x.visitas == 1 ? "visita" : "visitas"}</b></div>`; }).join('')}</div>`;
+  return tit + `<div class="list">${siteAp.map(x => { const c = cl(x); return `<div class="pessoa site-ap"><span><b>Aparelho ${num[x.v]}${x.v === eu ? ' <em class="site-eu">você</em>' : ''}</b> <small class="count">${esc(AP(x.aparelho))}${x.origem ? ' · veio de ' + esc(ORI[x.origem] || x.origem) : ''}</small><br><small class="count">${c.length ? 'Clicou: ' + esc(c.join(', ')) : 'Só olhou, sem clicar'}</small><br><small class="count">Entrou pela 1ª vez ${esc(hr(x.primeira))}${x.visitas > 1 ? ' · última vez ' + esc(hr(x.ultima)) : ''}</small>${x.segundos ? `<br><small class="count">Ficou <b>${siteTempo(x.segundos)}</b> na página${x.visitas > 1 ? ', somando as visitas' : ''}</small>` : ''}</span><b>${x.visitas || 0} ${x.visitas == 1 ? "visita" : "visitas"}</b></div>`; }).join('')}</div>`;
 }
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-sitep],[data-sitepg],[data-sitecopia]'); if(!t) return;
