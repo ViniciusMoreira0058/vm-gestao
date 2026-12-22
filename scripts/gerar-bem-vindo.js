@@ -1,0 +1,129 @@
+// Gera as 9 páginas de boas-vindas do VM Club (bem-vindo/<plano>-<serviço>/index.html).
+// Mudou um benefício ou uma regra? Altere aqui e rode: node scripts/gerar-bem-vindo.js
+// Os benefícios também aparecem em planos/planos.js (site) e em PLANO_INCLUI no app.js (mensagens).
+const fs = require('fs'), path = require('path');
+const raiz = path.join(__dirname, '..', 'bem-vindo'), SITE = 'https://vmbarbearia.vercel.app', V = 1;
+const AGENDAR = 'https://www.cashbarber.com.br/vmbarbearia';
+const wa = m => 'https://wa.me/5516988139242?text=' + encodeURIComponent(m);
+
+const SERVICOS = {
+  'corte': { nome: 'Corte', cobre: 'O corte de cabelo está incluso na sua mensalidade.' },
+  'barba': { nome: 'Barba', cobre: 'O serviço de barba está incluso na sua mensalidade.' },
+  'corte-e-barba': { nome: 'Corte e Barba', cobre: 'Corte de cabelo e barba estão inclusos na sua mensalidade.' }
+};
+const semanal = ['Agenda liberada toda semana', 'A cada semana a agenda abre para você marcar o seu horário.'];
+const parceiros = ['Descontos em empresas parceiras', 'Pergunte na recepção quais são os parceiros do momento.'];
+const desconto = n => [`${n}% OFF em produtos e serviços extras`, 'Vale para produtos e para extras como hidratação, limpeza facial e selagem.'];
+const PLANOS = {
+  start: { nome: 'Start', foto: 'cadeiras', pos: '30% 50%', frase: 'O essencial para manter o visual em dia com economia.',
+    ben: [['4 serviços por mês', 'Você escolhe quando usar ao longo do mês.'], ['De segunda a quarta', 'Seus horários do plano são nesses dias.'], semanal, desconto(8), parceiros] },
+  prime: { nome: 'Prime', foto: 'salao', pos: '50% 68%', frase: 'Mais liberdade para escolher o seu dia e mais vantagens do Club.',
+    ben: [['Serviços ilimitados', 'Sem limite de quantidade no mês.'], ['De segunda a sábado', 'Escolha o dia que combina com a sua rotina.'], semanal, desconto(10), parceiros] },
+  black: { nome: 'Black', foto: 'cadeira', pos: '50% 52%', frase: 'A experiência máxima da VM, com exclusividade e prioridade.',
+    ben: [['Serviços ilimitados', 'Sem limite de quantidade no mês.'], ['De segunda a sábado', 'Escolha o dia que combina com a sua rotina.'], ['Agenda liberada o mês todo', 'Você marca com antecedência, em qualquer dia do mês.'],
+      ['Agendamentos simultâneos', 'Você pode deixar mais de um horário marcado.'], ['Descontos exclusivos Black', 'Pergunte na recepção quais estão valendo.'], desconto(10), parceiros] }
+};
+const REGRAS = [
+  ['Como é feita a cobrança?', 'Todo mês, automaticamente, no <b>cartão de crédito</b> que você cadastrou.'],
+  ['E se eu não puder ir?', 'Avise com <b>1 hora de antecedência</b>. Quem falta sem avisar fica <b>12 horas sem conseguir agendar</b> o próximo horário.'],
+  ['Posso trocar de plano?', '<b>Sim</b>, quando quiser. É só falar com a recepção.'],
+  ['Tem fidelidade? Como cancelo?', '<b>Não tem fidelidade.</b> Você cancela quando quiser pela recepção, avisando antes da cobrança do mês.']
+];
+const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
+const IC = { ag: ic('<rect x="3" y="4" width="18" height="17" rx="1"/><path d="M16 2v4M8 2v4M3 9h18M8 14l3 3 5-5"/>'), wa: ic('<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>'),
+  ct: ic('<circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3-6 7-6 1.5 0 2.8.3 4 .8M18 14v6M15 17h6"/>'), mp: ic('<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>') };
+
+function pagina(pk, sk) {
+  const p = PLANOS[pk], s = SERVICOS[sk], slug = `${pk}-${sk}`, plano = `${p.nome} ${s.nome}`, url = `${SITE}/bem-vindo/${slug}`, capa = `${url}/capa.jpg?v=${V}`;
+  return `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="${pk === 'black' ? '#0A0A0A' : '#FAFAFA'}">
+<title>Bem-vindo ao VM Club · Plano ${plano}</title>
+<meta name="description" content="Tudo sobre o seu plano ${plano}: o que está incluso, como agendar e as regras.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VM BARBEARIA">
+<meta property="og:title" content="Bem-vindo ao VM Club!">
+<meta property="og:description" content="Seu plano ${plano}: o que está incluso, como agendar e as regras.">
+<meta property="og:image" content="${capa}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="${url}">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="preload" href="/fonts/IBMPlexSans-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/bem-vindo/estilo.css?v=${V}">
+</head>
+<body class="${pk}">
+<header class="hero">
+  <div class="foto" role="img" aria-label="Salão da VM BARBEARIA" style="background-image:url(/primeira-vez/img/${p.foto}.jpg);background-position:${p.pos}"></div>
+  <div class="txt">
+    <img class="logo" src="${pk === 'black' ? '/bem-vindo/logo-branco.png' : '/logo-preto.png'}" alt="VM BARBEARIA" width="533" height="258">
+    <h1><span id="oi">Seja</span> <span class="nb">bem-vindo</span> ao <em>VM Club!</em></h1>
+    <p class="plano"><span>Plano</span> <b>${p.nome}</b> · ${s.nome}</p>
+    <p class="sub">Obrigado por confiar na VM BARBEARIA. Aqui está tudo o que você precisa para usar o seu plano.</p>
+    <a class="btn grn" target="_blank" rel="noopener" href="${AGENDAR}">${IC.ag}Agendar meu horário</a>
+  </div>
+</header>
+<main>
+  <section>
+    <h2>O que está <em>incluso</em></h2>
+    <p class="lead">${p.frase}</p>
+    <ul class="ben">
+      <li><b>${s.nome}</b><span>${s.cobre}</span></li>
+${p.ben.map(b => `      <li><b>${b[0]}</b><span>${b[1]}</span></li>`).join('\n')}
+    </ul>
+  </section>
+  <section>
+    <h2>Como <em>usar</em></h2>
+    <ol class="passos">
+      <li><b>Agende pelo link</b><span>Entre com o mesmo cadastro da assinatura e escolha o barbeiro, o dia e a hora.</span></li>
+      <li><b>Venha no horário marcado</b><span>Se surgir um imprevisto, avise com 1 hora de antecedência.</span></li>
+      <li><b>Use seus descontos</b><span>Ao levar um produto ou fazer um serviço extra, diga na recepção que você é do VM Club.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Bom <em>saber</em></h2>
+    <div class="faq">
+${REGRAS.map(r => `      <details><summary>${r[0]}</summary><p>${r[1]}</p></details>`).join('\n')}
+    </div>
+  </section>
+  <section>
+    <h2>Fale com <em>a gente</em></h2>
+    <p class="lead">Salve o nosso contato e chame sempre que precisar.</p>
+    <div class="acoes">
+      <a class="btn pre" href="/bem-vindo/vm-barbearia.vcf">${IC.ct}Salvar contato</a>
+      <a class="btn ln" target="_blank" rel="noopener" href="${wa(`Olá! Sou assinante do VM Club, plano ${plano}, e quero tirar uma dúvida.`)}">${IC.wa}Chamar no WhatsApp</a>
+      <a class="btn ln" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=VM+Barbearia+Avenida+Adhemar+Pereira+de+Barros+2051+Franca+SP">${IC.mp}Como chegar</a>
+    </div>
+    <dl class="hr">
+      <div><dt>Segunda a sexta</dt><dd>09h às 20h</dd></div>
+      <div><dt>Sábado</dt><dd>08h às 18h</dd></div>
+      <div><dt>Endereço</dt><dd>Av. Adhemar Pereira de Barros, 2051, Brasilândia, Franca/SP</dd></div>
+    </dl>
+  </section>
+</main>
+<footer><a target="_blank" rel="noopener" href="https://www.instagram.com/vmbarbearia_/">@vmbarbearia_</a><br>VM BARBEARIA · CNPJ 46.867.713/0001-58</footer>
+<script>
+// ?n=Carlos (posto pelo app) mostra o primeiro nome do cliente; só letras
+(function(){
+  var n = (new URLSearchParams(location.search).get('n') || '').trim().split(/\\s+/)[0];
+  if(!/^[A-Za-zÀ-ÿ'-]{2,20}$/.test(n)) return;
+  document.getElementById('oi').textContent = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() + ', seja';
+})();
+</script>
+</body>
+</html>
+`;
+}
+for (const pk in PLANOS) for (const sk in SERVICOS) {
+  const d = path.join(raiz, `${pk}-${sk}`); fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(path.join(d, 'index.html'), pagina(pk, sk));
+}
+module.exports = { PLANOS, SERVICOS };
