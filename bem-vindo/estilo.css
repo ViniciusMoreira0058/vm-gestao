@@ -64,3 +64,4 @@ footer a{color:var(--tx);font-weight:600}
 .nb{white-space:nowrap}
 .aviso{margin-top:12px;padding:14px 18px;background:#FFF6D1;border:1px solid #F0DC8A}
 .hist{margin-top:18px}
+@media(min-width:900px){.acoes.duas{grid-template-columns:1fr 1fr}}

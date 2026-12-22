@@ -8,14 +8,14 @@ const wa = m => 'https://wa.me/5516988139242?text=' + encodeURIComponent(m);
 
 // Regras de cada plano: texto do Vinicius (22/12/2026)
 const SERVICOS = {
-  'corte': { nome: 'Corte', cobre: 'O corte de cabelo está incluso na sua mensalidade.', quatro: '4 cortes por mês' },
-  'barba': { nome: 'Barba', cobre: 'O serviço de barba está incluso na sua mensalidade.', quatro: '4 barbas por mês' },
-  'corte-e-barba': { nome: 'Corte e Barba', cobre: 'Corte de cabelo e barba estão inclusos na sua mensalidade.', quatro: '4 cortes e barbas por mês' }
+  'corte': { nome: 'Corte', cobre: 'O corte de cabelo está incluso na sua mensalidade.', quatro: '4 cortes por mês', livre: 'Corte ilimitado' },
+  'barba': { nome: 'Barba', cobre: 'O serviço de barba está incluso na sua mensalidade.', quatro: '4 barbas por mês', livre: 'Barba ilimitada' },
+  'corte-e-barba': { nome: 'Corte e Barba', cobre: 'Corte de cabelo e barba estão inclusos na sua mensalidade.', quatro: '4 cortes com barba por mês', livre: 'Corte e barba ilimitados' }
 };
 const parceiros = ['Descontos em empresas parceiras', 'Pergunte na recepção quais são os parceiros do momento.'];
 const desconto = n => [`${n}% de desconto em produtos e serviços extras`, 'Extras são serviços como hidratação, limpeza facial e selagem.'];
 const umPorVez = ['Um horário agendado por vez', 'Você marca o próximo assim que o horário atual for finalizado.'];
-const ilimitado = s => [`${s.nome} ilimitado`, 'Sem limite de quantidade no mês.'];
+const ilimitado = s => [s.livre, 'Sem limite de quantidade no mês.'];
 const qualquerDia = ['Qualquer dia, de segunda a sábado', 'Escolha o dia que combina com a sua rotina.'];
 const PLANOS = {
   start: { nome: 'Start', foto: 'cadeiras', pos: '30% 50%', frase: 'O essencial para manter o visual em dia com economia.',
@@ -34,7 +34,8 @@ const REGRAS = [
   ['Posso trocar de plano?', '<b>Sim</b>, quando quiser. É só falar com a recepção.']
 ];
 const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
-const IC = { ag: ic('<rect x="3" y="4" width="18" height="17" rx="1"/><path d="M16 2v4M8 2v4M3 9h18M8 14l3 3 5-5"/>'), wa: ic('<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>'),
+const IC = { ig: ic('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>'), es: ic('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
+  ag: ic('<rect x="3" y="4" width="18" height="17" rx="1"/><path d="M16 2v4M8 2v4M3 9h18M8 14l3 3 5-5"/>'), wa: ic('<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>'),
   ct: ic('<circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3-6 7-6 1.5 0 2.8.3 4 .8M18 14v6M15 17h6"/>'), mp: ic('<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>') };
 
 function pagina(pk, sk) {
@@ -102,6 +103,14 @@ ${REGRAS.map(r => `      <details${r[2] ? ' open' : ''}><summary>${r[0]}</summar
     <h2>Nossa <em>história</em></h2>
     <p class="lead">A VM nasceu em 2016, de um sonho de pai que se tornou realidade.</p>
     <a class="btn ln hist" href="/historia">Conhecer a história da VM</a>
+  </section>
+  <section>
+    <h2>Acompanhe <em>a VM</em></h2>
+    <p class="lead">Siga para ficar sabendo das novidades. Gostou do atendimento? Conte no Google.</p>
+    <div class="acoes duas">
+      <a class="btn ln" target="_blank" rel="noopener" href="https://www.instagram.com/vmbarbearia_/">${IC.ig}Seguir no Instagram</a>
+      <a class="btn ln" target="_blank" rel="noopener" href="https://share.google/UqwLh4tT4ehIcESh0">${IC.es}Avaliar no Google</a>
+    </div>
   </section>
   <section>
     <h2>Fale com <em>a gente</em></h2>
