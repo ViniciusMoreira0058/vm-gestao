@@ -27,6 +27,8 @@ const PLANOS = {
     ben: s => [ilimitado(s), qualquerDia, ['Até 4 horários agendados de uma vez', 'Você pode deixar o mês organizado com antecedência.'],
       ['Descontos exclusivos Black todo mês', 'Em serviços e produtos. Fique atento para saber qual é o desconto do mês.'], desconto(10), parceiros] }
 };
+// Serviços extras e valores avulsos: os mesmos de planos/planos.js (SERV), sem corte, barba e pezinho
+const EXTRAS = [['Limpeza facial', 50], ['Hidratação de cabelo', 35], ['Hidratação de barba', 35], ['Selagem', 115], ['Relaxamento', 35], ['Camuflagem de cabelo', 35], ['Camuflagem de barba', 30], ['Sobrancelha', 20], ['Depilação de nariz', 25], ['Depilação de orelha', 25], ['Penteado', 20]];
 const REGRAS = [
   ['E se eu não puder ir?', 'Avise com pelo menos <b>1 hora de antecedência</b>. Se você faltar sem avisar, o app bloqueia novos agendamentos por <b>12 horas</b>.', 1],
   ['Como faço para cancelar o plano?', 'O cancelamento é feito pela <b>recepção</b>. Não tem fidelidade: é só avisar antes da cobrança do mês.', 1],
@@ -63,7 +65,7 @@ function pagina(pk, sk) {
 <link rel="icon" href="/icon-192.png?v=2">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="preload" href="/fonts/IBMPlexSans-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/bem-vindo/estilo.css?v=3">
+<link rel="stylesheet" href="/bem-vindo/estilo.css?v=4">
 </head>
 <body class="${pk}">
 <header class="hero">
@@ -92,6 +94,17 @@ ${p.ben(s).map(b => `      <li><b>${b[0]}</b><span>${b[1]}</span></li>`).join('\
       <li><b>Venha no horário marcado</b><span>Se surgir um imprevisto, avise com 1 hora de antecedência.</span></li>
       <li><b>Use seus descontos</b><span>Ao levar um produto ou fazer um serviço extra, diga na recepção que você é do VM Club.</span></li>
     </ol>
+  </section>
+  <section>
+    <h2>Serviços <em>extras</em></h2>
+    <p class="lead">Cuidados que você pode somar ao seu plano, com ${pk === 'start' ? 8 : 10}% de desconto.</p>
+    <details class="extras"><summary class="btn pre">Conhecer os serviços extras</summary>
+      <ul>
+${EXTRAS.map(e => `        <li><span>${e[0]}</span><b>R$ ${e[1]},00</b></li>`).join('\n')}
+      </ul>
+      <p>Valores sem o desconto do seu plano.</p>
+    </details>
+    <a class="btn ln duv" target="_blank" rel="noopener" href="${wa(`Olá! Sou assinante do VM Club, plano ${plano}, e tenho uma dúvida sobre os serviços extras.`)}">${IC.wa}Tirar dúvida no WhatsApp</a>
   </section>
   <section>
     <h2>Bom <em>saber</em></h2>

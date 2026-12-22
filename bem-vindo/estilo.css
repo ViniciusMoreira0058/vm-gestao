@@ -72,3 +72,13 @@ footer a{color:var(--tx);font-weight:600}
 .frase::before{content:"\201C";display:block;height:28px;color:#3CCB8C;font-size:60px;line-height:1}
 .frase blockquote{margin:0;font-size:18px;line-height:1.45}
 .frase figcaption{margin-top:12px;color:#BDBDBD;font-size:14px}
+/* serviços extras */
+.extras{margin-top:18px;border:0;background:none}
+.extras summary.btn{display:flex;justify-content:center;padding:0 22px}
+.extras summary::after{color:#3CCB8C}
+.extras ul{list-style:none;margin:10px 0 0;padding:0;background:#fff;border:1px solid var(--bd)}
+.extras li{display:flex;justify-content:space-between;gap:16px;padding:11px 18px;border-bottom:1px solid var(--bd)}
+.extras li:last-child{border-bottom:0}
+.extras li b{font-weight:600;white-space:nowrap}
+.extras p{padding:8px 0 0;font-size:14px}
+.duv{margin-top:10px}
