@@ -38,6 +38,7 @@ const REGRAS = [
 const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
 const IC = { ig: ic('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>'), es: ic('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
   ag: ic('<rect x="3" y="4" width="18" height="17" rx="1"/><path d="M16 2v4M8 2v4M3 9h18M8 14l3 3 5-5"/>'), wa: ic('<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>'),
+  dc: ic('<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h7M9 17h7"/>'),
   ct: ic('<circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3-6 7-6 1.5 0 2.8.3 4 .8M18 14v6M15 17h6"/>'), mp: ic('<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>') };
 
 function pagina(pk, sk) {
@@ -111,6 +112,7 @@ ${EXTRAS.map(e => `        <li><span>${e[0]}</span><b>R$ ${e[1]},00</b></li>`).j
     <div class="faq">
 ${REGRAS.map(r => `      <details${r[2] ? ' open' : ''}><summary>${r[0]}</summary><p>${r[1]}</p></details>`).join('\n')}
     </div>
+    <a class="btn ln duv" href="/contrato">${IC.dc}Ver o contrato do VM Club</a>
   </section>
   <section>
     <p class="olho">Nossa história</p>
