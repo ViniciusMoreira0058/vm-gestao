@@ -1696,7 +1696,7 @@ function veioNovo(n){
 const PLANO_INCLUI = {
   Start: 'até 4 serviços por mês, de segunda a quarta, agenda liberada toda semana, 8% de desconto em produtos e serviços extras e descontos nos parceiros',
   Prime: 'serviços ilimitados de segunda a sábado, agenda liberada toda semana, 10% de desconto em produtos e serviços extras e descontos nos parceiros',
-  Black: 'serviços ilimitados de segunda a sábado, agenda liberada o mês todo com prioridade, agendamentos simultâneos, 10% de desconto em produtos e extras, descontos exclusivos Black e nos parceiros'
+  Black: 'serviços ilimitados de segunda a sábado, agenda liberada o mês todo com prioridade, até 4 horários agendados de uma vez, 10% de desconto em produtos e extras, descontos exclusivos Black e nos parceiros'
 };
 const linkAg = () => (cfg && cfg.link_agenda) || '';
 const comLink = t => linkAg() ? `${t} Para marcar seus próximos horários é só usar este link: ${linkAg()}` : t;

@@ -62,3 +62,5 @@ footer a{color:var(--tx);font-weight:600}
   .acoes{grid-template-columns:repeat(3,1fr)}.acoes .btn{padding:0 10px;font-size:15px}
 }
 .nb{white-space:nowrap}
+.aviso{margin-top:12px;padding:14px 18px;background:#FFF6D1;border:1px solid #F0DC8A}
+.hist{margin-top:18px}

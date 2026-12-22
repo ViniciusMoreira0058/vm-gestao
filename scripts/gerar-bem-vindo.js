@@ -6,28 +6,32 @@ const raiz = path.join(__dirname, '..', 'bem-vindo'), SITE = 'https://vmbarbeari
 const AGENDAR = 'https://www.cashbarber.com.br/vmbarbearia';
 const wa = m => 'https://wa.me/5516988139242?text=' + encodeURIComponent(m);
 
+// Regras de cada plano: texto do Vinicius (22/12/2026)
 const SERVICOS = {
-  'corte': { nome: 'Corte', cobre: 'O corte de cabelo está incluso na sua mensalidade.' },
-  'barba': { nome: 'Barba', cobre: 'O serviço de barba está incluso na sua mensalidade.' },
-  'corte-e-barba': { nome: 'Corte e Barba', cobre: 'Corte de cabelo e barba estão inclusos na sua mensalidade.' }
+  'corte': { nome: 'Corte', cobre: 'O corte de cabelo está incluso na sua mensalidade.', quatro: '4 cortes por mês' },
+  'barba': { nome: 'Barba', cobre: 'O serviço de barba está incluso na sua mensalidade.', quatro: '4 barbas por mês' },
+  'corte-e-barba': { nome: 'Corte e Barba', cobre: 'Corte de cabelo e barba estão inclusos na sua mensalidade.', quatro: '4 cortes e barbas por mês' }
 };
-const semanal = ['Agenda liberada toda semana', 'A cada semana a agenda abre para você marcar o seu horário.'];
 const parceiros = ['Descontos em empresas parceiras', 'Pergunte na recepção quais são os parceiros do momento.'];
-const desconto = n => [`${n}% OFF em produtos e serviços extras`, 'Vale para produtos e para extras como hidratação, limpeza facial e selagem.'];
+const desconto = n => [`${n}% de desconto em produtos e serviços extras`, 'Extras são serviços como hidratação, limpeza facial e selagem.'];
+const umPorVez = ['Um horário agendado por vez', 'Você marca o próximo assim que o horário atual for finalizado.'];
+const ilimitado = s => [`${s.nome} ilimitado`, 'Sem limite de quantidade no mês.'];
+const qualquerDia = ['Qualquer dia, de segunda a sábado', 'Escolha o dia que combina com a sua rotina.'];
 const PLANOS = {
   start: { nome: 'Start', foto: 'cadeiras', pos: '30% 50%', frase: 'O essencial para manter o visual em dia com economia.',
-    ben: [['4 serviços por mês', 'Você escolhe quando usar ao longo do mês.'], ['De segunda a quarta', 'Seus horários do plano são nesses dias.'], semanal, desconto(8), parceiros] },
+    ben: s => [[s.quatro, s.cobre], ['De segunda a quarta', 'Os serviços do plano são usados nesses dias.'], umPorVez, desconto(8), parceiros],
+    aviso: ['Quer vir de quinta a sábado?', 'Pode vir. Nesses dias você paga o valor normal do serviço, com 8% de desconto.'] },
   prime: { nome: 'Prime', foto: 'salao', pos: '50% 68%', frase: 'Mais liberdade para escolher o seu dia e mais vantagens do Club.',
-    ben: [['Serviços ilimitados', 'Sem limite de quantidade no mês.'], ['De segunda a sábado', 'Escolha o dia que combina com a sua rotina.'], semanal, desconto(10), parceiros] },
+    ben: s => [ilimitado(s), qualquerDia, umPorVez, desconto(10), parceiros] },
   black: { nome: 'Black', foto: 'cadeira', pos: '50% 52%', frase: 'A experiência máxima da VM, com exclusividade e prioridade.',
-    ben: [['Serviços ilimitados', 'Sem limite de quantidade no mês.'], ['De segunda a sábado', 'Escolha o dia que combina com a sua rotina.'], ['Agenda liberada o mês todo', 'Você marca com antecedência, em qualquer dia do mês.'],
-      ['Agendamentos simultâneos', 'Você pode deixar mais de um horário marcado.'], ['Descontos exclusivos Black', 'Pergunte na recepção quais estão valendo.'], desconto(10), parceiros] }
+    ben: s => [ilimitado(s), qualquerDia, ['Até 4 horários agendados de uma vez', 'Você pode deixar o mês organizado com antecedência.'],
+      ['Descontos exclusivos Black todo mês', 'Em serviços e produtos. Fique atento para saber qual é o desconto do mês.'], desconto(10), parceiros] }
 };
 const REGRAS = [
+  ['E se eu não puder ir?', 'Avise com pelo menos <b>1 hora de antecedência</b>. Se você faltar sem avisar, o app bloqueia novos agendamentos por <b>12 horas</b>.', 1],
+  ['Como faço para cancelar o plano?', 'O cancelamento é feito pela <b>recepção</b>. Não tem fidelidade: é só avisar antes da cobrança do mês.', 1],
   ['Como é feita a cobrança?', 'Todo mês, automaticamente, no <b>cartão de crédito</b> que você cadastrou.'],
-  ['E se eu não puder ir?', 'Avise com <b>1 hora de antecedência</b>. Quem falta sem avisar fica <b>12 horas sem conseguir agendar</b> o próximo horário.'],
-  ['Posso trocar de plano?', '<b>Sim</b>, quando quiser. É só falar com a recepção.'],
-  ['Tem fidelidade? Como cancelo?', '<b>Não tem fidelidade.</b> Você cancela quando quiser pela recepção, avisando antes da cobrança do mês.']
+  ['Posso trocar de plano?', '<b>Sim</b>, quando quiser. É só falar com a recepção.']
 ];
 const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
 const IC = { ag: ic('<rect x="3" y="4" width="18" height="17" rx="1"/><path d="M16 2v4M8 2v4M3 9h18M8 14l3 3 5-5"/>'), wa: ic('<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>'),
@@ -58,7 +62,7 @@ function pagina(pk, sk) {
 <link rel="icon" href="/icon-192.png?v=2">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="preload" href="/fonts/IBMPlexSans-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/bem-vindo/estilo.css?v=${V}">
+<link rel="stylesheet" href="/bem-vindo/estilo.css?v=2">
 </head>
 <body class="${pk}">
 <header class="hero">
@@ -76,9 +80,9 @@ function pagina(pk, sk) {
     <h2>O que está <em>incluso</em></h2>
     <p class="lead">${p.frase}</p>
     <ul class="ben">
-      <li><b>${s.nome}</b><span>${s.cobre}</span></li>
-${p.ben.map(b => `      <li><b>${b[0]}</b><span>${b[1]}</span></li>`).join('\n')}
-    </ul>
+${p.ben(s).map(b => `      <li><b>${b[0]}</b><span>${b[1]}</span></li>`).join('\n')}
+    </ul>${p.aviso ? `
+    <p class="aviso"><b>${p.aviso[0]}</b> ${p.aviso[1]}</p>` : ''}
   </section>
   <section>
     <h2>Como <em>usar</em></h2>
@@ -91,8 +95,13 @@ ${p.ben.map(b => `      <li><b>${b[0]}</b><span>${b[1]}</span></li>`).join('\n')
   <section>
     <h2>Bom <em>saber</em></h2>
     <div class="faq">
-${REGRAS.map(r => `      <details><summary>${r[0]}</summary><p>${r[1]}</p></details>`).join('\n')}
+${REGRAS.map(r => `      <details${r[2] ? ' open' : ''}><summary>${r[0]}</summary><p>${r[1]}</p></details>`).join('\n')}
     </div>
+  </section>
+  <section>
+    <h2>Nossa <em>história</em></h2>
+    <p class="lead">A VM nasceu em 2016, de um sonho de pai que se tornou realidade.</p>
+    <a class="btn ln hist" href="/historia">Conhecer a história da VM</a>
   </section>
   <section>
     <h2>Fale com <em>a gente</em></h2>
