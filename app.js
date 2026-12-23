@@ -6783,6 +6783,7 @@ const tlGrupos = () => [
     ['Site da VM', 'A página inicial, com tudo da barbearia', SITE_INICIO],
     ['Planos de assinatura', 'Os planos do VM Club, para conhecer e assinar', SITE_URL],
     ['Desconto para legendários', 'Até 30% no primeiro mês do plano, com o número de legendário', DOMINIO + '/legendarios', n => `Olá${n ? ', ' + n : ''}! Legendário tem desconto na VM BARBEARIA: até 30% no primeiro mês do plano. Escolha o seu e mande o seu número por aqui: ${DOMINIO}/legendarios`],
+    ['Comunidade Black', 'Convite para os clientes do plano Black e para empresas parceiras', DOMINIO + '/black', n => `Olá${n ? ', ' + n : ''}! A VM está montando a Comunidade Black, só para clientes do plano Black: contatos de trabalho, empresas parceiras e encontros na barbearia. Monte o seu cartão e participe: ${DOMINIO}/black`],
     ['Agendar horário', 'Cash Barber: cadastro, agendamento e assinatura', TL_AGENDAR],
     ['Links da bio', 'A página que fica no perfil do Instagram', SITE_LINKS],
     ['Primeira vez na VM?', 'Como funciona, para quem ainda não conhece', SITE_PRIMEIRA],
