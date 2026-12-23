@@ -75,13 +75,14 @@
   function mede(){ var v = largo.matches && !calmo && innerHeight > 560; esp.classList.toggle('lado', v); tr.style.transform = ''; anda = v ? tr.scrollWidth - document.documentElement.clientWidth : 0; esp.style.height = v ? innerHeight + anda + 'px' : ''; rola(); }
   tr.addEventListener('focusin', function(e){ if(!anda) return; var b = e.target.closest('.ft'); if(!b || !b.matches(':focus-visible')) return; esp.querySelector('.preso').scrollLeft = 0; scrollTo(0, esp.offsetTop - 69 + Math.min(anda, Math.max(0, b.offsetLeft - 80))); });
 
-  var topo = $('topo'), pend = false;
+  var topo = $('topo'), pend = false, giro = $('giro').querySelector('g'), fundo = $('fundo');
   function rola(){
     pend = false; var H = innerHeight, y = scrollY;
     topo.classList.toggle('livre', y < 60 && !nav.classList.contains('on'));
     if(pls.length){ var r = fr.getBoundingClientRect(), x = (H * .82 - r.top) / (r.height + H * .28); pls.forEach(function(s, i){ s.classList.toggle('ac', x * pls.length > i); }); }
     var m = largo.matches ? H * .55 : H * .78, c = 0; caps.forEach(function(e, i){ if(e.getBoundingClientRect().top < m) c = i; }); capitulo(c);
     if(anda) tr.style.transform = 'translate3d(' + -Math.min(anda, Math.max(0, y - esp.offsetTop + 69)) + 'px,0,0)';
+    if(!calmo){ giro.setAttribute('transform', 'rotate(' + (y * .12 % 360) + ' 100 100)'); var u = fundo.parentNode.getBoundingClientRect(); if(u.top < H && u.bottom > 0) fundo.style.transform = 'translate3d(' + (u.top - H) * .28 + 'px,0,0)'; }
     if(!calmo){ var q = fim.getBoundingClientRect(); if(q.top < H && q.bottom > 0) ff.style.transform = 'translate3d(0,' + ((q.top + q.height / 2 - H / 2) / H * -7) + '%,0)'; }
   }
   addEventListener('scroll', function(){ if(!pend){ pend = true; requestAnimationFrame(rola); } }, { passive: true });
