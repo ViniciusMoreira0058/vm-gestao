@@ -1379,3 +1379,21 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .bv-lk{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid #EFEFEF;font-size:14px}.bv-lk span{flex:1}.bv-lk .btn{padding:8px 10px;font-size:13px;white-space:nowrap}
 .bv-box label{display:block;font-weight:600;font-size:14px}
 .bv-box input,.bv-box select{display:block;width:100%;min-height:44px;margin-top:5px;padding:9px 12px;border:1px solid #D4D4D4;border-radius:6px;background:#fff;color:#0A0A0A;font:inherit;font-size:16px;font-weight:400}
+
+/* Pesquisa NPS */
+.nps-top{display:grid;gap:18px;align-items:center}
+@media(min-width:760px){.nps-top{grid-template-columns:200px 1fr}}
+.nps-n{text-align:center}.nps-n strong{display:block;font-size:72px;line-height:1;font-weight:700;letter-spacing:-.03em}.nps-n span{font-weight:600;font-size:15px}
+.nps-x{display:grid;gap:12px;min-width:0}.nps-x p{margin:0}
+.nps-bar{display:flex;gap:2px;height:18px}.nps-bar i{display:block;min-width:4px}
+.nps-bar .up,.nps-nota.up{background:#12B76A}.nps-bar .mid,.nps-nota.mid{background:#E0A800}.nps-bar .down,.nps-nota.down{background:#D92D20}
+.nps-leg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:14px}.nps-leg span{border-left:3px solid;padding-left:8px;min-width:0}.nps-leg b{display:block;font-size:22px;line-height:1.1;color:#0A0A0A}.nps-leg small{display:block;color:#737373;font-size:12px}
+.nps-leg .up{border-color:#12B76A}.nps-leg .mid{border-color:#E0A800}.nps-leg .down{border-color:#D92D20}
+.nps-flow{grid-template-columns:repeat(3,minmax(0,1fr))}.nps-flow4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:719px){.nps-flow4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nps-2{display:grid;gap:14px}@media(min-width:900px){.nps-2{grid-template-columns:1fr 1fr}}.nps-2 .count{margin:0 0 8px}
+.nps-r{border-left:3px solid!important}.nps-r.up{border-left-color:#12B76A!important}.nps-r.mid{border-left-color:#E0A800!important}.nps-r.down{border-left-color:#D92D20!important}
+.nps-nota{flex:none;width:46px;height:46px;border-radius:4px;display:grid;place-items:center;font-size:22px;font-weight:700;color:#fff}.nps-nota.mid{color:#0A0A0A}
+.nps-com{margin:6px 0 0;font-size:14.5px;line-height:1.45}
+.nps-av{background:#ECFDF3;border-left:3px solid #12B76A;padding:9px 12px;font-size:14px;margin:0 0 12px;color:#0A0A0A}.nps-av.velho{background:#FFF8E1;border-left-color:#E0A800}
+.nps-g{font-weight:600}.nps-g.assinante{color:#067647}
