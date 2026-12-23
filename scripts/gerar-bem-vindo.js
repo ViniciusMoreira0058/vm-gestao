@@ -2,7 +2,7 @@
 // Mudou um benefício ou uma regra? Altere aqui e rode: node scripts/gerar-bem-vindo.js
 // Os benefícios também aparecem em planos/planos.js (site) e em PLANO_INCLUI no app.js (mensagens).
 const fs = require('fs'), path = require('path');
-const raiz = path.join(__dirname, '..', 'bem-vindo'), SITE = 'https://vmbarbearia.vercel.app', V = 2;
+const raiz = path.join(__dirname, '..', 'bem-vindo'), SITE = 'https://barbeariavm.com.br', V = 2;
 const AGENDAR = 'https://www.cashbarber.com.br/vmbarbearia';
 const wa = m => 'https://wa.me/5516988139242?text=' + encodeURIComponent(m);
 
