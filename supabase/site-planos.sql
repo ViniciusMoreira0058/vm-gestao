@@ -78,6 +78,14 @@ begin
   with e as (
     select * from public.site_eventos
     where criado_em >= (ini::timestamp at time zone 'America/Sao_Paulo') and criado_em < ((fim + 1)::timestamp at time zone 'America/Sao_Paulo') and pagina = pg
+  ), ea as (
+    -- numera os acessos: cada 'visita' abre um novo, e o tempo que vem depois é dele
+    select *, count(*) filter (where tipo = 'visita') over (partition by visitante order by criado_em, id) as acesso from e
+  ), ac as (
+    select visitante, acesso, min(criado_em) as entrou,
+      sum(case when tipo = 'tempo' and detalhe ~ '^[0-9]{1,4}$' then least(detalhe::int, 3600) end) as seg,
+      row_number() over (partition by visitante order by acesso desc) as rn
+    from ea where acesso > 0 group by visitante, acesso
   ), v as (
     select visitante,
       min(criado_em) primeira, max(criado_em) ultima,
@@ -88,6 +96,7 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object('v', v.visitante, 'primeira', v.primeira, 'ultima', v.ultima, 'visitas', v.visitas, 'aparelho', v.aparelho, 'origem', v.origem,
     'segundos', (select sum(least(detalhe::int, 3600)) from e where e.visitante = v.visitante and e.tipo = 'tempo' and e.detalhe ~ '^[0-9]{1,4}$'),
+    'acessos', (select jsonb_agg(jsonb_build_object('q', ac.entrou, 's', ac.seg) order by ac.acesso desc) from ac where ac.visitante = v.visitante and ac.rn <= 20),
     'cliques', coalesce((select jsonb_agg(jsonb_build_object('tipo', c.tipo, 'detalhe', c.detalhe, 'n', c.n)) from (select tipo, detalhe, count(*) n from e where e.visitante = v.visitante and tipo not in ('visita','viu_planos','tempo') group by tipo, detalhe) c), '[]'::jsonb)
   ) order by v.ultima desc), '[]'::jsonb) into r
   from (select * from v order by ultima desc limit 300) v;

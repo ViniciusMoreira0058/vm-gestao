@@ -153,7 +153,7 @@ ${REGRAS.map(r => `      <details${r[2] ? ' open' : ''}><summary>${r[0]}</summar
 })();
 </script>
 <script src="/config.js"></script>
-<script src="/planos/conta.js?v=8" defer></script>
+<script src="/planos/conta.js?v=10" defer></script>
 </body>
 </html>
 `;

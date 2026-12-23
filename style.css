@@ -1365,6 +1365,11 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .site-ap{align-items:flex-start;gap:10px}
 .site-ap>span{flex:1;min-width:0}
 .site-ap>b{white-space:nowrap;font-size:13px}
+.site-ac-t{display:block;margin-top:4px}
+.site-ac{list-style:none;margin:2px 0 0;padding:0;font-size:13px}
+.site-ac li{padding:3px 0;border-top:1px solid #EEE}
+.site-ac li:first-child{border-top:0}
+.site-ac-m summary{cursor:pointer;font-size:13px;font-weight:600;padding:4px 0}
 .site-eu{font-style:normal;font-size:10px;font-weight:600;letter-spacing:.06em;background:#FFDE59;color:#000;padding:1px 6px;margin-left:4px;text-transform:uppercase}
 .bv-grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
 @media(min-width:900px){.bv-grid{grid-template-columns:1.1fr .9fr}}
