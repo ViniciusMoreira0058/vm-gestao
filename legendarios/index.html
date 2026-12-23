@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#E96A04">
+<meta name="theme-color" content="#000000">
 <meta name="robots" content="noindex">
 <title>Desconto para Legendários · VM BARBEARIA</title>
 <meta name="description" content="Quem sobe a montanha mantém o padrão. Até 30% de desconto no primeiro mês do VM Club para legendários.">
@@ -11,8 +11,8 @@
 <meta property="og:site_name" content="VM BARBEARIA">
 <meta property="og:title" content="Quem sobe a montanha mantém o padrão">
 <meta property="og:description" content="Legendário tem até 30% de desconto no primeiro mês do plano. Mande seu número e garanta.">
-<meta property="og:image" content="https://barbeariavm.com.br/legendarios/capa.jpg?v=1">
-<meta property="og:image:secure_url" content="https://barbeariavm.com.br/legendarios/capa.jpg?v=1">
+<meta property="og:image" content="https://barbeariavm.com.br/legendarios/capa.jpg?v=2">
+<meta property="og:image:secure_url" content="https://barbeariavm.com.br/legendarios/capa.jpg?v=2">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,11 +20,11 @@
 <meta property="og:url" content="https://barbeariavm.com.br/legendarios">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://barbeariavm.com.br/legendarios/capa.jpg?v=1">
+<meta name="twitter:image" content="https://barbeariavm.com.br/legendarios/capa.jpg?v=2">
 <link rel="icon" href="/icon-192.png?v=2">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="preload" href="/fonts/LeagueSpartan-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/legendarios/montanha.webp" as="image">
+<link rel="preload" href="/legendarios/cadeira.webp" as="image">
 <style>
 @font-face{font-family:Spartan;font-weight:700;font-display:swap;src:url(/fonts/LeagueSpartan-700.woff2) format('woff2')}
 @font-face{font-family:Pop;font-weight:400;font-display:swap;src:url(/fonts/Poppins-400.woff2) format('woff2')}
@@ -42,22 +42,24 @@ a{color:inherit}
 .btn:hover{background:#FF9330}
 .btn svg{width:21px;height:21px;flex:none;fill:currentColor}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
-/* capa */
-.hero{position:relative;min-height:max(660px,100svh);display:flex;flex-direction:column;background:#E96A04 url(/legendarios/montanha.webp) 6% bottom/cover no-repeat;color:#000}
-.hero::after{content:"";position:absolute;inset:auto 0 0;height:42%;background:linear-gradient(transparent,rgba(0,0,0,.82) 70%,#000);pointer-events:none}
+/* capa: a cadeira com a farda, como na primeira página do PDF */
+.hero{position:relative;min-height:max(660px,100svh);display:flex;flex-direction:column;background:#000 url(/legendarios/cadeira.webp) 50% 100%/auto 70% no-repeat}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(#000 30%,rgba(0,0,0,.25) 48%,rgba(0,0,0,.1) 62%,rgba(0,0,0,.88) 86%,#000);pointer-events:none}
 .hero .wrap{position:relative;z-index:1;width:100%;flex:1;display:flex;flex-direction:column;padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:30px}
 .hero .logo{width:92px;height:auto;display:block}
-.hero h1{margin-top:30px;font-size:clamp(43px,12.4vw,100px);line-height:.98;text-transform:uppercase}
-.hero .sub{margin-top:8px;font-weight:600;font-size:clamp(15.5px,4.2vw,20px);line-height:1.4;max-width:24em}
-.hero .pe{margin-top:auto;color:#fff;display:grid;gap:16px}
+.hero h1{margin-top:28px;font-size:clamp(35px,11vw,100px);line-height:1;text-transform:uppercase}
+.hero .sub{margin-top:8px;font-size:clamp(15px,4.1vw,22px);line-height:1.4}
+.hero .pe{margin-top:auto;display:grid;gap:16px}
 .hero .pe p{font-size:18px;line-height:1.4}
-.hero .pe b{color:var(--or);font-weight:600}
+.hero .pe b{color:var(--or);font-weight:400}
 @media(min-width:860px){
-  .hero{background-position:0 bottom;min-height:max(640px,min(100svh,900px))}
-  .hero .tx{margin-left:29%}
-  .hero .sub{max-width:none}
-  .hero h1{margin-top:12px;font-size:clamp(60px,7vw,100px)}
-  .hero .pe{margin-left:29%;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:28px}
+  .hero{background-size:62% auto;background-position:100% 38%;min-height:max(640px,min(100svh,900px))}
+  .hero::after{background:linear-gradient(90deg,#000 38%,rgba(0,0,0,.35) 60%,rgba(0,0,0,.15)),linear-gradient(transparent 72%,#000)}
+  .hero .wrap{padding-top:72px;padding-bottom:56px}
+  .hero .logo{position:absolute;right:20px;bottom:56px;width:138px}
+  .hero h1{margin-top:0;font-size:clamp(60px,6.7vw,96px)}
+  .hero .pe{justify-items:start;gap:22px}
+  .hero .pe p{font-size:21px}
 }
 /* planos */
 .planos{padding:64px 0 72px}
@@ -130,9 +132,6 @@ input[aria-invalid=true]{border-color:#FF6B5E}
 .passe .off small{display:block;font:400 13px/1.3 Pop,sans-serif;letter-spacing:0;color:#fff}
 /* regras */
 .regras{border-top:1px solid var(--bd);padding:44px 0}
-.regras .wrap{display:grid;gap:30px}
-.regras img{width:100%;max-width:411px;height:auto;border-radius:12px;display:block}
-@media(min-width:860px){.regras .wrap{grid-template-columns:1fr 340px;gap:56px;align-items:center}}
 .regras h2{font-size:28px}
 .regras ul{margin:16px 0 0;padding:0 0 0 18px;display:grid;gap:9px;color:#DAD3CC;font-size:15px;max-width:44em}
 .regras li::marker{color:var(--or)}
@@ -145,10 +144,10 @@ footer img{width:84px;height:auto;display:block;margin:0 auto 12px}
 </head>
 <body>
 <header class="hero"><div class="wrap">
-  <img class="logo" src="/logo-preto.png" alt="VM BARBEARIA" width="533" height="258">
+  <img class="logo" src="/logo.png" alt="VM BARBEARIA" width="533" height="258">
   <div class="tx"><h1>Quem sobe<br>a montanha<br>mantém<br>o padrão</h1>
   <p class="sub">Seu visual também faz parte da sua identidade!</p></div>
-  <div class="pe"><p>Planos de assinatura VM<br>Condições especiais para <b>Legendários!</b></p><a class="btn" href="#planos">Ver meu desconto</a></div>
+  <div class="pe"><p>Planos de assinatura VM |<br>Condições especiais para <b>Legendários!</b></p><a class="btn" href="#planos">Ver meu desconto</a></div>
 </div></header>
 
 <main>
@@ -181,7 +180,7 @@ footer img{width:84px;height:auto;display:block;margin:0 auto 12px}
   </div>
 </div></section>
 
-<section class="regras"><div class="wrap"><div>
+<section class="regras"><div class="wrap">
   <h2>Bom saber</h2>
   <ul>
     <li>Desconto exclusivo para legendários, com a apresentação do número.</li>
@@ -190,8 +189,7 @@ footer img{width:84px;height:auto;display:block;margin:0 auto 12px}
     <li>Sem fidelidade: você cancela quando quiser, avisando antes da cobrança do mês.</li>
     <li>O desconto é aplicado pela recepção. Assinando direto pelo aplicativo, o valor é o normal.</li>
   </ul>
-  <p class="mais"><a href="/p">Conhecer os planos em detalhe</a></p></div>
-  <img src="/legendarios/cadeira.webp" alt="Farda de legendário sobre a cadeira da VM BARBEARIA" width="411" height="486" loading="lazy">
+  <p class="mais"><a href="/p">Conhecer os planos em detalhe</a></p>
 </div></section>
 </main>
 <footer><img src="/logo.png" alt="VM BARBEARIA" width="533" height="258">Av. Adhemar Pereira de Barros, 2051, Franca-SP<br>VM BARBEARIA · CNPJ 46.867.713/0001-58</footer>
