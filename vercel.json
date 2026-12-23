@@ -10,6 +10,11 @@
       ],
       "destination": "/links",
       "permanent": false
+    },
+    {
+      "source": "/app",
+      "destination": "https://vm-gestao-two.vercel.app/",
+      "permanent": false
     }
   ],
   "rewrites": [

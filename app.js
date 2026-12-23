@@ -1094,7 +1094,7 @@ async function carregarIndic(){
   if(!gestao()) return;
   const [a, b, c] = await Promise.all([sb.from('indicacoes').select('*').order('dia', {ascending:false}).range(0, 1999), sb.from('config').select('*'), sb.from('club_historico').select('*').order('criado_em')]);
   if(a.error){ indOk = false; indic = []; } else { indOk = true; indic = a.data; }
-  cfg = {}; if(!b.error) for(const r of b.data) cfg[r.chave] = r.valor;
+  cfg = {}; if(!b.error) for(const r of b.data) cfg[r.chave] = linkNovo(r.valor);
   hist = c.error ? [] : c.data;
 }
 const usadasNoMes = tel => indic.filter(i => i.assinante_tel === tel && i.dia.slice(0,7) === anoMes()).length;
@@ -1826,6 +1826,8 @@ const pesqPergDe = m => m === 'ent' ? VM_ENT.lerPerguntas(cfg && cfg.entrevista_
 const pesqPerg = () => pqEnt() ? VM_ENT.lerPerguntas(cfg && cfg.entrevista_perguntas) : VM_PESQ.lerPerguntas(cfg && cfg.pesquisa_perguntas);
 // Links enviados a clientes usam o domínio próprio; no demo ficam no endereço aberto.
 const DOMINIO = 'https://barbeariavm.com.br', siteBase = () => window.VM_DEMO ? location.origin : DOMINIO;
+// Textos salvos antes do domínio próprio podem ter o endereço antigo das páginas públicas.
+const linkNovo = t => typeof t === 'string' ? t.replace(/(?:https?:\/\/)?(?:vmbarbearia|vm-gestao-two)\.vercel\.app(?=\/(?:p|links|nps|primeira-vez|historia|contrato|pesquisa|entrevista|bem-vindo)(?![\w-]))/g, DOMINIO) : t;
 const pesqBase = () => siteBase() + '/pesquisa/';
 const pesqLink = tok => pesqBase() + (window.VM_DEMO || tok ? '?' : '') + (tok ? 'c=' + tok : '') + (window.VM_DEMO ? (tok ? '&' : '') + 'demo=1' : '');
 const diaSP = t => t ? new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : '';
@@ -3793,7 +3795,7 @@ function blocoBarbs(){
   const novos_ = vistos.filter(v => !barbs.some(b => normCab(b.nome) === normCab(v.nome)));
   const pn = x => normCab(primeiro(x.nome));
   const perfilDe = b => { const f = perfis.find(p => p.id === b.perfil_id); if(f) return f; const ps = perfis.filter(p => pn(p) === pn(b)), bs = barbs.filter(o => o.ativo !== false && pn(o) === pn(b)); return ps.length === 1 && bs.length === 1 ? ps[0] : null; };
-  const link = location.origin + '/';
+  const link = window.VM_DEMO ? location.origin + '/' : DOMINIO + '/app';
   const convite = b => `Olá, ${primeiro(b.nome)}! Aqui é o Vinicius. Crie sua conta no app da VM Barbearia: ${link} (toque em "Criar conta" e use seu nome). Depois eu libero seu acesso.`;
   const card = b => { const p = perfilDe(b), i = info[b.nome];
     return `<div class="pessoa barb ${b.ativo ? '' : 'barb-off'}"><span><b>${esc(b.nome)}</b> ${b.ativo ? (p ? chip(p.aprovado ? 'Com login' : 'Aguardando') : '<span class="chip barb-sem">Sem login ainda</span>') : chip('Inativo')}
