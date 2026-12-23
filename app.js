@@ -1706,7 +1706,7 @@ const linkAg = () => (cfg && cfg.link_agenda) || '';
 const comLink = t => linkAg() ? `${t} Para marcar seus próximos horários é só usar este link: ${linkAg()}` : t;
 const tipoPlano = p => /barba/i.test(p) && /corte/i.test(p) ? 'Corte e Barba' : /barba/i.test(p) ? 'Barba' : 'Corte';
 // Página de boas-vindas de cada plano (22/12, pedido dele): 9 links em /bem-vindo, gerados por scripts/gerar-bem-vindo.js
-const BV_URL = 'https://vmbarbearia.vercel.app/bem-vindo/', BV_PLANOS = ['Start', 'Prime', 'Black'], BV_SERV = ['Corte', 'Barba', 'Corte e Barba'];
+const BV_URL = 'https://barbeariavm.com.br/bem-vindo/', BV_PLANOS = ['Start', 'Prime', 'Black'], BV_SERV = ['Corte', 'Barba', 'Corte e Barba'];
 const bvLink = (plano, serv, nome) => { const n = primeiro(nome || ''); return BV_URL + (plano + '-' + serv).toLowerCase().replace(/ /g, '-') + (/^[A-Za-zÀ-ÿ'-]{2,20}$/.test(n) ? '?n=' + encodeURIComponent(n) : ''); };
 // Uma mensagem só para tudo: o texto de Mensagens > Novos assinantes (dá para mudar lá)
 const bvMsg = (plano, serv, nome) => { let t = dispModelo(DISP.find(x => x.k === 'bvclub')); const link = bvLink(plano, serv, nome); if(!nome) t = t.replace(/,?\s*\{nome\}/gi, '');
@@ -1717,7 +1717,7 @@ const msgAssinante = v => BV_PLANOS.includes(familia(v.dados.plano || '')) ? bvM
 const bvS = { nome: '', tel: '', plano: 'Start', serv: 'Corte' };
 const bvSlug = (p, s) => (p + '-' + s).toLowerCase().replace(/ /g, '-');
 const bvTel = () => { const t = numWa(bvS.tel); return /^55\d{10,11}$/.test(t) ? t : ''; };
-const bvPrevia = () => `<b>Como chega no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="bem-vindo/${bvSlug(bvS.plano, bvS.serv)}/capa.jpg?v=2" alt=""><div><strong>Aí sim! Agora você faz parte do VM Club</strong><span>Seu plano ${esc(bvS.plano)} ${esc(bvS.serv)}: o que está incluso, como agendar e as regras.</span><small>vmbarbearia.vercel.app</small></div></div><p>${esc(bvMsg(bvS.plano, bvS.serv, bvS.nome)).replace(/\n/g, '<br>')}</p></div>`;
+const bvPrevia = () => `<b>Como chega no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="bem-vindo/${bvSlug(bvS.plano, bvS.serv)}/capa.jpg?v=2" alt=""><div><strong>Aí sim! Agora você faz parte do VM Club</strong><span>Seu plano ${esc(bvS.plano)} ${esc(bvS.serv)}: o que está incluso, como agendar e as regras.</span><small>barbeariavm.com.br</small></div></div><p>${esc(bvMsg(bvS.plano, bvS.serv, bvS.nome)).replace(/\n/g, '<br>')}</p></div>`;
 const bvEnviar = () => `<a class="btn pr" target="_blank" rel="noopener" data-bv="wa" href="${esc(waTxt({ telefone: bvTel() }, bvMsg(bvS.plano, bvS.serv, bvS.nome)))}" ${bvTel() ? lg('Mensagens', 'Novos assinantes', bvS.nome || 'Novo assinante', bvTel()) : ''}>Enviar no WhatsApp</a>`;
 const bvChips = (k, l) => `<div class="pf-chips">${l.map(x => `<button type="button" data-bvset="${k}" data-v="${x}" aria-pressed="${bvS[k] === x}">${x}</button>`).join('')}</div>`;
 function viewBoasVindas(){
@@ -1824,7 +1824,9 @@ async function carregarPesq(){
 const pqEnt = () => tab === 'entrevista';
 const pesqPergDe = m => m === 'ent' ? VM_ENT.lerPerguntas(cfg && cfg.entrevista_perguntas) : VM_PESQ.lerPerguntas(cfg && cfg.pesquisa_perguntas);
 const pesqPerg = () => pqEnt() ? VM_ENT.lerPerguntas(cfg && cfg.entrevista_perguntas) : VM_PESQ.lerPerguntas(cfg && cfg.pesquisa_perguntas);
-const pesqBase = () => location.origin + '/pesquisa/';
+// Links enviados a clientes usam o domínio próprio; no demo ficam no endereço aberto.
+const DOMINIO = 'https://barbeariavm.com.br', siteBase = () => window.VM_DEMO ? location.origin : DOMINIO;
+const pesqBase = () => siteBase() + '/pesquisa/';
 const pesqLink = tok => pesqBase() + (window.VM_DEMO || tok ? '?' : '') + (tok ? 'c=' + tok : '') + (window.VM_DEMO ? (tok ? '&' : '') + 'demo=1' : '');
 const diaSP = t => t ? new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : '';
 const pesqNovoToken = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = new Uint32Array(10); crypto.getRandomValues(r); return [...r].map(x => A[x % A.length]).join(''); };
@@ -1844,7 +1846,7 @@ const PESQ_MSG = {
 const PESQ_TXT0 = 'Olá, {nome}! Foi um prazer te atender aqui na VM BARBEARIA, esperamos ter você aqui mais vezes.\n\nVocê poderia responder este formulário rapidinho? Não gasta 2 minutinhos e será muito bom pra gente:\n{link}';
 const pesqMsg = (nome, link, modelo) => { let t = modelo || dispModelo(DISP.find(x => x.k === 'pesqnovos')); if(!nome) t = t.replace(/,?\s*\{nome\}/gi, ''); t = t.replace(/\{nome\}/gi, nome).replace(/\{link\}/gi, link); return t.includes(link) ? t : t + '\n' + link; };
 const pesqEnvio = (n, link) => pesqMsg(primeiro(n.nome), link);
-const pesqPreviaMsg = (link, modelo, nome = 'João') => `<div class="pq-wa"><b>Prévia da mensagem no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="pesquisa/capa.jpg?v=4" alt=""><div><strong>Como foi o seu atendimento na VM?</strong><span>Sua opinião em 30 segundos. Ajude a gente a te atender cada vez melhor.</span><small>vm-gestao-two.vercel.app</small></div></div><p>${esc(pesqMsg(nome, link, modelo)).replace(/\n/g, '<br>')}</p></div><small>O nome e o link pessoal de cada cliente entram sozinhos. A imagem aparece quando a mensagem é enviada.</small></div>`;
+const pesqPreviaMsg = (link, modelo, nome = 'João') => `<div class="pq-wa"><b>Prévia da mensagem no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="pesquisa/capa.jpg?v=4" alt=""><div><strong>Como foi o seu atendimento na VM?</strong><span>Sua opinião em 30 segundos. Ajude a gente a te atender cada vez melhor.</span><small>barbeariavm.com.br</small></div></div><p>${esc(pesqMsg(nome, link, modelo)).replace(/\n/g, '<br>')}</p></div><small>O nome e o link pessoal de cada cliente entram sozinhos. A imagem aparece quando a mensagem é enviada.</small></div>`;
 const pesqTxtResp = (q, v) => q.tipo === 'nota' ? v + ' de ' + VM_PESQ.maxNota(q) : Array.isArray(v) ? v.join(', ') : String(v);
 function pesqResumo(x){
   const l = VM_PESQ.lerPerguntas(x.perguntas || pesqPerg()), r = x.respostas || {};
@@ -1989,7 +1991,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.pqper){ pesqPer = b.dataset.pqper; render(); return; }
   if(b.dataset.pqf){ pesqFiltro = b.dataset.pqf; render(); return; }
   if(b.id === 'pqCopiar'){ const t = pesqLink(''); try{ await navigator.clipboard.writeText(t); toast('Link copiado! É só colar no WhatsApp.'); }catch(x){ const s = getSelection(), rg = document.createRange(); rg.selectNodeContents($('#pqLink')); s.removeAllRanges(); s.addRange(rg); toast('Segure no link para copiar'); } return; }
-  if(b.id === 'pqPrevia'){ try{ localStorage.setItem(pqEnt() ? 'vm-ent-previa' : 'vm-pesq-previa', JSON.stringify(pesqPerg())); }catch(x){} window.open((pqEnt() ? entBase() : pesqBase()) + '?previa=1', '_blank', 'noopener'); return; }
+  if(b.id === 'pqPrevia'){ try{ localStorage.setItem(pqEnt() ? 'vm-ent-previa' : 'vm-pesq-previa', JSON.stringify(pesqPerg())); }catch(x){} window.open(location.origin + (pqEnt() ? '/entrevista/' : '/pesquisa/') + '?previa=1', '_blank', 'noopener'); return; }
   if(b.dataset.pqfeito){ const x = pesqResp.find(y => y.id === b.dataset.pqfeito); if(!x) return; b.disabled = true; const up = { feito: !x.feito, feito_em: !x.feito ? new Date().toISOString() : null };
     const r = await sb.from('pesquisa_respostas').update(up).eq('id', x.id).select(); if(r.error){ toast('Não salvou: ' + r.error.message); b.disabled = false; return; } Object.assign(x, up); toast(up.feito ? 'Marcado como feito' : 'Voltou para A fazer'); render(); return; }
   if(b.dataset.pqmove !== undefined){ const l = pesqPerg(), k = +b.dataset.pqmove, j = k + (+b.dataset.dir); if(j < 0 || j >= l.length) return; [l[k], l[j]] = [l[j], l[k]]; pesqSalvarPerg(l, 'Ordem salva'); return; }
@@ -2011,7 +2013,7 @@ document.addEventListener('click', async e => {
 /* ================= ENTREVISTA DE BARBEIROS (09/12, pedido dele): ficha do candidato em link público + fichas no app (só dono/admin) + editar perguntas ================= */
 let entL = [], entOk = true, entCarr = false, entIndo = false, entAba = 'fichas', entFiltro = 'abertas';
 async function carregarEnt(){ const r = await sb.from('entrevista_candidatos').select('*').order('criado_em', { ascending: false }).range(0, 999); if(r.error){ entOk = false; return; } entOk = true; entL = r.data || []; }
-const entBase = () => location.origin + '/entrevista/';
+const entBase = () => siteBase() + '/entrevista/';
 const entLink = () => entBase() + (window.VM_DEMO ? '?demo=1' : '');
 const ENT_TIPOS = { curto: 'Resposta curta', texto: 'Texto livre', opcoes: 'Escolher uma opção', varias: 'Marcar várias opções' };
 const entMsgConvite = l => `Olá! A VM BARBEARIA está com vaga para barbeiro. Se tiver interesse, preencha a Pré Entrevista (leva uns 3 minutos): ${l}`;
@@ -2079,7 +2081,7 @@ document.addEventListener('click', async e => {
 /* ================= PESQUISA NPS (23/12, pedido dele): nota de 0 a 10 de todos os clientes, notas baixas para o dono falar e fila de envio da recepção ================= */
 // Resultado e "Falar com o cliente": só dono e admin (o banco também barra). Recepção: só a fila de envio, sem ver as notas.
 let npsResp = [], npsConv = [], npsOk = true, npsCarr = false, npsIndo = false, npsAba = 'resultado', npsPer = '90', npsVer = 'falar', npsEnvAba = 'fila', npsTodos = false, npsTok = {}, npsTxt = null;
-const NPS_DIA = 15, NPS_COMECO = '2027-01-06', NPS_URL = 'https://vmbarbearia.vercel.app/nps';
+const NPS_DIA = 15, NPS_COMECO = '2027-01-06', NPS_URL = 'https://barbeariavm.com.br/nps';
 const NPS_GRUPO = { assinante: 'Assinante VM Club', frequente: 'Avulso que vem sempre', eventual: 'Veio 1 ou 2 vezes' };
 const NPS_TXT0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nDe 0 a 10, quanto você indicaria a VM para um amigo? Sua opinião nos ajuda a evoluir a VM em 2027.\n\nÉ só tocar na nota, leva menos de 1 minuto:\n{link}';
 const npsLink = tok => window.VM_DEMO ? location.origin + '/nps/index.html?' + (tok ? 'c=' + tok + '&' : '') + 'demo=1' : NPS_URL + (tok ? '?c=' + tok : '');
@@ -2124,7 +2126,7 @@ function npsFila(){
   out.sort((x, y) => O[x.grupo] - O[y.grupo] || y.ult.localeCompare(x.ult) || x.nome.localeCompare(y.nome));
   return { l: out, F, ate };
 }
-const npsPreviaMsg = () => `<div class="pq-wa"><b>Prévia da mensagem no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="nps/capa.jpg?v=1" alt=""><div><strong>Sua opinião nos ajuda a evoluir a VM em 2027</strong><span>De 0 a 10, quanto você indicaria a VM? É só tocar na nota: leva menos de 1 minuto.</span><small>vmbarbearia.vercel.app</small></div></div><p>${esc(npsMsg('João', 'exemplo')).replace(/\n/g, '<br>')}</p></div><small>O nome e o link pessoal de cada cliente entram sozinhos. Espere a imagem carregar no WhatsApp antes de enviar.</small></div>`;
+const npsPreviaMsg = () => `<div class="pq-wa"><b>Prévia da mensagem no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="nps/capa.jpg?v=1" alt=""><div><strong>Sua opinião nos ajuda a evoluir a VM em 2027</strong><span>De 0 a 10, quanto você indicaria a VM? É só tocar na nota: leva menos de 1 minuto.</span><small>barbeariavm.com.br</small></div></div><p>${esc(npsMsg('João', 'exemplo')).replace(/\n/g, '<br>')}</p></div><small>O nome e o link pessoal de cada cliente entram sozinhos. Espere a imagem carregar no WhatsApp antes de enviar.</small></div>`;
 function viewNps(){
   const cab = `<div class="hd"><div><p class="eyebrow">De 0 a 10, quanto indicaria a VM?</p><h1>Pesquisa <em>NPS</em></h1></div></div>${brush}`;
   if(!npsOk) return cab + `<div class="empty">Falta preparar a pesquisa NPS no banco.<br>Rode o arquivo <b>schema-nps.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
@@ -6635,7 +6637,7 @@ async function iniciar(){
 
 // ===== Site dos planos (contador de visitas e cliques da landing /p) — só dono e admin =====
 let siteP = 'hoje', siteTabAnt = '', sitePg = 'planos', siteRes = null, siteAp = null, siteCarr = false, siteErr = '';
-const SITE_URL = 'https://vm-gestao-two.vercel.app/p', SITE_LINKS = 'https://vm-gestao-two.vercel.app/links', SITE_PRIMEIRA = 'https://vmbarbearia.vercel.app/primeira-vez';
+const SITE_URL = 'https://barbeariavm.com.br/p', SITE_LINKS = 'https://barbeariavm.com.br/links', SITE_PRIMEIRA = 'https://barbeariavm.com.br/primeira-vez';
 const sitePadrao = () => sitePg === 'pesquisa' || sitePg === 'nps' ? '30' : 'hoje'; // as pesquisas têm pouco movimento por dia
 function perDatas(k){ const h = hoje(), d = new Date(h + 'T12:00');
   if(k === 'hoje') return [h, h];
