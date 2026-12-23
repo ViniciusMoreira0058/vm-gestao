@@ -327,14 +327,14 @@ function render(){
   if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!entCarr && !entIndo && (tab === 'entrevista' || tab === 'formularios') && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
-  if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'formularios' || tab === 'disparos') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
+  if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'formularios' || tab === 'disparos' || tab === 'site') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'agenda' && gestao()){ const sg = agSeg(agDia); if(!agCarr[sg] || Date.now() - agCarr[sg] > 5 * 60000) carregarAgenda(sg).then(render); if(!barbsCarr){ barbsCarr = true; carregarBarbs().then(render); } }
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
-  if(tab === 'site' && siteTabAnt !== 'site' && siteP !== 'hoje'){ siteP = 'hoje'; siteRes = null; siteAp = null; }
+  if(tab === 'site' && siteTabAnt !== 'site' && siteP !== sitePadrao()){ siteP = sitePadrao(); siteRes = null; siteAp = null; }
   siteTabAnt = tab;
   $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='disparos' ? viewDisparos() : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
   $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'disparos' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
@@ -1824,6 +1824,7 @@ const pesqPergDe = m => m === 'ent' ? VM_ENT.lerPerguntas(cfg && cfg.entrevista_
 const pesqPerg = () => pqEnt() ? VM_ENT.lerPerguntas(cfg && cfg.entrevista_perguntas) : VM_PESQ.lerPerguntas(cfg && cfg.pesquisa_perguntas);
 const pesqBase = () => location.origin + '/pesquisa/';
 const pesqLink = tok => pesqBase() + (window.VM_DEMO || tok ? '?' : '') + (tok ? 'c=' + tok : '') + (window.VM_DEMO ? (tok ? '&' : '') + 'demo=1' : '');
+const diaSP = t => t ? new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : '';
 const pesqNovoToken = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = new Uint32Array(10); crypto.getRandomValues(r); return [...r].map(x => A[x % A.length]).join(''); };
 const tel9 = t => soDig(t).slice(-9);
 const tel55 = t => { const d = soDig(t); return d && d.length <= 11 ? '55' + d : d; };
@@ -1841,12 +1842,47 @@ const PESQ_MSG = {
 const PESQ_TXT0 = 'Olá, {nome}! Foi um prazer te atender aqui na VM BARBEARIA, esperamos ter você aqui mais vezes.\n\nVocê poderia responder este formulário rapidinho? Não gasta 2 minutinhos e será muito bom pra gente:\n{link}';
 const pesqMsg = (nome, link, modelo) => { let t = modelo || dispModelo(DISP.find(x => x.k === 'pesqnovos')); if(!nome) t = t.replace(/,?\s*\{nome\}/gi, ''); t = t.replace(/\{nome\}/gi, nome).replace(/\{link\}/gi, link); return t.includes(link) ? t : t + '\n' + link; };
 const pesqEnvio = (n, link) => pesqMsg(primeiro(n.nome), link);
-const pesqPreviaMsg = (link, modelo) => `<div class="pq-wa"><b>Prévia da mensagem no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="pesquisa/capa.jpg?v=4" alt=""><div><strong>Como foi o seu atendimento na VM?</strong><span>Sua opinião em 30 segundos. Ajude a gente a te atender cada vez melhor.</span><small>vm-gestao-two.vercel.app</small></div></div><p>${esc(pesqMsg('João', link, modelo)).replace(/\n/g, '<br>')}</p></div><small>O nome e o link pessoal de cada cliente entram sozinhos. A imagem aparece quando a mensagem é enviada.</small></div>`;
+const pesqPreviaMsg = (link, modelo, nome = 'João') => `<div class="pq-wa"><b>Prévia da mensagem no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="pesquisa/capa.jpg?v=4" alt=""><div><strong>Como foi o seu atendimento na VM?</strong><span>Sua opinião em 30 segundos. Ajude a gente a te atender cada vez melhor.</span><small>vm-gestao-two.vercel.app</small></div></div><p>${esc(pesqMsg(nome, link, modelo)).replace(/\n/g, '<br>')}</p></div><small>O nome e o link pessoal de cada cliente entram sozinhos. A imagem aparece quando a mensagem é enviada.</small></div>`;
 const pesqTxtResp = (q, v) => q.tipo === 'nota' ? v + ' de ' + VM_PESQ.maxNota(q) : Array.isArray(v) ? v.join(', ') : String(v);
 function pesqResumo(x){
   const l = VM_PESQ.lerPerguntas(x.perguntas || pesqPerg()), r = x.respostas || {};
   return l.filter(q => r[q.id] !== undefined && r[q.id] !== '' && !(Array.isArray(r[q.id]) && !r[q.id].length)).map(q => `<span><b>${esc(q.texto.replace(/[?:]$/, ''))}:</b> ${esc(pesqTxtResp(q, r[q.id]))}</span>`).join('');
 }
+// ---- Enviar para qualquer cliente: nome + WhatsApp, com link pessoal (22/12, pedido dele) ----
+const pqS = { nome: '', tel: '', tk: '' };
+const pqSTel = () => { const t = numWa(pqS.tel); return /^55\d{10,11}$/.test(t) ? t : ''; };
+const pqSResp = () => { const t = pqSTel(); return t ? pesqResp.find(r => r.telefone && tel9(r.telefone) === tel9(t)) : null; };
+// Mesmo WhatsApp já convidado e sem resposta: usa o link que ele já tem
+function pqSConv(){ const t = pqSTel(); return t ? pesqConv.find(c => c.telefone && tel9(c.telefone) === tel9(t) && !pesqResp.some(r => r.token === c.token)) : null; }
+const pqSTok = () => { const c = pqSConv(); if(c) return c.token; if(!pqS.tk) pqS.tk = pesqNovoToken(); return pqS.tk; };
+const pqSMsg = () => pesqMsg(primeiro(pqS.nome), pesqLink(pqSTok()));
+const pqSBotao = () => { const r = pqSResp(); return `<div class="ds-acts"><a class="btn pr" target="_blank" rel="noopener" data-pqs="wa" href="${esc(waTxt({ telefone: pqSTel() }, pqSMsg()))}" ${pqSTel() ? lg('Pesquisa', 'Pesquisa', pqS.nome, pqSTel()) : ''}>Enviar no WhatsApp</a><button type="button" class="btn g" data-pqs="msg">Copiar mensagem</button></div>${r ? `<p class="count">Esse número já respondeu em ${esc(fmtData(diaSP(r.criado_em)))}.</p>` : ''}`; };
+const pqSPrevia = () => pesqPreviaMsg(pesqLink(pqSTok()), undefined, primeiro(pqS.nome) || 'João');
+const pqSAtualiza = () => { $('#pqsEnv').innerHTML = pqSBotao(); $('#pqsPrev').innerHTML = pqSPrevia(); };
+const viewPqEnviar = () => `<div class="bv-grid pq-ag"><div class="chart ds-box bv-box"><h3>Enviar pesquisa agora</h3>
+    <label>Nome do cliente<input id="pqsNome" maxlength="80" autocomplete="off" placeholder="Ex.: Carlos Silva" value="${esc(pqS.nome)}"></label>
+    <label>WhatsApp com DDD<input id="pqsTel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="Ex.: 16 99999-9999" value="${esc(pqS.tel)}"><small>Sem o número, o WhatsApp abre para você escolher o contato.</small></label>
+    <div id="pqsEnv">${pqSBotao()}</div>
+    <p class="count">O link é só dele: a resposta chega aqui com o nome, sem ele precisar digitar.</p></div>
+  <div id="pqsPrev">${pqSPrevia()}</div></div>`;
+async function pqSGrava(){ // registra o envio e limpa o quadro para o próximo
+  const tk = pqSTok(), tel = pqSTel(), nv = tel ? novos.find(n => n.telefone && tel9(n.telefone) === tel9(tel)) : null;
+  if(!pesqConv.some(c => c.token === tk)){
+    const o = { token: tk, novo_id: nv ? nv.id : null, nome: pqS.nome, telefone: tel, barbeiro: (nv && nv.barbeiro) || '', primeiro_atendimento: (nv && nv.primeiro_atendimento) || null };
+    const r = await sb.from('pesquisa_convites').insert(o).select();
+    if(r.error){ toast('Não registrei o envio: ' + r.error.message); return false; }
+    pesqConv.unshift(r.data[0] || { ...o, criado_em: new Date().toISOString() }); if(nv) pesqTok[nv.id] = tk;
+  }
+  pqS.nome = pqS.tel = pqS.tk = ''; if(tab === 'pesquisa') render(); return true;
+}
+document.addEventListener('input', e => { if(e.target.id === 'pqsNome') pqS.nome = e.target.value.trim(); else if(e.target.id === 'pqsTel') pqS.tel = e.target.value; else return; pqSAtualiza(); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-pqs]'); if(!b) return;
+  const erro = pqS.nome.length < 2 ? 'Coloque o nome do cliente.' : pqS.tel.trim() && !pqSTel() ? 'Confira o WhatsApp: precisa do DDD e do número.' : '';
+  if(erro){ e.preventDefault(); toast(erro); return; }
+  if(b.dataset.pqs === 'wa'){ setTimeout(pqSGrava, 0); return; } // depois do clique, para o link abrir com o texto certo
+  const t = pqSMsg(); try{ await navigator.clipboard.writeText(t); }catch(x){ prompt('Copie:', t); } if(await pqSGrava()) toast('Mensagem copiada! É só colar no WhatsApp.');
+});
 function viewPesquisa(){
   const cab = `<div class="hd"><div><p class="eyebrow">Quem veio pela 1ª vez</p><h1>Pesquisa do <em>cliente novo</em></h1></div></div>${brush}`;
   if(!pesqOk) return cab + `<div class="empty">Falta preparar a pesquisa no banco.<br>Rode o arquivo <b>schema-pesquisa-clientes-novos.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
@@ -1862,8 +1898,10 @@ function viewPesquisa(){
   const abas = `<div class="filt nv-abas"><button data-pqaba="respostas" aria-pressed="${pesqAba === 'respostas'}">Respostas (${pesqResp.length})</button><button data-pqaba="enviar" aria-pressed="${pesqAba === 'enviar'}">Enviar aos novos${nPend ? ` (${nPend})` : ''}</button>${admin() ? `<button data-pqaba="perguntas" aria-pressed="${pesqAba === 'perguntas'}">Perguntas</button>` : ''}</div>`;
   if(pesqAba === 'perguntas' && admin()) return cab + box + abas + viewPesqPerguntas();
   if(pesqAba === 'enviar'){
-    return cab + box + abas + `<p class="lead">Clientes novos que vieram nos últimos 30 dias. Toque em <b>Enviar pesquisa</b> para abrir o WhatsApp com a mensagem e o link pessoal dele (assim a resposta já chega com o nome e o barbeiro).</p>
-    ${pesqPreviaMsg(pesqLink('exemplo'))}
+    const avul = pesqConv.filter(c => !c.novo_id && diaSP(c.criado_em) >= desde);
+    return cab + box + abas + viewPqEnviar() + (avul.length ? `<h2 class="s">Enviadas por nome e número</h2><div class="list">${avul.map(c => { const r = respDe(c);
+      return `<div class="cli"><div class="cli-main"><h3>${esc(c.nome || 'Sem nome')}</h3><div class="meta"><span>enviada ${esc(fmtData(diaSP(c.criado_em)))}</span>${c.telefone ? `<span class="tel">${esc(fmtTel(c.telefone))}</span>` : ''}</div></div>
+      <div class="cli-acts">${r ? '<span class="chip s-ok">Respondeu</span>' : `<span class="chip s-and">Enviada</span><a class="btn wa" href="${esc(waTxt(c, pesqEnvio(c, pesqLink(c.token))))}" target="_blank" rel="noopener" ${lg('Pesquisa', 'Pesquisa', c.nome, c.telefone)}>Enviar de novo</a>`}</div></div>`; }).join('')}</div>` : '') + `<h2 class="s">Clientes novos dos últimos 30 dias</h2><p class="lead">Clientes novos que vieram nos últimos 30 dias. Toque em <b>Enviar pesquisa</b> para abrir o WhatsApp com a mensagem e o link pessoal dele (assim a resposta já chega com o nome e o barbeiro).</p>
     <div class="list">${paraEnviar.length ? paraEnviar.map(n => { const c = conv(n.id), r = respDe(c), v = veioNovo(n);
       if(!pesqTok[n.id]) pesqTok[n.id] = c ? c.token : pesqNovoToken(); const tk = pesqTok[n.id];
       return `<div class="cli"><div class="cli-main"><h3>${esc(n.nome || 'Sem nome')}</h3><div class="meta"><span>veio ${esc(fmtData(v))}</span>${n.barbeiro ? `<span>com ${esc(n.barbeiro)}</span>` : ''}<span class="tel">${esc(fmtTel(n.telefone))}</span></div></div>
@@ -6454,6 +6492,7 @@ async function iniciar(){
 // ===== Site dos planos (contador de visitas e cliques da landing /p) — só dono e admin =====
 let siteP = 'hoje', siteTabAnt = '', sitePg = 'planos', siteRes = null, siteAp = null, siteCarr = false, siteErr = '';
 const SITE_URL = 'https://vm-gestao-two.vercel.app/p', SITE_LINKS = 'https://vm-gestao-two.vercel.app/links', SITE_PRIMEIRA = 'https://vmbarbearia.vercel.app/primeira-vez';
+const sitePadrao = () => sitePg === 'pesquisa' ? '30' : 'hoje'; // a pesquisa tem pouco movimento por dia
 function sitePer(){ const h = hoje(), d = new Date(h + 'T12:00');
   if(siteP === 'hoje') return [h, h];
   if(siteP === 'ontem'){ d.setDate(d.getDate() - 1); const o = iso(d); return [o, o]; }
@@ -6472,14 +6511,15 @@ async function siteCarregar(){
 function viewSite(){
   const cab = `<div class="hd"><div><p class="eyebrow">Só dono e admin</p><h1>Site e <em>links</em></h1></div></div>${brush}`;
   const per = [['hoje','Hoje'],['ontem','Ontem'],['7','7 dias'],['30','30 dias'],['mes','Este mês'],['mesant','Mês passado']];
-  const LK = sitePg === 'links', PV = sitePg === 'primeira', BV = sitePg === 'boasvindas';
-  const topo = `<div class="pf-chips">${[['planos','Site dos planos'],['links','Links da bio'],['primeira','Primeira vez'],['boasvindas','Boas-vindas VM Club']].map(([k, n]) => `<button type="button" data-sitepg="${k}" aria-pressed="${sitePg === k}">${n}</button>`).join('')}</div>
-    ${BV ? '' : `<div class="pf-acts pf-topo"><a class="btn pr" href="${PV ? SITE_PRIMEIRA : LK ? SITE_LINKS : SITE_URL}" target="_blank" rel="noopener">Abrir ${PV ? 'a página' : LK ? 'a página de links' : 'o site'}</a>${PV ? `<button type="button" class="btn t" data-sitecopia="pv">Copiar link para o story</button>` : LK ? `<button type="button" class="btn t" data-sitecopia="bio">Copiar link da bio</button>` : `<button type="button" class="btn t" data-sitecopia="ig">Copiar link do Instagram</button><button type="button" class="btn t" data-sitecopia="wa">Copiar link do WhatsApp</button>`}</div>`}
+  const LK = sitePg === 'links', PV = sitePg === 'primeira', BV = sitePg === 'boasvindas', PQ = sitePg === 'pesquisa';
+  const topo = `<div class="pf-chips">${[['planos','Site dos planos'],['links','Links da bio'],['primeira','Primeira vez'],['boasvindas','Boas-vindas VM Club'],['pesquisa','Pesquisa cliente novo']].map(([k, n]) => `<button type="button" data-sitepg="${k}" aria-pressed="${sitePg === k}">${n}</button>`).join('')}</div>
+    ${PQ ? `<div class="pq-link"><div><b>Link da pesquisa</b><code>${esc(pesqLink(''))}</code></div><div class="pq-bts"><button type="button" class="btn t" data-sitecopia="pq">Copiar link</button><button type="button" class="btn g" data-sitepesq="enviar">Enviar para um cliente</button><button type="button" class="btn g" data-sitepesq="respostas">Ver respostas completas</button></div></div>` : BV ? '' : `<div class="pf-acts pf-topo"><a class="btn pr" href="${PV ? SITE_PRIMEIRA : LK ? SITE_LINKS : SITE_URL}" target="_blank" rel="noopener">Abrir ${PV ? 'a página' : LK ? 'a página de links' : 'o site'}</a>${PV ? `<button type="button" class="btn t" data-sitecopia="pv">Copiar link para o story</button>` : LK ? `<button type="button" class="btn t" data-sitecopia="bio">Copiar link da bio</button>` : `<button type="button" class="btn t" data-sitecopia="ig">Copiar link do Instagram</button><button type="button" class="btn t" data-sitecopia="wa">Copiar link do WhatsApp</button>`}</div>`}
     <div class="pf-chips">${per.map(([k, n]) => `<button type="button" data-sitep="${k}" aria-pressed="${siteP === k}">${n}</button>`).join('')}</div>`;
+  if(PQ) return cab + topo + sitePesqHTML();
   if(siteErr === 'sql') return cab + topo + `<div class="empty">Falta preparar o contador no banco.<br>Rode o arquivo <b>schema-site-planos.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
   if(siteErr) return cab + topo + `<div class="empty">Não consegui ler os números agora (${esc(siteErr)}).</div>`;
   if(!siteRes){ siteCarregar(); return cab + topo + carregandoHTML('Contando as visitas'); }
-  if(BV && !(siteRes.versao >= 2)) return cab + topo + `<div class="empty">Falta preparar este contador no banco.<br>Rode o arquivo <b>schema-site-boas-vindas.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(BV && !(siteRes.versao >= 2)) return cab + topo + `<div class="empty">Falta preparar este contador no banco.<br>Rode o arquivo <b>schema-site-pesquisa.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
   const R = siteRes, ev = R.eventos || [], dias = R.dias || [];
   const soma = (t, f) => ev.filter(x => x.tipo === t && (!f || f(x.detalhe))).reduce((s, x) => s + (x.n || 0), 0);
   const pess = (t) => { const m = ev.filter(x => x.tipo === t); return m.length ? Math.max(...m.map(x => x.p || 0)) : 0; };
@@ -6527,6 +6567,23 @@ function viewSite(){
     ${siteApHTML()}
     <p class="count">Não guarda nome, telefone nem IP de ninguém. "Pessoas" conta aparelhos diferentes. O tempo só conta com a página aberta na tela e para depois de 1 minuto sem mexer. Para saber de onde veio, use os links copiados acima no Instagram e no WhatsApp. Abra o site uma vez com <b>?teste=1</b> no fim do link para os seus testes não contarem nesse aparelho.</p>`;
 }
+// Pesquisa do cliente novo: respostas e envios vêm da própria pesquisa; só as aberturas vêm do contador
+function sitePesqHTML(){
+  if(!siteRes && !siteErr) siteCarregar();
+  if(!pesqOk) return `<div class="empty">Falta preparar a pesquisa no banco.<br>Rode o arquivo <b>schema-pesquisa-clientes-novos.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(!pesqCarr || (!siteRes && !siteErr)) return carregandoHTML('Contando as respostas');
+  const [a, b] = sitePer(), noP = t => { const d = diaSP(t); return d >= a && d <= b; };
+  const resp = pesqResp.filter(x => noP(x.criado_em)), env = pesqConv.filter(c => noP(c.criado_em)), falta = env.filter(c => !pesqResp.some(r => r.token === c.token));
+  const conta = siteRes && siteRes.versao >= 3, ab = conta ? (siteRes.eventos || []).filter(x => x.tipo === 'visita').reduce((s, x) => s + x.n, 0) : 0;
+  const hr = t => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).replace(',', '');
+  const ns = resp.map(x => pesqInfo(x).nota).filter(n => n !== null), pct = (n, t) => t ? Math.round(n / t * 100) + '%' : '–';
+  const kp = [[env.length, 'enviadas', 'com o link pessoal'], ...(conta ? [[ab, 'aberturas', `${siteRes.visitantes || 0} aparelhos diferentes`]] : []), [resp.length, 'responderam', ''], [falta.length, 'não responderam', env.length ? pct(falta.length, env.length) + ' das enviadas' : ''], [ns.length ? (ns.reduce((s, n) => s + n, 0) / ns.length).toFixed(1).replace('.', ',') : '–', 'nota média', 'de 10']];
+  return `<div class="kpis">${kp.map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s}</small></div>`).join('')}</div>
+    <h3 class="site-h">Quem respondeu</h3><div class="list">${resp.length ? resp.map(x => { const i = pesqInfo(x); return `<div class="pessoa site-ap"><span><b>${esc(x.nome || 'Sem nome')}</b><br><small class="count">${esc(hr(x.criado_em))}${i.barbeiro ? ' · com ' + esc(i.barbeiro) : ''} · ${x.token ? 'link pessoal' : 'link geral'}</small><br><small class="count">${esc(VM_PESQ.DESTINOS[i.destino].nome)}${x.feito ? ' (feito)' : ''}</small></span><b>${i.nota === null ? 'sem nota' : 'nota ' + String(i.nota).replace('.', ',')}</b></div>`; }).join('') : '<div class="empty">Ninguém respondeu nesse período.</div>'}</div>
+    <h3 class="site-h">Receberam e ainda não responderam</h3><div class="list">${falta.length ? falta.map(c => `<div class="pessoa site-ap"><span><b>${esc(c.nome || 'Sem nome')}</b><br><small class="count">enviada ${esc(hr(c.criado_em))}${c.barbeiro ? ' · com ' + esc(c.barbeiro) : ''}</small></span>${c.telefone ? `<a class="btn wa" href="${esc(waTxt(c, pesqEnvio(c, pesqLink(c.token))))}" target="_blank" rel="noopener" ${lg('Pesquisa', 'Pesquisa', c.nome, c.telefone)}>Enviar de novo</a>` : ''}</div>`).join('') : `<div class="empty">${env.length ? 'Todos os que receberam já responderam.' : 'Nenhuma pesquisa enviada nesse período.'}</div>`}</div>
+    ${conta ? siteApHTML() : `<p class="count">Para contar também quantas pessoas abriram o link, rode o arquivo <b>schema-site-pesquisa.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</p>`}
+    <p class="count">"Enviada" quer dizer que o WhatsApp foi aberto com a mensagem pelo app. Quem abre o link e não responde aparece só como aparelho, sem nome.</p>`;
+}
 const nomePlanoBV = d => { const [p, ...s] = String(d).split('-'); return p.replace(/^./, m => m.toUpperCase()) + ' · ' + ({ corte: 'Corte', barba: 'Barba', 'corte-e-barba': 'Corte e Barba' }[s.join('-')] || s.join(' ')); };
 const siteTempo = s => { s = Math.round(+s || 0); if(s < 60) return s + ' s'; const m = Math.floor(s / 60), r = s % 60; return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min' + (r ? ' ' + r + ' s' : ''); };
 function siteApHTML(){
@@ -6543,13 +6600,14 @@ function siteApHTML(){
   const CL = { agendar: 'Agendar', planos: 'VM Club', whatsapp: 'WhatsApp', mapa: 'Mapa', avaliacoes: 'Avaliações', instagram: 'Instagram', servicos: 'Serviços', tipo: 'trocou tipo', galeria: 'galeria', assinar: 'Assinar', contrato: 'Contrato', extras: 'Serviços extras', historia: 'Nossa história', contato: 'Salvar contato' };
   const cl = x => (x.cliques || []).filter(c => c.tipo !== 'plano').map(c => { let n = c.tipo === 'duvida' ? (c.detalhe === 'vaga' ? 'Trabalhe conosco' : c.detalhe === 'primeira' ? 'Nossa história' : 'FAQ') : c.tipo === 'assinar' && c.detalhe && c.detalhe !== 'final' ? 'Assinar ' + String(c.detalhe).split(':')[0].replace(/^./, m => m.toUpperCase()) : (CL[c.tipo] || c.tipo); return n + (c.n > 1 ? ' ×' + c.n : ''); });
   const hr = t => { try{ return new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).replace(',', ''); }catch(x){ return ''; } };
-  return tit + `<div class="list">${siteAp.map(x => { const c = cl(x); return `<div class="pessoa site-ap"><span><b>Aparelho ${num[x.v]}${x.v === eu ? ' <em class="site-eu">você</em>' : ''}</b> <small class="count">${esc(AP(x.aparelho))}${sitePg === 'boasvindas' ? (x.cliques || []).filter(c => c.tipo === 'plano').map(c => ' · plano ' + esc(nomePlanoBV(c.detalhe))).join('') : x.origem ? ' · veio de ' + esc(ORI[x.origem] || x.origem) : ''}</small><br><small class="count">${c.length ? 'Clicou: ' + esc(c.join(', ')) : 'Só olhou, sem clicar'}</small><br><small class="count">Entrou pela 1ª vez ${esc(hr(x.primeira))}${x.visitas > 1 ? ' · última vez ' + esc(hr(x.ultima)) : ''}</small>${x.segundos ? `<br><small class="count">Ficou <b>${siteTempo(x.segundos)}</b> na página${x.visitas > 1 ? ', somando as visitas' : ''}</small>` : ''}</span><b>${x.visitas || 0} ${x.visitas == 1 ? "visita" : "visitas"}</b></div>`; }).join('')}</div>`;
+  return tit + `<div class="list">${siteAp.map(x => { const c = cl(x); return `<div class="pessoa site-ap"><span><b>Aparelho ${num[x.v]}${x.v === eu ? ' <em class="site-eu">você</em>' : ''}</b> <small class="count">${esc(AP(x.aparelho))}${sitePg === 'boasvindas' ? (x.cliques || []).filter(c => c.tipo === 'plano').map(c => ' · plano ' + esc(nomePlanoBV(c.detalhe))).join('') : x.origem ? ' · veio de ' + esc(ORI[x.origem] || x.origem) : ''}</small><br><small class="count">${sitePg === 'pesquisa' ? (c.length ? 'Respondeu a pesquisa' : 'Abriu e não respondeu') : c.length ? 'Clicou: ' + esc(c.join(', ')) : 'Só olhou, sem clicar'}</small><br><small class="count">Entrou pela 1ª vez ${esc(hr(x.primeira))}${x.visitas > 1 ? ' · última vez ' + esc(hr(x.ultima)) : ''}</small>${x.segundos ? `<br><small class="count">Ficou <b>${siteTempo(x.segundos)}</b> na página${x.visitas > 1 ? ', somando as visitas' : ''}</small>` : ''}</span><b>${x.visitas || 0} ${x.visitas == 1 ? "visita" : "visitas"}</b></div>`; }).join('')}</div>`;
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-sitep],[data-sitepg],[data-sitecopia]'); if(!t) return;
-  if(t.dataset.sitepg){ sitePg = t.dataset.sitepg; siteP = 'hoje'; siteRes = null; siteAp = null; siteErr = ''; render(); return; }
+  const t = e.target.closest('[data-sitep],[data-sitepg],[data-sitecopia],[data-sitepesq]'); if(!t) return;
+  if(t.dataset.sitepesq){ pesqAba = t.dataset.sitepesq; if(pesqAba === 'respostas') pesqFiltro = 'todas'; tab = 'pesquisa'; render(); scrollTo(0, 0); return; }
+  if(t.dataset.sitepg){ sitePg = t.dataset.sitepg; siteP = sitePadrao(); siteRes = null; siteAp = null; siteErr = ''; render(); return; }
   if(t.dataset.sitep){ siteP = t.dataset.sitep; siteRes = null; siteAp = null; siteErr = ''; render(); return; }
-  const u = t.dataset.sitecopia === 'pv' ? SITE_PRIMEIRA + '?o=st' : t.dataset.sitecopia === 'bio' ? SITE_LINKS : SITE_URL + '?o=' + t.dataset.sitecopia;
+  const u = t.dataset.sitecopia === 'pq' ? pesqLink('') : t.dataset.sitecopia === 'pv' ? SITE_PRIMEIRA + '?o=st' : t.dataset.sitecopia === 'bio' ? SITE_LINKS : SITE_URL + '?o=' + t.dataset.sitecopia;
   try{ await navigator.clipboard.writeText(u); toast('Link copiado: ' + u); }catch(x){ prompt('Copie o link:', u); }
 });
 sb.auth.onAuthStateChange(ev => { if(ev==='PASSWORD_RECOVERY'){ recuperando = true; telaNovaSenha(); return; } if(ev==='SIGNED_IN' || ev==='SIGNED_OUT') setTimeout(iniciar, 0); });
