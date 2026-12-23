@@ -32,12 +32,13 @@
     }).join('');
   }
   function comp(){
+    var tb=document.getElementById('comp'); if(!tb) return;
     var h='<thead><tr><th></th><th class="s">START</th><th class="p">PRIME</th><th class="b">BLACK</th></tr></thead><tbody>';
     h+='<tr class="sep"><td colspan="4">VALOR MENSAL (A PARTIR DE)</td></tr>';
     Object.keys(TIPOS).forEach(function(t){h+='<tr><td><b>'+TIPOS[t]+'</b></td>'+PL.map(function(p){return '<td class="g">R$ '+p.preco[t]+'</td>'}).join('')+'</tr>'});
     h+='<tr class="sep"><td colspan="4">BENEFÍCIOS</td></tr>';
     COMP.forEach(function(r){h+='<tr><td>'+r[0]+'</td>'+r[1].map(function(v){return '<td'+(typeof v==='string'?' class="g">'+v:'><span class="'+(v?'ok':'x')+'" aria-label="'+(v?'Sim':'Não')+'"></span>')+'</td>'}).join('')+'</tr>'});
-    document.getElementById('comp').innerHTML=h+'</tbody>';
+    tb.innerHTML=h+'</tbody>';
   }
   document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){tipo=b.dataset.tipo;document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});cards()}});
   document.querySelectorAll('.js-wa').forEach(function(a){a.href=wa(a.dataset.msg);a.target='_blank';a.rel='noopener'});

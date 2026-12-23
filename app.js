@@ -1094,7 +1094,7 @@ async function carregarIndic(){
   if(!gestao()) return;
   const [a, b, c] = await Promise.all([sb.from('indicacoes').select('*').order('dia', {ascending:false}).range(0, 1999), sb.from('config').select('*'), sb.from('club_historico').select('*').order('criado_em')]);
   if(a.error){ indOk = false; indic = []; } else { indOk = true; indic = a.data; }
-  cfg = {}; if(!b.error) for(const r of b.data) cfg[r.chave] = r.valor;
+  cfg = {}; if(!b.error) for(const r of b.data) cfg[r.chave] = linkNovo(r.valor);
   hist = c.error ? [] : c.data;
 }
 const usadasNoMes = tel => indic.filter(i => i.assinante_tel === tel && i.dia.slice(0,7) === anoMes()).length;
@@ -1826,6 +1826,8 @@ const pesqPergDe = m => m === 'ent' ? VM_ENT.lerPerguntas(cfg && cfg.entrevista_
 const pesqPerg = () => pqEnt() ? VM_ENT.lerPerguntas(cfg && cfg.entrevista_perguntas) : VM_PESQ.lerPerguntas(cfg && cfg.pesquisa_perguntas);
 // Links enviados a clientes usam o domínio próprio; no demo ficam no endereço aberto.
 const DOMINIO = 'https://barbeariavm.com.br', siteBase = () => window.VM_DEMO ? location.origin : DOMINIO;
+// Textos salvos antes do domínio próprio podem ter o endereço antigo das páginas públicas.
+const linkNovo = t => typeof t === 'string' ? t.replace(/(?:https?:\/\/)?(?:vmbarbearia|vm-gestao-two)\.vercel\.app(?=\/(?:p|links|nps|primeira-vez|historia|contrato|pesquisa|entrevista|bem-vindo)(?![\w-]))/g, DOMINIO) : t;
 const pesqBase = () => siteBase() + '/pesquisa/';
 const pesqLink = tok => pesqBase() + (window.VM_DEMO || tok ? '?' : '') + (tok ? 'c=' + tok : '') + (window.VM_DEMO ? (tok ? '&' : '') + 'demo=1' : '');
 const diaSP = t => t ? new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : '';
@@ -3799,7 +3801,7 @@ function blocoBarbs(){
   const novos_ = vistos.filter(v => !barbs.some(b => normCab(b.nome) === normCab(v.nome)));
   const pn = x => normCab(primeiro(x.nome));
   const perfilDe = b => { const f = perfis.find(p => p.id === b.perfil_id); if(f) return f; const ps = perfis.filter(p => pn(p) === pn(b)), bs = barbs.filter(o => o.ativo !== false && pn(o) === pn(b)); return ps.length === 1 && bs.length === 1 ? ps[0] : null; };
-  const link = location.origin + '/';
+  const link = window.VM_DEMO ? location.origin + '/' : DOMINIO + '/app';
   const convite = b => `Olá, ${primeiro(b.nome)}! Aqui é o Vinicius. Crie sua conta no app da VM Barbearia: ${link} (toque em "Criar conta" e use seu nome). Depois eu libero seu acesso.`;
   const card = b => { const p = perfilDe(b), i = info[b.nome];
     return `<div class="pessoa barb ${b.ativo ? '' : 'barb-off'}"><span><b>${esc(b.nome)}</b> ${b.ativo ? (p ? chip(p.aprovado ? 'Com login' : 'Aguardando') : '<span class="chip barb-sem">Sem login ainda</span>') : chip('Inativo')}
@@ -6637,7 +6639,7 @@ async function iniciar(){
 
 // ===== Site dos planos (contador de visitas e cliques da landing /p) — só dono e admin =====
 let siteP = 'hoje', siteTabAnt = '', sitePg = 'planos', siteRes = null, siteAp = null, siteCarr = false, siteErr = '';
-const SITE_URL = 'https://barbeariavm.com.br/p', SITE_LINKS = 'https://barbeariavm.com.br/links', SITE_PRIMEIRA = 'https://barbeariavm.com.br/primeira-vez';
+const SITE_INICIO = 'https://barbeariavm.com.br/', SITE_URL = 'https://barbeariavm.com.br/p', SITE_LINKS = 'https://barbeariavm.com.br/links', SITE_PRIMEIRA = 'https://barbeariavm.com.br/primeira-vez';
 const sitePadrao = () => sitePg === 'pesquisa' || sitePg === 'nps' ? '30' : 'hoje'; // as pesquisas têm pouco movimento por dia
 function perDatas(k){ const h = hoje(), d = new Date(h + 'T12:00');
   if(k === 'hoje') return [h, h];
@@ -6659,16 +6661,17 @@ async function siteCarregar(){
 function viewSite(){
   const cab = `<div class="hd"><div><p class="eyebrow">Só dono e admin</p><h1>Site e <em>links</em></h1></div></div>${brush}`;
   const per = [['hoje','Hoje'],['ontem','Ontem'],['semana','Esta semana'],['7','7 dias'],['30','30 dias'],['mes','Este mês'],['mesant','Mês passado']];
-  const LK = sitePg === 'links', PV = sitePg === 'primeira', BV = sitePg === 'boasvindas', PQ = sitePg === 'pesquisa', NP = sitePg === 'nps';
-  const topo = `<div class="pf-chips">${[['planos','Site dos planos'],['links','Links da bio'],['primeira','Primeira vez'],['boasvindas','Boas-vindas VM Club'],['pesquisa','Pesquisa cliente novo'],['nps','Pesquisa NPS']].map(([k, n]) => `<button type="button" data-sitepg="${k}" aria-pressed="${sitePg === k}">${n}</button>`).join('')}</div>
-    ${NP ? `<div class="pq-link"><div><b>Link da pesquisa NPS</b><code>${esc(npsLink(''))}</code></div><div class="pq-bts"><button type="button" class="btn t" data-fmcopiar="nps">Copiar link</button><button type="button" class="btn g" data-sitenps="enviar">Enviar para os clientes</button><button type="button" class="btn g" data-sitenps="resultado">Ver resultado completo</button></div></div>` : PQ ? `<div class="pq-link"><div><b>Link da pesquisa</b><code>${esc(pesqLink(''))}</code></div><div class="pq-bts"><button type="button" class="btn t" data-sitecopia="pq">Copiar link</button><button type="button" class="btn g" data-sitepesq="enviar">Enviar para um cliente</button><button type="button" class="btn g" data-sitepesq="respostas">Ver respostas completas</button></div></div>` : BV ? '' : `<div class="pf-acts pf-topo"><a class="btn pr" href="${PV ? SITE_PRIMEIRA : LK ? SITE_LINKS : SITE_URL}" target="_blank" rel="noopener">Abrir ${PV ? 'a página' : LK ? 'a página de links' : 'o site'}</a>${PV ? `<button type="button" class="btn t" data-sitecopia="pv">Copiar link para o story</button>` : LK ? `<button type="button" class="btn t" data-sitecopia="bio">Copiar link da bio</button>` : `<button type="button" class="btn t" data-sitecopia="ig">Copiar link do Instagram</button><button type="button" class="btn t" data-sitecopia="wa">Copiar link do WhatsApp</button>`}</div>`}
+  const IN = sitePg === 'site', LK = IN || sitePg === 'links', PV = sitePg === 'primeira', BV = sitePg === 'boasvindas', PQ = sitePg === 'pesquisa', NP = sitePg === 'nps';
+  const topo = `<div class="pf-chips">${[['site','Site completo'],['planos','Site dos planos'],['links','Links da bio'],['primeira','Primeira vez'],['boasvindas','Boas-vindas VM Club'],['pesquisa','Pesquisa cliente novo'],['nps','Pesquisa NPS']].map(([k, n]) => `<button type="button" data-sitepg="${k}" aria-pressed="${sitePg === k}">${n}</button>`).join('')}</div>
+    ${NP ? `<div class="pq-link"><div><b>Link da pesquisa NPS</b><code>${esc(npsLink(''))}</code></div><div class="pq-bts"><button type="button" class="btn t" data-fmcopiar="nps">Copiar link</button><button type="button" class="btn g" data-sitenps="enviar">Enviar para os clientes</button><button type="button" class="btn g" data-sitenps="resultado">Ver resultado completo</button></div></div>` : PQ ? `<div class="pq-link"><div><b>Link da pesquisa</b><code>${esc(pesqLink(''))}</code></div><div class="pq-bts"><button type="button" class="btn t" data-sitecopia="pq">Copiar link</button><button type="button" class="btn g" data-sitepesq="enviar">Enviar para um cliente</button><button type="button" class="btn g" data-sitepesq="respostas">Ver respostas completas</button></div></div>` : BV ? '' : `<div class="pf-acts pf-topo"><a class="btn pr" href="${IN ? SITE_INICIO : PV ? SITE_PRIMEIRA : LK ? SITE_LINKS : SITE_URL}" target="_blank" rel="noopener">Abrir ${IN ? 'o site' : PV ? 'a página' : LK ? 'a página de links' : 'o site'}</a>${IN ? `<button type="button" class="btn t" data-sitecopia="site">Copiar link do site</button>` : PV ? `<button type="button" class="btn t" data-sitecopia="pv">Copiar link para o story</button>` : LK ? `<button type="button" class="btn t" data-sitecopia="bio">Copiar link da bio</button>` : `<button type="button" class="btn t" data-sitecopia="ig">Copiar link do Instagram</button><button type="button" class="btn t" data-sitecopia="wa">Copiar link do WhatsApp</button>`}</div>`}
     <div class="pf-chips">${per.map(([k, n]) => `<button type="button" data-sitep="${k}" aria-pressed="${siteP === k}">${n}</button>`).join('')}</div>`;
   if(PQ) return cab + topo + sitePesqHTML();
   if(NP) return cab + topo + siteNpsHTML();
   if(siteErr === 'sql') return cab + topo + `<div class="empty">Falta preparar o contador no banco.<br>Rode o arquivo <b>schema-site-planos.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
   if(siteErr) return cab + topo + `<div class="empty">Não consegui ler os números agora (${esc(siteErr)}).</div>`;
   if(!siteRes){ siteCarregar(); return cab + topo + carregandoHTML('Contando as visitas'); }
-  if(BV && !(siteRes.versao >= 2)) return cab + topo + `<div class="empty">Falta preparar este contador no banco.<br>Rode o arquivo <b>schema-nps.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(IN && !(siteRes.versao >= 5)) return cab + topo + `<div class="empty">Falta preparar este contador no banco.<br>Rode o arquivo <b>schema-site-completo.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(BV && !(siteRes.versao >= 2)) return cab + topo + `<div class="empty">Falta preparar este contador no banco.<br>Rode o arquivo <b>schema-site-completo.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
   const R = siteRes, ev = R.eventos || [], dias = R.dias || [];
   const soma = (t, f) => ev.filter(x => x.tipo === t && (!f || f(x.detalhe))).reduce((s, x) => s + (x.n || 0), 0);
   const pess = (t) => { const m = ev.filter(x => x.tipo === t); return m.length ? Math.max(...m.map(x => x.p || 0)) : 0; };
@@ -6689,7 +6692,7 @@ function viewSite(){
   const outros = Object.keys(NOME).filter(k => LK || PV || BV || (k !== 'agendar' && k !== 'planos' && k !== 'whatsapp')).map(k => [NOME[k], soma(k)]).filter(x => x[1]);
   const WAN = { topo: 'Topo da página', final: 'Fim da página', flutuante: 'Botão verde flutuante' };
   const was = {}; for(const x of ev.filter(x => x.tipo === 'whatsapp')){ const k = WAN[x.detalhe] || (/^plano /.test(x.detalhe) ? 'Dúvida no plano ' + (PL[x.detalhe.slice(6)] || x.detalhe.slice(6)) : x.detalhe); was[k] = (was[k] || 0) + x.n; }
-  const ORI = { direto: 'Link direto (WhatsApp, digitado)', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', google: 'Google', status: 'Status do WhatsApp', outro: 'Outros sites' };
+  const ORI = { direto: 'Link direto (WhatsApp, digitado)', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', google: 'Google', status: 'Status do WhatsApp', site: 'Site da barbearia', bio: 'Links da bio', primeira: 'Página Primeira vez', outro: 'Outros sites' };
   const ori = (R.origens || []).map(x => [ORI[x.origem] || x.origem || 'Direto', x.p]).sort((a, b) => b[1] - a[1]);
   // Leitura do período: só aparece depois que o banco manda os campos novos (schema-site-tempo.sql)
   const cartao = (tit, L) => L.length ? `<h3 class="site-h">${tit}</h3><div class="list">${L.map(([n, q]) => `<div class="pessoa"><span>${esc(n)}</span><b>${esc(String(q))}</b></div>`).join('')}</div>` : '';
@@ -6709,7 +6712,7 @@ function viewSite(){
   const duv = ev.filter(x => x.tipo === 'duvida').reduce((s, x) => s + x.n, 0);
   return cab + topo + `<div class="kpis">${kp.map(([v, t, s2]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s2}</small></div>`).join('')}</div>
     ${barras ? `<h3 class="site-h">Visitas por dia</h3>${barras}` : ''}
-    ${BV ? lista('Pessoas que abriram, por plano', ev.filter(x => x.tipo === 'plano').map(x => [nomePlanoBV(x.detalhe), x.p])) + lista('Cliques em cada botão', outros.concat(duv ? [['Abriu uma pergunta de Bom saber', duv]] : [])) : PV ? lista('Cliques em cada botão', outros.concat(soma('agendar', d => d === 'fixo') ? [['Agendar (barra fixa embaixo)', soma('agendar', d => d === 'fixo')]] : [])) : LK ? lista('Cliques em cada botão', outros.concat(soma('duvida', d => d === 'primeira') ? [['Primeira vez na VM?', soma('duvida', d => d === 'primeira')]] : [], soma('duvida', d => d === 'vaga') ? [['Trabalhe conosco', soma('duvida', d => d === 'vaga')]] : [])) : lista('Cliques em Assinar agora', Object.entries(planos)) + lista('Cliques no WhatsApp', Object.entries(was))}
+    ${BV ? lista('Pessoas que abriram, por plano', ev.filter(x => x.tipo === 'plano').map(x => [nomePlanoBV(x.detalhe), x.p])) + lista('Cliques em cada botão', outros.concat(duv ? [['Abriu uma pergunta de Bom saber', duv]] : [])) : PV ? lista('Cliques em cada botão', outros.concat(soma('agendar', d => d === 'fixo') ? [['Agendar (barra fixa embaixo)', soma('agendar', d => d === 'fixo')]] : [])) : LK ? lista('Cliques em cada botão', outros.concat(soma('duvida', d => d === 'primeira') ? [['Primeira vez na VM?', soma('duvida', d => d === 'primeira')]] : [], soma('duvida', d => d === 'vaga') ? [['Trabalhe conosco', soma('duvida', d => d === 'vaga')]] : [], IN && ass ? [['Assinar agora (planos)', ass]] : [], IN && soma('duvida', d => /^\d+$/.test(d)) ? [['Abriu uma pergunta', soma('duvida', d => /^\d+$/.test(d))]] : [])) : lista('Cliques em Assinar agora', Object.entries(planos)) + lista('Cliques no WhatsApp', Object.entries(was))}
     ${BV ? '' : lista('De onde as pessoas vieram', ori)}
     ${LK || PV || BV ? '' : lista('Outros cliques', outros.concat(duv ? [['Abriu uma dúvida do FAQ', duv]] : []))}
     ${extra}
@@ -6779,7 +6782,7 @@ document.addEventListener('click', async e => {
   if(t.dataset.sitepesq){ pesqAba = t.dataset.sitepesq; if(pesqAba === 'respostas'){ pesqFiltro = 'todas'; pesqPer = 'tudo'; } tab = 'pesquisa'; render(); scrollTo(0, 0); return; }
   if(t.dataset.sitepg){ sitePg = t.dataset.sitepg; siteP = sitePadrao(); siteRes = null; siteAp = null; siteErr = ''; render(); return; }
   if(t.dataset.sitep){ siteP = t.dataset.sitep; siteRes = null; siteAp = null; siteErr = ''; render(); return; }
-  const u = t.dataset.sitecopia === 'pq' ? pesqLink('') : t.dataset.sitecopia === 'pv' ? SITE_PRIMEIRA + '?o=st' : t.dataset.sitecopia === 'bio' ? SITE_LINKS : SITE_URL + '?o=' + t.dataset.sitecopia;
+  const u = t.dataset.sitecopia === 'pq' ? pesqLink('') : t.dataset.sitecopia === 'pv' ? SITE_PRIMEIRA + '?o=st' : t.dataset.sitecopia === 'bio' ? SITE_LINKS : t.dataset.sitecopia === 'site' ? SITE_INICIO : SITE_URL + '?o=' + t.dataset.sitecopia;
   try{ await navigator.clipboard.writeText(u); toast('Link copiado: ' + u); }catch(x){ prompt('Copie o link:', u); }
 });
 sb.auth.onAuthStateChange(ev => { if(ev==='PASSWORD_RECOVERY'){ recuperando = true; telaNovaSenha(); return; } if(ev==='SIGNED_IN' || ev==='SIGNED_OUT') setTimeout(iniciar, 0); });
