@@ -71,7 +71,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios'];
+const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios'];
 let items = [], perfis = [], eu = null, tab = 'hoje', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -216,7 +216,7 @@ function tabs(){
   add(admin() ? ['painel','gestaodono','metas'] : ['painel','metas'], 'Dashboard', 0, 'painel');
   G('Clientes');
   add(['clientes','espera','novos'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
-  add(['formularios','pesquisa','entrevista'], 'Formulários', formPend(), 'formularios');
+  add(['formularios','pesquisa','nps','entrevista'], 'Formulários', formPend(), 'formularios');
   add('disparos', 'Mensagens', 0);
   add('boasvindas', 'Boas-vindas VM Club', 0);
   add('ausentes', 'Clientes ausentes', 0);
@@ -327,7 +327,9 @@ function render(){
   if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!entCarr && !entIndo && (tab === 'entrevista' || tab === 'formularios') && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
-  if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'formularios' || tab === 'disparos') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
+  if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'nps' || tab === 'formularios' || tab === 'disparos') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
+  if(!npsCarr && !npsIndo && (tab === 'nps' || tab === 'formularios' || tab === 'disparos' || (tab === 'hoje' && admin())) && pode('nps')){ npsIndo = true; carregarNps().then(() => { npsCarr = true; npsIndo = false; render(); }); }
+  if(!cbCarr && tab === 'nps' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'agenda' && gestao()){ const sg = agSeg(agDia); if(!agCarr[sg] || Date.now() - agCarr[sg] > 5 * 60000) carregarAgenda(sg).then(render); if(!barbsCarr){ barbsCarr = true; carregarBarbs().then(render); } }
@@ -336,8 +338,8 @@ function render(){
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== 'hoje'){ siteP = 'hoje'; siteRes = null; siteAp = null; }
   siteTabAnt = tab;
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='disparos' ? viewDisparos() : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'disparos' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -2030,12 +2032,145 @@ document.addEventListener('click', async e => {
   if(b.dataset.entobs){ const x = entL.find(y => y.id === b.dataset.entobs); if(!x) return; const v = prompt('Anotação sobre ' + (x.nome || 'o candidato') + ' (ex.: teste marcado dia 12 às 10h):', x.obs || ''); if(v === null) return; entSalvar(x, { obs: v.trim().slice(0, 300) }, 'Anotação salva'); return; }
 });
 
+/* ================= PESQUISA NPS (23/12, pedido dele): nota de 0 a 10 de todos os clientes, notas baixas para o dono falar e fila de envio da recepção ================= */
+// Resultado e "Falar com o cliente": só dono e admin (o banco também barra). Recepção: só a fila de envio, sem ver as notas.
+let npsResp = [], npsConv = [], npsOk = true, npsCarr = false, npsIndo = false, npsAba = 'resultado', npsPer = '90', npsVer = 'falar', npsEnvAba = 'fila', npsTodos = false, npsTok = {}, npsTxt = null;
+const NPS_DIA = 15, NPS_COMECO = '2027-01-06', NPS_URL = 'https://vmbarbearia.vercel.app/nps';
+const NPS_GRUPO = { assinante: 'Assinante VM Club', frequente: 'Avulso que vem sempre', eventual: 'Veio 1 ou 2 vezes' };
+const NPS_TXT0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nDe 0 a 10, quanto você indicaria a VM para um amigo? Sua opinião nos ajuda a evoluir a VM em 2027.\n\nÉ só tocar na nota, leva menos de 1 minuto:\n{link}';
+const npsLink = tok => window.VM_DEMO ? location.origin + '/nps/index.html?' + (tok ? 'c=' + tok + '&' : '') + 'demo=1' : NPS_URL + (tok ? '?c=' + tok : '');
+const npsModelo = () => { if(npsTxt !== null) return npsTxt; try{ return JSON.parse((cfg && cfg.msg_disparo) || '{}').nps || NPS_TXT0; }catch(x){ return NPS_TXT0; } };
+const npsMsg = (nome, tok) => pesqMsg(primeiro(nome), npsLink(tok), npsModelo());
+const npsFalarMsg = x => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa com sinceridade. Quero muito entender o que aconteceu e melhorar. Posso te ligar rapidinho?`;
+const npsSinal = v => v === null ? '–' : (v > 0 ? '+' : '') + v;
+const npsDia = t => t ? iso(new Date(t)) : '';
+async function carregarNps(){
+  const [a, b] = await Promise.all([tudo('nps_convites', '*', 'token'), admin() ? tudo('nps_respostas', '*', 'id') : { data: [] }]);
+  if(a.error || b.error){ npsOk = false; return; }
+  const rec = (x, y) => String(y.criado_em).localeCompare(String(x.criado_em));
+  npsOk = true; npsConv = a.data.sort(rec); npsResp = b.data.sort(rec);
+}
+const npsBaixas = () => npsResp.filter(x => !x.feito && VM_NPS.faixa(x.nota) === 'detrator');
+const npsGrupoDe = x => { if(x.grupo) return x.grupo; const t = tel9(x.telefone); return t.length >= 8 && assin.some(a => tel9(a.telefone) === t) ? 'assinante' : 'avulso'; };
+// Quem recebe: veio nos últimos 60 dias (não hoje), tem telefone, não respondeu nem recebeu nos últimos 90 dias e não é cliente novo na 1ª visita.
+// Ordem: assinantes, avulsos com 3+ visitas em 90 dias, quem veio 1 ou 2 vezes; dentro de cada grupo, a visita mais recente primeiro.
+function npsFila(){
+  const h = hoje(), d60 = addDias(h, -60), d90 = addDias(h, -90), V = {}, F = { novos: 0, semTel: 0, recentes: 0 };
+  let ate = '';
+  for(const a of agsFin()){ if(a.dia > h) continue; if(a.dia > ate) ate = a.dia; if(a.dia < d90) continue; const k = nomeN(a.cli); if(!k) continue;
+    const v = V[k] = V[k] || { dias: new Set(), ult: '', prof: '', club: false }; v.dias.add(a.dia); if(a.dia >= v.ult){ v.ult = a.dia; v.prof = a.prof; } if(a.club) v.club = true; }
+  const porNome = {}; for(const c of clientes){ const k = nomeN(c.nome || ''); if(!k) continue; const o = porNome[k]; if(!o || (c.ultima_visita || '') > (o.ultima_visita || '')) porNome[k] = c; if((c.ultima_visita || '') > ate && c.ultima_visita <= h) ate = c.ultima_visita; }
+  const assN = new Map(), assT = new Set(); for(const a of assin){ const k = nomeN(a.nome || ''), t = tel9(a.telefone); if(k) assN.set(k, a); if(t.length >= 8) assT.add(t); }
+  const novT = new Set(), novC = new Set(); for(const n of novos){ if((n.primeiro_atendimento || '') < d60) continue; const t = tel9(n.telefone); if(t.length >= 8) novT.add(t); if(n.codigo) novC.add(n.codigo); }
+  const rec = new Set(npsConv.filter(c => npsDia(c.criado_em) >= d90 || npsDia(c.respondido_em) >= d90).map(c => tel9(c.telefone)));
+  const pesq30 = new Set(pesqConv.filter(c => npsDia(c.criado_em) >= addDias(h, -30)).map(c => tel9(c.telefone)));
+  const vis = new Set(), out = [];
+  for(const k of new Set([...Object.keys(V), ...Object.keys(porNome)])){
+    const v = V[k], c = porNome[k], a = assN.get(k), ult = [v ? v.ult : '', (c && c.ultima_visita) || ''].sort()[1];
+    if(!ult || ult < d60 || ult >= h) continue;
+    const tel = tel55((c && c.telefone) || (a && a.telefone) || ''), t = tel9(tel), n = v ? v.dias.size : 1;
+    if(t.length < 8){ F.semTel++; continue; }
+    if(vis.has(t)) continue; vis.add(t);
+    const ass = !!a || assT.has(t) || !!(v && v.club);
+    if((n <= 1 && (novT.has(t) || (c && novC.has(c.codigo)))) || pesq30.has(t)){ F.novos++; continue; }
+    if(rec.has(t)){ F.recentes++; continue; }
+    out.push({ id: t, nome: (c && c.nome) || (a && a.nome) || k, tel, n, ult, barb: (v && v.prof) || (c && c.barbeiro) || '', grupo: ass ? 'assinante' : n >= 3 ? 'frequente' : 'eventual' });
+  }
+  const O = { assinante: 0, frequente: 1, eventual: 2 };
+  out.sort((x, y) => O[x.grupo] - O[y.grupo] || y.ult.localeCompare(x.ult) || x.nome.localeCompare(y.nome));
+  return { l: out, F, ate };
+}
+const npsPreviaMsg = () => `<div class="pq-wa"><b>Prévia da mensagem no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="nps/capa.jpg?v=1" alt=""><div><strong>Sua opinião nos ajuda a evoluir a VM em 2027</strong><span>De 0 a 10, quanto você indicaria a VM? É só tocar na nota: leva menos de 1 minuto.</span><small>vmbarbearia.vercel.app</small></div></div><p>${esc(npsMsg('João', 'exemplo')).replace(/\n/g, '<br>')}</p></div><small>O nome e o link pessoal de cada cliente entram sozinhos. Espere a imagem carregar no WhatsApp antes de enviar.</small></div>`;
+function viewNps(){
+  const cab = `<div class="hd"><div><p class="eyebrow">De 0 a 10, quanto indicaria a VM?</p><h1>Pesquisa <em>NPS</em></h1></div></div>${brush}`;
+  if(!npsOk) return cab + `<div class="empty">Falta preparar a pesquisa NPS no banco.<br>Rode o arquivo <b>schema-nps.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(!npsCarr || !cbCarr || !pesqCarr) return cab + carregandoHTML('Juntando as respostas');
+  const dono = admin(), aba = dono ? npsAba : 'enviar', baixas = npsBaixas().length;
+  const abas = dono ? `<div class="filt nv-abas">${[['resultado', 'Resultado'], ['falar', 'Falar com o cliente' + (baixas ? ` (${baixas})` : '')], ['enviar', 'Enviar']].map(([k, t]) => `<button type="button" data-npsaba="${k}" aria-pressed="${aba === k}">${t}</button>`).join('')}</div>` : '';
+  return cab + abas + (aba === 'enviar' ? npsViewEnviar() : aba === 'falar' ? npsViewFalar() : npsViewResultado());
+}
+function npsViewResultado(){
+  const h = hoje(), m = anoMes(), ma = addMes(m, -1);
+  const no = (de, ate) => npsResp.filter(x => { const d = npsDia(x.criado_em); return d >= de && d <= ate; });
+  const [de, ate, ade, aate, antRot] = npsPer === 'mes' ? [m + '-01', h, ma + '-01', ma + '-31', 'no mês passado'] : npsPer === 'mesant' ? [ma + '-01', ma + '-31', addMes(m, -2) + '-01', addMes(m, -2) + '-31', 'no mês anterior'] : npsPer === 'tudo' ? ['0000', '9999', '9998', '9998', ''] : [addDias(h, -89), h, addDias(h, -179), addDias(h, -90), 'nos 90 dias anteriores'];
+  const l = no(de, ate), C = VM_NPS.conta(l), A = VM_NPS.conta(no(ade, aate)), pct = k => C.n ? Math.round(C[k] / C.n * 100) : 0;
+  const env = npsConv.filter(c => c.canal !== 'geral' && npsDia(c.criado_em) >= de && npsDia(c.criado_em) <= ate), resp = env.filter(c => c.respondido_em).length;
+  const per = `<div class="filt">${[['90', 'Últimos 90 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['tudo', 'Tudo']].map(([k, t]) => `<button type="button" data-npsper="${k}" aria-pressed="${npsPer === k}">${t}</button>`).join('')}</div>`;
+  if(!C.n) return per + `<div class="empty">${npsResp.length ? 'Nenhuma resposta nesse período.' : 'Nenhuma resposta ainda. Os envios ficam na aba <b>Enviar</b>.'}</div>`;
+  const F = VM_NPS.FAIXAS, cor = C.nps >= 50 ? 'up' : C.nps >= 0 ? 'mid' : 'down', rot = C.nps >= 75 ? 'Excelente' : C.nps >= 50 ? 'Muito bom' : C.nps >= 0 ? 'Pode melhorar' : 'Atenção';
+  const gr = {}; for(const x of l){ const g = npsGrupoDe(x) === 'assinante' ? 'Assinantes VM Club' : 'Avulsos'; (gr[g] = gr[g] || []).push(x); }
+  const mot = k => { const o = {}; for(const x of l) if((VM_NPS.faixa(x.nota) === 'promotor') === (k === 'gosta')) for(const y of x.motivos || []) o[y] = (o[y] || 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([r, v]) => ({ rotulo: r, v, t: v, c: k === 'gosta' ? '' : 'mid' })); };
+  const g1 = mot('gosta'), g2 = mot('falta'), com = l.filter(x => x.comentario);
+  return per + `<div class="chart nps-top"><div class="nps-n t-${cor}"><strong>${npsSinal(C.nps)}</strong><span>${rot}</span></div><div class="nps-x"><p><b>NPS da VM</b> com ${C.n} resposta${C.n > 1 ? 's' : ''}${A.n ? `. Era <b>${npsSinal(A.nps)}</b> ${antRot} (${A.n} resposta${A.n > 1 ? 's' : ''})` : ''}.</p>
+      <div class="nps-bar" role="img" aria-label="${pct('promotor')}% promotores, ${pct('neutro')}% neutros, ${pct('detrator')}% detratores">${['promotor', 'neutro', 'detrator'].map(k => C[k] ? `<i class="${F[k].cor}" style="flex:${C[k]}"></i>` : '').join('')}</div>
+      <div class="nps-leg">${['promotor', 'neutro', 'detrator'].map(k => `<span class="${F[k].cor}"><b>${pct(k)}%</b> ${F[k].nome}<small>${C[k]} · ${F[k].d}</small></span>`).join('')}</div>
+      <p class="count">NPS = % de promotores menos % de detratores. Acima de 50 é muito bom, acima de 75 é excelente.${C.n < 100 ? ` Com 100 respostas o número fica mais confiável.` : ''}</p></div></div>
+    <div class="flow nps-flow">${['Assinantes VM Club', 'Avulsos'].map(k => { const c = VM_NPS.conta(gr[k] || []); return `<div><strong>${npsSinal(c.nps)}</strong><span>${k} (${c.n} resposta${c.n === 1 ? '' : 's'})</span></div>`; }).join('')}<div><strong>${env.length ? Math.round(resp / env.length * 100) + '%' : '–'}</strong><span>responderam (${resp} de ${env.length} enviadas)</span></div></div>
+    <div class="nps-2"><div class="chart"><h3>Do que mais gostam</h3><p class="count">Notas 9 e 10</p>${g1.length ? hbarras(g1) : '<p class="vazio">Sem motivos marcados.</p>'}</div><div class="chart"><h3>O que falta melhorar</h3><p class="count">Notas de 0 a 8</p>${g2.length ? hbarras(g2) : '<p class="vazio">Sem motivos marcados.</p>'}</div></div>
+    ${com.length ? `<h2 class="s">O que escreveram (${com.length})</h2><div class="list">${com.slice(0, 100).map(x => npsCard(x)).join('')}</div>` : ''}`;
+}
+function npsCard(x, acoes){
+  const f = VM_NPS.FAIXAS[VM_NPS.faixa(x.nota)], g = npsGrupoDe(x);
+  return `<div class="cli nps-r ${f.cor}${acoes && x.feito ? ' pq-feito' : ''}"><div class="nps-nota ${f.cor}">${x.nota}</div><div class="cli-main" style="cursor:default"><h3>${esc(x.nome || 'Sem nome')}</h3>
+    <div class="meta"><span>respondeu ${esc(fmtData(npsDia(x.criado_em)))}</span><span>${esc(NPS_GRUPO[g] || 'Avulso')}</span>${x.barbeiro ? `<span>com ${esc(x.barbeiro)}</span>` : ''}${x.telefone ? `<span class="tel">${esc(fmtTel(tel55(x.telefone)))}</span>` : ''}</div>
+    ${(x.motivos || []).length ? `<p class="pq-o">${esc(x.motivos.join(', '))}</p>` : ''}${x.comentario ? `<p class="nps-com">“${esc(x.comentario)}”</p>` : ''}</div>
+    ${acoes ? `<div class="cli-acts">${x.telefone ? `<a class="btn wa" href="${esc(waTxt({ telefone: tel55(x.telefone) }, npsFalarMsg(x)))}" target="_blank" rel="noopener" ${lg('Pesquisa NPS', 'Retorno', x.nome, tel55(x.telefone))}>WhatsApp</a><a class="btn g" href="tel:+${esc(tel55(x.telefone))}">Ligar</a>` : ''}<button type="button" class="btn g" data-npsfeito="${esc(x.id)}">${x.feito ? 'Desfazer' : 'Já falei'}</button></div>` : ''}</div>`;
+}
+function npsViewFalar(){
+  const det = npsResp.filter(x => VM_NPS.faixa(x.nota) === 'detrator'), ab = det.filter(x => !x.feito), fe = det.filter(x => x.feito), l = npsVer === 'falar' ? ab : fe;
+  return `<p class="lead">Quem deu nota de 0 a 6. Fale logo, de preferência no mesmo dia, e toque em <b>Já falei</b>.</p>
+    <div class="filt"><button type="button" data-npsver="falar" aria-pressed="${npsVer === 'falar'}">Falta falar (${ab.length})</button><button type="button" data-npsver="feitos" aria-pressed="${npsVer === 'feitos'}">Já falei (${fe.length})</button></div>
+    <div class="list">${l.slice(0, 300).map(x => npsCard(x, true)).join('') || `<div class="empty">${npsVer === 'falar' ? 'Nenhuma nota baixa esperando retorno.' : 'Ninguém aqui ainda.'}</div>`}</div>`;
+}
+function npsViewEnviar(){
+  const { l, F, ate } = npsFila(), h = hoje(), meus = npsConv.filter(c => c.canal !== 'geral'), hj = meus.filter(c => npsDia(c.criado_em) === h).length, falta = Math.max(0, NPS_DIA - hj);
+  const enviadas = meus.filter(c => npsDia(c.criado_em) >= addDias(h, -90)), cont = g => l.filter(x => x.grupo === g).length, velho = ate ? diasEntre(ate, h) : 999;
+  const mostra = npsTodos ? l.slice(0, 300) : l.slice(0, falta), link = npsLink('');
+  const botao = (p, tk, t) => `<a class="btn wa" href="${esc(waTxt({ telefone: p.tel }, npsMsg(p.nome, tk)))}" target="_blank" rel="noopener" data-npsenv="${esc(tk)}" ${lg('Pesquisa NPS', 'Convite', p.nome, p.tel)}>${t}</a>`;
+  const sub = `<div class="filt"><button type="button" data-npsenvaba="fila" aria-pressed="${npsEnvAba === 'fila'}">Para enviar (${l.length})</button><button type="button" data-npsenvaba="enviadas" aria-pressed="${npsEnvAba === 'enviadas'}">Enviadas (${enviadas.length})</button></div>`;
+  const topo = `${h < NPS_COMECO ? `<p class="nps-av">Os envios começam em <b>${esc(fmtData(NPS_COMECO))}</b>, na volta do recesso.</p>` : ''}
+    <p class="lead">Toque em <b>Enviar</b> em cada pessoa: o WhatsApp abre com a mensagem pronta e o link pessoal, e o app marca como enviada.</p>
+    <p class="nps-av${velho > 3 ? ' velho' : ''}">Visitas no app até <b>${ate ? esc(fmtData(ate)) : 'nenhuma data'}</b>. ${velho > 3 ? 'Para mandar perto do dia do corte, importe as planilhas <b>Agendamentos (Rel. 03)</b> e <b>Clientes</b>.' : 'Quem veio por último em cada grupo aparece primeiro.'}</p>
+    <div class="flow nps-flow4"><div><strong class="${falta ? 't-mid' : 't-up'}">${hj} de ${NPS_DIA}</strong><span>enviadas hoje</span></div><div><strong>${cont('assinante')}</strong><span>1º assinantes</span></div><div><strong>${cont('frequente')}</strong><span>2º avulsos que vêm sempre</span></div><div><strong>${cont('eventual')}</strong><span>3º vieram 1 ou 2 vezes</span></div></div>`;
+  const lista = npsEnvAba === 'enviadas'
+    ? enviadas.slice(0, 300).map(c => `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(c.nome)}</h3><div class="meta"><span>enviada ${esc(fmtData(npsDia(c.criado_em)))}</span><span class="tel">${esc(fmtTel(c.telefone))}</span></div></div><div class="cli-acts">${c.respondido_em ? '<span class="chip s-ok">Respondeu</span>' : `<span class="chip s-and">Sem resposta</span>${botao({ nome: c.nome, tel: c.telefone }, c.token, 'Enviar de novo')}`}</div></div>`).join('') || '<div class="empty">Nada enviado nos últimos 90 dias.</div>'
+    : mostra.map(p => { const tk = npsTok[p.id] = npsTok[p.id] || pesqNovoToken(); return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(p.nome)}</h3><div class="meta"><span class="nps-g ${p.grupo}">${esc(NPS_GRUPO[p.grupo])}</span><span>veio ${esc(fmtData(p.ult))}${p.barb ? ' com ' + esc(p.barb) : ''}</span><span class="tel">${esc(fmtTel(p.tel))}</span></div></div><div class="cli-acts">${botao(p, tk, 'Enviar')}</div></div>`; }).join('')
+      || `<div class="empty">${l.length ? 'Meta de hoje feita. 👏 Amanhã tem mais.' : 'Ninguém para enviar agora. A lista vem das planilhas importadas.'}</div>`;
+  return topo + sub + `<div class="list">${lista}</div>
+    ${npsEnvAba === 'fila' && l.length > falta ? `<button type="button" class="btn g" id="npsTodos" style="margin:10px 0 0">${npsTodos ? 'Mostrar só os de hoje' : `Ver a fila inteira (${l.length})`}</button>` : ''}
+    <p class="count" style="margin:14px 0">Fora da lista: ${F.recentes} que receberam ou responderam nos últimos 90 dias, ${F.novos} clientes novos (têm a pesquisa deles), ${F.semTel} sem telefone, quem veio hoje (entra amanhã) e quem não vem há mais de 60 dias.</p>
+    <div class="chart ds-box"><h3>Mensagem</h3>${admin() ? `<label>Texto <small style="color:#737373">({nome} e {link} o app troca sozinho; deixe o {link} no fim)</small><textarea id="npsTxt" rows="8" maxlength="1000">${esc(npsModelo())}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-npssalva="1">Salvar este texto</button>${npsModelo() !== NPS_TXT0 ? '<button type="button" class="btn g" data-npssalva="0">Voltar ao texto padrão</button>' : ''}</div>` : ''}<div style="margin-top:12px">${npsPreviaMsg()}</div></div>
+    <div class="pq-link"><div><b>Link geral</b><code>${esc(link)}</code><small>Para quem não recebeu o link pessoal. Pede nome e WhatsApp antes de enviar.</small></div><div class="pq-bts"><button type="button" class="btn t" data-fmcopiar="nps">Copiar link</button><a class="btn g" href="${esc((window.VM_DEMO ? location.origin + '/nps/index.html' : NPS_URL) + '?previa=1&nome=Carlos')}" target="_blank" rel="noopener">Ver como o cliente vê</a></div></div>`;
+}
+document.addEventListener('input', e => { if(e.target.id === 'npsTxt') npsTxt = e.target.value; });
+document.addEventListener('change', e => { if(e.target.id === 'npsTxt') render(); });
+document.addEventListener('click', async e => {
+  const env = e.target.closest('a[data-npsenv]');
+  if(env){ const tk = env.dataset.npsenv; if(npsConv.some(c => c.token === tk)) return; const p = npsFila().l.find(x => npsTok[x.id] === tk); if(!p) return;
+    const r = await sb.from('nps_convites').insert({ token: tk, nome: p.nome, telefone: p.tel, barbeiro: p.barb, grupo: p.grupo, ultima_visita: p.ult }).select();
+    if(r.error) toast('O WhatsApp abriu, mas não registrei o envio: ' + r.error.message); else { npsConv.unshift(r.data[0]); render(); } return; }
+  const b = e.target.closest('button'); if(!b) return; const D = b.dataset;
+  if(D.npsir){ npsAba = 'enviar'; if(tab === 'nps') render(); return; }
+  if(D.npsaba){ npsAba = D.npsaba; render(); return; }
+  if(D.npsper){ npsPer = D.npsper; render(); return; }
+  if(D.npsver){ npsVer = D.npsver; render(); return; }
+  if(D.npsenvaba){ npsEnvAba = D.npsenvaba; render(); return; }
+  if(b.id === 'npsTodos'){ npsTodos = !npsTodos; render(); return; }
+  if(D.npsfeito){ const x = npsResp.find(y => y.id === D.npsfeito); if(!x) return; b.disabled = true; const up = { feito: !x.feito, feito_em: x.feito ? null : new Date().toISOString() };
+    const r = await sb.from('nps_respostas').update(up).eq('id', x.id).select(); if(r.error){ toast('Não salvou: ' + r.error.message); b.disabled = false; return; } Object.assign(x, up); toast(up.feito ? 'Marcado: já falei' : 'Voltou para Falta falar'); render(); return; }
+  if(D.npssalva && admin()){ let o = {}; try{ o = JSON.parse(cfg.msg_disparo || '{}'); }catch(x){} const v = $('#npsTxt').value.trim().slice(0, 1000);
+    if(D.npssalva === '0' || !v || v === NPS_TXT0) delete o.nps; else o.nps = v; const val = JSON.stringify(o);
+    const r = await sb.from('config').upsert({ chave: 'msg_disparo', valor: val }, { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_disparo = val; npsTxt = null; toast('Texto salvo para todos.'); render(); }
+});
+
 /* ================= FORMULÁRIOS (09/12, pedido dele): lista de todos os formulários; ao tocar, abre respostas, informações e perguntas ================= */
-function formPend(){ let n = 0; if(gestao() && pesqCarr) n += pesqResp.filter(x => !x.feito).length; if(admin() && entCarr) n += entL.filter(x => (x.status || 'novo') === 'novo').length; return n; }
+function formPend(){ let n = 0; if(gestao() && pesqCarr) n += pesqResp.filter(x => !x.feito).length; if(admin() && entCarr) n += entL.filter(x => (x.status || 'novo') === 'novo').length; if(admin() && npsCarr) n += npsBaixas().length; return n; }
 function formLista(){
   const l = [];
   if(pode('pesquisa') && gestao()) l.push({ k: 'pesquisa', nome: 'Pesquisa do cliente novo', para: 'Clientes que vieram pela 1ª vez', d: 'Nota do corte, se pretende voltar, frequência, extras e como conheceu a VM. Cada resposta já diz o que fazer (atenção do dono, oferecer plano, chamar de novo).',
     link: pesqLink(''), quem: 'Dono, admin e recepção', ok: pesqOk, carr: pesqCarr, total: pesqResp.length, pend: pesqResp.filter(x => !x.feito).length, pendNome: 'a fazer', ult: pesqResp[0] && pesqResp[0].criado_em, nPerg: pesqPergDe('pesq').filter(q => q.ativa !== false).length, sql: 'schema-pesquisa-clientes-novos.sql' });
+  if(pode('nps')) l.push({ k: 'nps', nome: 'Pesquisa NPS', para: 'Assinantes e avulsos que já são clientes', d: 'De 0 a 10, quanto indicaria a VM, com o motivo da nota. Mostra o NPS da barbearia e quem deu nota baixa, para o dono falar.',
+    link: npsLink(''), quem: 'Notas: dono e admin · Envio: recepção', ok: npsOk, carr: npsCarr, total: npsConv.filter(c => c.respondido_em).length, pend: admin() ? npsBaixas().length : 0, pendNome: 'para falar', ult: npsConv.map(c => c.respondido_em || '').sort().pop(), nPerg: 2, semPerg: true, sql: 'schema-nps.sql' });
   if(admin()) l.push({ k: 'entrevista', nome: 'Pré Entrevista VM Barbearia', para: 'Barbeiros que querem a vaga', d: 'Ficha do candidato: experiência, especialidades, clientes por dia, clientela própria, dias e horários, quando pode começar e Instagram com os cortes.',
     link: entLink(), quem: 'Só dono e admin', ok: entOk, carr: entCarr, total: entL.length, pend: entL.filter(x => (x.status || 'novo') === 'novo').length, pendNome: entL.filter(x => (x.status || 'novo') === 'novo').length === 1 ? 'nova' : 'novas', ult: entL[0] && entL[0].criado_em, nPerg: pesqPergDe('ent').filter(q => q.ativa !== false).length + 3, sql: 'schema-entrevista-barbeiros.sql' });
   return l;
@@ -2050,14 +2185,14 @@ function viewFormularios(){
     <div class="fm-num"><span><b>${f.carr ? f.total : '…'}</b>respostas</span><span><b>${f.nPerg}</b>perguntas</span><span><b>${f.ult ? esc(fmtData(String(f.ult).slice(0, 10))) : '–'}</b>última resposta</span><span><b class="fm-quem">${esc(f.quem)}</b>quem vê</span></div>
     <code class="fm-link">${esc(f.link)}</code>
     ${!f.ok ? `<p class="pq-dica">Rode o arquivo <b>${f.sql}</b> no SQL Editor do Supabase para começar a receber.</p>` : ''}
-    <div class="pq-bts"><button type="button" class="btn t" data-fmabrir="${f.k}">Abrir</button><button type="button" class="btn g" data-fmcopiar="${f.k}">Copiar link</button><button type="button" class="btn g" data-fmabrir="${f.k}" data-fmperg="1">Editar perguntas</button></div></div>`).join('')}</div>`;
+    <div class="pq-bts"><button type="button" class="btn t" data-fmabrir="${f.k}">Abrir</button><button type="button" class="btn g" data-fmcopiar="${f.k}">Copiar link</button>${f.semPerg ? '' : `<button type="button" class="btn g" data-fmabrir="${f.k}" data-fmperg="1">Editar perguntas</button>`}</div></div>`).join('')}</div>`;
 }
 document.addEventListener('click', async e => {
   const c = e.target.closest('[data-fmcopiar]');
-  if(c){ e.stopPropagation(); const t = c.dataset.fmcopiar === 'entrevista' ? entLink() : pesqLink(''); try{ await navigator.clipboard.writeText(t); toast('Link copiado! É só colar no WhatsApp.'); }catch(x){ toast(t); } return; }
+  if(c){ e.stopPropagation(); const t = c.dataset.fmcopiar === 'entrevista' ? entLink() : c.dataset.fmcopiar === 'nps' ? npsLink('') : pesqLink(''); try{ await navigator.clipboard.writeText(t); toast('Link copiado! É só colar no WhatsApp.'); }catch(x){ toast(t); } return; }
   const a = e.target.closest('[data-fmabrir]'); if(!a) return;
   const b = e.target.closest('button'); const perg = b && b.dataset.fmperg;
-  if(a.dataset.fmabrir === 'entrevista') entAba = perg ? 'perguntas' : 'fichas'; else pesqAba = perg ? 'perguntas' : 'respostas';
+  if(a.dataset.fmabrir === 'entrevista') entAba = perg ? 'perguntas' : 'fichas'; else if(a.dataset.fmabrir === 'nps') npsAba = 'resultado'; else pesqAba = perg ? 'perguntas' : 'respostas';
   tab = a.dataset.fmabrir; try{ history.replaceState(null, '', '#' + tab); }catch(x){} render(); scrollTo(0, 0);
 });
 document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches && e.target.matches('.fm-card')) e.target.click(); });
@@ -2075,6 +2210,7 @@ const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s 
 function pode(k){
   if(!eu) return false; if(admin()) return true;
   if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
+  if(k === 'nps') return pode('pesquisa') && gestao();
   if(k === 'boasvindas') return pode('novos') && gestao();
   if(k === 'meudesempenho') return !!meuBarb();
   return acessosDe(eu).includes(k);
@@ -2490,7 +2626,7 @@ const SQLS = [
   ['schema-supabase.sql','Base do app (equipe e 6 seções)','perfis'], ['schema-clientes.sql','Clientes e lista de espera','clientes'], ['schema-vmclub.sql','Assinantes VM Club','assinaturas'],
   ['schema-cancelados.sql','Cancelados do VM Club','cancelados'], ['schema-rotina.sql','Rotina da recepção e feedback','feedbacks'], ['schema-comprar-consertar.sql','Comprar e consertar','compras'],
   ['schema-indicacoes-painel.sql','Indicações e gráficos','indicacoes'], ['schema-relatorios.sql','Relatórios em PDF e histórico de mensagens','relatorios'],
-  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros'], ['schema-bold.sql','Diário do robô Bold','bold_execucoes'], ['schema-bold-atualizar.sql','Botão Atualizar planilhas agora','bold_comandos']
+  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros'], ['schema-bold.sql','Diário do robô Bold','bold_execucoes'], ['schema-bold-atualizar.sql','Botão Atualizar planilhas agora','bold_comandos'], ['schema-nps.sql','Pesquisa NPS dos clientes','nps_convites']
 ];
 let adm = null, admCarregando = false, restaura = null;
 async function carregarAdmin(){
@@ -3068,7 +3204,7 @@ function viewDisparos(){
   const c = DISP.find(x => x.k === dispCat) || DISP[0], tudo = DISP.map(x => [x, x.k === c.k ? null : dispLista(x.k)]);
   const lista = dispLista(c.k), env = lista.filter(p => dispEnviado(c, p.tel)).length, mostra = dispFalta ? lista.filter(p => !dispEnviado(c, p.tel)) : lista;
   const modelo = dispModelo(c), txtDe = p => { if(c.pesq) return pesqMsg(primeiro(p.nome), pesqLink(pesqTok[p.nid] || 'exemplo'), modelo); if(c.k === 'bvclub') return msgAssinante({ dados: { nome: p.nome, plano: p.planoOrig } }); const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
-  const cats = `<div class="ds-cats">${tudo.map(([x, l]) => { const n = l ? l.length : lista.length; return `<button type="button" class="ds-cat" data-dcat="${x.k}" aria-pressed="${x.k === c.k}"><span class="ds-ic">${x.ic}</span><b>${esc(x.nome)}</b><small>${n} ${n === 1 ? 'pessoa' : 'pessoas'}</small></button>`; }).join('')}</div>`;
+  const cats = `<div class="ds-cats">${tudo.map(([x, l]) => { const n = l ? l.length : lista.length; return `<button type="button" class="ds-cat" data-dcat="${x.k}" aria-pressed="${x.k === c.k}"><span class="ds-ic">${x.ic}</span><b>${esc(x.nome)}</b><small>${n} ${n === 1 ? 'pessoa' : 'pessoas'}</small></button>`; }).join('')}${pode('nps') && npsOk && npsCarr && pesqCarr ? `<button type="button" class="ds-cat" data-tab="nps" data-npsir="1"><span class="ds-ic">💬</span><b>Pesquisa NPS</b><small>${npsFila().l.length} para enviar</small></button>` : ''}</div>`;
   const Rg = dispRange(c.k), pk = dispPerDe(c.k), rotP = { niver: 'Aniversário', novos: 'Primeira visita', pesqnovos: 'Primeira visita', cadastro: 'Data do cadastro', bvclub: 'Fechou o plano', upgrade: 'Uso do plano', naousou: 'Não veio', inadimplentes: 'Vencimento', sumidos: 'Última visita' }[c.k];
   const per = `<div class="ds-per"><span>${esc(rotP)}:</span><div class="filt">${[['hoje', 'Hoje'], ['7d', c.k === 'niver' ? 'Próximos 7 dias' : 'Últimos 7 dias'], ...(c.k === 'niver' ? [] : [['30d', 'Últimos 30 dias']]), ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['datas', 'Escolher datas'], ['tudo', 'Tudo']].map(([k, t]) => `<button data-dper="${k}" aria-pressed="${pk === k}">${t}</button>`).join('')}</div>${pk === 'datas' ? `<div class="two"><label>De<input type="date" id="dsDe" value="${esc(Rg.ini)}"></label><label>Até<input type="date" id="dsAte" value="${esc(Rg.fim)}"></label></div>` : ''}</div>`;
   const vars = (c.txt.match(/\{\w+\}/g) || []).join(' ');
@@ -3663,6 +3799,7 @@ function acoesHoje(){
   if(gestao()){
     for(const x of cbDe('precancel').filter(x => /aguard/i.test(x.dados.status || '')).slice(0, 5)){ const tel = telDe(x.dados.nome);
       add({ k: 'pc|' + x.chave, cor: 'down', t: `${primeiro(x.dados.nome)} quer cancelar o VM Club`, s: `${x.dados.nome} · pediu o cancelamento${x.dia ? ' em ' + fmtData(x.dia) : ''}`, nome: x.dados.nome, tel, msg: `Olá, ${primeiro(x.dados.nome)}! Aqui é da VM Barbearia. Vi que você pediu para cancelar o VM Club. Aconteceu alguma coisa? Quero entender e, se der, resolver para você continuar com a gente.`, ver: ['vmclub', 'Ver'] }); }
+    if(admin() && npsCarr) for(const x of npsBaixas().slice(0, 3)) add({ k: 'nps|' + x.id, cor: 'down', t: `${primeiro(x.nome)} deu nota ${x.nota} para a VM`, s: `Pesquisa NPS${(x.motivos || []).length ? ' · ' + x.motivos.join(', ') : ''}`, nome: x.nome, tel: tel55(x.telefone), msg: npsFalarMsg(x), ver: ['nps', 'Ver'] });
     const falt = cbDe('agendamentos').filter(x => x.dia === ontem() && /faltou/i.test(x.dados.scli || ''));
     if(falt.length) add({ k: 'faltas|' + ontem(), cor: 'down', t: `${falt.length} cliente${falt.length > 1 ? 's' : ''} faltaram ontem`, s: 'Remarcar: ' + falt.slice(0, 4).map(x => primeiro(nomeAg(x.dados.cliente))).join(', ') + (falt.length > 4 ? '…' : ''), ver: ['cashbarber', 'Ver'] });
     if(compOk && admin()){ const urg = comprasAbertas().filter(c => /urgente/i.test(c.urgencia || '')); for(const c of urg.slice(0, 3)) add({ k: 'cp|' + c.id, cor: 'down', t: c.descricao, s: `${c.tipo} · urgente${c.criado_nome ? ' · ' + c.criado_nome : ''}`, ver: ['comprar', 'Resolver'] }); }
@@ -3738,13 +3875,13 @@ document.addEventListener('input', e => { if(e.target.id === 'buscaG'){ buscaG =
 // sub-abas: páginas que ficaram juntas num item só do menu
 const GRUPOS_SUB = [
   ['clientes', 'espera', 'novos'],
-  ['formularios', 'pesquisa', 'entrevista'],
+  ['formularios', 'pesquisa', 'nps', 'entrevista'],
   ['vmclub', 'indicacoes'],
   ['painel', 'gestaodono', 'metas'],
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', formularios: 'Todos os formulários', disparos: 'Mensagens', boasvindas: 'Boas-vindas VM Club', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', boasvindas: 'Boas-vindas VM Club', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';

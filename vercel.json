@@ -19,6 +19,10 @@
     {
       "source": "/contrato",
       "destination": "/contrato/index.html"
+    },
+    {
+      "source": "/nps",
+      "destination": "/nps/index.html"
     }
   ]
 }
