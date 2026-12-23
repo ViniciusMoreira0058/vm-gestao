@@ -50,6 +50,7 @@ const ICONES = {
   gestaodono:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
   comissoes:'<rect x="3" y="6" width="18" height="12" rx="1"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
   site:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 14l3 2 4-4 3 2"/>',
+  todoslinks:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>',
   boasvindas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   possiveis:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   ausentes:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 11-5.7M17 14v4l2.5 1.5"/><circle cx="18" cy="18" r="4.5"/>',
@@ -222,6 +223,7 @@ function tabs(){
   add('ausentes', 'Clientes ausentes', 0);
   add('possiveis', 'Possíveis assinantes', 0);
   add(['vmclub','indicacoes'], 'VM Club', assin.filter(a => /atras/i.test(a.status)).length + (indOk ? indic.filter(i => i.status === 'Veio').length : 0));
+  add('todoslinks', 'Todos os links', 0);
   if(admin()) add('site', 'Site e links', 0);
   G('Dia a dia');
   if(gestao()) add('agenda', 'Agenda', 0);
@@ -338,8 +340,8 @@ function render(){
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== sitePadrao()){ siteP = sitePadrao(); siteRes = null; siteAp = null; }
   siteTabAnt = tab;
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -2255,6 +2257,7 @@ function pode(k){
   if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
   if(k === 'nps') return pode('pesquisa') && gestao();
   if(k === 'boasvindas') return pode('novos') && gestao();
+  if(k === 'todoslinks') return gestao();
   if(k === 'meudesempenho') return !!meuBarb();
   return acessosDe(eu).includes(k);
 }
@@ -3924,7 +3927,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', boasvindas: 'Boas-vindas VM Club', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', boasvindas: 'Boas-vindas VM Club', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
@@ -6771,6 +6774,76 @@ document.addEventListener('click', async e => {
   if(t.dataset.sitep){ siteP = t.dataset.sitep; siteRes = null; siteAp = null; siteErr = ''; render(); return; }
   const u = t.dataset.sitecopia === 'pq' ? pesqLink('') : t.dataset.sitecopia === 'pv' ? SITE_PRIMEIRA + '?o=st' : t.dataset.sitecopia === 'bio' ? SITE_LINKS : t.dataset.sitecopia === 'site' ? SITE_INICIO : SITE_URL + '?o=' + t.dataset.sitecopia;
   try{ await navigator.clipboard.writeText(u); toast('Link copiado: ' + u); }catch(x){ prompt('Copie o link:', u); }
+});
+/* ================= TODOS OS LINKS (23/12, pedido dele): nome + link, copiar ou enviar no WhatsApp ================= */
+// Link novo no site? É só acrescentar aqui. [nome, para que serve, link, mensagem pronta (opcional)]
+const TL_AGENDAR = 'https://www.cashbarber.com.br/vmbarbearia';
+const tlGrupos = () => [
+  ['Principais', [
+    ['Site da VM', 'A página inicial, com tudo da barbearia', SITE_INICIO],
+    ['Planos de assinatura', 'Os planos do VM Club, para conhecer e assinar', SITE_URL],
+    ['Agendar horário', 'Cash Barber: cadastro, agendamento e assinatura', TL_AGENDAR],
+    ['Links da bio', 'A página que fica no perfil do Instagram', SITE_LINKS],
+    ['Primeira vez na VM?', 'Como funciona, para quem ainda não conhece', SITE_PRIMEIRA],
+    ['Nossa história', 'Um sonho de pai que se tornou realidade', DOMINIO + '/historia'],
+    ['Contrato do VM Club', 'O contrato de adesão dos planos', DOMINIO + '/contrato']
+  ]],
+  ['Pesquisas e formulários', [
+    ['Pesquisa do cliente novo', 'Para quem cortou pela primeira vez', pesqLink(''), n => pesqMsg(n, pesqLink(''))],
+    ['Pesquisa NPS', 'Nota de 0 a 10, para todos os clientes', npsLink(''), n => npsMsg(n, '')],
+    ['Trabalhe conosco', 'Pré Entrevista para barbeiros', entLink(), () => entMsgConvite(entLink())]
+  ]],
+  ['Contato e localização', [
+    ['WhatsApp da VM', 'Abre a conversa com a recepção', 'https://wa.me/5516988139242'],
+    ['Salvar o contato da VM', 'Baixa o contato pronto para a agenda do celular', DOMINIO + '/bem-vindo/vm-barbearia.vcf'],
+    ['Instagram', '@vmbarbearia_', 'https://www.instagram.com/vmbarbearia_/'],
+    ['Avaliações no Google', 'Para ver e deixar uma avaliação', 'https://share.google/UqwLh4tT4ehIcESh0'],
+    ['Como chegar (Google Maps)', 'Av. Adhemar Pereira de Barros, 2051', 'https://www.google.com/maps/search/?api=1&query=VM+Barbearia+Avenida+Adhemar+Pereira+de+Barros+2051+Franca+SP'],
+    ['Como chegar (Waze)', 'Av. Adhemar Pereira de Barros, 2051', 'https://waze.com/ul?q=Avenida%20Adhemar%20Pereira%20de%20Barros%202051%20Franca%20SP&navigate=yes']
+  ]],
+  ['Boas-vindas do VM Club', BV_PLANOS.flatMap(p => BV_SERV.map(s => ['Boas-vindas ' + p + ' ' + s, 'Para quem assinou o plano ' + p + ' ' + s, bvLink(p, s, ''), n => bvMsg(p, s, n)]))],
+  ['Para postar (contam separado em Site e links)', [
+    ['Planos, para o Instagram', 'Mostra quantos vieram do Instagram', SITE_URL + '?o=ig'],
+    ['Planos, para o WhatsApp', 'Mostra quantos vieram do WhatsApp', SITE_URL + '?o=wa'],
+    ['Primeira vez, para o story', 'Mostra quantos vieram do story', SITE_PRIMEIRA + '?o=st']
+  ]],
+  ...(admin() ? [['Uso interno (só você e os administradores veem)', [
+    ['App VM Gestão', 'Para a equipe entrar no app', DOMINIO + '/app'],
+    ['App de demonstração', 'Dados fictícios, para testar', 'https://vm-gestao-two.vercel.app/?demo=1'],
+    ['Painel do Cash Barber', 'O sistema da barbearia', CB_URL]
+  ]]] : [])
+];
+// Abrir para conferir não conta como visita em Site e links (previa=1); a /historia só redireciona e perderia o previa.
+const tlAbrir = l => { const u = l[2]; if(!u.startsWith(DOMINIO + '/') || /\.vcf$|\/app$/.test(u)) return u;
+  return u.endsWith('/historia') ? DOMINIO + '/primeira-vez?previa=1#historia' : u + (u.includes('?') ? '&' : '?') + 'previa=1'; };
+const tlS = { nome: '', tel: '' };
+const tlTel = () => { const t = numWa(tlS.tel); return /^55\d{10,11}$/.test(t) ? t : ''; };
+const tlMsg = l => l[3] ? l[3](primeiro(tlS.nome)) : l[0] + ':\n' + l[2];
+const tlWa = l => 'https://wa.me/' + tlTel() + '?text=' + encodeURIComponent(tlMsg(l));
+const tlAcha = k => { const [g, i] = k.split('|'); return tlGrupos()[g][1][i]; };
+const tlNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const tlSugestoes = () => { const q = tlNorm(tlS.nome.trim()); if(q.length < 2 || tlTel()) return '';
+  return clientes.filter(c => c.telefone && tlNorm(c.nome).includes(q)).slice(0, 5).map(c => `<button type="button" class="btn g" data-tlcli="${esc(c.id)}">${esc(c.nome)}</button>`).join(''); };
+const tlPara = () => tlTel() ? `Os botões WhatsApp vão abrir a conversa de <b>${esc(tlS.nome.trim() || tlS.tel)}</b>.` : 'Sem número, o WhatsApp abre para você escolher o contato.';
+function viewTodosLinks(){
+  return `<div class="hd"><div><p class="eyebrow">Copiar ou enviar</p><h1>Todos os <em>links</em></h1></div></div>${brush}
+  <div class="chart ds-box bv-box tl-para"><h3>Enviar para quem? (opcional)</h3>
+    <div class="tl-campos"><label>Nome<input id="tlNome" maxlength="60" autocomplete="off" placeholder="Digite para achar o cliente" value="${esc(tlS.nome)}"></label>
+    <label>WhatsApp com DDD<input id="tlTel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="Ex.: 16 99999-9999" value="${esc(tlS.tel)}"></label></div>
+    <div class="ds-acts" id="tlSug">${tlSugestoes()}</div>
+    <p class="count"><span id="tlPara">${tlPara()}</span> <button type="button" class="lnk" data-tllimpa>Limpar</button></p></div>
+  ${tlGrupos().map(([g, l], gi) => `<h2 class="s">${esc(g)}</h2><div class="tl-lista">${l.map((x, i) => `<div class="tl-i"><div class="tl-t"><h3>${esc(x[0])}</h3><p>${esc(x[1])}</p><code>${esc(x[2].replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''))}</code></div>
+    <div class="tl-b"><button type="button" class="btn pr" data-tlcopia="${gi}|${i}" aria-label="Copiar link: ${esc(x[0])}">Copiar</button><a class="btn wa" data-tlwa="${gi}|${i}" target="_blank" rel="noopener" href="${esc(tlWa(x))}" aria-label="Enviar no WhatsApp: ${esc(x[0])}">WhatsApp</a><a class="btn g" target="_blank" rel="noopener" href="${esc(tlAbrir(x))}" aria-label="Abrir: ${esc(x[0])}">Abrir</a></div></div>`).join('')}</div>`).join('')}`;
+}
+const tlAtualiza = () => { $('#tlSug').innerHTML = tlSugestoes(); $('#tlPara').innerHTML = tlPara(); const G = tlGrupos();
+  document.querySelectorAll('[data-tlwa]').forEach(a => { const [g, i] = a.dataset.tlwa.split('|'); a.href = tlWa(G[g][1][i]); }); };
+document.addEventListener('input', e => { if(e.target.id === 'tlNome') tlS.nome = e.target.value; else if(e.target.id === 'tlTel') tlS.tel = e.target.value; else return; tlAtualiza(); });
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-tlcopia],[data-tlwa],[data-tlcli],[data-tllimpa]'); if(!t) return;
+  if(t.dataset.tlwa){ if(tlS.tel.trim() && !tlTel()){ e.preventDefault(); toast('Confira o WhatsApp: precisa do DDD e do número.'); } return; }
+  if(t.dataset.tlcopia){ const l = tlAcha(t.dataset.tlcopia); try{ await navigator.clipboard.writeText(l[2]); toast('Link copiado: ' + l[0]); }catch(x){ prompt('Copie o link:', l[2]); } return; }
+  const c = t.dataset.tlcli ? clientes.find(x => String(x.id) === t.dataset.tlcli) : null;
+  tlS.nome = c ? c.nome : ''; tlS.tel = c ? String(c.telefone) : ''; $('#tlNome').value = tlS.nome; $('#tlTel').value = tlS.tel; tlAtualiza();
 });
 sb.auth.onAuthStateChange(ev => { if(ev==='PASSWORD_RECOVERY'){ recuperando = true; telaNovaSenha(); return; } if(ev==='SIGNED_IN' || ev==='SIGNED_OUT') setTimeout(iniciar, 0); });
 iniciar();
