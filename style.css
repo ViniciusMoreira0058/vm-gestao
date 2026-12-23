@@ -1397,3 +1397,13 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .nps-com{margin:6px 0 0;font-size:14.5px;line-height:1.45}
 .nps-av{background:#ECFDF3;border-left:3px solid #12B76A;padding:9px 12px;font-size:14px;margin:0 0 12px;color:#0A0A0A}.nps-av.velho{background:#FFF8E1;border-left-color:#E0A800}
 .nps-g{font-weight:600}.nps-g.assinante{color:#067647}
+
+/* Todos os links */
+.tl-para{margin:0 0 6px}.tl-campos{display:grid;gap:12px}
+@media(min-width:720px){.tl-campos{grid-template-columns:1fr 1fr}}
+.tl-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media(min-width:1000px){.tl-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tl-i{display:grid;gap:12px;align-content:space-between;background:#fff;border:1px solid #E5E5E5;border-left:3px solid #0A0A0A;border-radius:4px;padding:14px 16px}
+.tl-t{min-width:0}.tl-t h3{margin:0;font-size:16px;line-height:1.3;color:#0A0A0A}.tl-t p{margin:2px 0 6px;font-size:13px;color:#737373}
+.tl-t code{display:block;font:600 13px Plex,sans-serif;color:#0A0A0A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-b{display:grid;grid-template-columns:1fr 1.2fr .8fr;gap:8px}.tl-b .btn{display:flex;align-items:center;justify-content:center;padding:8px 6px;font-size:14px;text-decoration:none}
