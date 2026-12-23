@@ -32,6 +32,10 @@
       "destination": "/contrato/index.html"
     },
     {
+      "source": "/legendarios",
+      "destination": "/legendarios/index.html"
+    },
+    {
       "source": "/nps",
       "destination": "/nps/index.html"
     }
