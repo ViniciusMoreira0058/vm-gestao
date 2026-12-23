@@ -14,7 +14,7 @@
   if(!o){ var r = ''; try{ r = new URL(document.referrer).hostname; }catch(e){}
     o = !r ? 'direto' : /instagram/.test(r) ? 'instagram' : /facebook|fb\./.test(r) ? 'facebook' : /whatsapp|wa\.me/.test(r) ? 'whatsapp' : /google/.test(r) ? 'google' : r === location.hostname ? 'direto' : 'outro'; }
   o = ({ wa: 'whatsapp', ig: 'instagram', fb: 'facebook', st: 'status' })[o] || o;
-  var pg = /\/links/.test(location.pathname) ? 'links' : /\/primeira/.test(location.pathname) ? 'primeira' : /\/bem-vindo\//.test(location.pathname) ? 'boasvindas' : /\/pesquisa/.test(location.pathname) ? 'pesquisa' : 'planos';
+  var pg = /\/links/.test(location.pathname) ? 'links' : /\/primeira/.test(location.pathname) ? 'primeira' : /\/bem-vindo\//.test(location.pathname) ? 'boasvindas' : /\/pesquisa/.test(location.pathname) ? 'pesquisa' : /\/nps/.test(location.pathname) ? 'nps' : 'planos';
   var vistos = {};
   function manda(t, d, uma){
     var k = t + '|' + (d || ''); if(uma){ if(vistos[k]) return; vistos[k] = 1; }
