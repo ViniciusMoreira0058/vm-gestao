@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>Desconto para Legendários · VM BARBEARIA</title>
+<meta name="description" content="Quem sobe a montanha mantém o padrão. Até 30% de desconto no primeiro mês do VM Club para legendários.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VM BARBEARIA">
+<meta property="og:title" content="Quem sobe a montanha mantém o padrão">
+<meta property="og:description" content="Legendário tem até 30% de desconto no primeiro mês do plano. Mande seu número e garanta.">
+<meta property="og:image" content="https://barbeariavm.com.br/legendarios/capa.jpg?v=3">
+<meta property="og:image:secure_url" content="https://barbeariavm.com.br/legendarios/capa.jpg?v=3">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Desconto exclusivo para legendários na VM BARBEARIA">
+<meta property="og:url" content="https://barbeariavm.com.br/legendarios">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://barbeariavm.com.br/legendarios/capa.jpg?v=3">
+<link rel="icon" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="preload" href="/fonts/LeagueSpartan-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/legendarios/cadeira.webp" as="image">
+<style>
+@font-face{font-family:Spartan;font-weight:700;font-display:swap;src:url(/fonts/LeagueSpartan-700.woff2) format('woff2')}
+@font-face{font-family:Pop;font-weight:400;font-display:swap;src:url(/fonts/Poppins-400.woff2) format('woff2')}
+@font-face{font-family:Pop;font-weight:600;font-display:swap;src:url(/fonts/Poppins-600.woff2) format('woff2')}
+@font-face{font-family:Pop;font-weight:700;font-style:italic;font-display:swap;src:url(/fonts/Poppins-700i.woff2) format('woff2')}
+:root{--or:#FF7A00;--orc:#C75000;--grn:#11A765;--pt:#000;--gr:#141210;--bd:#35302B;--mu:#B8B0A8}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--pt);color:#fff;font:16px/1.55 Pop,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Spartan,Pop,sans-serif;font-weight:700;margin:0;letter-spacing:-.025em;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 24px;border:0;border-radius:8px;font:600 16px/1.2 Pop,sans-serif;text-decoration:none;cursor:pointer;background:var(--or);color:#000}
+.btn:hover{background:#FF9330}
+.btn svg{width:21px;height:21px;flex:none;fill:currentColor}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* capa: a cadeira com a farda, como na primeira página do PDF */
+.hero{position:relative;min-height:max(660px,100svh);display:flex;flex-direction:column;background:#000 url(/legendarios/cadeira.webp) 50% 100%/auto 70% no-repeat}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(#000 30%,rgba(0,0,0,.25) 48%,rgba(0,0,0,.1) 62%,rgba(0,0,0,.88) 86%,#000);pointer-events:none}
+.hero .wrap{position:relative;z-index:1;width:100%;flex:1;display:flex;flex-direction:column;padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:30px}
+.hero .logo{width:92px;height:auto;display:block}
+.hero h1{margin-top:28px;font-size:clamp(35px,11vw,100px);line-height:1;text-transform:uppercase}
+.hero .sub{margin-top:8px;font-size:clamp(15px,4.1vw,22px);line-height:1.4}
+.hero .pe{margin-top:auto;display:grid;gap:16px}
+.hero .pe p{font-size:18px;line-height:1.4}
+.hero .pe b{color:var(--or);font-weight:400}
+@media(min-width:860px){
+  .hero{background-size:62% auto;background-position:100% 38%;min-height:max(640px,min(100svh,900px))}
+  .hero::after{background:linear-gradient(90deg,#000 38%,rgba(0,0,0,.35) 60%,rgba(0,0,0,.15)),linear-gradient(transparent 72%,#000)}
+  .hero .wrap{padding-top:72px;padding-bottom:56px}
+  .hero .logo{position:absolute;right:20px;bottom:56px;width:138px}
+  .hero h1{margin-top:0;font-size:clamp(60px,6.7vw,96px)}
+  .hero .pe{justify-items:start;gap:22px}
+  .hero .pe p{font-size:21px}
+}
+/* planos */
+.planos{padding:64px 0 72px}
+h2{font-size:clamp(34px,8.6vw,56px);line-height:1}
+h2 em{font-style:normal;color:var(--or)}
+.lead{margin:12px 0 26px;color:var(--mu);max-width:36em}
+.tabs{display:grid;grid-template-columns:1fr 1fr;max-width:380px;border:1px solid var(--bd);border-radius:10px;padding:4px;margin-bottom:34px;background:var(--gr)}
+.tabs button{min-height:46px;border:0;border-radius:7px;background:none;color:#fff;font:600 15px Pop,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--or);color:#000}
+.cards{display:grid;gap:30px}
+@media(min-width:940px){.cards{grid-template-columns:repeat(3,1fr);gap:20px}}
+.card{position:relative;display:flex;flex-direction:column;background:#fff;color:#000;border-radius:12px;padding:28px 22px 22px}
+.card.black{background:#000;color:#fff;box-shadow:inset 0 0 0 2px var(--or)}
+.selo{position:absolute;top:-15px;right:18px;padding:5px 14px;border-radius:7px;background:#FFDE59;color:#000;font-size:13.5px;font-weight:600}
+.black .selo{background:var(--grn)}
+.card h3{font-size:33px;line-height:1}
+.card .fr{margin-top:6px;font-size:14.5px;line-height:1.45;color:#4A4540}
+.black .fr{color:var(--mu)}
+.de{margin-top:20px;font-size:15px;color:#4A4540}
+.black .de{color:var(--mu)}
+.de s{font-weight:600;text-decoration-thickness:2px;text-decoration-color:var(--or)}
+.lg{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.lg i{font-weight:700;font-size:16px;color:var(--orc);white-space:nowrap}
+.por{font-family:Spartan,sans-serif;font-size:54px;line-height:1;letter-spacing:-.035em;color:var(--orc);white-space:nowrap}
+.por small{font-size:.48em;margin-right:5px;letter-spacing:0}
+.black .por,.black .lg i{color:var(--or)}
+.dep{font-size:14px;line-height:1.45}
+.dep b{font-weight:600}
+.dica{margin-top:12px;padding:9px 12px;border-radius:7px;background:#FFEBD9;font-size:13.5px;line-height:1.4;font-weight:600}
+.ben{list-style:none;margin:20px 0 24px;padding:18px 0 0;border-top:1px solid #DDD6CF;display:grid;gap:9px;font-size:14.5px;line-height:1.4}
+.black .ben{border-color:var(--bd)}
+.ben li{display:flex;gap:10px}
+.ben li::before{content:"";flex:none;width:19px;height:19px;margin-top:1px;border-radius:50%;background:var(--grn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/13px no-repeat}
+.ben li.no{color:#77706A;text-decoration:line-through}
+.ben li.no::before{background:#8C857E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center/12px no-repeat}
+.card .btn{margin-top:auto;width:100%}
+.card:not(.black) .btn{background:#000;color:#fff}
+.card:not(.black) .btn:hover{background:#2B2622}
+/* foto */
+.foto{position:relative;min-height:620px;display:flex;align-items:flex-end;background:#000 url(/legendarios/legendario.webp) 48% top/auto 78% no-repeat}
+.foto::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),transparent 25%,transparent 38%,#000 76%)}
+.foto .wrap{position:relative;width:100%;padding-bottom:18px}
+.foto h2{text-transform:uppercase;max-width:15em}
+.foto p{margin-top:12px;font-size:17px}
+.foto p b{color:var(--or);font-weight:400}
+@media(min-width:860px){.foto{background-size:max(75vw,1330px) auto;background-position:27vw 15%;min-height:640px;align-items:center}.foto::before{background:linear-gradient(90deg,#000 27vw,transparent 56vw),linear-gradient(transparent 70%,#000)}.foto h2{max-width:9.5em;font-size:62px}}
+/* número */
+.num{padding:44px 0 76px;scroll-margin-top:0}
+.num .wrap{display:grid;gap:30px}
+@media(min-width:860px){.num .wrap{grid-template-columns:1fr 1fr;gap:56px;align-items:center}}
+form{display:grid;gap:16px}
+label{display:grid;gap:6px;font-weight:600;font-size:15px}
+input,select{width:100%;min-height:54px;padding:12px 15px;border:1px solid #6B635B;border-radius:8px;background:var(--gr);color:#fff;font:400 17px Pop,sans-serif}
+select{appearance:none;-webkit-appearance:none;padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FF7A00' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:20px}
+input::placeholder{color:#9A918A}
+input[aria-invalid=true]{border-color:#FF6B5E}
+.erro{color:#FF9A90;font-size:14px;font-weight:400}
+.erro:empty{display:none}
+.aju{font-size:14px;color:var(--mu)}
+.passe{position:relative;border-radius:14px;overflow:hidden;color:#fff;background:#000 url(/legendarios/montanha.webp) 0 60%/cover;aspect-ratio:1.42;display:flex;flex-direction:column;justify-content:space-between;padding:20px}
+.passe::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.1),transparent 30%,rgba(0,0,0,.88) 78%)}
+.passe>*{position:relative}
+.passe .t{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.passe .t img{width:74px;height:auto}
+.etq{background:#14110E;border:2px dashed var(--or);outline:5px solid #14110E;border-radius:3px;padding:6px 12px 5px;margin:5px;font-family:Spartan,sans-serif;font-size:clamp(21px,6vw,28px);line-height:1.1;letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.passe .b{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
+.passe .nm{font-weight:600;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.passe .pl{font-size:14px;line-height:1.35}
+.passe .off{font-family:Spartan,sans-serif;font-size:52px;line-height:.86;letter-spacing:-.04em;color:var(--or);text-align:right;white-space:nowrap}
+.passe .off small{display:block;font:400 13px/1.3 Pop,sans-serif;letter-spacing:0;color:#fff}
+/* regras */
+.regras{border-top:1px solid var(--bd);padding:44px 0}
+.regras h2{font-size:28px}
+.regras ul{margin:16px 0 0;padding:0 0 0 18px;display:grid;gap:9px;color:#DAD3CC;font-size:15px;max-width:44em}
+.regras li::marker{color:var(--or)}
+.regras .mais{margin-top:20px;font-size:15px}
+.regras .mais a,.aju a{color:#FFA04D}
+footer{padding:26px 20px calc(34px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mu)}
+footer img{width:84px;height:auto;display:block;margin:0 auto 12px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <img class="logo" src="/logo.png" alt="VM BARBEARIA" width="533" height="258">
+  <div class="tx"><h1>Quem sobe<br>a montanha<br>mantém<br>o padrão</h1>
+  <p class="sub">Seu visual também faz parte da sua identidade!</p></div>
+  <div class="pe"><p>Planos de assinatura VM |<br>Condições especiais para <b>Legendários!</b></p><a class="btn" href="#planos">Ver meu desconto</a></div>
+</div></header>
+
+<main>
+<section class="planos" id="planos"><div class="wrap">
+  <h2>Até <em>30% de desconto</em> no primeiro mês</h2>
+  <p class="lead">Exclusivo para legendários. Escolha o serviço e veja quanto fica cada plano.</p>
+  <div class="tabs" role="group" aria-label="Tipo de plano">
+    <button type="button" data-tipo="corte" aria-pressed="true">Corte</button>
+    <button type="button" data-tipo="corte_barba" aria-pressed="false">Corte e barba</button>
+  </div>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section class="foto"><div class="wrap">
+  <h2>Apresente seu número de legendário e ganhe seu desconto na hora!</h2>
+  <p><b>A sua transformação continua aqui |</b> Vem pra VM!</p>
+</div></section>
+
+<section class="num" id="numero"><div class="wrap">
+  <form id="f" novalidate>
+    <label>Seu número de legendário<input id="lg" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="Ex.: 12345" aria-describedby="e-lg"><span class="erro" id="e-lg" role="alert"></span></label>
+    <label>Seu nome<input id="nm" autocomplete="name" maxlength="40" placeholder="Nome e sobrenome" aria-describedby="e-nm"><span class="erro" id="e-nm" role="alert"></span></label>
+    <label>Plano<select id="pl"></select></label>
+    <button class="btn" type="submit"><svg aria-hidden="true"><use href="#i-wa"/></svg>Garantir no WhatsApp</button>
+    <p class="aju">O WhatsApp abre com a mensagem pronta, é só enviar. A recepção confere o seu número e faz a assinatura com o desconto.</p>
+  </form>
+  <div class="passe" aria-hidden="true">
+    <div class="t"><img src="/logo.png" alt=""><span class="etq">LGND <span id="p-lg"></span></span></div>
+    <div class="b"><div><div class="nm" id="p-nm"></div><div class="pl" id="p-pl"></div></div><div class="off"><span id="p-off"></span><small>no 1º mês</small></div></div>
+  </div>
+</div></section>
+
+<section class="regras"><div class="wrap">
+  <h2>Bom saber</h2>
+  <ul>
+    <li>Desconto exclusivo para legendários, com a apresentação do número.</li>
+    <li>O desconto vale no primeiro mês. Depois, o plano volta ao valor normal.</li>
+    <li>O pagamento é no cartão de crédito recorrente.</li>
+    <li>Sem fidelidade: você cancela quando quiser, avisando antes da cobrança do mês.</li>
+    <li>O desconto é aplicado pela recepção. Assinando direto pelo aplicativo, o valor é o normal.</li>
+  </ul>
+  <p class="mais"><a href="/p">Conhecer os planos em detalhe</a></p>
+</div></section>
+</main>
+<footer><img src="/logo.png" alt="VM BARBEARIA" width="533" height="258">Av. Adhemar Pereira de Barros, 2051, Franca-SP<br>VM BARBEARIA · CNPJ 46.867.713/0001-58</footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-wa" viewBox="0 0 24 24"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.93.95-3.48-.22-.36a9.42 9.42 0 0 1-1.44-5.02c0-5.2 4.23-9.43 9.44-9.43a9.37 9.37 0 0 1 9.43 9.44c0 5.2-4.24 9.43-9.44 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.7C5.79.7.7 5.79.7 12.04c0 2 .52 3.95 1.52 5.67L.6 23.3l5.73-1.5a11.32 11.32 0 0 0 5.71 1.46h.01c6.25 0 11.34-5.09 11.34-11.35 0-3.03-1.18-5.88-3.31-8.02z"/></symbol></svg>
+<script src="/planos/config-planos.js"></script>
+<script>
+(function(){
+  // Valores do material "DESCONTO LGND VMCLUB" (dezembro/2026). Benefícios iguais aos de planos/planos.js.
+  var TIPOS={corte:'Corte',corte_barba:'Corte e barba'};
+  var PL=[
+    {id:'start',nome:'Start',off:10,frase:'O essencial para manter o visual em dia com economia.',
+     de:{corte:'89,90',corte_barba:'159,90'},por:{corte:'80,90',corte_barba:'143,90'},
+     ben:[[1,'Agenda liberada semanalmente'],[1,'Serviços limitados: 4 por mês'],[1,'Segunda a quarta'],[0,'Agendamentos simultâneos'],[0,'Descontos exclusivos cliente Black'],[1,'8% OFF em produtos e serviços extras'],[1,'Descontos em empresas parceiras']]},
+    {id:'prime',nome:'Prime',off:20,selo:'O mais vendido!',frase:'Mais liberdade para cortar quando quiser e + vantagens do Club!',
+     de:{corte:'109,90',corte_barba:'179,90'},por:{corte:'87,90',corte_barba:'143,90'},dica:{corte_barba:'No primeiro mês, sai pelo mesmo valor do Start.'},
+     ben:[[1,'Agenda liberada semanalmente'],[1,'Serviços ilimitados'],[1,'Segunda a sábado'],[0,'Agendamentos simultâneos'],[0,'Descontos exclusivos cliente Black'],[1,'10% OFF em produtos e serviços extras'],[1,'Descontos em empresas parceiras']]},
+    {id:'black',nome:'Black',off:30,selo:'O mais vantajoso!',frase:'A experiência máxima da VM com exclusividade e prioridade!',
+     de:{corte:'149,90',corte_barba:'259,90'},por:{corte:'104,90',corte_barba:'180,90'},
+     ben:[[1,'Agenda liberada o mês todo'],[1,'Serviços ilimitados'],[1,'Segunda a sábado'],[1,'Agendamentos simultâneos'],[1,'Descontos exclusivos cliente Black'],[1,'10% OFF em produtos e serviços extras'],[1,'Descontos em empresas parceiras']]}
+  ];
+  var $=function(i){return document.getElementById(i)}, tipo='corte';
+  function cards(){
+    $('cards').innerHTML=PL.map(function(p){var d=p.dica&&p.dica[tipo];
+      return '<article class="card '+p.id+'">'+(p.selo?'<span class="selo">'+p.selo+'</span>':'')+
+        '<h3>Plano '+p.nome+'</h3><p class="fr">'+p.frase+'</p>'+
+        '<div class="lg"><p class="de">De <s>R$ '+p.de[tipo]+'</s> por</p><i>LGND '+p.off+'%</i></div>'+
+        '<div class="por"><small>R$</small>'+p.por[tipo]+'</div>'+
+        '<p class="dep"><b>no primeiro mês</b>, depois R$ '+p.de[tipo]+'/mês</p>'+(d?'<p class="dica">'+d+'</p>':'')+
+        '<ul class="ben">'+p.ben.map(function(b){return '<li'+(b[0]?'':' class="no"')+'>'+b[1]+'</li>'}).join('')+'</ul>'+
+        '<button type="button" class="btn" data-quero="'+p.id+'">Quero o '+p.nome+'</button></article>'}).join('');
+  }
+  $('pl').innerHTML=PL.map(function(p){return Object.keys(TIPOS).map(function(t){return '<option value="'+p.id+'|'+t+'">'+p.nome+' · '+TIPOS[t]+' · R$ '+p.por[t]+'</option>'}).join('')}).join('');
+  $('pl').value='prime|corte';
+  function sel(){var v=$('pl').value.split('|');return {p:PL.filter(function(x){return x.id===v[0]})[0],t:v[1]}}
+  function passe(){var s=sel();
+    $('p-lg').textContent=$('lg').value||'00000'; $('p-nm').textContent=$('nm').value.trim()||'Seu nome aqui';
+    $('p-pl').textContent='Plano '+s.p.nome+', '+TIPOS[s.t].toLowerCase(); $('p-off').textContent=s.p.off+'%'}
+  function setTipo(t){tipo=t;document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.tipo===t)});cards()}
+  document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){setTipo(b.dataset.tipo);$('pl').value=sel().p.id+'|'+tipo;passe()}});
+  $('cards').addEventListener('click',function(e){var b=e.target.closest('[data-quero]');if(!b)return;
+    $('pl').value=b.dataset.quero+'|'+tipo;passe();$('numero').scrollIntoView();$('lg').focus({preventScroll:true})});
+  function erro(c,m){$('e-'+c).textContent=m;$(c).setAttribute('aria-invalid',!!m);return !m}
+  $('lg').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'');erro('lg','');passe()});
+  $('nm').addEventListener('input',function(){erro('nm','');passe()});
+  $('pl').addEventListener('change',function(){var t=sel().t;if(t!==tipo)setTipo(t);passe()});
+  $('f').addEventListener('submit',function(e){e.preventDefault();
+    var a=erro('lg',$('lg').value?'':'Digite o seu número de legendário.'),n=$('nm').value.trim(),b=erro('nm',n?'':'Digite o seu nome.');
+    if(!a||!b){$(a?'nm':'lg').focus();return}
+    var s=sel(),m='Olá! Sou legendário, LGND '+$('lg').value+', e quero o meu desconto no VM Club.\n\nNome: '+n+'\nPlano: '+s.p.nome+' ('+TIPOS[s.t]+')\nDesconto: '+s.p.off+'% no primeiro mês, de R$ '+s.p.de[s.t]+' por R$ '+s.p.por[s.t];
+    location.href='https://wa.me/'+window.VM_PLANOS.whatsapp+'?text='+encodeURIComponent(m)});
+  cards();passe();
+})();
+</script>
+</body>
+</html>
