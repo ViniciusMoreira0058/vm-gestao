@@ -1,23 +1,16 @@
 {
   "redirects": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "barbeariavm.com.br"
-        }
-      ],
-      "destination": "/links",
-      "permanent": false
-    },
-    {
       "source": "/app",
       "destination": "https://vm-gestao-two.vercel.app/",
       "permanent": false
     }
   ],
   "rewrites": [
+    {
+      "source": "/site",
+      "destination": "/site/index.html"
+    },
     {
       "source": "/p",
       "destination": "/planos/index.html"
