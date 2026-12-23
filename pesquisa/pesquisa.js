@@ -63,6 +63,7 @@ function enviar(){
   var b = document.getElementById('enviar'); b.disabled = true; b.textContent = 'Enviando…'; err.hidden = true;
   var limpo = {}; perguntas.forEach(function(q){ if(q.ativa !== false && resp[q.id] !== undefined) limpo[q.id] = resp[q.id]; }); resp = limpo;
   responder(n, tel).then(function(r){
+    if(r === 'ok') try { document.dispatchEvent(new CustomEvent('vm-ev', { detail: 'respondeu' })); } catch(e){} // contador, sem nome
     if(r === 'ok' || r === 'ja') return obrigado(r === 'ja', n);
     b.disabled = false; b.textContent = 'Enviar respostas'; err.textContent = r === 'faltanome' ? 'Coloque seu nome e WhatsApp.' : 'Não consegui enviar. Tente de novo.'; err.hidden = false;
   }).catch(function(){ b.disabled = false; b.textContent = 'Enviar respostas'; err.textContent = 'Sem conexão. Tente de novo em instantes.'; err.hidden = false; });
