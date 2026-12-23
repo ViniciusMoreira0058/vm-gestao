@@ -5,7 +5,7 @@
 export const config = { matcher: '/' };
 export default function middleware(req) {
   const host = (req.headers.get('host') || '').toLowerCase();
-  if (/^(www\.)?barbeariavm\.com\.br$|^vm-gestao-git-claude-project-thread-swv14j/.test(host)) {
+  if (/^(www\.)?barbeariavm\.com\.br$/.test(host)) {
     return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/site/index.html', req.url).toString() } });
   }
   return new Response(null, { headers: { 'x-middleware-next': '1' } });
