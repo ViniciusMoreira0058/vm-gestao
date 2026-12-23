@@ -60,6 +60,7 @@ function enviar(){
   b.disabled = true; b.textContent = 'Enviando…'; err.hidden = true;
   function falha(m){ b.disabled = false; b.textContent = 'Enviar'; err.textContent = m; err.hidden = false; }
   responder(el('txt').value.trim().slice(0, 600), n, tel).then(function(r){
+    if(r === 'ok') try { document.dispatchEvent(new CustomEvent('vm-ev', { detail: 'respondeu' })); } catch(e){} // contador, sem nome
     if(r === 'ok' || r === 'ja') return obrigado(r === 'ja', n);
     falha(r === 'faltanome' ? 'Coloque seu nome e WhatsApp com DDD.' : 'Não consegui enviar. Tente de novo.');
   }).catch(function(){ falha('Sem conexão. Tente de novo em instantes.'); });
