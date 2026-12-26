@@ -3354,7 +3354,7 @@ async function bmArquivos(files){
   await carregaSheetJS(); const nao = [];
   for(const f of files){
     try{
-      if(/\.json$/i.test(f.name)){ const j = JSON.parse(await f.text()); const l = Array.isArray(j) ? j : (j.visitas || []); if(!l.length || !('d' in l[0])) throw 0; bm.arqs.hist = { nome: f.name, linhas: l }; continue; }
+      if(/\.json$/i.test(f.name)){ const j = JSON.parse(await f.text()); const l = Array.isArray(j) ? j : j.visitas || (j.meses ? Object.values(j.meses).flatMap(m => m.linhas || []).filter(v => v && v.d && v.c) : []); if(!l.length || !('d' in l[0])) throw 0; bm.arqs.hist = { nome: f.name, linhas: l }; continue; }
       const wb = await abrePlanilha(f), linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
       if(!linhas.length){ nao.push(f.name); continue; }
       const cabs = Object.keys(linhas[0]).map(normCab); let tp = tipoBM(cabs);
@@ -3445,6 +3445,8 @@ function bmLinhasAg(cod){ // Rel.03 -> visitas {b,d,h,s,c}
     const cli = C.cliente || '', tel = (cli.match(/\(?\d{2}\)?\s*9?\d{4}[-\s]?\d{4}/) || [''])[0];
     return { b, d: d.dia, h: (d.dh.split('T')[1] || '').slice(0, 5), s: bmStatus(C.status, C['status do cliente']), c: cod(nomeAg(cli), tel) || (soDig(tel) ? 'tel-' + soDig(tel).slice(-11) : 'nome-' + nomeN(nomeAg(cli))), o: C['origem agendamento'] || '' }; }).filter(Boolean);
 }
+// dias que a agenda importada cobre: do 1º agendamento até o fim do último mês. O histórico fora disso fica como está
+const bmFaixa = vis => { if(!vis.length) return null; const d = vis.map(v => v.d).sort(); return { de: d[0], ate: ultDia(d[d.length - 1].slice(0, 7)), tem: x => x >= d[0] && x <= ultDia(d[d.length - 1].slice(0, 7)) }; };
 async function bmHistorico(){ // histórico guardado no app (cb_registros tipo hist_v2)
   let out = [];
   for(let i = 0; ; i += 1000){ const r = await sb.from('cb_registros').select('dia,dados').eq('tipo', 'hist_v2').order('chave').range(i, i + 999); if(r.error) throw r.error; out = out.concat(r.data); if(r.data.length < 1000) break; }
@@ -3506,8 +3508,8 @@ async function bmCalcular(){
   let hist = []; try{ hist = await bmHistorico(); }catch(x){ avisos.push('Não consegui ler o histórico de agenda: ' + (x.message || x)); }
   if(A.hist) hist = hist.concat(A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })));
   const hk = v => v.c + '|' + v.b + '|' + v.d + '|' + v.h;
-  const meses = new Set(visM.map(v => v.d.slice(0, 7))), H = new Map();
-  for(const v of hist) if(!meses.has(v.d.slice(0, 7))) H.set(hk(v), v); for(const v of visM) H.set(hk(v), v);
+  const fx = bmFaixa(visM), H = new Map();
+  for(const v of hist) if(!fx || !fx.tem(v.d)) H.set(hk(v), v); for(const v of visM) H.set(hk(v), v);
   const todas = [...H.values()];
   const ag = {}; for(const v of visM){ if(!(modoDia ? v.d === D : dentro(v.d))) continue; const x = ag[v.b] || (ag[v.b] = { n: 0, ok: 0, f: 0, app: 0 }); x.n++; if(v.s === 'OK') x.ok++; if(v.s === 'F') x.f++; if(/app/i.test(v.o)) x.app++;
     const y = rowD(v.d, v.b); y.agendados = (y.agendados || 0) + 1; y.atendimentos = (y.atendimentos || 0) + (v.s === 'OK' ? 1 : 0); y.faltas = (y.faltas || 0) + (v.s === 'F' ? 1 : 0); }
@@ -3572,6 +3574,9 @@ async function bmCalcular(){
     for(const v of okT){ if(!pv.has(v.c)) pv.set(v.c, []); pv.get(v.c).push(v); }
     for(const l of pv.values()){ const f = l[0]; if(!dentro(f.d)) continue; nv[f.b] = (nv[f.b] || 0) + 1; if(l.slice(1).some(v => v.b === f.b && v.d > f.d)) vt[f.b] = (vt[f.b] || 0) + 1; }
     for(const b of Object.keys(R)){ R[b].novos = nv[b] || 0; R[b].novos_voltaram = vt[b] || 0; } }
+  // sem agenda de pelo menos 60 dias antes do mês, todo cliente pareceria novo ou de 1 visita só: fica sem número em vez de errado
+  if(!todas.some(v => v.s === 'OK' && v.d <= addDias(ini, -60))){ for(const b of Object.keys(R)){ const x = R[b]; x.clientes_1visita = x.recorrentes = x.mediana_dias = null; if(!A.rel17) x.novos = x.novos_voltaram = null; }
+    if(todas.some(v => dentro(v.d))) avisos.push('Falta o histórico de agenda dos meses anteriores: "só vieram 1 vez" e "clientes novos" ficam sem número.'); }
   // semana, hora, ausentes
   const sem = {}, hora = {}, aus = {};
   for(const v of todas){ if(dentro(v.d)){ const k = isoSem(v.d) + '|' + v.b, s = sem[k] || (sem[k] = { semana: isoSem(v.d), barbeiro: v.b, agendados: 0, finalizados: 0, faltas: 0, cancelados: 0 }); s.agendados++; if(v.s === 'OK') s.finalizados++; if(v.s === 'F') s.faltas++; if(v.s === 'C') s.cancelados++;
@@ -3621,9 +3626,9 @@ async function bmGravar(btn){
       if(p.dias.length) await up('bold_perf_dia', p.dias, 'dia,barbeiro');
       if(bm.modo === 'mes'){
         const hv = v => ({ tipo: 'hist_v2', chave: ('hv|' + v.c + '|' + v.b + '|' + v.d + '|' + v.h).slice(0, 300), dia: v.d, dados: { b: v.b, h: v.h, s: v.s, c: v.c }, importado_em: agora });
-        const ms = [...new Set(p.visM.map(v => v.d.slice(0, 7)))];
-        for(const m of ms){ const r = await sb.from('cb_registros').delete().eq('tipo', 'hist_v2').gte('dia', m + '-01').lte('dia', ultDia(m)); if(r.error) throw new Error('histórico: ' + r.error.message); }
-        const nv = [...(A.hist ? A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })).filter(v => !ms.includes(v.d.slice(0, 7))) : []), ...p.visM].map(hv);
+        const fx = bmFaixa(p.visM);
+        if(fx){ const r = await sb.from('cb_registros').delete().eq('tipo', 'hist_v2').gte('dia', fx.de).lte('dia', fx.ate); if(r.error) throw new Error('histórico: ' + r.error.message); }
+        const nv = [...(A.hist ? A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })).filter(v => !fx || !fx.tem(v.d)) : []), ...p.visM].map(hv);
         const u = new Map(); for(const x of nv) u.set(x.chave, x); const hl = [...u.values()];
         for(let i = 0; i < hl.length; i += 500){ const r = await sb.from('cb_registros').upsert(hl.slice(i, i + 500), { onConflict: 'chave' }); if(r.error) throw new Error('histórico: ' + r.error.message); }
         if(p.sem.length) await up('bold_perf_semana', p.sem, 'semana,barbeiro');
@@ -4737,6 +4742,7 @@ const mesesDoPeriodo = P => { const l = []; for(let m = P.ini.slice(0, 7); m <= 
 // clientes que só vieram 1 vez: da linha do mês (robô) ou dos agendamentos importados
 function umaVez(nome, P){
   const ls = mesesDoPeriodo(P).map(m => perf.find(r => r.barbeiro === nome && r.mes === m)).filter(r => r && r.clientes_unicos);
+  if(ls.some(r => r.clientes_1visita === null || r.clientes_1visita === undefined)) return null;
   if(ls.length){ const u = ls.reduce((t, r) => t + r.clientes_unicos, 0), um = ls.reduce((t, r) => t + (r.clientes_1visita || 0), 0); return { u, um, pct: um / u * 100, fonte: 'Cash Barber' }; }
   const A = agsFin(); if(!A.length) return null; const ano = P.fim.slice(0, 4), cont = {}, meus = new Set();
   for(const a of A){ if(a.dia.slice(0, 4) !== ano || a.dia > P.fim) continue; cont[a.cli] = (cont[a.cli] || 0) + 1; if(a.prof === nome && a.dia >= P.ini) meus.add(a.cli); }
@@ -6136,6 +6142,8 @@ function relogioPNG(v, rot, meta){
 function diasBarb(nome, P, pct){
   let ini = P.ini, fim = P.fim; const dias = l => l.filter(d => d.barbeiro === nome && d.dia >= ini && d.dia <= fim && (Number(d.fat_avulso || 0) + Number(d.fat_produtos || 0)) > 0);
   let l = dias(perfDia); if(l.length < 8){ fim = hoje(); ini = addDias(fim, -30); l = dias(perfDia); } if(l.length < 6) return null;
+  // só mostra se há valor por dia na maior parte dos dias trabalhados: com poucos dias, "dia forte" e "dia fraco" enganam
+  const trab = perfDia.filter(d => d.barbeiro === nome && d.dia >= ini && d.dia <= fim && Number(d.atendimentos || 0) > 0).length; if(l.length < trab * 0.7) return null;
   const com = d => d.com_servicos !== null && d.com_servicos !== undefined ? Number(d.com_servicos || 0) + Number(d.com_produtos || 0) : Number(d.fat_avulso || 0) * pct / 100 + Number(d.fat_produtos || 0) * (PROD_PCT[nome] || 10) / 100;
   const L = l.map(d => ({ dia: d.dia, com: com(d), at: Number(d.atendimentos || 0), ex: Number(d.extras || 0), pr: Number(d.produtos_qtd || 0), dw: new Date(d.dia + 'T12:00').getDay() }));
   const ord = L.slice().sort((a, b) => b.com - a.com), n = Math.min(5, Math.floor(L.length / 2)), media = L.reduce((t, d) => t + d.com, 0) / L.length;
