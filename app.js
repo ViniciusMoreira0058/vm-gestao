@@ -4487,13 +4487,16 @@ function historicoNivel(nome){ // regra (pedido dele 07/12): o nível de cada m�
   return { porMes: out, atual, bateu };
 }
 // comissão em 3 partes: serviços avulsos, assinaturas (pote) e produtos. Usa o valor do Cash Barber quando existe; senão estima pelo nível.
-const PROD_PCT = { 'Gabriel Lázaro': 20 };
-function partesCom(r, pct, nome){
+// produtos (tabela do Cash Barber, mandada por ele em 26/12): a faixa sai do total vendido no mês e vale para tudo o que vendeu; abaixo de R$ 401 paga 10%
+const PROD_FAIXAS = [[601, 20], [401, 15], [0, 10]];
+const pctProd = total => PROD_FAIXAS.find(([min]) => Number(total || 0) >= min)?.[1] ?? 10;
+const comProd = total => Number(total || 0) * pctProd(total) / 100;
+function partesCom(r, pct){
   if(!r) return { av: 0, pote: 0, prod: 0, total: 0, real: false, est: [] };
   const tem = k => r[k] !== null && r[k] !== undefined, est = [];
   const av = tem('com_servicos') ? Number(r.com_servicos) : (est.push('avulso'), Number(r.fat_avulso || 0) * pct / 100);
   const pote = tem('com_pote') ? Number(r.com_pote) : (est.push('assinaturas'), Number(r.pote || 0) * pct / 100);
-  const prod = tem('com_produtos') ? Number(r.com_produtos) : (est.push('produtos'), Number(r.fat_produtos || 0) * (PROD_PCT[nome] || 10) / 100);
+  const prod = tem('com_produtos') ? Number(r.com_produtos) : (est.push('produtos'), comProd(r.fat_produtos));
   return { av, pote, prod, total: av + pote + prod, real: !est.length, est };
 }
 const nomeTela = n => { const p = primeiro(n), dup = barbsPerf().filter(x => primeiro(x) === p).length > 1; return dup ? n : p; };
@@ -5234,7 +5237,7 @@ function viewPerf(){
   if(perfSub === 'carreira'){
     const atual = nomes.map(n => ({ n, ...infoBarb(n, anoMes()) }));
     corpo = `<div class="pf-carr">${NIVEIS.slice().reverse().map(nv => `<div class="pf-cn"><div class="pf-cn-t">${chipNivel(nv)}<b>${nv.min ? 'a partir de ' + brl(nv.min, 0) : 'até ' + brl(NIVEIS[1].min - 1, 0)}</b><span>${nv.pct}% de comissão${nv.extra ? ' · ' + esc(nv.extra) : ''}</span></div><div class="pf-cn-p">${atual.filter(I => I.nivel === nv).map(I => `<span>${esc(I.n)}</span>`).join('') || '<small>ninguém ainda</small>'}</div></div>`).join('')}</div>
-    <div class="chart"><h3>Regras</h3><ul class="pf-reg"><li>Faturamento do mês = serviços avulsos + produtos + parte das assinaturas do VM Club.</li><li>O nível do mês é o do <b>faturamento que ele bateu no mês anterior</b>. Bateu o Nível 2 este mês, fica no Nível 2 no mês que vem. Se não bater de novo, no outro mês volta para o nível que bateu.</li><li>O Líder também pede taxa de retorno acima de 75% e avaliação 4,9.</li><li>A comissão é a maior entre a do nível e o % mínimo do barbeiro.</li><li>Quando o nível muda, o app avisa para atualizar a % no Cash Barber.</li></ul></div>
+    <div class="chart"><h3>Regras</h3><ul class="pf-reg"><li>Faturamento do mês = serviços avulsos + produtos + parte das assinaturas do VM Club.</li><li>O nível do mês é o do <b>faturamento que ele bateu no mês anterior</b>. Bateu o Nível 2 este mês, fica no Nível 2 no mês que vem. Se não bater de novo, no outro mês volta para o nível que bateu.</li><li>O Líder também pede taxa de retorno acima de 75% e avaliação 4,9.</li><li>A comissão é a maior entre a do nível e o % mínimo do barbeiro.</li><li>Produtos têm comissão própria, pelo total vendido no mês: 10%, 15% a partir de R$ 401 e 20% a partir de R$ 601.</li><li>Quando o nível muda, o app avisa para atualizar a % no Cash Barber.</li></ul></div>
     ${soDono() ? `<div class="chart pf-nved"><h3>Mudar os níveis</h3><p class="pf-sub">Mude o faturamento mínimo e a % de comissão de cada nível. Ao salvar, vale na hora para todos os barbeiros (inclusive na tela deles e nos PDFs de pagamento).</p>
       <div class="pf-nvl">${NIVEIS.map(nv => `<div class="pf-nvr">${chipNivel(nv)}<label>A partir de R$ <input type="number" min="0" step="500" inputmode="numeric" data-nvmin="${nv.k}" value="${nv.min}" ${nv.k === 'base' ? 'disabled' : ''}></label><label>Comissão <input type="number" min="20" max="60" step="1" inputmode="numeric" data-nvpct="${nv.k}" value="${nv.pct}"> %</label></div>`).join('')}</div>
       <div class="pf-acts"><button type="button" class="btn pr" data-nvsalva="1">Salvar níveis</button><button type="button" class="btn g" data-nvpadrao="1">Voltar ao padrão</button></div>
@@ -5932,16 +5935,17 @@ function mesaDe(nome, mes){
   for(const [k, preco, nm] of [['extras', PRECO_EXTRA, 'extras'], ['prod', precoP, 'produtos']]){ const o = L.find(x => x.k === k); if(!o) continue;
     const un = Math.max(o.v / 100 * at * 0.2, at * 0.02), s2 = Math.max(1, Math.round(un / sem)); if(o.rs >= un * preco) continue;
     Object.assign(o, { stretch: true, qtd: un, rs: un * preco, ref: o.v * 1.2, acao: `${o.gap > 0 ? 'Quase no alvo' : 'Já está no alvo'}: vendendo ${s2} ${s2 > 1 ? nm : nm.replace(/s$/, '')} a mais por semana, rende ainda mais. ` + o.acao.replace(/^\+\d+ [^.]+\. /, '') }); }
-  const pctDo = x => x.k === 'prod' ? (PROD_PCT[nome] || 10) : I.pct; for(const x of L) x.com = x.rs * pctDo(x) / 100;
+  // produto tem faixa própria: vender mais pode subir a faixa e melhorar a comissão de tudo o que ele já vendeu no mês
+  const fatP = Number(r.fat_produtos || 0), comDe = (x, pct) => x.k === 'prod' ? comProd(fatP + x.rs) - comProd(fatP) : x.rs * pct / 100; for(const x of L) x.com = comDe(x, I.pct);
   const venda = x => x.k === 'extras' || x.k === 'prod', lev = [...L.filter(x => venda(x) && x.rs > 1).sort((a, b) => b.rs - a.rs), ...L.filter(x => !venda(x) && x.rs > 1).sort((a, b) => b.rs - a.rs)], tot = lev.filter(x => !x.stretch).reduce((t, x) => t + x.rs, 0);
   const proj = agora ? I.proj : I.fat, falta = I.prox ? Math.max(0, I.prox.min - proj) : 0; // falta no mês inteiro (ritmo)
   let acum = 0, chega = 0; for(const x of lev.filter(x => !x.stretch)){ if(acum >= falta) break; acum += x.rs * fator; chega++; }
   const fatFez = I.fat, fatPot = fatFez + tot, okLider = (r.retorno_pct || 0) > 75 && (r.aval_media || 0) >= 4.9;
   let nivPot = NIVEIS[0]; for(const x of NIVEIS){ if(fatPot * fator >= x.min && (x.k !== 'lider' || okLider)) nivPot = x; }
   if(NIVEIS.indexOf(nivPot) < NIVEIS.indexOf(I.nivel)) nivPot = I.nivel;
-  const pctPot = Math.max(nivPot.pct, I.pct), comHoje = I.comissao, comPot = I.comissao + tot * pctPot / 100 + fatFez * (pctPot - I.pct) / 100;
+  const pctPot = Math.max(nivPot.pct, I.pct), comHoje = I.comissao, comMais = lev.filter(x => !x.stretch).reduce((t, x) => t + comDe(x, pctPot), 0), comPot = I.comissao + comMais + (fatFez - fatP) * (pctPot - I.pct) / 100;
   const diasT = Math.max(1, Number(r.dias_trabalhados) || diasPassados(mes));
-  return { I, nome, mes, agora, L, lev, tot, diasT, com: tot * I.pct / 100, falta, chega: falta && acum >= falta ? chega : 0, ticket, semRS, fator, pot: { fatHoje: fatFez, fatPot, nivPot, pctPot, comHoje, comPot, ganho: comPot - comHoje, liderTrav: !okLider && fatPot * fator >= NIVEIS[NIVEIS.length - 1].min } };
+  return { I, nome, mes, agora, L, lev, tot, diasT, com: lev.filter(x => !x.stretch).reduce((t, x) => t + x.com, 0), falta, chega: falta && acum >= falta ? chega : 0, ticket, semRS, fator, pot: { fatHoje: fatFez, fatPot, nivPot, pctPot, comHoje, comPot, comMais, ganho: comPot - comHoje, liderTrav: !okLider && fatPot * fator >= NIVEIS[NIVEIS.length - 1].min } };
 }
 // "no dia a dia": o alvo do mês traduzido em ações por dia e comissão por dia
 function diaADia(Z){
@@ -5953,7 +5957,7 @@ function diaADia(Z){
   if(at >= 0.2) it.push(`${fx(at)} atendimento a mais por dia`);
   if(rt >= 1) it.push(`${fmtNum(Math.round(rt))} cliente${Math.round(rt) > 1 ? 's' : ''} a mais voltando no mês`);
   if(fa >= 1) it.push(`${fmtNum(Math.round(fa))} falta${Math.round(fa) > 1 ? 's' : ''} a menos no mês`);
-  return { it, comDia: Z.tot * Z.pot.pctPot / 100 / d, fatDia: Z.tot / d };
+  return { it, comDia: Z.pot.comMais / d, fatDia: Z.tot / d };
 }
 function diaHTML(Z, eu){ const D = diaADia(Z); if(!D.it.length) return '';
   return `<div class="cs-dia"><h3>No dia a dia</h3><p>${D.it.map(esc).join(' · ')}</p><p class="pf-big"><b>+ ${brl(D.comDia, 0)}</b> de comissão por dia ${eu ? 'pra você' : 'pra ele'}${eu ? '' : ` <small>(+ ${brl(D.fatDia, 0)} de faturamento por dia)</small>`}</p></div>`; }
@@ -6084,7 +6088,7 @@ function viewMeu(nomeForcado, mesF){
   const porDiaAt = r.atendimentos / Math.max(1, I.dp), ticket = r.atendimentos ? (Number(r.fat_avulso) + Number(r.pote)) / r.atendimentos : 0;
   const extrasDia = Math.max(1, Math.round(porDiaAt * 0.3 - r.extras / Math.max(1, I.dp))), feitoK = 'vm-meu-' + hoje();
   let F = {}; try{ F = JSON.parse(localStorage.getItem(feitoK) || '{}'); }catch(x){}
-  const tarefas = [['ag', `${Math.round(porDiaAt)} atendimentos na agenda`, brl(porDiaAt * ticket * I.pct / 100, 0) + ' pra você'], ['ex', `Oferecer ${sugExtras()} a ${extrasDia} cliente${extrasDia > 1 ? 's' : ''}`, '+ ' + brl(extrasDia * 20 * I.pct / 100, 0) + ' pra você'], ['pr', `Vender 1 ${PRODUTO_DICA[0]}`, '+ ' + brl(PRODUTO_DICA[1] * (PROD_PCT[nome] || 10) / 100, 0) + ' pra você'], ['cl', 'Oferecer o VM Club a 2 clientes avulsos', '+ Club']];
+  const tarefas = [['ag', `${Math.round(porDiaAt)} atendimentos na agenda`, brl(porDiaAt * ticket * I.pct / 100, 0) + ' pra você'], ['ex', `Oferecer ${sugExtras()} a ${extrasDia} cliente${extrasDia > 1 ? 's' : ''}`, '+ ' + brl(extrasDia * 20 * I.pct / 100, 0) + ' pra você'], ['pr', `Vender 1 ${PRODUTO_DICA[0]}`, '+ ' + brl(PRODUTO_DICA[1] * pctProd(Number(r.fat_produtos || 0) + PRODUTO_DICA[1]) / 100, 0) + ' pra você'], ['cl', 'Oferecer o VM Club a 2 clientes avulsos', '+ Club']];
   const selos = []; if((retFech(r) || 0) >= 75) selos.push(['up', 'Rei do retorno']); if(r.club_vendas >= 3) selos.push(['mid', `${r.club_vendas} vendas do Club`]); if(I.nota >= 8) selos.push(['up', `Nota Bold ${fmtNota(I.nota)}`]);
   return `<div class="hd"><div><p class="eyebrow">${esc(nomeMes(mes, 1))}${agora ? ` · dia ${I.dp} de ${DIAS_TRAB_MES}` : ' · mês fechado'}</p><h1>Olá, <em>${esc(nomeTela(nome))}</em></h1></div></div>
   <div class="pf-meuabas">${[['mes', 'Meu mês'], ['plano', 'Plano da comissão'], ['ff', 'Fortes e fracos']].map(([k, t]) => `<button type="button" class="btn ${meuAba === k ? 'pr' : 'g'}" data-meuaba="${k}" aria-pressed="${meuAba === k}">${t}</button>`).join('')}</div>
@@ -6138,7 +6142,8 @@ function diasBarb(nome, P, pct){
   let l = dias(perfDia); if(l.length < 8){ fim = hoje(); ini = addDias(fim, -30); l = dias(perfDia); } if(l.length < 6) return null;
   // só mostra se há valor por dia na maior parte dos dias trabalhados: com poucos dias, "dia forte" e "dia fraco" enganam
   const trab = perfDia.filter(d => d.barbeiro === nome && d.dia >= ini && d.dia <= fim && Number(d.atendimentos || 0) > 0).length; if(l.length < trab * 0.7) return null;
-  const com = d => d.com_servicos !== null && d.com_servicos !== undefined ? Number(d.com_servicos || 0) + Number(d.com_produtos || 0) : Number(d.fat_avulso || 0) * pct / 100 + Number(d.fat_produtos || 0) * (PROD_PCT[nome] || 10) / 100;
+  const pP = pctProd(l.reduce((t, d) => t + Number(d.fat_produtos || 0), 0));
+  const com = d => d.com_servicos !== null && d.com_servicos !== undefined ? Number(d.com_servicos || 0) + Number(d.com_produtos || 0) : Number(d.fat_avulso || 0) * pct / 100 + Number(d.fat_produtos || 0) * pP / 100;
   const L = l.map(d => ({ dia: d.dia, com: com(d), at: Number(d.atendimentos || 0), ex: Number(d.extras || 0), pr: Number(d.produtos_qtd || 0), dw: new Date(d.dia + 'T12:00').getDay() }));
   const ord = L.slice().sort((a, b) => b.com - a.com), n = Math.min(5, Math.floor(L.length / 2)), media = L.reduce((t, d) => t + d.com, 0) / L.length;
   const sem = [1, 2, 3, 4, 5, 6].map(w => { const x = L.filter(d => d.dw === w); return { w, n: x.length, med: x.length ? x.reduce((t, d) => t + d.com, 0) / x.length : null }; });
