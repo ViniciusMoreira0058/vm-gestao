@@ -172,7 +172,7 @@ footer img{width:84px;height:auto;display:block;margin:0 auto 12px}
     <label>Seu nome<input id="nm" autocomplete="name" maxlength="40" placeholder="Nome e sobrenome" aria-describedby="e-nm"><span class="erro" id="e-nm" role="alert"></span></label>
     <label>Plano<select id="pl"></select></label>
     <button class="btn" type="submit"><svg aria-hidden="true"><use href="#i-wa"/></svg>Garantir no WhatsApp</button>
-    <p class="aju">O WhatsApp abre com a mensagem pronta, é só enviar. A recepção confere o seu número e faz a assinatura com o desconto.</p>
+    <p class="aju">O WhatsApp abre com a mensagem e o seu cartão. Espere o cartão aparecer e envie. A recepção confere o seu número e faz a assinatura com o desconto.</p>
   </form>
   <div class="passe" aria-hidden="true">
     <div class="t"><img src="/logo.png" alt=""><span class="etq">LGND <span id="p-lg"></span></span></div>
@@ -235,10 +235,18 @@ footer img{width:84px;height:auto;display:block;margin:0 auto 12px}
   $('lg').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'');erro('lg','');passe()});
   $('nm').addEventListener('input',function(){erro('nm','');passe()});
   $('pl').addEventListener('change',function(){var t=sel().t;if(t!==tipo)setTipo(t);passe()});
+  // Link do cartão (api/cartao.js): vai na mensagem e o WhatsApp mostra o cartão como prévia.
+  function cartao(){var s=sel(),n=$('nm').value.trim().replace(/\s+/g,' ');if(!$('lg').value||!/[A-Za-zÀ-ÿ]/.test(n))return '';
+    var b=unescape(encodeURIComponent([$('lg').value,s.p.id,s.t,n].join('|')));
+    return location.origin+'/legendarios/cartao/'+btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  // Deixa o cartão pronto antes do toque no botão, para a prévia aparecer na hora.
+  var feito='';function prepara(){var u=cartao();if(u&&u!==feito){feito=u;fetch(u).catch(function(){});new Image().src=u+'/imagem.jpg'}}
+  ['lg','nm','pl'].forEach(function(i){$(i).addEventListener('change',prepara)});
   $('f').addEventListener('submit',function(e){e.preventDefault();
     var a=erro('lg',$('lg').value?'':'Digite o seu número de legendário.'),n=$('nm').value.trim(),b=erro('nm',n?'':'Digite o seu nome.');
     if(!a||!b){$(a?'nm':'lg').focus();return}
-    var s=sel(),m='Olá! Sou legendário, LGND '+$('lg').value+', e quero o meu desconto no VM Club.\n\nNome: '+n+'\nPlano: '+s.p.nome+' ('+TIPOS[s.t]+')\nDesconto: '+s.p.off+'% no primeiro mês, de R$ '+s.p.de[s.t]+' por R$ '+s.p.por[s.t];
+    var s=sel(),m='Olá! Sou legendário, LGND '+$('lg').value+', e quero o meu desconto no VM Club.\n\nNome: '+n+'\nPlano: '+s.p.nome+' ('+TIPOS[s.t]+')\nDesconto: '+s.p.off+'% no primeiro mês, de R$ '+s.p.de[s.t]+' por R$ '+s.p.por[s.t],u=cartao();
+    if(u)m+='\n\nMeu cartão: '+u;
     location.href='https://wa.me/'+window.VM_PLANOS.whatsapp+'?text='+encodeURIComponent(m)});
   cards();passe();
 })();

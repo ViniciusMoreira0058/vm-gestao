@@ -3603,9 +3603,12 @@ async function bmPrevia(){
 }
 const PERF_K = ['rel20', 'rel02', 'rel13', 'rel24', 'rel03', 'rel06', 'rel30', 'rel17', 'pump', 'hist'];
 const podePerf = () => soDono() || admin();
+// Num envio só, o Supabase põe null nas colunas que uma linha não tem e outra tem (dá erro ou apaga o que já estava gravado).
+// Por isso cada envio leva só linhas com as mesmas colunas: o que a planilha não trouxe fica como está no banco.
+function bmGrupos(l){ const m = new Map(); for(const x of l){ const k = Object.keys(x).sort().join('|'); if(!m.has(k)) m.set(k, []); m.get(k).push(x); } return [...m.values()]; }
 async function bmGravar(btn){
   const A = bm.arqs, temPerf = podePerf() && (Object.keys(A).some(k => PERF_K.includes(k)) || bm.rank.trim() || bm.r13.trim());
-  btn.disabled = true; btn.textContent = 'Gravando…'; const agora = new Date().toISOString(), up = async (t, l, k) => { for(let i = 0; i < l.length; i += 500){ const r = await sb.from(t).upsert(l.slice(i, i + 500).map(x => ({ ...x, atualizado_em: agora })), { onConflict: k }); if(r.error) throw new Error(t + ': ' + r.error.message); } };
+  btn.disabled = true; btn.textContent = 'Gravando…'; const agora = new Date().toISOString(), up = async (t, l, k) => { for(const g of bmGrupos(l)) for(let i = 0; i < g.length; i += 500){ const r = await sb.from(t).upsert(g.slice(i, i + 500).map(x => ({ ...x, atualizado_em: agora })), { onConflict: k }); if(r.error) throw new Error(t + ': ' + r.error.message); } };
   const feito = [];
   try{
     let p = bm.prev;

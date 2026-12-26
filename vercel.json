@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/cartao.js": {
+      "includeFiles": "{fonts/*.ttf,legendarios/cartao-base.jpg}"
+    }
+  },
   "redirects": [
     {
       "source": "/app",
@@ -30,6 +35,14 @@
     {
       "source": "/contrato",
       "destination": "/contrato/index.html"
+    },
+    {
+      "source": "/legendarios/cartao/:c/imagem.jpg",
+      "destination": "/api/cartao?c=:c&img=1"
+    },
+    {
+      "source": "/legendarios/cartao/:c",
+      "destination": "/api/cartao?c=:c"
     },
     {
       "source": "/legendarios",
