@@ -3500,7 +3500,11 @@ async function bmCalcular(){
   // Rel.03 + histórico (v2)
   const cod = bmCodigos(), visM = bmLinhasAg(cod);
   let hist = []; try{ hist = await bmHistorico(); }catch(x){ avisos.push('Não consegui ler o histórico de agenda: ' + (x.message || x)); }
-  if(A.hist) hist = hist.concat(A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })));
+  // cliente que entrou sem código (telefone ou nome) e hoje já tem cadastro: usa o código, para não contar como outra pessoa
+  hist = hist.map(v => { const m = /^(tel|nome)-(.+)$/.exec(v.c || ''), c = m && (m[1] === 'tel' ? cod('', m[2]) : cod(m[2], '')); return c ? { ...v, c } : v; });
+  // o arquivo do robô só preenche os dias que o app ainda não tem: a agenda importada é mais nova que ele
+  const diasApp = new Set(hist.map(v => v.d)), histNovas = A.hist ? A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })).filter(v => !diasApp.has(v.d)) : [];
+  hist = hist.concat(histNovas);
   const hk = v => v.c + '|' + v.b + '|' + v.d + '|' + v.h;
   const fx = bmFaixa(visM), H = new Map();
   for(const v of hist) if(!fx || !fx.tem(v.d)) H.set(hk(v), v); for(const v of visM) H.set(hk(v), v);
@@ -3545,6 +3549,8 @@ async function bmCalcular(){
     if(A.pump && b in ret) x.retorno_pct = ret[b];
   }
   for(const b of Object.keys(R)){ const x = R[b]; if(!(x.fat_avulso || x.atendimentos || x.pote || x.fat_produtos)) delete R[b]; }
+  // só o histórico, sem outra planilha: refaz as contas de clientes do mês com a agenda que já está no app
+  if(A.hist && !A.rel03) for(const v of todas) if(v.s === 'OK' && dentro(v.d)) row(v.b);
   // v2 (histórico do ano)
   const anoIni = M.slice(0, 4) + '-01-01', okAno = todas.filter(v => v.s === 'OK' && v.d >= anoIni && v.d <= fim);
   if(todas.some(v => dentro(v.d))){
@@ -3578,7 +3584,7 @@ async function bmCalcular(){
     if(v.s === 'OK' && v.c && !/^nome-$/.test(v.c)){ const a = aus[v.c] || (aus[v.c] = { codigo: v.c, ultima_visita: v.d, ultimo_barbeiro: v.b, dias: new Set() }); a.dias.add(v.d); if(v.d >= a.ultima_visita){ a.ultima_visita = v.d; a.ultimo_barbeiro = v.b; } } }
   const clubL = Object.entries(clubT).map(([k, q]) => { const [vendedor, plano] = k.split('|'); return { mes: M, vendedor, plano, qtd: q }; });
   return { M, mes: Object.values(R), dias: Object.values(diaR).filter(x => dentro(x.dia)), dest, sem: Object.values(sem), hora: Object.values(hora), club: A.rel30 ? clubL : null,
-    aus: Object.values(aus).map(a => ({ codigo: /^\d+$/.test(a.codigo) ? 'id-' + a.codigo : a.codigo, ultima_visita: a.ultima_visita, ultimo_barbeiro: a.ultimo_barbeiro, visitas: a.dias.size })), visM, histNovo: A.hist ? A.hist.linhas.length : 0, avisos };
+    aus: Object.values(aus).map(a => ({ codigo: /^\d+$/.test(a.codigo) ? 'id-' + a.codigo : a.codigo, ultima_visita: a.ultima_visita, ultimo_barbeiro: a.ultimo_barbeiro, visitas: a.dias.size })), visM, histNovas, avisos };
 }
 function bmRanking(txt, M){ // texto colado do Ranking (sub-aba Total)
   const L = txt.split(/\r?\n/).map(s => s.trim()).filter(Boolean), err = [], out = [];
@@ -3622,7 +3628,7 @@ async function bmGravar(btn){
         const hv = v => ({ tipo: 'hist_v2', chave: ('hv|' + v.c + '|' + v.b + '|' + v.d + '|' + v.h).slice(0, 300), dia: v.d, dados: { b: v.b, h: v.h, s: v.s, c: v.c }, importado_em: agora });
         const fx = bmFaixa(p.visM);
         if(fx){ const r = await sb.from('cb_registros').delete().eq('tipo', 'hist_v2').gte('dia', fx.de).lte('dia', fx.ate); if(r.error) throw new Error('histórico: ' + r.error.message); }
-        const nv = [...(A.hist ? A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })).filter(v => !fx || !fx.tem(v.d)) : []), ...p.visM].map(hv);
+        const nv = [...p.histNovas.filter(v => !fx || !fx.tem(v.d)), ...p.visM].map(hv);
         const u = new Map(); for(const x of nv) u.set(x.chave, x); const hl = [...u.values()];
         for(let i = 0; i < hl.length; i += 500){ const r = await sb.from('cb_registros').upsert(hl.slice(i, i + 500), { onConflict: 'chave' }); if(r.error) throw new Error('histórico: ' + r.error.message); }
         if(p.sem.length) await up('bold_perf_semana', p.sem, 'semana,barbeiro');
@@ -3649,10 +3655,10 @@ async function bmGravar(btn){
       await marcaImp(fm.filter(k => !PERF_K.includes(k)), lm); await marcaImp(fm.filter(k => PERF_K.includes(k)), lm, bm.modo === 'mes' ? (p && p.M) || bm.mes : null); }
     bmFila = []; if(A.contratos && A.contratos.f) bmFila.push({ t: 'contratos', f: A.contratos.f }); if(A.clientes && A.clientes.f) bmFila.push({ t: 'clientes', f: A.clientes.f });
     const falta = BAIXAR.filter(it => it.g !== 'opc' && !emDia(it) && !(it.k === 'contratos' && A.contratos) && !(it.k === 'clientes' && A.clientes));
-    const okN = [...new Set(feito)].map(k => (BAIXAR.find(x => x.k === k) || {}).n || bmNomeK(k)).concat(bmFila.map(x => x.t === 'contratos' ? 'Contratos VM Club (confira na janela)' : 'Clientes (confira na janela)'));
+    const okN = [...new Set(feito)].map(k => (BAIXAR.find(x => x.k === k) || {}).n || bmNomeK(k)).concat(bmFila.map(x => x.t === 'contratos' ? 'Contratos VM Club (confira na janela)' : 'Clientes (confira na janela)')).concat(A.hist ? [bmNomeK('hist')] : []);
     const ext = temPerf && p ? p.avisos.slice() : [], keep = { velhas: bm.velhas, per: bm.per, nao: bm.nao, arqs: {}, jaArq: { contratos: !!A.contratos, clientes: !!A.clientes } };
     bm = { mes: bm.mes, modo: bm.modo, dia: bm.dia, arqs: {}, rank: '', r13: '', prev: null, erro: '', nao: [], mesManual: bm.mesManual,
-      xres: `Gravado: ${[...new Set(feito)].length + bmFila.length} relatório${[...new Set(feito)].length + bmFila.length === 1 ? '' : 's'}${temPerf && p && p.mes.length ? ` · Bold Performance de ${nomeMes(p.M, true)} atualizado` : ''}.${bmFila.length ? ' Agora confira os ' + bmFila.map(x => x.t).join(' e os ') + ' na janela que vai abrir.' : ''} ${falta.length ? 'Ainda falta: ' + falta.map(x => x.n).join(', ') + '.' : 'Tudo em dia!'}` };
+      xres: `Gravado: ${okN.length} relatório${okN.length === 1 ? '' : 's'}${temPerf && p && p.mes.length ? ` · Bold Performance de ${nomeMes(p.M, true)} atualizado` : ''}.${bmFila.length ? ' Agora confira os ' + bmFila.map(x => x.t).join(' e os ') + ' na janela que vai abrir.' : ''} ${falta.length ? 'Ainda falta: ' + falta.map(x => x.n).join(', ') + '.' : 'Tudo em dia!'}` };
     Object.assign(bm, keep); bmResumo(okN, ext); bm.arqs = {}; bm.velhas = []; bm.per = []; bm.nao = []; toast('Planilhas gravadas.'); render(); bmProxFila();
   }catch(x){ toast('Não gravou: ' + (x.message || x)); btn.disabled = false; btn.textContent = 'Tentar de novo'; bm.erro = 'Não gravou: ' + (x.message || x) + ' Toque em Gravar tudo para tentar de novo.'; render(); }
 }
