@@ -3531,17 +3531,18 @@ async function bmCalcular(){
     return { M, dia: D, mes: [], dias: out, dest: [], avisos };
   }
   // ---- bold_perf_mes ----
-  const nomes = new Set([...Object.keys(r02), ...Object.keys(ag), ...Object.keys(r24)]);
+  const tem13 = !!A.rel13 || Object.keys(r13).length > 0; // texto do Rel. 13 que não deu para ler não pode zerar os produtos já gravados
+  const nomes = new Set([...Object.keys(r02), ...Object.keys(ag), ...Object.keys(r24), ...Object.keys(r13)]);
   for(const b of nomes){ const x = row(b), a = r02[b], p = r13[b], t = r24[b], g = ag[b], v = r06[b];
     if(a){ x.fat_avulso = Math.round(a.fat * 100) / 100; x.com_servicos = Math.round(a.com * 100) / 100; x.extras = a.ext; }
-    if(A.rel13 || bm.r13.trim()){ x.fat_produtos = p ? Math.round(p.fat * 100) / 100 : 0; x.produtos_qtd = p ? p.qtd : 0; x.com_produtos = p ? Math.round(p.com * 100) / 100 : 0; }
+    if(tem13){ x.fat_produtos = p ? Math.round(p.fat * 100) / 100 : 0; x.produtos_qtd = p ? p.qtd : 0; x.com_produtos = p ? Math.round(p.com * 100) / 100 : 0; }
     if(t){ x.com_pote = t.tma; x.pote = t.va ? Math.round(t.tma / t.va * assinRS * 100) / 100 : 0; }
     if(g){ x.atendimentos = g.ok; x.faltas_pct = g.n ? Math.round(g.f / g.n * 10000) / 100 : null; x.app_pct = g.n ? Math.round(g.app / g.n * 10000) / 100 : null; }
     if(A.rel06){ x.aval_qtd = v ? v.q : 0; x.aval_media = v && v.q ? Math.round(v.s / v.q * 100) / 100 : null; }
     if(A.rel30) x.club_vendas = club[b] || 0;
     if(A.pump && b in ret) x.retorno_pct = ret[b];
   }
-  for(const b of Object.keys(R)){ const x = R[b]; if(!(x.fat_avulso || x.atendimentos || x.pote)) delete R[b]; }
+  for(const b of Object.keys(R)){ const x = R[b]; if(!(x.fat_avulso || x.atendimentos || x.pote || x.fat_produtos)) delete R[b]; }
   // v2 (histórico do ano)
   const anoIni = M.slice(0, 4) + '-01-01', okAno = todas.filter(v => v.s === 'OK' && v.d >= anoIni && v.d <= fim);
   if(todas.some(v => dentro(v.d))){
@@ -3626,7 +3627,7 @@ async function bmGravar(btn){
         if(p.rank && p.rank.lista.length){ const l = p.rank.lista.map(o => ({ mes: p.M, barbeiro: o.b, com_pote: o.x, com_servicos: o.y, com_produtos: o.z })); await up('bold_perf_mes', l, 'mes,barbeiro'); await window.vmBoldComOficial(p.M, { total: p.rank.total, n: p.rank.lista.length }); feito.push('ranking'); }
       }
       feito.push(...Object.keys(A).filter(k => PERF_K.includes(k) && k !== 'hist'));
-      if(bm.r13.trim()) feito.push('rel13');
+      if(bm.r13.trim() && [...p.mes, ...p.dias].some(x => 'fat_produtos' in x)) feito.push('rel13');
       perfCarr = false; perfPronto = false;
     }
     if(bm.modo === 'mes' || !temPerf){
@@ -3654,7 +3655,6 @@ function blocoBM(){
   if(!gestao()) return '';
   if(bm.pasta === undefined){ bm.pasta = ''; bmPastaSalva().then(h => { if(h){ bm.pasta = h.name; if(tab === 'importar') render(); } }); }
   const M = bm.mes || anoMes(), ms = [...new Set([0, -1, -2].map(k => addMes(anoMes(), k)).concat(M))].sort().reverse(), A = bm.arqs, p = bm.prev, pp = podePerf(), ks = Object.keys(A);
-  const temPerf = pp && ks.some(k => PERF_K.includes(k));
   const lst = ks.map(k => `<li class="ok">✓ <b>${esc(bmNomeK(k))}</b> <span>${esc(A[k].nome)} · ${A[k].linhas.length.toLocaleString('pt-BR')} linha${A[k].linhas.length === 1 ? '' : 's'}</span></li>`).join('') + (bm.per || []).filter(x => !x.info).map(x => `<li class="nao">✕ <b>${esc(bmNomeK(x.k))}: período errado</b> <span>${esc(x.n)} · ${esc(x.msg)}</span></li>`).join('') + (bm.velhas || []).map(v => `<li class="nao">✕ <b>${esc(bmNomeK(v.k))}: não usei</b> <span>${esc(v.n)} · ${v.rep ? 'essa mesma planilha já foi gravada' : 'é mais antiga que a última gravada'}, nada muda</span></li>`).join('') + (bm.nao || []).map(n => `<li class="nao">? <b>não reconhecido</b> <span>${esc(n)}</span></li>`).join('');
   const nf = (v, d = 0) => v == null ? '–' : fmtNum(v, d), cols = [['fat_avulso', 'Serviços R$', 0], ['fat_produtos', 'Produtos R$', 0], ['pote', 'Pote R$', 0], ['atendimentos', 'Atend.', 0], ['extras', 'Extras', 0], ['faltas_pct', 'Faltas %', 1], ['aval_media', 'Avaliação', 2], ['club_vendas', 'Club', 0], ['retorno_pct', 'Retorno %', 0], ['novos', 'Novos', 0], ['novos_voltaram', 'Voltaram', 0]];
   const tab = p && p.mes.length ? `<div class="tbl-wrap"><table class="dre bm-t"><thead><tr><th>Barbeiro</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${p.mes.sort((a, b) => (b.fat_avulso || 0) - (a.fat_avulso || 0)).map(r => `<tr><td>${esc(r.barbeiro)}</td>${cols.map(c => `<td>${nf(r[c[0]], c[2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
@@ -3675,7 +3675,7 @@ function blocoBM(){
   ${bm.modo === 'dia' ? `<label>Dia<input type="date" id="bmDia" value="${esc(bm.dia || addDias(hoje(), -1))}"></label>` : ''}</div>
   ${A.rel13 ? '' : `<label>Rel. 13 copiado da tela (se o CSV não vier certo)<textarea id="bmR13" rows="3" placeholder="No Rel. 13, selecione a tabela de Resultados inteira (do ID até a última comissão), copie e cole aqui">${esc(bm.r13)}</textarea></label>`}
   ${bm.modo === 'mes' ? `<label>Ranking de comissões (texto copiado, 1 vez por mês)<textarea id="bmRank" rows="3" placeholder="Cole aqui o texto da aba Ranking > Total">${esc(bm.rank)}</textarea></label>` : ''}</details>` : ''}
-  ${ks.length || bm.rank.trim() || bm.r13.trim() ? `<div class="pf-acts">${temPerf || bm.rank.trim() || bm.r13.trim() ? `<button type="button" class="btn t" id="bmPrev">Ver prévia do Bold</button>` : ''}<button type="button" class="btn pr" id="bmGrava">Gravar tudo</button><button type="button" class="btn g" id="bmLimpa">Limpar</button></div>` : ''}
+  ${pp || ks.length ? `<div class="pf-acts" id="bmActs"${ks.length || bm.rank.trim() || bm.r13.trim() ? '' : ' style="display:none"'}>${pp ? `<button type="button" class="btn t" id="bmPrev">Ver prévia do Bold</button>` : ''}<button type="button" class="btn pr" id="bmGrava">Gravar tudo</button><button type="button" class="btn g" id="bmLimpa">Limpar</button></div>` : ''}
   ${p ? `${p.avisos.map(a => `<p class="bm-err">${esc(a)}</p>`).join('')}${rk}${tab || tabD || '<p class="count">Nada do Bold Performance nesses arquivos.</p>'}` : ''}</div>`;
 }
 document.addEventListener('change', e => {
@@ -3685,7 +3685,7 @@ document.addEventListener('change', e => {
   else if(id === 'bmDia'){ bm.dia = e.target.value; bm.prev = null; render(); }
   else if(id === 'bmArq'){ const f = [...e.target.files]; e.target.value = ''; if(f.length) bmArquivos(f); }
 });
-document.addEventListener('input', e => { if(e.target.id === 'bmRank') bm.rank = e.target.value; if(e.target.id === 'bmR13') bm.r13 = e.target.value; if(e.target.id === 'bmRank' || e.target.id === 'bmR13') bm.prev = null; });
+document.addEventListener('input', e => { if(e.target.id === 'bmRank') bm.rank = e.target.value; if(e.target.id === 'bmR13') bm.r13 = e.target.value; if(e.target.id === 'bmRank' || e.target.id === 'bmR13'){ bm.prev = null; const a = $('#bmActs'); if(a) a.style.display = Object.keys(bm.arqs).length || bm.rank.trim() || bm.r13.trim() ? '' : 'none'; } });
 document.addEventListener('click', e => { // botão "Importar todas (robô)" de qualquer lugar
   const b = e.target.closest('[data-robo]'); if(!b) return; e.preventDefault();
   if(tab !== 'importar'){ const t = document.querySelector('[data-tab="importar"]'); if(t) t.click(); }
