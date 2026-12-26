@@ -27,10 +27,12 @@
   manda('visita', (mod ? mod : so) + ' - ' + nav);
   if(pg === 'boasvindas') manda('plano', location.pathname.split('/')[2] || ''); // qual plano abriu; o nome do cliente (?n=) nunca é enviado
   document.addEventListener('vm-ev', function(e){ if(e.detail) manda(e.detail, '', true); }); // avisos da própria página (ex.: 'respondeu')
-  // Tempo na página: só conta com a tela aberta e em uso (para depois de 1 minuto sem mexer). Manda ao sair ou trocar de tela.
+  // Tempo na página: só conta com a tela aberta e em uso (para depois de 1 minuto sem mexer). Manda ao sair ou trocar de tela e, por garantia, aos 5 s e a cada 20 s (o Instagram às vezes fecha sem avisar).
   var OCIOSO = 60000, de = document.hidden ? 0 : Date.now(), mexeu = Date.now(), ms = 0;
   function soma(){ if(de){ var f = Math.min(Date.now(), mexeu + OCIOSO); if(f > de) ms += f - de; de = Date.now(); } }
-  function saiu(){ soma(); de = 0; var s = Math.round(ms / 1000); if(s >= 1){ ms = 0; manda('tempo', String(Math.min(s, 3600))); } }
+  function grava(){ var s = Math.round(ms / 1000); if(s >= 1){ ms = 0; manda('tempo', String(Math.min(s, 3600))); } }
+  function saiu(){ soma(); de = 0; grava(); }
+  var minimo = 5000; setInterval(function(){ soma(); if(ms >= minimo){ minimo = 20000; grava(); } }, 5000);
   ['scroll', 'touchstart', 'pointermove', 'keydown', 'click'].forEach(function(n){ window.addEventListener(n, function(){ if(Date.now() - mexeu > 1000){ soma(); mexeu = Date.now(); } }, { passive: true, capture: true }); });
   document.addEventListener('visibilitychange', function(){ if(document.hidden) saiu(); else { de = mexeu = Date.now(); } });
   window.addEventListener('pagehide', saiu);
