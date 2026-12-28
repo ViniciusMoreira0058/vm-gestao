@@ -4676,13 +4676,12 @@ function metaGeralHTML(rot, v, m, fe, resta, fechado, pjCasa){
   const tx = e ? `No ritmo de hoje fecha em <b>${pj}%</b> da meta (${R(v / fe)})${!vai && resta ? (pjCasa ? `. Para bater: <b>${R((m - pjCasa) / resta)} a mais</b> por dia` : `. Para bater: <b>${R((m - v) / resta)}</b> por dia`) : ''}` : bateu ? `Passou ${R(v - m)} da meta` : `Faltou ${R(m - v)}`;
   return `<div class="pf-mg"><div class="pf-mg-t"><h3>${esc(rot)}</h3><strong style="background:${bateu || vai ? '#0E8A53' : quase ? '#B26A00' : fc}">${st}</strong><p>${tx}</p></div>${barraMeta(v, m, fe, R, '', rot)}</div>`;
 }
-// meta geral do barbeiro (pedido 28/12): média de TODAS as metas dele, cada uma valendo igual e contando até 100%, para uma não esconder a outra
+// meta geral do barbeiro (pedido 28/12): média dos 3 velocímetros (extras, meta do mês e produtos), cada um valendo igual e contando até 100%, para uma não esconder a outra
 // com = visão do barbeiro (comissão no lugar do faturamento; extras e produtos em quantidade)
 function metaGeralBarb(I, T, com){
-  const r = I.r || {}, mes = (I.P && I.P.mes) || r.mes || anoMes(), L = [], ad = (t, p, e) => { if(p !== null && p !== undefined && isFinite(p)) L.push({ t, p, e: Math.min(100, e || 100) }); };
+  const mes = (I.P && I.P.mes) || (I.r && I.r.mes) || anoMes(), L = [], ad = (t, p, e) => { if(p !== null && p !== undefined && isFinite(p)) L.push({ t, p, e: Math.min(100, e || 100) }); };
   if(com){ const MC = metaCom(I, mes); ad('Comissão', I.comissao / (MC.meta || 1) * 100, espDe(mes) * 100); } else if(T.meta.m) ad('Faturamento', T.meta.pct, T.meta.fe * 100);
   for(const [t, g] of [['Extras', T.ex], ['Produtos', T.pr]]) ad(t, com && g.mq ? g.q / g.mq * 100 : g.pct, (g.fe || 1) * 100);
-  for(const [k, t] of [['club', 'Vendas do VM Club'], ['retorno', 'Taxa de retorno'], ['atend', 'Atendimentos'], ['aval', 'Avaliações']]){ const x = INDIC.find(z => z.k === k); if(!x || (x.ritmo && r._frac)) continue; const a = avaliaInd(x, r); if(a.v !== null && a.v !== undefined) ad(t, a.v / x.meta * 100, a.meta / x.meta * 100); }
   if(!L.length) return null; const med = f => L.reduce((t, x) => t + f(x), 0) / L.length, ri = x => Math.min(100, x.p / x.e * 100);
   const pc = med(x => Math.min(100, x.p)), esp = med(x => x.e), pj = med(ri), pior = [...L].sort((a, b) => ri(a) - ri(b))[0], bateu = L.every(x => x.p >= 100), aberto = L.some(x => x.e < 100);
   const st = bateu ? 'Todas as metas batidas' : pj >= 99.5 ? 'Vai bater' : pj >= 95 ? 'Quase lá, falta pouco' : aberto ? 'Não vai bater nesse ritmo' : 'Não bateu todas';
@@ -4691,8 +4690,8 @@ function metaGeralBarb(I, T, com){
 function metaGeralBarbHTML(rot, G){
   if(!G) return ''; const [, fc, fb] = G.fx, n = pctMeta(G.pc, 100);
   return `<div class="pf-mg"><div class="pf-mg-t"><h3>${esc(rot)}</h3><strong style="background:${fc}">${G.st}</strong><p>${G.aberto && !G.bateu ? `No ritmo de hoje fecha em <b>${pctMeta(G.pj, 100)}%</b>` : ''}${G.pior ? `${G.aberto && !G.bateu ? '. ' : ''}O que mais puxa para baixo: <b>${esc(G.pior.t.toLowerCase())}</b>` : ''}</p></div>
-    <div class="pf-bm" data-bm="${n}" data-rlk="bm|geral|${n}"><div class="pf-bm-c"><b class="pf-bm-n" style="color:${fc}">${n}%</b><span>${G.esp ? `esperado hoje: ${Math.round(G.esp)}%` : 'de todas as metas'}</span></div><div class="pf-bm-b"><i style="width:${G.pc.toFixed(2)}%"><s class="pf-bm-f" style="background:${fb}"></s></i>${G.esp ? `<u style="left:${G.esp.toFixed(2)}%"></u>` : ''}</div></div>
-    <p class="pf-mg-l">${G.L.map(x => `<span>${esc(x.t)} <b style="color:${x.fx[1]}">${pctMeta(x.p, 100)}%</b></span>`).join('')}</p><p class="pf-mg-n">Média de todas as metas. Cada uma vale igual e conta até 100%.</p></div>`;
+    <div class="pf-bm" data-bm="${n}" data-rlk="bm|geral|${n}"><div class="pf-bm-c"><b class="pf-bm-n" style="color:${fc}">${n}%</b><span>${G.esp ? `esperado hoje: ${Math.round(G.esp)}%` : 'dos 3 velocímetros'}</span></div><div class="pf-bm-b"><i style="width:${G.pc.toFixed(2)}%"><s class="pf-bm-f" style="background:${fb}"></s></i>${G.esp ? `<u style="left:${G.esp.toFixed(2)}%"></u>` : ''}</div></div>
+    <p class="pf-mg-l">${G.L.map(x => `<span>${esc(x.t)} <b style="color:${x.fx[1]}">${pctMeta(x.p, 100)}%</b></span>`).join('')}</p><p class="pf-mg-n">Média dos 3 velocímetros. Cada um vale igual e conta até 100%.</p></div>`;
 }
 const AREA_NOME = { retorno: 'Taxa de retorno', extras: 'Extras', prod: 'Produtos', club: 'VM Club', faltas: 'Faltas', aval: 'Avaliações', atend: 'Atendimentos' };
 const notaArea = (x, r) => Math.round(avaliaInd(x, r).ratio * 100) / 10;
@@ -6460,7 +6459,7 @@ async function pdfResumoBarb(nome, C = {}){
   tit('ONDE VOCÊ ESTÁ');
   { const G = metaGeralBarb(I, T, true), cf = f => f[0] === 'RUIM' ? COR.down : f[0] === 'REGULAR' ? COR.mid : COR.up, cor = cf(G.fx), pc = pctMeta(G.pc, 100); y += 3;
     doc.setFont('X', 'bold'); doc.setFontSize(24); doc.setTextColor(...cor); doc.text(`${pc}%`, M, y + 2); const lw = doc.getTextWidth(`${pc}%`) + 4; doc.setFontSize(11.5); doc.setTextColor(10, 10, 10); doc.text(G.bateu ? 'Meta geral: tudo batido' : 'da sua meta geral', M + lw, y - 2.4);
-    doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(90, 90, 90); doc.text('média de todas as suas metas', M + lw, y + 2);
+    doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(90, 90, 90); doc.text('média de comissão, extras e produtos', M + lw, y + 2);
     if(G.aberto && !G.bateu){ doc.setFont('X', 'bold'); doc.setTextColor(...cor); doc.text(G.pj >= 99.5 ? 'No ritmo, vai bater' : G.pj >= 95 ? 'Quase lá, falta pouco' : 'Precisa acelerar', W - M, y - 2.4, { align: 'right' }); doc.setFont('X', 'normal'); doc.setTextColor(90, 90, 90); doc.text(`no ritmo de hoje fecha em ${pctMeta(G.pj, 100)}%`, W - M, y + 2, { align: 'right' }); }
     barra(y + 5, 4, G.pc, cor, G.esp ? G.esp / 100 : null); y += 13.5;
     const cw = CW / G.L.length; G.L.forEach((x, i) => { const cx = M + cw * i + cw / 2; doc.setFont('X', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...cf(x.fx)); doc.text(pctMeta(x.p, 100) + '%', cx, y + 1, { align: 'center' }); doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(x.t, cx, y + 4.8, { align: 'center' }); }); y += 11; }
