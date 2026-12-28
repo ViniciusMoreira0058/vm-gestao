@@ -4942,15 +4942,6 @@ function projCasa(mes){
 }
 const projFatCasa = (D, mes) => fin.some(f => (f.dia || '').slice(0, 7) === mes) ? projCasa(mes).proj : D.proj(D.real.fat);
 
-// "se continuar assim, batemos a meta?" (pedido dele 05/12): projeção do mês da casa x meta de faturamento da aba Barbearia
-function ritmoCasaHTML(mes){
-  const D = dadosCasa(mes), meta = Number((metaDe(mes, 'casa') || {}).fat || 0), real = D.real.fat;
-  const pj = projFatCasa(D, mes);
-  if(!meta) return `<div class="pf-rc"><small>${D.agora ? 'Se continuar assim, o mês fecha em' : 'O mês fechou em'}</small><b>${brl(pj, 0)}</b>${admin() ? '<span>Defina a meta de faturamento na aba Barbearia para saber se bate.</span>' : ''}</div>`;
-  const ok = pj >= meta, pr = Math.round(pj / meta * 100), PC = projCasa(mes), resta = Math.max(1, PC.resta || D.resta), aMais = Math.max(0, meta - pj) / resta;
-  if(!D.agora) return `<div class="pf-rc ${real >= meta ? 'ok' : 'nao'}"><small>Meta de ${brl(meta, 0)}</small><b>${seta(real >= meta)} ${real >= meta ? 'Batemos a meta' : 'Não batemos'}</b><span>Fechou em ${brl(real, 0)} (${Math.round(real / meta * 100)}%)</span></div>`;
-  return `<div class="pf-rc ${ok ? 'ok' : 'nao'}"><small>Se continuar assim, batemos a meta?</small><b>${seta(ok)} ${ok ? 'Sim, batemos' : 'Ainda não'}</b><span>Até agora ${brl(real, 0)} (dia ${PC.dp || D.dp} de ${DIAS_TRAB_MES}). No ritmo, fecha em ${brl(pj, 0)}, que é ${pr}% da meta de ${brl(meta, 0)}.${ok ? '' : ` Faltariam ${brl(meta - pj, 0)}, ou seja, ${brl(aMais, 0)} a mais por dia nos ${resta} dias que faltam.`}</span></div>`;
-}
 // linha de uma área: nome e situação, barra com o esperado de hoje e onde fecha no ritmo. a = { rot, v, m, fe, un, ref } ou { rot, txt } sem dado/meta
 function areaLinha(a){
   if(!a.m || a.v === null || a.v === undefined) return `<div class="ar ar-sem"><div class="ar-n"><b>${esc(a.rot)}</b></div><p class="ar-t">${esc(a.txt || 'sem dados')}</p></div>`;
