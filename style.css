@@ -1433,6 +1433,7 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .reu-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.reu-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .reu-bt-up{border-top:4px solid #11A765}.reu-bt-down{border-top:4px solid #E5484D}
 .reu .reu-dq{font-size:16px;line-height:1.4;margin-bottom:6px}
+.reu-b{position:relative}.reu-b u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:#0A0A0A}
 .reu-i{padding:12px 0;border-top:1px solid #EDEDED;display:grid;gap:6px}.reu-i-t{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:17px}.reu-i-t strong{font-size:20px;white-space:nowrap}.reu-i-t small{font-size:12px}.reu-i p{font-size:15px}
 .reu-b{display:block;height:8px;background:#EDEDED}.reu-b s{display:block;height:100%}
 .reu .reu-g{font-size:36px;font-weight:700;line-height:1.1;margin-bottom:4px}.reu-l{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #EDEDED;font-size:15.5px}.reu-vm{margin-top:14px!important}.reu-l:first-of-type{margin-top:10px}.reu-l b{color:#0B7A4A;white-space:nowrap}
