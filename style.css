@@ -945,7 +945,7 @@ dialog:has(.fc-grid){max-width:820px;width:calc(100% - 24px)}
 .pf-bm-c b{font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}.pf-bm-c span,.pf-bm-l{font-size:13.5px;color:var(--L-mut,#666)}.pf-bm-l b{color:var(--L-tx,#0A0A0A)}
 .pf-bm-b{position:relative;height:13px;background:#EBEBEB;margin:5px 0 8px}.pf-bm-b i{display:block;height:100%}.pf-bm-f{display:block;height:100%;transform-origin:0 0}
 .pf-bm-b u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:#0A0A0A;box-shadow:0 0 0 1.5px #fff}
-.pf-tres .pf-bm-l span{width:100%}@media(min-width:601px){.pf-tres-m .pf-g-s{min-height:106px}}
+.pf-tres .pf-bm-l span{width:100%}
 .pf-mg{border-bottom:1px solid var(--L-bd,#E5E5E5);padding-bottom:16px;margin-bottom:20px}
 .pf-mg-t{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.pf-mg-t h3{margin:0;font-size:19px}.pf-mg-t strong{color:#fff;font-size:14px;padding:3px 10px}.pf-mg-t p{margin:0 0 0 auto;font-size:14.5px;color:#404040}
 .pf-mg .pf-bm-c b{font-size:36px}.pf-mg .pf-bm-b{height:20px}
