@@ -4389,6 +4389,8 @@ async function salvaNiveis(padrao){
   cfg.perf_niveis = v; aplicaNiveis(v); toast(padrao ? 'Níveis voltaram ao padrão.' : 'Níveis salvos. Já vale para todos os barbeiros.'); render();
 }
 const DIAS_TRAB_MES = 26;
+// vendas do VM Club fora da avaliação dos barbeiros (pedido 28/12): ele vai criar uma dinâmica e aí volta. Para religar, trocar por true
+const CLUB_BARB = false, ACAO_CLUB = /^Oferecer o VM Club/, semClub = l => CLUB_BARB ? l : l.filter(a => !ACAO_CLUB.test(a.t || a));
 const INDIC = [
   { k: 'retorno', nome: 'Taxa de retorno', meta: 70, peso: 25, suf: '%' },
   { k: 'extras', nome: 'Serviços extras a cada 100 atendimentos', meta: 30, peso: 20 },
@@ -4397,7 +4399,7 @@ const INDIC = [
   // faltas e cancelamentos de clientes saíram do barbeiro (pedido 07/12): são da barbearia, ver casaMesa()
   { k: 'aval', nome: 'Avaliações (5 no mês, média 4,9)', meta: 5, peso: 10, ritmo: true },
   { k: 'atend', nome: 'Atendimentos finalizados', meta: 250, peso: 5, ritmo: true }
-];
+].filter(x => CLUB_BARB || x.k !== 'club');
 const PRECOS_EXTRAS = [['sobrancelha', 20], ['hidratação', 35], ['limpeza facial', 48], ['pigmentação da barba', 30]];
 const PRODUTO_DICA = ['pomada All Ways', 75];
 let perfPronto = false, perf = [], perfDest = [], perfDia = [], perfOk = true, perfCarr = false, perfSub = 'geral', perfMes = '', perfBarb = '', perfVerComo = '', recordeCasa = null;
@@ -4674,6 +4676,24 @@ function metaGeralHTML(rot, v, m, fe, resta, fechado, pjCasa){
   const tx = e ? `No ritmo de hoje fecha em <b>${pj}%</b> da meta (${R(v / fe)})${!vai && resta ? (pjCasa ? `. Para bater: <b>${R((m - pjCasa) / resta)} a mais</b> por dia` : `. Para bater: <b>${R((m - v) / resta)}</b> por dia`) : ''}` : bateu ? `Passou ${R(v - m)} da meta` : `Faltou ${R(m - v)}`;
   return `<div class="pf-mg"><div class="pf-mg-t"><h3>${esc(rot)}</h3><strong style="background:${bateu || vai ? '#0E8A53' : quase ? '#B26A00' : fc}">${st}</strong><p>${tx}</p></div>${barraMeta(v, m, fe, R, '', rot)}</div>`;
 }
+// meta geral do barbeiro (pedido 28/12): média de TODAS as metas dele, cada uma valendo igual e contando até 100%, para uma não esconder a outra
+// com = visão do barbeiro (comissão no lugar do faturamento; extras e produtos em quantidade)
+function metaGeralBarb(I, T, com){
+  const r = I.r || {}, mes = (I.P && I.P.mes) || r.mes || anoMes(), L = [], ad = (t, p, e) => { if(p !== null && p !== undefined && isFinite(p)) L.push({ t, p, e: Math.min(100, e || 100) }); };
+  if(com){ const MC = metaCom(I, mes); ad('Comissão', I.comissao / (MC.meta || 1) * 100, espDe(mes) * 100); } else if(T.meta.m) ad('Faturamento', T.meta.pct, T.meta.fe * 100);
+  for(const [t, g] of [['Extras', T.ex], ['Produtos', T.pr]]) ad(t, com && g.mq ? g.q / g.mq * 100 : g.pct, (g.fe || 1) * 100);
+  for(const [k, t] of [['club', 'Vendas do VM Club'], ['retorno', 'Taxa de retorno'], ['atend', 'Atendimentos'], ['aval', 'Avaliações']]){ const x = INDIC.find(z => z.k === k); if(!x || (x.ritmo && r._frac)) continue; const a = avaliaInd(x, r); if(a.v !== null && a.v !== undefined) ad(t, a.v / x.meta * 100, a.meta / x.meta * 100); }
+  if(!L.length) return null; const med = f => L.reduce((t, x) => t + f(x), 0) / L.length, ri = x => Math.min(100, x.p / x.e * 100);
+  const pc = med(x => Math.min(100, x.p)), esp = med(x => x.e), pj = med(ri), pior = [...L].sort((a, b) => ri(a) - ri(b))[0], bateu = L.every(x => x.p >= 100), aberto = L.some(x => x.e < 100);
+  const st = bateu ? 'Todas as metas batidas' : pj >= 99.5 ? 'Vai bater' : pj >= 95 ? 'Quase lá, falta pouco' : aberto ? 'Não vai bater nesse ritmo' : 'Não bateu todas';
+  return { L: L.map(x => ({ ...x, fx: faixaMeta(ri(x) / 10) })), pc, esp: aberto ? esp : null, pj, pior: ri(pior) < 99.5 ? pior : null, bateu, aberto, st, fx: faixaMeta(pj >= 99.5 ? 10 : pj / 10) };
+}
+function metaGeralBarbHTML(rot, G){
+  if(!G) return ''; const [, fc, fb] = G.fx, n = pctMeta(G.pc, 100);
+  return `<div class="pf-mg"><div class="pf-mg-t"><h3>${esc(rot)}</h3><strong style="background:${fc}">${G.st}</strong><p>${G.aberto && !G.bateu ? `No ritmo de hoje fecha em <b>${pctMeta(G.pj, 100)}%</b>` : ''}${G.pior ? `${G.aberto && !G.bateu ? '. ' : ''}O que mais puxa para baixo: <b>${esc(G.pior.t.toLowerCase())}</b>` : ''}</p></div>
+    <div class="pf-bm" data-bm="${n}" data-rlk="bm|geral|${n}"><div class="pf-bm-c"><b class="pf-bm-n" style="color:${fc}">${n}%</b><span>${G.esp ? `esperado hoje: ${Math.round(G.esp)}%` : 'de todas as metas'}</span></div><div class="pf-bm-b"><i style="width:${G.pc.toFixed(2)}%"><s class="pf-bm-f" style="background:${fb}"></s></i>${G.esp ? `<u style="left:${G.esp.toFixed(2)}%"></u>` : ''}</div></div>
+    <p class="pf-mg-l">${G.L.map(x => `<span>${esc(x.t)} <b style="color:${x.fx[1]}">${pctMeta(x.p, 100)}%</b></span>`).join('')}</p><p class="pf-mg-n">Média de todas as metas. Cada uma vale igual e conta até 100%.</p></div>`;
+}
 const AREA_NOME = { retorno: 'Taxa de retorno', extras: 'Extras', prod: 'Produtos', club: 'VM Club', faltas: 'Faltas', aval: 'Avaliações', atend: 'Atendimentos' };
 const notaArea = (x, r) => Math.round(avaliaInd(x, r).ratio * 100) / 10;
 const AREAS_G = ['extras', 'prod', 'retorno'].map(k => INDIC.find(x => x.k === k));
@@ -4762,11 +4782,12 @@ function tresNums(I){
   const q = (v, m) => { if(v === null || v === undefined || !m) return null; const mt = m * mult, p = Number(v) / mt * 100; return { q: Number(v), mq: mt, pct: p, esp: frQ < 1 ? frQ * 100 : null, nota: p / frQ }; };
   const qe = PM && q(exQ, PM.ex), qp = PM && q(pq, PM.pq);
   const puE = exQ ? (exR || 0) / exQ : PRECO_EXTRA, puP = pq ? pR / pq : (PM && PM.rB.produtos_qtd ? Number(PM.rB.fat_produtos || 0) / PM.rB.produtos_qtd : PRODUTO_DICA[1]);
+  const semQ = (v, mHoje) => { const ok = v !== null && mHoje; return { v, m: mHoje / frQ, fe: frQ, pct: ok ? v / (mHoje / frQ) * 100 : null, nota: ok ? v / mHoje * 100 : null, nq: ok ? v / mHoje * 100 : null }; };
   const rv = (v, m) => { const pc = v === null || !m ? null : v / m * 100; return { pct: pc, nota: pc === null ? null : pc / frQ }; };
   // uma linha igual para os 3 relógios (pedido 07/12): "feito de meta · esperado hoje X"; m = meta em R$, fe = fração esperada até hoje
   return { meta: { v: I.fat, pct: pm, alvo, esp: fr < 1 ? fr * 100 : null, nota: pm / fr, m: alvo, fe: fr },
-    ex: qe ? { v: exR, est: !temFx, ...qe, nq: qe.nota, m: qe.mq * puE, fe: frQ, ...rv(exR, qe.mq * puE) } : { v: exR, pct: exR === null || !exMeta ? null : exR / exMeta * 100, est: !temFx, m: exMeta, fe: 1 },
-    pr: qp ? { v: pR, ...qp, nq: qp.nota, m: qp.mq * puP, fe: frQ, ...rv(pR, qp.mq * puP) } : { v: pR, pct: pMeta ? pR / pMeta * 100 : null, m: pMeta, fe: 1 }, PM };
+    ex: qe ? { v: exR, est: !temFx, ...qe, nq: qe.nota, m: qe.mq * puE, fe: frQ, ...rv(exR, qe.mq * puE) } : { est: !temFx, ...semQ(exR, exMeta) },
+    pr: qp ? { v: pR, ...qp, nq: qp.nota, m: qp.mq * puP, fe: frQ, ...rv(pR, qp.mq * puP) } : semQ(pR, pMeta), PM };
 }
 const notaPct = p => p === null ? 0 : Math.max(0, Math.min(10, p / 10));
 const pctTxt = p => p === null ? 'sem dados' : Math.round(p) + '% da meta';
@@ -4777,9 +4798,9 @@ function tresHTML(I, rotMeta, com){
   const T = tresNums(I), nt = g => notaPct(g.nota ?? g.pct), R = v => brl(v, 0), N = v => fmtNum(v, Math.abs(v) < 10 && v % 1 ? 1 : 0);
   if(com){ const mC = I.r && I.r.mes || anoMes(), MC = metaCom(I, mC), pc = I.comissao / (MC.meta || 1) * 100, fC = espDe(mC);
     const q = (g, t) => g.mq ? barraMeta(g.q, g.mq, g.fe, N, t, t) : t === 'produtos' && I.r && I.r.produtos_qtd == null && g.v > 0 && g.m ? barraMeta(g.v, g.m, g.fe, R, '', t) : `<div class="pf-bm"><p class="pf-bm-l">${fmtNum((I.r || {})[t === 'extras' ? 'extras' : 'produtos_qtd'] ?? 0)} ${t}</p></div>`;
-    return metaGeralHTML('Meta geral de comissão', I.comissao, MC.meta, fC, I.resta, mC < anoMes()) + tresGrade([relogio(notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 'p', '', true), q(T.ex, 'extras')], relogio(pc / fC / 10, rotMeta, 'g', '', true) + barraMeta(I.comissao, MC.meta, fC, R, '', 'com'), [relogio(notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 'p', '', true), q(T.pr, 'produtos')]); }
+    return metaGeralBarbHTML('Meta geral', metaGeralBarb(I, T, true)) + tresGrade([relogio(notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 'p', '', true), q(T.ex, 'extras')], relogio(pc / fC / 10, rotMeta, 'g', '', true) + barraMeta(I.comissao, MC.meta, fC, R, '', 'com'), [relogio(notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 'p', '', true), q(T.pr, 'produtos')]); }
   const mens = !I.P || I.P.mensal, b = (g, k) => barraMeta(g.v, g.m, g.fe, R, '', k);
-  return metaGeralHTML(mens ? 'Meta geral do mês' : 'Meta geral do período', T.meta.v, T.meta.m, T.meta.fe, I.resta, mens && ((I.P && I.P.mes) || (I.r && I.r.mes) || anoMes()) < anoMes()) + tresGrade([relogio(nt(T.ex), 'Extras', 'p', '', true), b(T.ex, 'ex')], relogio(T.meta.nota / 10, rotMeta || 'Meta do mês', 'g', '', true) + b(T.meta, 'mes'), [relogio(nt(T.pr), 'Produtos', 'p', '', true), b(T.pr, 'pr')]);
+  return metaGeralBarbHTML(mens ? 'Meta geral do mês' : 'Meta geral do período', metaGeralBarb(I, T)) + tresGrade([relogio(nt(T.ex), 'Extras', 'p', '', true), b(T.ex, 'ex')], relogio(T.meta.nota / 10, rotMeta || 'Meta do mês', 'g', '', true) + b(T.meta, 'mes'), [relogio(nt(T.pr), 'Produtos', 'p', '', true), b(T.pr, 'pr')]);
 }
 const tresGrade = (ex, meta, pr) => `<div class="pf-tres"><div>${ex.join('')}</div><div class="pf-tres-m">${meta}</div><div>${pr.join('')}</div></div>`;
 // todos os outros indicadores, com nota 0 a 10, do pior para o melhor (para a reunião)
@@ -4789,7 +4810,7 @@ function todosInd(I, nome, P){
   { const { a } = ind('retorno'); if(a.v !== null) L.push({ k: 'retorno', t: 'Taxa de retorno', nota: a.v >= 80 ? 10 : a.v >= 70 ? 7.5 + (a.v - 70) / 10 * 2.4 : a.v >= 60 ? 6 + (a.v - 60) / 10 * 1.4 : Math.max(0, a.v / 60 * 5.9), atual: n1(a.v, 1) + '% · ' + faixaRet(a.v)[0], meta: '70% (excelente 80%)', falta: a.v >= 70 ? 'meta batida' : `faltam ${n1(70 - a.v, 1)} pontos`, pm: a.v / RET_META * 100, fixo: true }); }
   { const pv = null; if(pv) L.push({ k: 'pv', t: 'Retorno de clientes novos', nota: pv.v >= PV_META ? 10 : Math.min(5.9, pv.v / PV_META * 6), atual: `${n1(pv.v)}%${pv.PV ? ` (${pv.PV.volta} de ${pv.PV.n})` : ''}`, meta: PV_META + '%', falta: pv.v >= PV_META ? 'meta batida' : pv.PV ? `faltam ${Math.ceil(PV_META / 100 * pv.PV.n - pv.PV.volta)} clientes novos voltando` : `faltam ${n1(PV_META - pv.v)} pontos` }); }
   { const u = P ? umaVez(nome, P) : null; if(u) L.push({ k: 'uma', t: 'Clientes que só vieram 1 vez', nota: u.pct <= 30 ? 10 : Math.max(0, (70 - u.pct) / 40 * 10), atual: `${n1(u.pct)}% (${u.um} de ${u.u})`, meta: 'até 30%', falta: u.pct <= 30 ? 'meta batida' : `${Math.ceil(u.um - 0.3 * u.u)} clientes a mais precisam voltar` }); }
-  for(const [k, t] of [['club', 'VM Club (vendas com vendedor)'], ['aval', 'Avaliações'], ['atend', 'Atendimentos']]){ const { x, a } = ind(k); if(a.v === null) continue; const m = a.meta < 10 ? n1(a.meta, 1) : n1(a.meta), fl = Math.ceil(a.meta - a.v);
+  for(const [k, t] of [['club', 'VM Club (vendas com vendedor)'], ['aval', 'Avaliações'], ['atend', 'Atendimentos']]){ if(k === 'club' && !CLUB_BARB) continue; const { x, a } = ind(k); if(a.v === null) continue; const m = a.meta < 10 ? n1(a.meta, 1) : n1(a.meta), fl = Math.ceil(a.meta - a.v);
     L.push({ k, t, nota: a.ratio * 10, atual: n1(a.v) + (k === 'aval' && r.aval_media ? ` · média ${n1(r.aval_media, 1)}` : ''), meta: m + (x.ritmo && (r._frac || r.mes === anoMes()) ? ' até agora' : ''), falta: fl <= 0 ? (k === 'aval' && a.ratio < 1 ? 'subir a média para 4,9' : 'meta batida') : `faltam ${fl}`, pm: r._frac ? null : a.v / x.meta * 100 }); }
   L.push({ k: 'nota', t: 'Nota Bold geral', nota: I.nota, atual: fmtNota(I.nota), meta: '8,0', falta: I.nota >= 8 ? 'meta batida' : `faltam ${fmtNota(8 - I.nota)}` });
   for(const x of L) x.nota = Math.round(x.nota * 10) / 10;
@@ -4895,7 +4916,7 @@ function dicasPerf(I){
   if(av.retorno.c !== 'up' && av.retorno.v !== null) out.push(['down', `Clientes não estão voltando (${fmtNum(av.retorno.v, 1)}%)`, 'Atendimento caprichado para o cliente querer voltar. No 20º dia sem vir, mandar mensagem no WhatsApp.']);
   if(av.extras.c !== 'up' && av.extras.v !== null){ const falta = Math.max(1, Math.ceil(r.atendimentos / Math.max(1, I.dp) * 0.3 - r.extras / Math.max(1, I.dp))); out.push(['mid', `Poucos serviços extras (${fmtNum(av.extras.v)} a cada 100)`, `Oferecer ${sugExtras()} a ${falta} cliente${falta > 1 ? 's' : ''} por dia. Quanto mais caro o extra, mais comissão.`]); }
   if(av.prod.c !== 'up' && av.prod.v !== null) out.push(['mid', `Vende poucos produtos (${fmtNum(av.prod.v, 1)} a cada 100)`, `Finalizar o cabelo com a ${PRODUTO_DICA[0]} (R$ ${PRODUTO_DICA[1]}) e dizer como usar em casa. 1 produto por dia já bate a meta.`]);
-  if(av.club.c !== 'up') out.push(['mid', `Vendas do VM Club abaixo da meta (${r.club_vendas})`, 'Oferecer o Prime para quem vem toda semana ou a cada 15 dias. A recepção pode lembrar na hora do pagamento.']);
+  if(av.club && av.club.c !== 'up') out.push(['mid', `Vendas do VM Club abaixo da meta (${r.club_vendas})`, 'Oferecer o Prime para quem vem toda semana ou a cada 15 dias. A recepção pode lembrar na hora do pagamento.']);
   const forte = INDIC.map(x => [x, av[x.k]]).filter(([, a]) => a.v !== null).sort((a, b) => b[1].ratio - a[1].ratio)[0];
   if(forte && forte[1].c === 'up') out.push(['up', `Ponto forte: ${forte[0].nome.toLowerCase()}`, 'Continue assim e ensine a técnica na reunião de equipe.']);
   return out.slice(0, 4);
@@ -5291,7 +5312,7 @@ function viewPerf(){
   }
   if(perfSub === 'ranking'){
     corpo = `<div class="pf-rank">${Is.sort((a, b) => b.nota - a.nota).map((I, i) => `<button type="button" class="pf-rk" data-pfver="${esc(I.n)}"><span class="pf-pos">${i + 1}º</span><span class="pf-rk-n"><b>${esc(I.n)}</b>${chipNivel(I.nivel, I.pct)}<small>${brl(I.fat, 0)}${P.mensal && I.r.mes === anoMes() ? ' · projeção ' + brl(I.proj, 0) : ''}</small>${P.mensal ? barraNivel(I) : barraPeriodo(I)}</span>${relogio(I.nota, 'Nota', 'r')}</button>`).join('')}</div>
-    <p class="count">Nota Bold de 0 a 10. Pesos: taxa de retorno 25, serviços extras 20, produtos 15, VM Club 15, faltas 10, avaliações 10, atendimentos 5. Toque num barbeiro para ver tudo dele.</p>`;
+    <p class="count">Nota Bold de 0 a 10. Pesos: taxa de retorno 25, serviços extras 20, produtos 15, ${CLUB_BARB ? 'VM Club 15, ' : ''}avaliações 10, atendimentos 5. Toque num barbeiro para ver tudo dele.</p>`;
   }
   if(perfSub === 'barbeiro'){
     const I = infoP(perfBarb, P), d = destaquesDe(perfBarb, perfMes), dc = dicasPerf(I);
@@ -6013,7 +6034,7 @@ function mesaDe(nome, mes){
   { const o = L.find(x => x.k === 'pordia'); if(o){ if(o.best === null || o.best === undefined) L.splice(L.indexOf(o), 1); else { const d = Number(r.dias_trabalhados) || diasPassados(mes); o.top = null; o.cheio = o.best; o.ref = o.best > o.v ? o.v + (o.best - o.v) / 2 : o.best; o.gap = Math.max(0, o.ref - o.v); o.qtd = o.gap * d; o.rs = o.gap * d * ticket; o.acao = `+${fmtNum(Math.max(0.5, Math.round(o.gap * 2) / 2), 1)} atendimento por dia, como no melhor mês: aceite encaixes, comece na hora e mantenha o tempo do corte.`; } } }
   if(!agora) add('dias', 'Dias trabalhados (faltas e folgas extras)', DIAS_TRAB_MES, false, o => ({ rs: o.gap * (I.fat / Math.max(1, o.v)), un: ' dias', acao: `+${Math.round(o.gap)} dia${Math.round(o.gap) > 1 ? 's' : ''} de agenda no mês: evite folgas fora da escala e faltas.` }));
   const semRS = [], alvoU = k => { const c = [melhor(k), p75(k)].filter(x => x !== null && x !== undefined); return c.length ? Math.max(...c) : null; };
-  const club = valorIndX(r, 'club'), cR = alvoU('club'); if(club !== null && club !== undefined && cR !== null && cR > club) semRS.push(['Vendas do VM Club', `${fmtNum(club)} no mês, alvo ${fmtNum(Math.round(cR))}. Ofereça o plano a todo avulso que veio 2 vezes no mês.`]);
+  const club = CLUB_BARB ? valorIndX(r, 'club') : null, cR = alvoU('club'); if(club !== null && club !== undefined && cR !== null && cR > club) semRS.push(['Vendas do VM Club', `${fmtNum(club)} no mês, alvo ${fmtNum(Math.round(cR))}. Ofereça o plano a todo avulso que veio 2 vezes no mês.`]);
   const av = Number(r.aval_qtd || 0), aR = alvoU('aval'); if(aR !== null && aR > av) semRS.push(['Avaliações', `${fmtNum(av)} no mês, alvo ${fmtNum(Math.round(aR))}. Peça a avaliação no app logo depois do corte.`]);
   // ênfase em vendas (pedido 07/12): extras e produtos SEMPRE aparecem e vêm primeiro; se ele já está no alvo, mostra quanto rende vender 20% a mais (não entra no "deixa de ganhar")
   for(const [k, preco, nm] of [['extras', PRECO_EXTRA, 'extras'], ['prod', precoP, 'produtos']]){ const o = L.find(x => x.k === k); if(!o) continue;
@@ -6092,7 +6113,7 @@ function numerosBarb(nome, mes){
     return { atDia: at / d, ex: r.extras != null ? r.extras / at * 100 : null, pr: r.produtos_qtd != null ? r.produtos_qtd / at * 100 : null, ret: retFech(r) ?? (rt ? rt.pct : null), mesmo: rt ? rt.pctMesmo : null, pv: pv ? pv.pct : null, pvMesmo: pv ? pv.pctMesmo : null, PV: pv, club: r.club_vendas ?? null }; };
   const eu = um(nome); if(!eu) return null; const eq = barbsPerf().filter(n => n !== nome).map(um).filter(Boolean);
   const med = k => { const v = eq.map(x => x[k]).filter(v => v !== null && v !== undefined && !isNaN(v)); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
-  const L = [['pv', 'Retorno de clientes novos', '%', 'Dos clientes que cortaram pela 1ª vez com ele, quantos voltaram.'], ['pvMesmo', 'Novos que voltaram com ele', '%', 'Voltaram e escolheram ele de novo.'], ['ret', 'Taxa de retorno', '%', 'Dos clientes que cortaram com ele, quantos voltaram (mesma conta do Cash Barber). Meta 70%.'], ['mesmo', 'Voltam com ele', '%', 'Dos clientes dele, quantos voltaram com ele mesmo (40 dias).'], ['atDia', 'Atendimentos por dia', '', 'Quanto ele atende.'], ['ex', 'Extras a cada 100 atendimentos', '', 'É bom em extras?'], ['pr', 'Produtos a cada 100 atendimentos', '', 'Vende produtos?'], ['club', 'Vendas do VM Club', '', 'Planos vendidos no mês.']];
+  const L = [['pv', 'Retorno de clientes novos', '%', 'Dos clientes que cortaram pela 1ª vez com ele, quantos voltaram.'], ['pvMesmo', 'Novos que voltaram com ele', '%', 'Voltaram e escolheram ele de novo.'], ['ret', 'Taxa de retorno', '%', 'Dos clientes que cortaram com ele, quantos voltaram (mesma conta do Cash Barber). Meta 70%.'], ['mesmo', 'Voltam com ele', '%', 'Dos clientes dele, quantos voltaram com ele mesmo (40 dias).'], ['atDia', 'Atendimentos por dia', '', 'Quanto ele atende.'], ['ex', 'Extras a cada 100 atendimentos', '', 'É bom em extras?'], ['pr', 'Produtos a cada 100 atendimentos', '', 'Vende produtos?'], ...(CLUB_BARB ? [['club', 'Vendas do VM Club', '', 'Planos vendidos no mês.']] : [])];
   return { eu, L: L.map(([k, t, u, d]) => ({ k, t, u, d, v: eu[k], e: med(k) })).filter(x => x.v !== null && x.v !== undefined && !isNaN(x.v)) };
 }
 function numerosHTML(nome, mes, eu){
@@ -6172,8 +6193,8 @@ function viewMeu(nomeForcado, mesF){
   const porDiaAt = r.atendimentos / Math.max(1, I.dp), ticket = r.atendimentos ? (Number(r.fat_avulso) + Number(r.pote)) / r.atendimentos : 0;
   const extrasDia = Math.max(1, Math.round(porDiaAt * 0.3 - r.extras / Math.max(1, I.dp))), feitoK = 'vm-meu-' + hoje();
   let F = {}; try{ F = JSON.parse(localStorage.getItem(feitoK) || '{}'); }catch(x){}
-  const tarefas = [['ag', `${Math.round(porDiaAt)} atendimentos na agenda`, brl(porDiaAt * ticket * I.pct / 100, 0) + ' pra você'], ['ex', `Oferecer ${sugExtras()} a ${extrasDia} cliente${extrasDia > 1 ? 's' : ''}`, '+ ' + brl(extrasDia * 20 * I.pct / 100, 0) + ' pra você'], ['pr', `Vender 1 ${PRODUTO_DICA[0]}`, '+ ' + brl(PRODUTO_DICA[1] * pctProd(Number(r.fat_produtos || 0) + PRODUTO_DICA[1]) / 100, 0) + ' pra você'], ['cl', 'Oferecer o VM Club a 2 clientes avulsos', '+ Club']];
-  const selos = []; if((retFech(r) || 0) >= 75) selos.push(['up', 'Rei do retorno']); if(r.club_vendas >= 3) selos.push(['mid', `${r.club_vendas} vendas do Club`]); if(I.nota >= 8) selos.push(['up', `Nota Bold ${fmtNota(I.nota)}`]);
+  const tarefas = [['ag', `${Math.round(porDiaAt)} atendimentos na agenda`, brl(porDiaAt * ticket * I.pct / 100, 0) + ' pra você'], ['ex', `Oferecer ${sugExtras()} a ${extrasDia} cliente${extrasDia > 1 ? 's' : ''}`, '+ ' + brl(extrasDia * 20 * I.pct / 100, 0) + ' pra você'], ['pr', `Vender 1 ${PRODUTO_DICA[0]}`, '+ ' + brl(PRODUTO_DICA[1] * pctProd(Number(r.fat_produtos || 0) + PRODUTO_DICA[1]) / 100, 0) + ' pra você'], ...(CLUB_BARB ? [['cl', 'Oferecer o VM Club a 2 clientes avulsos', '+ Club']] : [])];
+  const selos = []; if((retFech(r) || 0) >= 75) selos.push(['up', 'Rei do retorno']); if(CLUB_BARB && r.club_vendas >= 3) selos.push(['mid', `${r.club_vendas} vendas do Club`]); if(I.nota >= 8) selos.push(['up', `Nota Bold ${fmtNota(I.nota)}`]);
   return `<div class="hd"><div><p class="eyebrow">${esc(nomeMes(mes, 1))}${agora ? ` · dia ${I.dp} de ${DIAS_TRAB_MES}` : ' · mês fechado'}</p><h1>Olá, <em>${esc(nomeTela(nome))}</em></h1></div></div>
   <div class="pf-meuabas">${[['mes', 'Meu mês'], ['plano', 'Plano da comissão'], ['ff', 'Fortes e fracos']].map(([k, t]) => `<button type="button" class="btn ${meuAba === k ? 'pr' : 'g'}" data-meuaba="${k}" aria-pressed="${meuAba === k}">${t}</button>`).join('')}</div>
   <div class="pf-meu">${chipNivel(I.nivel, I.pct)}</div>
@@ -6437,14 +6458,15 @@ async function pdfResumoBarb(nome, C = {}){
     doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${nomeMes(mes, 1)}${C.data ? ' · conversa de ' + fmtData(C.data) : ''}`, M + nw + 4, y + 0.4); y += 10; }
   // 1. onde você está
   tit('ONDE VOCÊ ESTÁ');
-  { const pc = pctMeta(I.comissao, MC.meta), nt = I.comissao / (MC.meta * fe) * 10, cor = nt >= 9.5 ? COR.up : nt >= 8 ? COR.mid : COR.down, fecha = pctMeta(I.comissao / fe, MC.meta); y += 3;
-    doc.setFont('X', 'bold'); doc.setFontSize(24); doc.setTextColor(...cor); doc.text(`${pc}%`, M, y + 2); const lw = doc.getTextWidth(`${pc}%`) + 4; doc.setFontSize(11.5); doc.setTextColor(10, 10, 10); doc.text(I.comissao >= MC.meta ? 'Meta de comissão batida' : 'da sua meta de comissão já foi', M + lw, y - 2.4);
-    doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(90, 90, 90); doc.text(`${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}${I.comissao >= MC.meta ? '' : ` · faltam ${brl(MC.falta, 0)}`}`, M + lw, y + 2);
-    if(fe < 1 && I.comissao < MC.meta){ doc.setFont('X', 'bold'); doc.setTextColor(...cor); doc.text(nt >= 10 ? 'No ritmo, vai bater' : nt >= 9.5 ? 'Quase lá, falta pouco' : 'Precisa acelerar', W - M, y - 2.4, { align: 'right' }); doc.setFont('X', 'normal'); doc.setTextColor(90, 90, 90); doc.text(`no ritmo de hoje fecha em ${fecha}%`, W - M, y + 2, { align: 'right' }); }
-    barra(y + 5, 4, pc, cor, fe < 1 ? fe : null); y += 15; }
+  { const G = metaGeralBarb(I, T, true), cf = f => f[0] === 'RUIM' ? COR.down : f[0] === 'REGULAR' ? COR.mid : COR.up, cor = cf(G.fx), pc = pctMeta(G.pc, 100); y += 3;
+    doc.setFont('X', 'bold'); doc.setFontSize(24); doc.setTextColor(...cor); doc.text(`${pc}%`, M, y + 2); const lw = doc.getTextWidth(`${pc}%`) + 4; doc.setFontSize(11.5); doc.setTextColor(10, 10, 10); doc.text(G.bateu ? 'Meta geral: tudo batido' : 'da sua meta geral', M + lw, y - 2.4);
+    doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(90, 90, 90); doc.text('média de todas as suas metas', M + lw, y + 2);
+    if(G.aberto && !G.bateu){ doc.setFont('X', 'bold'); doc.setTextColor(...cor); doc.text(G.pj >= 99.5 ? 'No ritmo, vai bater' : G.pj >= 95 ? 'Quase lá, falta pouco' : 'Precisa acelerar', W - M, y - 2.4, { align: 'right' }); doc.setFont('X', 'normal'); doc.setTextColor(90, 90, 90); doc.text(`no ritmo de hoje fecha em ${pctMeta(G.pj, 100)}%`, W - M, y + 2, { align: 'right' }); }
+    barra(y + 5, 4, G.pc, cor, G.esp ? G.esp / 100 : null); y += 13.5;
+    const cw = CW / G.L.length; G.L.forEach((x, i) => { const cx = M + cw * i + cw / 2; doc.setFont('X', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...cf(x.fx)); doc.text(pctMeta(x.p, 100) + '%', cx, y + 1, { align: 'center' }); doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(x.t, cx, y + 4.8, { align: 'center' }); }); y += 11; }
   { const fC = espDe(mes), pcC = I.comissao / (MC.meta || 1) * 100, gs = [[notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 34, true, T.ex], [pcC / fC / 10, 'Sua comissão', 46, true, null], [notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 34, true, T.pr]];
     gs.forEach(([v, rot, gw, mt, g], k) => { const w = CW / 3, cx = M + k * w + w / 2, top = y + (46 - gw) * 0.83; doc.addImage(relogioPNG(v, rot, mt), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
-      doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(g ? (g.mq ? [`${fmtNum(g.q)} de ${fmtNum(Math.round(g.mq))}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${fmtNum(Math.round(g.mq * g.fe))}`] : [])] : g.v && g.m ? [`${brl(g.v, 0)} de ${brl(g.m, 0)}`, ...(fe < 1 ? ['meta até hoje'] : [])] : ['sem dados']) : [`${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}`, ...(MC.agora ? [`esperado hoje ${brl(MC.esp, 0)}`] : [])], cx, y + 46 * 300 / 360 + 4, { align: 'center' }); });
+      doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(g ? (g.mq ? [`${fmtNum(g.q)} de ${fmtNum(Math.round(g.mq))}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${fmtNum(Math.round(g.mq * g.fe))}`] : [])] : g.v && g.m ? [`${brl(g.v, 0)} de ${brl(g.m, 0)}`, ...(g.fe < 1 ? [`esperado hoje ${brl(g.m * g.fe, 0)}`] : [])] : ['sem dados']) : [`${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}`, ...(MC.agora ? [`esperado hoje ${brl(MC.esp, 0)}`] : [])], cx, y + 46 * 300 / 360 + 4, { align: 'center' }); });
     y += 46 * 300 / 360 + 16; }
   { const rv = retFech(I.r); if(rv !== null) linha('Taxa de retorno' + retMesTxt(I.r), `${fmtNum(rv, 0)}% · ${faixaRet(rv)[0]} · meta ${RET_META}%`, COR[faixaRet(rv)[1]]); }
   linha('Nível no plano de carreira', `${I.nivel.nome} · ${I.pct}%`);
@@ -6454,15 +6476,15 @@ async function pdfResumoBarb(nome, C = {}){
     doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(90, 90, 90); doc.text(`${x.atual} · meta ${x.meta} · ${x.falta}`, M, y + 4.8);
     if(tem){ doc.setFont('X', 'bold'); doc.setTextColor(10, 10, 10); doc.text(pmTxt(x), W - M, y + 4.8, { align: 'right' }); }
     barra(y + 7, 2, tem ? x.pm : x.nota * 10, cor, tem && !x.fixo && fe < 1 ? fe : null); y += 15; } };
-  tit('O QUE ESTÁ BOM'); if(bons.length) lista(bons); else caixa('VAMOS CONSTRUIR', COR.up, 'Neste mês nenhum indicador chegou em BOM. Com as ações combinadas, o primeiro vem rápido.');
-  tit('O QUE PRECISA MELHORAR'); if(ruins.length) lista(ruins); else caixa('PARABÉNS', COR.up, 'Todos os seus indicadores estão bons. O próximo passo é subir de nível.');
+  cabe(34); tit('O QUE ESTÁ BOM'); if(bons.length) lista(bons); else caixa('VAMOS CONSTRUIR', COR.up, 'Neste mês nenhum indicador chegou em BOM. Com as ações combinadas, o primeiro vem rápido.');
+  cabe(34); tit('O QUE PRECISA MELHORAR'); if(ruins.length) lista(ruins); else caixa('PARABÉNS', COR.up, 'Todos os seus indicadores estão bons. O próximo passo é subir de nível.');
   if(!C.bons && F && F.fraco) caixa('COMO MELHORAR', [232, 185, 0], semMsg(F.fraco.acao) || `Ofereça ${sugExtras()} a quem está na cadeira.`);
   if(C.conversa){ tit('NOSSA CONVERSA'); doc.setFontSize(10.5); for(const l of C.conversa.split('\n').flatMap(p => doc.splitTextToSize(p || ' ', CW))){ cabe(6); doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(l, M, y); y += 5; } y += 3; }
   // 3. meta combinada: meta, quanto já fez e quanto por cento já bateu (pedido 28/12)
   { const N0 = v => fmtNum(Math.round(v)), un = (v, s, p) => `${N0(v)} ${Math.round(v) === 1 ? s : p}`, L3 = [['Comissão', brl(MC.meta, 0), brl(I.comissao, 0), I.comissao / (MC.meta || 1) * 100, I.comissao / ((MC.meta || 1) * fe)]];
-    if(T.ex.mq) L3.push(['Serviços extras', un(T.ex.mq, 'extra', 'extras'), N0(T.ex.q), T.ex.pct, T.ex.nq / 100]);
-    if(T.pr.mq) L3.push(['Produtos', un(T.pr.mq, 'produto', 'produtos'), N0(T.pr.q), T.pr.pct, T.pr.nq / 100]);
-    else if(T.pr.v && T.pr.m) L3.push([MC.pr ? `Produtos (combinado: ${N0(MC.pr)})` : 'Produtos', brl(T.pr.m / fe, 0), brl(T.pr.v, 0), T.pr.v / (T.pr.m / fe) * 100, T.pr.v / T.pr.m]);
+    if(T.ex.mq) L3.push(['Serviços extras', un(T.ex.mq, 'extra', 'extras'), N0(T.ex.q), T.ex.q / T.ex.mq * 100, T.ex.nq / 100]);
+    if(T.pr.mq) L3.push(['Produtos', un(T.pr.mq, 'produto', 'produtos'), N0(T.pr.q), T.pr.q / T.pr.mq * 100, T.pr.nq / 100]);
+    else if(T.pr.v && T.pr.m) L3.push([MC.pr ? `Produtos (combinado: ${N0(MC.pr)})` : 'Produtos', brl(T.pr.m, 0), brl(T.pr.v, 0), T.pr.pct, T.pr.nq / 100]);
     cabe(28 + L3.length * 8); tit(PM && PM.combinada ? 'A META QUE COMBINAMOS' : 'SUA META DO MÊS'); const cx = [M + 92, M + 134, W - M];
     doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(115, 115, 115); ['Meta do mês', mes === anoMes() ? 'Já fez' : 'Fez', 'Já bateu'].forEach((t, i) => doc.text(t, cx[i], y, { align: 'right' })); y += 6;
     for(const [t, m, f, pc, rt] of L3){ doc.setFontSize(10.5); doc.setFont('X', 'normal'); doc.setTextColor(38, 38, 38); doc.text(t, M, y); doc.text(m, cx[0], y, { align: 'right' }); doc.text(f, cx[1], y, { align: 'right' }); doc.setFont('X', 'bold'); doc.setTextColor(...(rt >= .95 ? COR.up : rt >= .8 ? COR.mid : COR.down)); doc.text(pctMeta(pc, 100) + '%', cx[2], y, { align: 'right' }); doc.setDrawColor(235, 235, 235); doc.line(M, y + 2.5, W - M, y + 2.5); y += 7.5; }
@@ -6474,8 +6496,8 @@ async function pdfResumoBarb(nome, C = {}){
     if(PX && PX.prox) caixa('PRÓXIMO NÍVEL', NIVEL_COR[PX.prox.n.k] || COR.up, `No ${PX.prox.n.nome} sua comissão vai para ${PX.prox.pct}%, cerca de ${brl(PX.prox.com, 0)} por mês, a partir do mês seguinte ao que você bater.${PX.prox.atDia ? ` Dá para chegar com uns ${fmtNum(PX.prox.atDia, 1)} atendimento a mais por dia, além da meta.` : ''}`); }
   // 4. combinados
   tit(C.bons ? 'O QUE VOCÊ VAI FAZER PARA MELHORAR' : 'O QUE COMBINAMOS');
-  const base = (C.acoes && C.acoes.length ? C.acoes : pt.acoes).map(semMsg).filter(Boolean), extra = [`Oferecer ${sugExtras()} a pelo menos 2 clientes por dia.`, `Finalizar com a ${PRODUTO_DICA[0]} e mostrar como usar em casa: 1 venda por dia.`, 'Oferecer o VM Club a quem vem toda semana ou a cada 15 dias.'];
-  const acs = C.bons ? C.acoes : [...base, ...extra].filter((v, i, l) => l.indexOf(v) === i).slice(0, 3).concat(C.acaoDele ? [C.acaoDele] : []);
+  const base = (C.acoes && C.acoes.length ? C.acoes : pt.acoes).map(semMsg).filter(Boolean), extra = [`Oferecer ${sugExtras()} a pelo menos 2 clientes por dia.`, `Finalizar com a ${PRODUTO_DICA[0]} e mostrar como usar em casa: 1 venda por dia.`, CLUB_BARB ? 'Oferecer o VM Club a quem vem toda semana ou a cada 15 dias.' : 'Perguntar no começo como o cliente gosta e caprichar no acabamento.'];
+  const acs = C.bons ? semClub(C.acoes) : [...semClub(base), ...extra].filter((v, i, l) => l.indexOf(v) === i).slice(0, 3).concat(C.acaoDele ? [C.acaoDele] : []);
   acs.forEach((a, i) => { doc.setFontSize(10.5); const ls = doc.splitTextToSize(a, CW - 8); cabe(ls.length * 5 + 3); doc.setDrawColor(...COR.up); doc.setLineWidth(0.4); doc.rect(M, y - 3.6, 4, 4); doc.setLineWidth(0.2); doc.setFont('X', 'normal'); doc.setTextColor(38, 38, 38); doc.text(ls, M + 7, y); y += ls.length * 5 + 2.5; });
   if(C.prox) { y += 2; linha('Próxima conversa', fmtData(C.prox) + (C.hora ? ' às ' + C.hora : '')); }
   y += 4; caixa('', [10, 10, 10], 'Acompanhe tudo no app, em Meu desempenho. Qualquer dúvida, me chama.');
@@ -6503,9 +6525,9 @@ function reuIndic(I, nome, P){
   const L = [];
   for(const [k, t, g, un1] of [['extras', 'Serviços extras', T.ex, 'extras'], ['prod', 'Produtos vendidos', T.pr, 'produtos']]){
     const v = valorInd(I.r, k), soValor = k === 'prod' && v === null && Number(I.r.fat_produtos) > 0; if((v === null && !soValor) || g.pct === null) continue;
-    const pm = g.mq ? g.pct : g.m ? g.v / (g.m / espDe(P.mes)) * 100 : null; // quanto da meta do mês inteiro já foi
+    const pm = g.mq ? g.q / g.mq * 100 : g.pct; // quanto da meta do mês inteiro já foi
     // quantidade não importada (Rel. 13): usa o valor vendido, como o velocímetro, em vez de sumir com o indicador (28/12)
-    if(soValor){ L.push({ k, t, nota: Math.round(notaPct(g.pct) * 10) / 10, atual: brl(g.v, 0), meta: brl(g.m, 0) + (espDe(P.mes) < 1 ? ' até hoje' : ' no mês'), falta: g.v >= g.m ? 'meta batida' : `faltam ${brl(g.m - g.v, 0)}`, cmp: '', pm, demeta: true }); continue; }
+    if(soValor){ L.push({ k, t, nota: Math.round(notaPct(g.nq) * 10) / 10, atual: brl(g.v, 0), meta: brl(g.m * g.fe, 0) + (g.fe < 1 ? ' até hoje' : ' no mês'), falta: g.v >= g.m * g.fe ? 'meta batida' : `faltam ${brl(g.m * g.fe - g.v, 0)}`, cmp: '', pm, demeta: true }); continue; }
     const nota = notaPct(g.nq ?? g.pct), esp = g.mq ? g.mq * (g.fe || 1) : null, fl = esp === null ? 0 : Math.ceil(esp - g.q - 1e-9);
     L.push({ k, t, nota: Math.round(nota * 10) / 10, atual: g.mq ? `${fmtNum(g.q)} ${un1}` : `${fmtNum(v, d(k))} a cada 100`, meta: esp === null ? (k === 'prod' ? '5 a cada 100' : '30 a cada 100') : fmtNum(Math.round(esp)) + (g.fe < 1 ? ' até hoje' : ' no mês'), falta: fl <= 0 ? 'meta batida' : Math.round(g.q) >= Math.round(g.nq < 100 && g.m ? g.mq * (espDe(P.mes)) : 0) && fl <= 1 ? 'quase batida' : `faltam ${fl}`, cmp: cmp(k, v), pm, demeta: true });
   }
@@ -6535,6 +6557,7 @@ function abreReuniao(nome, mes = periodoPerf().mes){
   const salva = reuLinha(nome, anoMes()).find(x => x.data === hoje());
   reu = { nome, mes, r: salva ? JSON.parse(JSON.stringify(salva)) : null, est: '' };
   if(!reu.r){ const s = reuDados().sug, prox = addDias(hoje(), 14); reu.r = { data: hoje(), ref: mes, conversa: '', priv: '', acoes: s.filter(x => x.ruim).concat(s.filter(x => !x.ruim)).slice(0, 3).map(x => ({ t: x.t })), prox: new Date(prox + 'T12:00').getDay() === 0 ? addDias(prox, 1) : prox, hora: '09:00', agenda: true }; }
+  if(reu.r.acoes) reu.r.acoes = semClub(reu.r.acoes);
   let el = $('#reuBox'); if(!el){ el = document.createElement('div'); el.id = 'reuBox'; el.className = 'reu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Painel da reunião'); document.body.appendChild(el); document.documentElement.classList.add('reu-on');
     try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }catch(x){} }
   desenhaReu(true);
@@ -6639,7 +6662,7 @@ function showHTML(){
       ${top ? `<div class="pf-sh-box pf-sh-up"><small>Destaque</small><b>${esc(top.n)}</b><span>${Math.round(top.fat / (top.metaFat || 1) * 100)}% da meta</span></div>` : ''}`;
   } else {
     const I = Is[i - 1], pt = pautaReuniao(I), pr = I.metaFat ? Math.round(I.fat / I.metaFat * 100) : 0;
-    const mini = ['extras', 'prod', 'club', 'retorno'].map(k => { const x = INDIC.find(z => z.k === k), a = avaliaInd(x, I.r); return `<div class="pf-sh-mi pf-sh-${a.c || 'x'}"><b>${a.v === null ? '–' : fmtNum(a.v, x.dec) + (x.suf || '')}</b><span>${esc({ extras: 'extras a cada 100', prod: 'produtos a cada 100', club: 'vendas VM Club', faltas: 'faltas', retorno: 'taxa de retorno' + (I.r._retMensal ? ' (mês)' : '') }[k])}</span><small>meta ${x.inv ? 'até ' : ''}${fmtNum(a.meta, a.meta < 10 && x.ritmo ? 1 : 0)}${x.suf || ''}</small></div>`; }).join('');
+    const mini = ['extras', 'prod', ...(CLUB_BARB ? ['club'] : []), 'retorno'].map(k => { const x = INDIC.find(z => z.k === k), a = avaliaInd(x, I.r); return `<div class="pf-sh-mi pf-sh-${a.c || 'x'}"><b>${a.v === null ? '–' : fmtNum(a.v, x.dec) + (x.suf || '')}</b><span>${esc({ extras: 'extras a cada 100', prod: 'produtos a cada 100', club: 'vendas VM Club', faltas: 'faltas', retorno: 'taxa de retorno' + (I.r._retMensal ? ' (mês)' : '') }[k])}</span><small>meta ${x.inv ? 'até ' : ''}${fmtNum(a.meta, a.meta < 10 && x.ritmo ? 1 : 0)}${x.suf || ''}</small></div>`; }).join('');
     body = `<div class="pf-sh-nome"><h2 class="pf-sh-h">${esc(I.n)}</h2>${chipNivel(I.nivel, I.pct)}</div>
       <p class="pf-sh-big"><b>${brl(I.fat, 0)}</b> de ${brl(I.metaFat, 0)} · <b>${pr}%</b></p><div class="pf-barra pf-sh-bar"><i class="${pr >= 100 ? '' : pr >= 80 ? 'mid' : 'down'}" style="width:${Math.min(100, pr)}%"></i></div>
       <p class="pf-sh-sub">${varTxt(I.fat, I.fatAnt)} sobre ${P.mensal ? 'o mês anterior' : 'a semana anterior'} · ${I.r.atendimentos} atendimentos</p>
