@@ -4773,18 +4773,13 @@ const pctTxt = p => p === null ? 'sem dados' : Math.round(p) + '% da meta';
 // relógio de meta do mês: compara com o esperado até hoje (pedido dele 07/12), não com o mês inteiro
 const espDe = mes => mes === anoMes() ? Math.min(1, Math.max(1, diasPassados(mes)) / DIAS_TRAB_MES) : 1;
 const espTxt = (p, e) => e && e < 100 ? `${Math.round(p)}% da meta · esperado até hoje ${Math.round(e)}% ${seta(p >= e)}` : pctTxt(p);
-// linha única embaixo de cada relógio: "R$ 145 de R$ 600 · esperado hoje R$ 140 ▲"
-function linhaMeta(f, m, fe, fm, un){
-  if(f === null || f === undefined || !m) return 'sem dados'; const e = m * (fe || 1), ok = Number(f) >= e - 1e-9;
-  return `${fm(f)} de ${fm(m)}${un ? ' ' + un : ''}${fe && fe < 1 ? ` · esperado hoje ${fm(e)}` : ''} ${seta(ok)}`;
-}
 function tresHTML(I, rotMeta, com){
   const T = tresNums(I), nt = g => notaPct(g.nota ?? g.pct), R = v => brl(v, 0), N = v => fmtNum(v, Math.abs(v) < 10 && v % 1 ? 1 : 0);
   if(com){ const mC = I.r && I.r.mes || anoMes(), MC = metaCom(I, mC), pc = I.comissao / (MC.meta || 1) * 100, fC = espDe(mC);
     const q = (g, t) => g.mq ? barraMeta(g.q, g.mq, g.fe, N, t, t) : `<div class="pf-bm"><p class="pf-bm-l">${fmtNum((I.r || {})[t === 'extras' ? 'extras' : 'produtos_qtd'] ?? 0)} ${t}</p></div>`;
-    return metaGeralHTML('Meta geral de comissão', I.comissao, MC.meta, fC, I.resta, mC < anoMes()) + tresGrade([relogio(notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 'p', '', true), q(T.ex, 'extras')], relogio(pc / fC / 10, rotMeta, 'g', linhaMeta(I.comissao, MC.meta, fC, R), true), [relogio(notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 'p', '', true), q(T.pr, 'produtos')]); }
+    return metaGeralHTML('Meta geral de comissão', I.comissao, MC.meta, fC, I.resta, mC < anoMes()) + tresGrade([relogio(notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 'p', '', true), q(T.ex, 'extras')], relogio(pc / fC / 10, rotMeta, 'g', '', true) + barraMeta(I.comissao, MC.meta, fC, R, '', 'com'), [relogio(notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 'p', '', true), q(T.pr, 'produtos')]); }
   const mens = !I.P || I.P.mensal, b = (g, k) => barraMeta(g.v, g.m, g.fe, R, '', k);
-  return metaGeralHTML(mens ? 'Meta geral do mês' : 'Meta geral do período', T.meta.v, T.meta.m, T.meta.fe, I.resta, mens && ((I.P && I.P.mes) || (I.r && I.r.mes) || anoMes()) < anoMes()) + tresGrade([relogio(nt(T.ex), 'Extras', 'p', '', true), b(T.ex, 'ex')], relogio(T.meta.nota / 10, rotMeta || 'Meta do mês', 'g', linhaMeta(T.meta.v, T.meta.m, T.meta.fe, R), true), [relogio(nt(T.pr), 'Produtos', 'p', '', true), b(T.pr, 'pr')]);
+  return metaGeralHTML(mens ? 'Meta geral do mês' : 'Meta geral do período', T.meta.v, T.meta.m, T.meta.fe, I.resta, mens && ((I.P && I.P.mes) || (I.r && I.r.mes) || anoMes()) < anoMes()) + tresGrade([relogio(nt(T.ex), 'Extras', 'p', '', true), b(T.ex, 'ex')], relogio(T.meta.nota / 10, rotMeta || 'Meta do mês', 'g', '', true) + b(T.meta, 'mes'), [relogio(nt(T.pr), 'Produtos', 'p', '', true), b(T.pr, 'pr')]);
 }
 const tresGrade = (ex, meta, pr) => `<div class="pf-tres"><div>${ex.join('')}</div><div class="pf-tres-m">${meta}</div><div>${pr.join('')}</div></div>`;
 // todos os outros indicadores, com nota 0 a 10, do pior para o melhor (para a reunião)
