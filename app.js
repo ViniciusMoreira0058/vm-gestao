@@ -4608,26 +4608,70 @@ function quedaDe(I){
 }
 
 // ---- Relógios (velocímetro com ponteiro animado), nota de 0 a 10 ----
-// relógio de tracinhos: acende do vermelho ao verde até a nota (modelo pedido 03/12)
+// modelo painel de carro, 240 graus, com ponteiro inteiro (escolhido por ele 28/12)
 const G_STOPS = [[0, [229, 83, 75]], [0.35, [240, 138, 60]], [0.6, [235, 201, 74]], [0.8, [139, 195, 74]], [1, [17, 167, 101]]];
 function corPos(t){ t = Math.max(0, Math.min(1, t)); let k = 1; while(k < G_STOPS.length - 1 && t > G_STOPS[k][0]) k++; const [t0, c0] = G_STOPS[k - 1], [t1, c1] = G_STOPS[k], f = (t - t0) / (t1 - t0 || 1); return 'rgb(' + c0.map((v, i) => Math.round(v + (c1[i] - v) * f)).join(',') + ')'; }
-const faixaNota = n => n < 6 ? ['RUIM', '#D9473F'] : n < 7.5 ? ['MÉDIO', '#E07B24'] : n < 9 ? ['BOM', '#5E9E2F'] : ['ÓTIMO', '#0E8A53'];
+// cada faixa: [nome, cor do texto, cor da barra]
+const faixaNota = n => n < 6 ? ['RUIM', '#CF3B33', '#E5534B'] : n < 7.5 ? ['MÉDIO', '#B26A00', '#F0B429'] : n < 9 ? ['BOM', '#4F8A25', '#7DB83F'] : ['ÓTIMO', '#0E8A53', '#11A765'];
 // relógio de META (pedido 07/12): ÓTIMO só batendo a meta; 95-99% BOM; 80-94% REGULAR; abaixo de 80% RUIM. Nota e cor concordam com "batemos a meta?"
-const faixaMeta = n => n >= 10 ? ['ÓTIMO', '#0E8A53'] : n >= 9.5 ? ['BOM', '#5E9E2F'] : n >= 8 ? ['REGULAR', '#E07B24'] : ['RUIM', '#D9473F'];
+const faixaMeta = n => n >= 10 ? ['ÓTIMO', '#0E8A53', '#11A765'] : n >= 9.5 ? ['BOM', '#4F8A25', '#7DB83F'] : n >= 8 ? ['REGULAR', '#B26A00', '#F0B429'] : ['RUIM', '#CF3B33', '#E5534B'];
+const notaVis = n => n >= 10 ? 10 : Math.min(9.9, n); // 9,97 não vira "10,0" sem ser ÓTIMO
+const RL_GRAU = v => -120 + v * 24, rlPt = (r, v) => { const a = (RL_GRAU(v) - 90) * Math.PI / 180; return (60 + r * Math.cos(a)).toFixed(2) + ' ' + (60 + r * Math.sin(a)).toFixed(2); };
+const rlArco = (r, a, b) => `M${rlPt(r, a)}A${r} ${r} 0 ${b - a > 7.5 ? 1 : 0} 1 ${rlPt(r, b)}`;
+const RL_TRILHO = rlArco(50, 0, 10), RL_PONT = 'M59.2 22.5 Q60 21.3 60.8 22.5 L63 61 L57 61Z', rlPonta = (v, c) => { const [x, y] = rlPt(50, v).split(' '); return `<circle cx="${x}" cy="${y}" r="4.5" fill="${c}"/>`; };
+const RL_CORES = rlPonta(0, corPos(0)) + rlPonta(10, corPos(1)) + Array.from({ length: 80 }, (_, k) => `<path d="${rlArco(50, k / 8, Math.min(10, (k + 1.3) / 8))}" stroke="${corPos((k + .5) / 80)}"/>`).join('');
+const RL_RISCOS = Array.from({ length: 11 }, (_, k) => `<path d="M${rlPt(43.5, k)}L${rlPt(k % 5 ? 41.6 : 39.8, k)}"/>`).join('');
+let rlId = 0;
 function relogio(v, rot, tam, sub, meta){
-  const n = Math.max(0, Math.min(10, Number(v) || 0)), N = 60, D = 0.3 + 1.3 * n / 10, cls = 'pf-g' + (tam ? ' pf-g-' + tam : ''), [fx, fc] = meta ? faixaMeta(Number(v) || 0) : faixaNota(n);
-  let tk = '', acc = '';
-  for(let i = 0; i < N; i++){
-    const t = i / (N - 1), r = (180 + t * 180) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
-    const d = `x1="${(60 + 37 * c).toFixed(2)}" y1="${(56 + 37 * s).toFixed(2)}" x2="${(60 + 50 * c).toFixed(2)}" y2="${(56 + 50 * s).toFixed(2)}"`;
-    tk += `<line ${d}/>`;
-    if(t * 10 <= n + 0.001) acc += `<line ${d} stroke="${corPos(t)}" style="--d:${(n ? D * t * 10 / n : 0).toFixed(3)}s"/>`;
-  }
-  const ang = -90 + n * 18, cp = meta ? fc : corPos(n / 10);
-  return `<div class="${cls}" role="img" aria-label="${esc(rot)}: ${fmtNota(n)} de 10, ${fx.toLowerCase()}"><svg viewBox="0 0 120 64"><g class="pf-tk0">${tk}</g><g class="pf-tk">${acc}</g>`
-    + `<text x="29" y="59" class="pf-gn">0</text><text x="60" y="26" class="pf-gn">5</text><text x="91" y="59" class="pf-gn">10</text>`
-    + `<g class="pf-ag" style="--a:${ang}deg;--t:${D.toFixed(2)}s"><path d="M57.6 56 L60 9 L62.4 56 Z" fill="${cp}"/></g><circle cx="60" cy="56" r="4.6" fill="${cp}"/></svg>`
-    + `<b class="pf-g-v" style="color:${fc}">${fmtNota(n)}</b><em class="pf-g-f" style="color:${fc}">${fx}</em><span>${esc(rot)}</span>${sub ? `<small class="pf-g-s">${sub}</small>` : ''}</div>`;
+  const n = Math.max(0, Math.min(10, Number(v) || 0)), id = 'rl' + (++rlId), [fx, fc, fb] = meta ? faixaMeta(Number(v) || 0) : faixaNota(n), pont = c => `<path class="${c}" d="${RL_PONT}" transform="rotate(${RL_GRAU(n).toFixed(1)} 60 60)"${c === 'pf-ag' ? '' : ' opacity="0"'}/>`;
+  return `<div class="pf-g${tam ? ' pf-g-' + tam : ''}" data-rl="${n}" data-rlk="${esc(rot)}|${tam || ''}|${n.toFixed(2)}" role="img" aria-label="${esc(rot)}: ${fmtNota(notaVis(n))} de 10, ${fx.toLowerCase()}"><svg viewBox="0 2 120 104" aria-hidden="true"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-5" y="-5" width="130" height="130"><path class="pf-rl-m" d="${RL_TRILHO}" pathLength="100" stroke-dasharray="${n * 10} 300"/></mask></defs>`
+    + `<path class="pf-rl-t" d="${RL_TRILHO}"/><path class="pf-rl-p" d="${RL_TRILHO}" stroke="${fb}" opacity="0"/><g mask="url(#${id})" fill="none" stroke-width="9">${RL_CORES}</g><g class="pf-rl-r">${RL_RISCOS}</g><text x="16.7" y="97" class="pf-gn">0</text><text x="103.3" y="97" class="pf-gn">10</text>`
+    + `${pont('pf-r2')}${pont('pf-r1')}${pont('pf-ag')}<circle cx="60" cy="60" r="6.4"/><circle cx="60" cy="60" r="2.6" fill="${fb}"/><text x="60" y="97" class="pf-g-v" fill="${fc}">${fmtNota(notaVis(n))}</text></svg>`
+    + `<em class="pf-g-f" style="color:${fc}">${fx}</em><span>${esc(rot)}</span>${sub ? `<small class="pf-g-s">${sub}</small>` : ''}</div>`;
+}
+// ---- Movimento dos relógios e das barras: um alvo arranca e freia suave, e o ponteiro segue com peso e mola (curva calculada uma vez) ----
+// o HTML já sai no valor final; se o movimento não rodar (ou a pessoa pediu menos movimento), a tela fica certa do mesmo jeito
+const RL_T = 2300, RL_CURVA = (() => { const L = [0], h = 1 / 240; let x = 0, v = 0; for(let i = 1; i <= RL_T / 1000 / h; i++){ const u = Math.min(1, i * h / 1.15), alvo = u * u * u * (u * (u * 6 - 15) + 10); v += (150 * (alvo - x) - 15 * v) * h; x += v * h; L.push(x); } return L; })();
+const RL_PICO = (() => { let m = 0; return RL_CURVA.map(x => m = Math.max(m, Math.min(1, x))); })();
+const rlEm = (L, ms) => { if(ms <= 0) return 0; if(ms >= RL_T) return 1; const k = ms * .24, i = Math.floor(k), b = L[i + 1] ?? 1; return L[i] + (b - L[i]) * (k - i); };
+const rlRuns = new Map(), rlQuando = new Map();
+function rlQuadro(el, ms){
+  const p = rlEm(RL_PICO, ms), q = c => el.querySelector(c);
+  if(el.dataset.bm !== undefined){ q('.pf-bm-f').style.transform = `scaleX(${p})`; q('.pf-bm-n').textContent = Math.round(Number(el.dataset.bm) * p) + '%'; return; }
+  const n = Number(el.dataset.rl), v = n * rlEm(RL_CURVA, ms), a = n * rlEm(RL_CURVA, ms - 28), b = n * rlEm(RL_CURVA, ms - 56), vel = ms >= RL_T ? 0 : Math.min(1, Math.abs(v - b) / 1.1), gira = (c, k) => { const e = q(c); e.setAttribute('transform', `rotate(${RL_GRAU(k)} 60 60)`); return e; };
+  gira('.pf-ag', v); gira('.pf-r1', a).setAttribute('opacity', .28 * vel); gira('.pf-r2', b).setAttribute('opacity', .13 * vel); // rastro só quando está rápido
+  q('.pf-rl-m').setAttribute('stroke-dasharray', `${Math.min(100, v * 10)} 300`); q('.pf-g-v').textContent = fmtNota(notaVis(n * p)); q('.pf-g-f').style.opacity = Math.max(0, Math.min(1, (ms - 900) / 400));
+  const u = (ms - 1150) / 900, pu = q('.pf-rl-p'); pu.setAttribute('opacity', n >= 10 && u > 0 && u < 1 ? .4 * (1 - u) ** 2 : 0); pu.setAttribute('stroke-width', 8 + 11 * Math.max(0, Math.min(1, 1 - (1 - u) ** 3))); // bateu: pulso de luz
+}
+const RL_SEL = '.pf-g[data-rl],[data-bm]', rlCalmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+function rlToca(el, atraso){
+  cancelAnimationFrame(rlRuns.get(el)); const k = el.dataset.rlk, t0 = performance.now() + (atraso || 0); if(k) rlQuando.set(k, t0);
+  rlSegue(el, t0);
+}
+function rlSegue(el, t0){ const f = t => { if(!el.isConnected) return rlRuns.delete(el); rlQuadro(el, t - t0); if(t - t0 < RL_T) rlRuns.set(el, requestAnimationFrame(f)); else rlRuns.delete(el); }; rlRuns.set(el, requestAnimationFrame(f)); }
+const rlAtraso = el => { const c = el.closest('.pf-tres > *'); return c ? [140, 0, 260][[...c.parentNode.children].indexOf(c)] || 0 : 0; };
+if(window.IntersectionObserver && window.MutationObserver){
+  const vis = new IntersectionObserver(l => { for(const e of l) if(e.isIntersecting){ vis.unobserve(e.target); const col = e.target.matches(RL_SEL) ? [e.target] : e.target.querySelectorAll(RL_SEL); col.forEach(x => rlToca(x, rlAtraso(x))); } });
+  new MutationObserver(ms => { if(rlCalmo()) return; const novos = new Set();
+    for(const m of ms) for(const x of m.addedNodes) if(x.nodeType === 1 && x.isConnected){ if(x.matches(RL_SEL)) novos.add(x); x.querySelectorAll(RL_SEL).forEach(e => novos.add(e)); }
+    // a tela redesenhou no meio do movimento: continua de onde estava
+    for(const el of novos){ const t0 = rlQuando.get(el.dataset.rlk), t = performance.now() - t0; if(t0 !== undefined && t < RL_T){ rlQuadro(el, t); rlSegue(el, t0); } else { rlQuadro(el, 0); vis.observe(el.closest('.pf-tres > *') || el); } }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('click', e => { const c = e.target.closest('.pf-tres > *'); if(c && !rlCalmo()) c.querySelectorAll(RL_SEL).forEach(x => rlToca(x, 0)); });
+}
+// barra "quanto da meta já foi": g = { v, m, fe (fração esperada até hoje) }; o risco marca o esperado para hoje
+const pctMeta = (v, m) => v >= m ? Math.floor(v / m * 100 + 1e-9) : Math.min(99, Math.round(v / m * 100));
+function barraMeta(v, m, fe, fm, un, chave){
+  if(v === null || v === undefined || !m) return '<div class="pf-bm"><p class="pf-bm-l">sem dados</p></div>';
+  v = Number(v); const pc = pctMeta(v, m), e = fe && fe < 1 ? fe : 0, [, fc, fb] = faixaMeta(v / m / (fe || 1) * 10);
+  return `<div class="pf-bm" data-bm="${pc}" data-rlk="bm|${esc(chave || '')}|${pc}"><div class="pf-bm-c"><b class="pf-bm-n" style="color:${fc}">${pc}%</b><span>${e ? `esperado hoje: ${Math.round(e * 100)}%` : 'da meta'}</span></div><div class="pf-bm-b"><i style="width:${Math.min(100, v / m * 100).toFixed(2)}%"><s class="pf-bm-f" style="background:${fb}"></s></i>${e ? `<u style="left:${(e * 100).toFixed(2)}%"></u>` : ''}</div><p class="pf-bm-l"><span><b>${fm(v)}</b> de ${fm(un ? Math.round(m) : m)}${un ? ' ' + un : ''}</span><span>${v >= m ? 'meta batida' : 'faltam ' + fm(un ? Math.max(1, Math.round(m) - v) : m - v)}</span></p></div>`;
+}
+// meta geral em cima dos relógios (pedido 28/12): quanto já foi e se ele vai bater no ritmo de hoje (mesma conta da projeção do mês)
+function metaGeralHTML(rot, v, m, fe, resta, fechado){
+  if(!m) return ''; const R = x => brl(x, 0), e = fe && fe < 1, nota = v / m / (fe || 1), bateu = v >= m, vai = nota >= 1, [, fc, fb] = faixaMeta(nota * 10), pj = pctMeta(v / (fe || 1), m);
+  const st = bateu ? 'Meta batida' : e ? (vai ? 'Vai bater' : 'Não vai bater nesse ritmo') : fechado ? 'Não bateu' : 'Ainda não bateu';
+  const tx = e ? `No ritmo de hoje fecha em <b>${pj}%</b> da meta (${R(v / fe)})${!vai && resta ? `. Para bater: <b>${R((m - v) / resta)}</b> por dia` : ''}` : bateu ? `Passou ${R(v - m)} da meta` : `Faltou ${R(m - v)}`;
+  return `<div class="pf-mg"><div class="pf-mg-t"><h3>${esc(rot)}</h3><strong style="background:${bateu || vai ? '#0E8A53' : fc}">${st}</strong><p>${tx}</p></div>${barraMeta(v, m, fe, R, '', rot)}</div>`;
 }
 const AREA_NOME = { retorno: 'Taxa de retorno', extras: 'Extras', prod: 'Produtos', club: 'VM Club', faltas: 'Faltas', aval: 'Avaliações', atend: 'Atendimentos' };
 const notaArea = (x, r) => Math.round(avaliaInd(x, r).ratio * 100) / 10;
@@ -4736,10 +4780,12 @@ function linhaMeta(f, m, fe, fm, un){
 function tresHTML(I, rotMeta, com){
   const T = tresNums(I), nt = g => notaPct(g.nota ?? g.pct), R = v => brl(v, 0), N = v => fmtNum(v, Math.abs(v) < 10 && v % 1 ? 1 : 0);
   if(com){ const mC = I.r && I.r.mes || anoMes(), MC = metaCom(I, mC), pc = I.comissao / (MC.meta || 1) * 100, fC = espDe(mC);
-    const q = (g, t) => g.mq ? linhaMeta(g.q, g.mq, g.fe, N, t) : `${fmtNum((I.r || {})[t === 'extras' ? 'extras' : 'produtos_qtd'] ?? 0)} ${t}`;
-    return `<div class="pf-tres">${relogio(notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 'p', q(T.ex, 'extras'))}${relogio(pc / fC / 10, rotMeta, 'g', linhaMeta(I.comissao, MC.meta, fC, R), true)}${relogio(notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 'p', q(T.pr, 'produtos'))}</div>`; }
-  return `<div class="pf-tres">${relogio(nt(T.ex), 'Extras', 'p', linhaMeta(T.ex.v, T.ex.m, T.ex.fe, R))}${relogio(T.meta.nota / 10, rotMeta || 'Meta do mês', 'g', linhaMeta(T.meta.v, T.meta.m, T.meta.fe, R), true)}${relogio(nt(T.pr), 'Produtos', 'p', linhaMeta(T.pr.v, T.pr.m, T.pr.fe, R))}</div>`;
+    const q = (g, t) => g.mq ? barraMeta(g.q, g.mq, g.fe, N, t, t) : `<div class="pf-bm"><p class="pf-bm-l">${fmtNum((I.r || {})[t === 'extras' ? 'extras' : 'produtos_qtd'] ?? 0)} ${t}</p></div>`;
+    return metaGeralHTML('Meta geral de comissão', I.comissao, MC.meta, fC, I.resta, mC < anoMes()) + tresGrade([relogio(notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 'p', '', true), q(T.ex, 'extras')], relogio(pc / fC / 10, rotMeta, 'g', linhaMeta(I.comissao, MC.meta, fC, R), true), [relogio(notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 'p', '', true), q(T.pr, 'produtos')]); }
+  const mens = !I.P || I.P.mensal, b = (g, k) => barraMeta(g.v, g.m, g.fe, R, '', k);
+  return metaGeralHTML(mens ? 'Meta geral do mês' : 'Meta geral do período', T.meta.v, T.meta.m, T.meta.fe, I.resta, mens && ((I.P && I.P.mes) || (I.r && I.r.mes) || anoMes()) < anoMes()) + tresGrade([relogio(nt(T.ex), 'Extras', 'p', '', true), b(T.ex, 'ex')], relogio(T.meta.nota / 10, rotMeta || 'Meta do mês', 'g', linhaMeta(T.meta.v, T.meta.m, T.meta.fe, R), true), [relogio(nt(T.pr), 'Produtos', 'p', '', true), b(T.pr, 'pr')]);
 }
+const tresGrade = (ex, meta, pr) => `<div class="pf-tres"><div>${ex.join('')}</div><div class="pf-tres-m">${meta}</div><div>${pr.join('')}</div></div>`;
 // todos os outros indicadores, com nota 0 a 10, do pior para o melhor (para a reunião)
 function todosInd(I, nome, P){
   const r = I.r || {}, L = [], n1 = (v, d) => fmtNum(v, d ?? 0);
@@ -6151,12 +6197,14 @@ function pautaReuniao(I){
   return { forte, melhorar, acoes };
 }
 function relogioPNG(v, rot, meta){
-  const c = document.createElement('canvas'); c.width = 360; c.height = 300; const g = c.getContext('2d'), n = Math.max(0, Math.min(10, Number(v) || 0)), cx = 180, cy = 150, N = 60, [fx, fc] = meta ? faixaMeta(Number(v) || 0) : faixaNota(n);
-  g.lineWidth = 5; g.lineCap = 'round';
-  for(let i = 0; i < N; i++){ const t = i / (N - 1), r = Math.PI + t * Math.PI; g.strokeStyle = t * 10 <= n + 0.001 ? corPos(t) : '#E5E5E5'; g.beginPath(); g.moveTo(cx + 105 * Math.cos(r), cy + 105 * Math.sin(r)); g.lineTo(cx + 142 * Math.cos(r), cy + 142 * Math.sin(r)); g.stroke(); }
-  const a = Math.PI + n / 10 * Math.PI, cp = meta ? fc : corPos(n / 10), px = -Math.sin(a), py = Math.cos(a);
-  g.fillStyle = cp; g.beginPath(); g.moveTo(cx + px * 7, cy + py * 7); g.lineTo(cx + Math.cos(a) * 128, cy + Math.sin(a) * 128); g.lineTo(cx - px * 7, cy - py * 7); g.fill(); g.beginPath(); g.arc(cx, cy, 13, 0, 7); g.fill();
-  g.textAlign = 'center'; g.fillStyle = fc; g.font = 'bold 50px sans-serif'; g.fillText(fmtNota(n), cx, 218); g.font = 'bold 22px sans-serif'; g.fillText(fx, cx, 248);
+  const c = document.createElement('canvas'); c.width = 360; c.height = 300; const g = c.getContext('2d'), n = Math.max(0, Math.min(10, Number(v) || 0)), cx = 180, cy = 124, R = 110, N = 80, [fx, fc, fb] = meta ? faixaMeta(Number(v) || 0) : faixaNota(n);
+  const ang = v => (RL_GRAU(v) - 90) * Math.PI / 180, arco = (a, b, cor, cap) => { g.strokeStyle = cor; g.lineCap = cap; g.beginPath(); g.arc(cx, cy, R, ang(a), ang(b)); g.stroke(); };
+  g.lineWidth = 18; arco(0, 10, '#E9E9E9', 'round');
+  if(n > 0){ arco(0, .01, corPos(0), 'round'); arco(n - .01, n, corPos(n / 10), 'round'); for(let i = 0; i < N * n / 10; i++) arco(i * 10 / N, Math.min(n, (i + 1.3) * 10 / N), corPos((i + .5) / N), 'butt'); }
+  g.strokeStyle = '#B5B5B5'; g.lineWidth = 2; for(let k = 0; k <= 10; k++){ const a = ang(k), r = k % 5 ? 89 : 84; g.beginPath(); g.moveTo(cx + 95 * Math.cos(a), cy + 95 * Math.sin(a)); g.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); g.stroke(); }
+  const a = ang(n), px = -Math.sin(a), py = Math.cos(a);
+  g.fillStyle = '#0A0A0A'; g.beginPath(); g.moveTo(cx + px * 7, cy + py * 7); g.lineTo(cx + Math.cos(a) * 82, cy + Math.sin(a) * 82); g.lineTo(cx - px * 7, cy - py * 7); g.fill(); g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill(); g.fillStyle = fb; g.beginPath(); g.arc(cx, cy, 5.5, 0, 7); g.fill();
+  g.textAlign = 'center'; g.fillStyle = fc; g.font = 'bold 44px sans-serif'; g.fillText(fmtNota(notaVis(n)), cx, 212); g.font = 'bold 22px sans-serif'; g.fillText(fx, cx, 246);
   if(rot){ g.font = '600 26px sans-serif'; g.fillStyle = '#404040'; g.fillText(rot, cx, 287); }
   return c.toDataURL('image/png');
 }
@@ -6192,7 +6240,7 @@ async function pdfReuniao(nomes){
     doc.setFillColor(...nc); doc.rect(M, 44, nw, 6, 'F'); doc.setTextColor(255, 255, 255); doc.text(nt, M + 3, 48.2);
     doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${quando} · Nota Bold ${fmtNota(I.nota)} de 10`, M + nw + 4, 48.4);
     const T = tresNums(I), gs = [[T.ex, 'Extras', 34], [T.meta, P.mensal ? 'Meta do mês' : 'Meta do período', 46], [T.pr, 'Produtos', 34]];
-    gs.forEach(([g, rot, gw], k) => { const w = (W - 2 * M) / 3, cx = M + k * w + w / 2, top = 54 + (46 - gw) * 0.83; doc.addImage(relogioPNG(k === 1 ? (g.nota ?? g.pct) / 10 : notaPct(g.nota ?? g.pct), rot, k === 1), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
+    gs.forEach(([g, rot, gw], k) => { const w = (W - 2 * M) / 3, cx = M + k * w + w / 2, top = 54 + (46 - gw) * 0.83; doc.addImage(relogioPNG(k === 1 ? (g.nota ?? g.pct) / 10 : notaPct(g.nota ?? g.pct), rot, true), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
       doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(g.v === null || !g.m ? ['sem dados'] : [`${brl(g.v, 0)} de ${brl(g.m, 0)}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${brl(g.m * g.fe, 0)}`] : [])], cx, 54 + 46 * 300 / 360 + 4, { align: 'center' }); });
     let y = 54 + 46 * 300 / 360 + 10; const linha = (k, v, cor) => { doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(k, M, y); doc.setFont('X', 'bold'); doc.setTextColor(...(cor || COR[''])); doc.text(v, W - M, y, { align: 'right' }); doc.setDrawColor(235, 235, 235); doc.line(M, y + 2.5, W - M, y + 2.5); y += 7.5; };
     const tit = t => { y += 3; doc.setFont('X', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 10, 10); doc.text(t, M, y); y += 7; };
@@ -6317,7 +6365,7 @@ async function pdfReuniaoEtapas(nome){
   // 3
   etapa(3, 'Números do mês', 5, 'Mostrar os relógios e os números juntos. Ele precisa ver onde está e onde deveria estar hoje.', 85);
   { const T = tresNums(I), gs = [[T.ex, 'Extras', 34], [T.meta, 'Meta do mês', 46], [T.pr, 'Produtos', 34]]; cabe(52);
-    gs.forEach(([g, rot, gw], k) => { const w = CW / 3, cx = M + k * w + w / 2, top = y + (46 - gw) * 0.83; doc.addImage(relogioPNG(k === 1 ? (g.nota ?? g.pct) / 10 : notaPct(g.nq ?? g.nota ?? g.pct), rot, k === 1), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
+    gs.forEach(([g, rot, gw], k) => { const w = CW / 3, cx = M + k * w + w / 2, top = y + (46 - gw) * 0.83; doc.addImage(relogioPNG(k === 1 ? (g.nota ?? g.pct) / 10 : notaPct(g.nq ?? g.nota ?? g.pct), rot, true), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
       doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(g.v === null || !g.m ? ['sem dados'] : k === 1 ? [`${brl(g.v, 0)} de ${brl(g.m, 0)}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${brl(g.m * g.fe, 0)}`] : [])] : g.mq ? [`${fmtNum(g.q)} de ${fmtNum(Math.round(g.mq))}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${fmtNum(Math.round(g.mq * g.fe))}`] : [])] : [brl(g.v, 0)], cx, y + 46 * 300 / 360 + 4, { align: 'center' }); });
     y += 46 * 300 / 360 + 16; }
   const fe = MC.agora ? MC.esp / (MC.meta || 1) : 1, cr = v => v >= 100 ? COR.up : v >= 80 ? COR.mid : COR.down, pcC = I.comissao / (MC.esp || 1) * 100, pcF = I.metaFat ? I.fat / (I.metaFat * fe) * 100 : 0;
@@ -6373,7 +6421,7 @@ async function pdfResumoBarb(nome, C = {}){
     doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${nomeMes(mes, 1)}${C.data ? ' · conversa de ' + fmtData(C.data) : ''}`, M + nw + 4, y + 0.4); y += 10; }
   // 1. onde você está
   tit('ONDE VOCÊ ESTÁ');
-  { const fC = espDe(mes), pcC = I.comissao / (MC.meta || 1) * 100, gs = [[notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 34, false, T.ex], [pcC / fC / 10, 'Sua comissão', 46, true, null], [notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 34, false, T.pr]];
+  { const fC = espDe(mes), pcC = I.comissao / (MC.meta || 1) * 100, gs = [[notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 34, true, T.ex], [pcC / fC / 10, 'Sua comissão', 46, true, null], [notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 34, true, T.pr]];
     gs.forEach(([v, rot, gw, mt, g], k) => { const w = CW / 3, cx = M + k * w + w / 2, top = y + (46 - gw) * 0.83; doc.addImage(relogioPNG(v, rot, mt), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
       doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(g ? (g.mq ? [`${fmtNum(g.q)} de ${fmtNum(Math.round(g.mq))}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${fmtNum(Math.round(g.mq * g.fe))}`] : [])] : ['sem meta']) : [`${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}`, ...(MC.agora ? [`esperado hoje ${brl(MC.esp, 0)}`] : [])], cx, y + 46 * 300 / 360 + 4, { align: 'center' }); });
     y += 46 * 300 / 360 + 16; }
