@@ -4669,10 +4669,10 @@ function barraMeta(v, m, fe, fm, un, chave){
 // meta geral em cima dos relógios (pedido 28/12): quanto já foi e se ele vai bater no ritmo de hoje (mesma conta da projeção do mês)
 // casa: a projeção vem pronta (assinaturas entram mais no começo do mês), então o esperado de hoje é o que levaria a projeção até a meta
 function metaGeralHTML(rot, v, m, fe, resta, fechado, pjCasa){
-  if(!m) return ''; if(pjCasa && fe < 1) fe = v ? Math.min(.999, v / pjCasa) : fe; const R = x => brl(x, 0), e = fe && fe < 1, nota = v / m / (fe || 1), bateu = v >= m, vai = nota >= 1, [, fc, fb] = faixaMeta(nota * 10), pj = pctMeta(v / (fe || 1), m);
-  const st = bateu ? 'Meta batida' : e ? (vai ? 'Vai bater' : 'Não vai bater nesse ritmo') : fechado ? 'Não bateu' : 'Ainda não bateu';
+  if(!m) return ''; if(pjCasa && fe < 1) fe = v ? Math.min(.999, v / pjCasa) : fe; const R = x => brl(x, 0), e = fe && fe < 1, nota = v / m / (fe || 1), bateu = v >= m, vai = nota >= 1, quase = !vai && nota >= .95, [, fc, fb] = faixaMeta(nota * 10), pj = pctMeta(v / (fe || 1), m);
+  const st = bateu ? 'Meta batida' : e ? (vai ? 'Vai bater' : quase ? 'Quase lá, falta pouco' : 'Não vai bater nesse ritmo') : fechado ? 'Não bateu' : 'Ainda não bateu';
   const tx = e ? `No ritmo de hoje fecha em <b>${pj}%</b> da meta (${R(v / fe)})${!vai && resta ? (pjCasa ? `. Para bater: <b>${R((m - pjCasa) / resta)} a mais</b> por dia` : `. Para bater: <b>${R((m - v) / resta)}</b> por dia`) : ''}` : bateu ? `Passou ${R(v - m)} da meta` : `Faltou ${R(m - v)}`;
-  return `<div class="pf-mg"><div class="pf-mg-t"><h3>${esc(rot)}</h3><strong style="background:${bateu || vai ? '#0E8A53' : fc}">${st}</strong><p>${tx}</p></div>${barraMeta(v, m, fe, R, '', rot)}</div>`;
+  return `<div class="pf-mg"><div class="pf-mg-t"><h3>${esc(rot)}</h3><strong style="background:${bateu || vai ? '#0E8A53' : quase ? '#B26A00' : fc}">${st}</strong><p>${tx}</p></div>${barraMeta(v, m, fe, R, '', rot)}</div>`;
 }
 const AREA_NOME = { retorno: 'Taxa de retorno', extras: 'Extras', prod: 'Produtos', club: 'VM Club', faltas: 'Faltas', aval: 'Avaliações', atend: 'Atendimentos' };
 const notaArea = (x, r) => Math.round(avaliaInd(x, r).ratio * 100) / 10;
