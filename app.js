@@ -3326,11 +3326,12 @@ function blocoBaixar(){
 }
 // ---- leitura e reconhecimento dos arquivos ----
 let bm = { mes: '', modo: 'mes', dia: '', arqs: {}, rank: '', r13: '', prev: null, erro: '', salvando: false };
-const BM_NOME = { rel20: 'Faturamento (Rel. 20)', rel02: 'Serviços (Rel. 02)', rel13: 'Comissão de produtos (Rel. 13)', rel24: 'Ticket médio (Rel. 24)', rel03: 'Agendamentos (Rel. 03)', rel06: 'Avaliações (Rel. 06)', rel30: 'Vendas por origem (Rel. 30)', rel17: 'Novos clientes (Rel. 17)', clientes: 'Clientes', pump: 'Taxa de retorno (PUMP)', hist: 'Histórico de agenda do robô' };
+const BM_NOME = { rel20: 'Faturamento (Rel. 20)', rel02: 'Serviços (Rel. 02)', rel13: 'Comissão de produtos (Rel. 13)', rel24: 'Ticket médio (Rel. 24)', pote: 'Pote das assinaturas', rel03: 'Agendamentos (Rel. 03)', rel06: 'Avaliações (Rel. 06)', rel30: 'Vendas por origem (Rel. 30)', rel17: 'Novos clientes (Rel. 17)', clientes: 'Clientes', pump: 'Taxa de retorno (PUMP)', hist: 'Histórico de agenda do robô' };
 function tipoBM(cabs){
   const t = h => cabs.includes(h), tem = f => cabs.some(f);
   if(tem(h => h.includes('taxa de retorno'))) return 'pump';
   if(tem(h => h.includes('ticket medio assinatura'))) return 'rel24';
+  if(tem(h => h.includes('base do pote'))) return 'pote';
   if(t('status do cliente') && t('origem agendamento')) return 'rel03';
   if(tem(h => h.startsWith('quem indicou'))) return 'rel30';
   if(tem(h => h.includes('comanda')) && t('tipo') && tem(h => h.includes('valor'))) return 'rel20';
@@ -3368,6 +3369,7 @@ async function bmArquivos(files){
   const u = impUlt(), velhas = [];
   for(const k of Object.keys(bm.arqs)){ const a = bm.arqs[k], mk = bmMarcaK(k), sf = u[mk + '@f']; if(!sf || !a.lm) continue;
     if(PERF_K.includes(k) && u[mk + '@m'] && u[mk + '@m'] !== bm.mes) continue;
+    if(a.lm === sf && PERF_K.includes(k)) continue; // a mesma planilha de novo só refaz a conta do Bold Performance
     if(a.lm <= sf){ velhas.push({ n: a.nome, k, rep: a.lm === sf }); delete bm.arqs[k]; } }
   // período errado: confere as datas dos relatórios que têm data
   const per = [], A2 = bm.arqs, hj = hoje();
@@ -3494,9 +3496,19 @@ async function bmCalcular(){
   else if(bm.r13.trim()) Object.assign(r13, bmLerR13(bm.r13));
   if(!A.rel13 && bm.r13.trim() && !Object.keys(r13).length) avisos.push('Não consegui ler o texto do Rel. 13. Copie a tabela inteira de Resultados (do ID até a última comissão) e cole de novo.');
   // Rel.24
-  const r24 = {};
-  if(A.rel24){ const l0 = A.rel24.linhas[0], cP = Object.keys(l0)[0], cTA = bmCol(l0, h => h.includes('ticket medio assinatura')), cVA = bmCol(l0, h => h.includes('valor em assinatura'));
-    for(const l of A.rel24.linhas){ const b = bmBarb(l[cP]); if(!b || /^total/i.test(String(l[cP]))) continue; r24[b] = { tma: bmN(l[cTA]), va: bmN(l[cVA]) }; } }
+  const r24 = {}, r13Ruim = new Set();
+  if(A.rel24){ const l0 = A.rel24.linhas[0], cP = Object.keys(l0)[0], cTA = bmCol(l0, h => h.includes('ticket medio assinatura')), cVA = bmCol(l0, h => h.includes('valor em assinatura')), cPr = bmCol(l0, h => h === 'faturamento produto');
+    for(const l of A.rel24.linhas){ const b = bmBarb(l[cP]); if(!b || /^total/i.test(String(l[cP]))) continue; r24[b] = { tma: bmN(l[cTA]), va: bmN(l[cVA]), prod: cPr ? bmN(l[cPr]) : null }; } }
+  // receita das assinaturas do mês: Rel. 20; sem ele, a base do relatório do pote; sem os dois, o próprio Rel. 24 (o pote é 37% da receita, conferido mês a mês em 2026).
+  // Sem isso o pote ia a zero e o faturamento do barbeiro caía pela metade (28/12)
+  const POTE_PCT = 0.37;
+  if(!assinRS && A.pote){ const l0 = A.pote.linhas[0], cU = bmCol(l0, h => h === 'unidade'), cB = bmCol(l0, h => h.includes('base do pote')); for(const l of A.pote.linhas) if(!/^total/i.test(String(l[cU] || '').trim())) assinRS += bmN(l[cB]); }
+  if(!assinRS) assinRS = Math.max(0, ...Object.values(r24).map(x => x.va || 0)) / POTE_PCT;
+  // produtos: o texto colado do Rel. 13 só vale se fizer sentido (preço médio) e bater com o Rel. 24; senão fica o Rel. 24
+  const perto = (a, b) => Math.abs(a - b) <= Math.max(30, b * 0.2), rs13 = v => 'R$ ' + fmtNum(v, 2);
+  for(const b of Object.keys(r13)){ const x = r13[b], t = r24[b], temT = t && t.prod != null;
+    if((temT && !perto(x.fat, t.prod)) || (x.qtd > 3 && x.fat / x.qtd < 15)){ avisos.push(`O texto do Rel. 13 não bate para ${b}: deu ${rs13(x.fat)} em produtos${temT ? ` e o Rel. 24 diz ${rs13(t.prod)}. Usei o Rel. 24` : '. Não usei'}. Se colar de novo, copie só a tabela de Resultados.`); delete r13[b]; r13Ruim.add(b); } }
+
   // Rel.03 + histórico (v2)
   const cod = bmCodigos(), visM = bmLinhasAg(cod);
   let hist = []; try{ hist = await bmHistorico(); }catch(x){ avisos.push('Não consegui ler o histórico de agenda: ' + (x.message || x)); }
@@ -3538,10 +3550,16 @@ async function bmCalcular(){
   }
   // ---- bold_perf_mes ----
   const tem13 = !!A.rel13 || Object.keys(r13).length > 0; // texto do Rel. 13 que não deu para ler não pode zerar os produtos já gravados
+  let jaMes = []; if(Object.keys(r24).length){ const g = await sb.from('bold_perf_mes').select('barbeiro,fat_produtos,produtos_qtd').eq('mes', M); jaMes = g.data || []; }
+  if((A.rel24 || A.rel02) && !A.rel20) avisos.push('Não veio o Faturamento (Rel. 20). Os números dos barbeiros foram calculados, mas o faturamento da casa e os dias trabalhados continuam com a última planilha importada. Baixe o Faturamento em "Mês atual".');
   const nomes = new Set([...Object.keys(r02), ...Object.keys(ag), ...Object.keys(r24), ...Object.keys(r13)]);
   for(const b of nomes){ const x = row(b), a = r02[b], p = r13[b], t = r24[b], g = ag[b], v = r06[b];
     if(a){ x.fat_avulso = Math.round(a.fat * 100) / 100; x.com_servicos = Math.round(a.com * 100) / 100; x.extras = a.ext; }
-    if(tem13){ x.fat_produtos = p ? Math.round(p.fat * 100) / 100 : 0; x.produtos_qtd = p ? p.qtd : 0; x.com_produtos = p ? Math.round(p.com * 100) / 100 : 0; }
+    const v24 = t && t.prod != null ? t.prod : null;
+    if(!p && v24 != null){ // sem Rel. 13 que sirva: valor do Rel. 24 e comissão pela faixa; a quantidade gravada só fica se era desse mesmo valor
+      x.fat_produtos = v24; x.com_produtos = Math.round((ehDonoNome(b) ? v24 * 0.1 : comProd(v24)) * 100) / 100; const g0 = jaMes.find(y => y.barbeiro === b);
+      x.produtos_qtd = !v24 ? 0 : g0 && g0.produtos_qtd != null && perto(Number(g0.fat_produtos || 0), v24) && !(g0.produtos_qtd > 3 && v24 / g0.produtos_qtd < 15) ? g0.produtos_qtd : null; }
+    else if(tem13 && !r13Ruim.has(b)){ x.fat_produtos = p ? Math.round(p.fat * 100) / 100 : 0; x.produtos_qtd = p ? p.qtd : 0; x.com_produtos = p ? Math.round(p.com * 100) / 100 : 0; }
     if(t){ x.com_pote = t.tma; x.pote = t.va ? Math.round(t.tma / t.va * assinRS * 100) / 100 : 0; }
     if(g){ x.atendimentos = g.ok; x.faltas_pct = g.n ? Math.round(g.f / g.n * 10000) / 100 : null; x.app_pct = g.n ? Math.round(g.app / g.n * 10000) / 100 : null; }
     if(A.rel06){ x.aval_qtd = v ? v.q : 0; x.aval_media = v && v.q ? Math.round(v.s / v.q * 100) / 100 : null; }
@@ -3607,7 +3625,7 @@ async function bmPrevia(){
   try{ const p = await bmCalcular(); if(bm.rank.trim() && bm.modo === 'mes') p.rank = bmRanking(bm.rank, p.M); bm.prev = p; }catch(x){ bm.erro = 'Erro nas contas: ' + (x.message || x); }
   render();
 }
-const PERF_K = ['rel20', 'rel02', 'rel13', 'rel24', 'rel03', 'rel06', 'rel30', 'rel17', 'pump', 'hist'];
+const PERF_K = ['rel20', 'rel02', 'rel13', 'rel24', 'rel03', 'rel06', 'rel30', 'rel17', 'pump', 'hist', 'pote'];
 const podePerf = () => soDono() || admin();
 // Num envio só, o Supabase põe null nas colunas que uma linha não tem e outra tem (dá erro ou apaga o que já estava gravado).
 // Por isso cada envio leva só linhas com as mesmas colunas: o que a planilha não trouxe fica como está no banco.
