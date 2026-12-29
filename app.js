@@ -750,13 +750,14 @@ function listaClub(){
   if(FAM_ORDEM.includes(filtroClub)) l = l.filter(a => familia(a.plano) === filtroClub);
   const q = buscaClub.trim().toLowerCase(), qd = soDig(q);
   if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano + ' ' + plTela(a.plano)).toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
-  l = [...l].sort((a,b) => (a.vencimento||'').localeCompare(b.vencimento||''));
+  const D = gaPronto() ? gaDados() : null, m30 = new Map(l.map(a => [a, D ? gaFalta30(D.por.get(chaveAssin(a))) : ''])); // quem ainda não recebeu a mensagem de 30 dias vem primeiro
+  l = [...l].sort((a,b) => !!m30.get(b) - !!m30.get(a) || (a.vencimento||'').localeCompare(b.vencimento||''));
   if(!l.length) return `<div class="empty">Nenhum contrato encontrado.</div>`;
   return l.slice(0,120).map(a => {
     const atrasado = /atras/i.test(a.status), sug = atrasado ? 'cobranca' : ehAntigo(a.plano) ? 'migrar' : 'geral';
     return `<div class="cli"><div class="cli-main" style="cursor:default"><h3><span class="fc-link" data-ficha="${esc(a.nome || '')}" data-fichatel="${esc(a.telefone || '')}">${esc(a.nome || 'Sem nome')}</span></h3>
       <div class="meta"><span>${esc(plTela(a.plano))}</span><span>Vence ${esc(fmtData(a.vencimento))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div></div>
-      <div class="cli-acts">${chip(atrasado ? 'Inadimplente' : 'Regular')}${a.telefone ? `<button class="btn wa" type="button" data-msgassin="${esc(a.id)}" data-sug="${sug}">WhatsApp</button>` : ''}</div></div>`;
+      <div class="cli-acts">${m30.get(a)}${chip(atrasado ? 'Inadimplente' : 'Regular')}${a.telefone ? `<button class="btn wa" type="button" data-msgassin="${esc(a.id)}" data-sug="${sug}">WhatsApp</button>` : ''}</div></div>`;
   }).join('') + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
 }
 function abrirMsgAssin(id, sug){
@@ -1079,14 +1080,15 @@ const pedVale = (nome, dia) => !(dia && celAtivo(nome) > dia);
 const gaPrazo = e => (String(e.passo || '').match(/^prazo\|(\d{4}-\d{2}-\d{2})$/) || [])[1] || '';
 const gaPrazoTxt = d => { if(!d) return ''; const n = diasEntre(hoje(), d); return n > 1 ? `Próxima cobrança em ${fmtData(d)}, faltam ${n} dias.` : n === 1 ? 'Próxima cobrança amanhã.' : n === 0 ? 'A cobrança é hoje.' : `A cobrança era em ${fmtData(d)}.`; };
 const gaUrg = d => d && diasEntre(hoje(), d) <= 2;
-// novo assinante (pedido dele, 29/12): boas-vindas no dia, depois 10 e 30 dias. Com a de 30 dias enviada, ou 45 dias de plano, ele fica só entre os assinantes
-const GA_ETAPAS = [['bv', 0, 'Boas-vindas'], ['nov10', 10, '10 dias'], ['nov30', 30, '30 dias']], GA_NOVO_ATE = 44;
+// novo assinante (pedido dele, 29/12): boas-vindas no dia, depois 10 e 30 dias. É novo só durante 30 dias (pedido dele). Quem saiu dos novos sem a mensagem de 30 dias fica com o botão na aba Assinantes até o dia 44
+const GA_ETAPAS = [['bv', 0, 'Boas-vindas'], ['nov10', 10, '10 dias'], ['nov30', 30, '30 dias']], GA_NOVO_ATE = 30, GA_MSG30_ATE = 44;
 function gaEtapas(p){
   if(!p.ini) return [];
   const l = GA_ETAPAS.map(([k, d, n]) => ({ k, n, dia: addDias(p.ini, d), abre: p.dIni >= d, ok: !!p.fez(k + '|' + p.ini) || (k === 'bv' && gaJa(p, /novos assinantes|boas-vindas do plano/i, p.ini)) }));
-  const u = l.filter(e => e.abre).pop(); if(u && !u.ok && p.dIni <= GA_NOVO_ATE) u.agora = true; return l;
+  const u = l.filter(e => e.abre).pop(); if(u && !u.ok && p.dIni <= GA_MSG30_ATE) u.agora = true; return l;
 }
 const gaEhNovo = p => !!p.ini && p.dIni <= GA_NOVO_ATE && !p.fez('nov30|' + p.ini);
+const gaFalta30 = p => { if(!p || !p.ini || p.dIni <= GA_NOVO_ATE || !p.tel || p.naoChamar || !evOk) return ''; const e = gaEtapas(p).find(e => e.k === 'nov30' && e.agora); return e ? gaEtBtn(p, { ...e, n: 'Mensagem de 30 dias' }) : ''; };
 const gaEtItem = (p, e) => ({ p, pri: 5, cor: 'up', passo: e.k + '|' + p.ini, msg: e.k, t: e.k === 'bv' ? `Assinou em ${fmtData(p.ini)}` : `Completou ${e.n} de plano`, s: e.k === 'bv' ? 'Enviar as boas-vindas com a página do plano.' : 'Perguntar o que está achando.' });
 const gaEtBtn = (p, e) => { const t = (e.ok ? '✓ ' : '') + e.n;
   if(!e.abre) return `<span class="ga-st">${t} · em ${esc(fmtData(e.dia).slice(0, 5))}</span>`;
@@ -1208,7 +1210,7 @@ function gaAssin(D){
 const gaNovosL = (D, t = 'novos') => D.pess.filter(p => gaRange(t).tudo ? gaEhNovo(p) : gaNoPer(t, gaIni(p))).sort((a, b) => gaIni(b).localeCompare(gaIni(a)) || a.nome.localeCompare(b.nome));
 function gaNovos(D){
   const P = gaRange('novos'), l = gaNovosL(D);
-  return `<p class="lead">Toque na etapa para abrir o WhatsApp com a mensagem pronta. Depois da mensagem de 30 dias, o cliente sai daqui e continua em Assinantes.</p>${gaPerBar('novos')}
+  return `<p class="lead">Toque na etapa para abrir o WhatsApp com a mensagem pronta. O cliente fica aqui durante 30 dias e depois continua em Assinantes.</p>${gaPerBar('novos')}
   <p class="count"><b>${l.length}</b> ${P.rot ? `${l.length === 1 ? 'assinou' : 'assinaram'} ${P.rot}` : `${l.length === 1 ? 'assinante novo' : 'assinantes novos'} em acompanhamento`}.</p>
   <div class="hj-l">${l.map(p => { const i = gaPasso(p), n = diasEntre(gaIni(p), hoje()), veio = p.dias.some(d => d >= p.ini) || (p.ult && p.ult >= p.ini), E = gaEtapas(p);
     return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))} · assinou em ${esc(fmtData(gaIni(p)))}, ${n ? `há ${n} dia${n === 1 ? '' : 's'}` : 'hoje'}${p.ini ? veio ? ' · já veio' : ' · ainda não veio' : ''}</span>${E.length ? `<span class="ga-sts">${E.map(e => gaEtBtn(p, e)).join('')}</span>` : ''}</div><div class="hj-acts">${i && evOk ? gaBtn(i) : gaZap(p)}</div></div>`; }).join('') || `<div class="empty">${P.tudo ? 'Nenhum assinante novo em acompanhamento.' : `Ninguém assinou ${P.rot}.`}</div>`}</div>`;
