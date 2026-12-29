@@ -1102,7 +1102,7 @@ function viewClub(){
   if(!gaPronto()) return cab + carregandoHTML('Juntando assinantes, visitas e mensagens');
   if((gaAba === 'numeros' || gaAba === 'textos') && !admin()) gaAba = 'hoje';
   const D = gaDados(), fila = D.fila.filter(gaMinha), em = assin[0]?.importado_em ? iso(new Date(assin[0].importado_em)) : '', velho = em ? diasEntre(em, hoje()) : 0, novosN = D.pess.filter(p => p.dIni <= 104).length, atr = D.pess.filter(p => p.atras).length;
-  const abas = [['hoje', 'Hoje', evOk ? fila.length : ''], ['assinantes', 'Assinantes', D.pess.length], ['novos', 'Novos', novosN], ['cobranca', 'Cobrança', atr], ['saidas', 'Saídas', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
+  const abas = [['hoje', 'Hoje', evOk ? fila.length : ''], ['assinantes', 'Assinantes', D.pess.length], ['novos', 'Novos', novosN], ['cobranca', 'Cobrança', atr], ['saidas', 'Cancelamento', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
   const aviso = velho >= 1 ? `<p class="ga-aviso">Os contratos são de <b>${esc(fmtData(em))}</b>${velho > 1 ? `, ${velho} dias atrás` : ', ontem'}. Quem pagou depois disso ainda aparece em aberto: confira antes de cobrar.${admin() ? ' Importe os três arquivos da Cel Cash de hoje.' : ' Peça para o Vinicius importar as planilhas.'}</p>` : '';
   const visV = D.ate && diasEntre(D.ate, hoje()) > 3 && (gaAba === 'hoje' || gaAba === 'novos') ? `<p class="ga-aviso">As visitas vão só até <b>${esc(fmtData(D.ate))}</b>. Quem veio depois pode aparecer como "sem vir". Importe o Relatório 03 para atualizar.</p>` : '';
   return cab + `<div class="busca ga-topo"><p class="lead">${em ? `Última atualização: <b>${esc(fmtData(em))} às ${new Date(assin[0].importado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>` : ''}</p>${imp}</div>
@@ -1145,7 +1145,7 @@ function gaSaidas(D){
   const q = D.pess.filter(p => p.quer || p.vai), m = D.sai.filter(p => p.dSai <= 30 && !p.motivo && !p.fim).length;
   return `<p class="lead">Quem pediu para sair e quem já saiu. O cancelamento continua sendo feito no sistema de hoje; aqui fica o motivo e o próximo contato.</p>
   ${q.length ? `<h2 class="s">Querem cancelar (${q.length})</h2><div class="hj-l">${q.map(p => { const i = gaPasso(p); return i && evOk ? gaCard(i) : `<div class="hj hj-mid"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(p.plano)}</span><span class="ga-m">${p.vai ? 'Vai cancelar: ' + esc(p.vai.motivo || 'sem motivo') : 'Pediu para cancelar'}</span><span>${p.vai ? 'Cancele no sistema. Quando sair dos contratos, passa para a lista de baixo.' : ''}</span></div></div>`; }).join('')}</div>` : ''}
-  <h2 class="s">Já saíram (${D.sai.length})</h2>${m ? `<p class="count">Falta o motivo de ${m} saída${m > 1 ? 's' : ''} dos últimos 30 dias.</p>` : ''}
+  <h2 class="s">Já saíram (${D.sai.length})</h2>${m ? `<p class="count">Falta o motivo de ${m} cancelamento${m > 1 ? 's' : ''} dos últimos 30 dias.</p>` : ''}
   ${!cancOk ? listaCanc() : `<div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off"></div><div class="hj-l" id="clublist">${gaListaSai(D)}</div>`}`;
 }
 function gaListaSai(D){
