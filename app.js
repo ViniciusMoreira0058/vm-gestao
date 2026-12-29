@@ -480,7 +480,7 @@ function cardCli(c, tipo){
   else {
     if(c.aguardando) m.push('<span class="flag">Na lista de espera</span>');
     if(c.ultima_visita){ if(sumido(c)) m.push('<span class="flag">Sumido</span>'); m.push({ cls: 'ult', h: 'Última visita '+esc(fmtData(c.ultima_visita)) }); }
-    const as = assinDe(c); if(as) m.push(`<span class="flag">${esc(familia(as.plano)==='Planos antigos' ? 'VM Club antigo' : 'VM Club '+familia(as.plano))}${/atras/i.test(as.status)?' · inadimplente':''}</span>`);
+    const as = assinDe(c); if(as) m.push(`<span class="flag">${esc('VM Club '+familia(as.plano))}${/atras/i.test(as.status)?' · inadimplente':''}</span>`);
     else if(c.vm_club==='assinante') m.push('<span class="flag">VM Club</span>'); else if(c.vm_club==='convidado') m.push('Convidado pro VM Club');
     if(c.corte) m.push('Corte: '+esc(c.corte));
     if(aniversariante(c)) m.push('<span class="flag">Aniversário '+esc(fmtData(c.nascimento).slice(0,5))+'</span>');
@@ -666,8 +666,11 @@ const ACESSO_GESTAO = ['agenda','vmclub','indicacoes','rotina','novos','pesquisa
 const gestao = () => !!eu && (admin() || eu.papel === 'recepcao' || (Array.isArray(eu.acessos) && eu.acessos.some(k => ACESSO_GESTAO.includes(k))));
 const moeda0 = v => 'R$ ' + Math.round(Number(v||0)).toLocaleString('pt-BR');
 const moeda = v => Number(v||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
-const familia = p => /antigo/i.test(p) ? 'Planos antigos' : /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outros';
-const FAM_ORDEM = ['Start','Prime','Black','Planos antigos','Outros'];
+// 29/12 (pedido dele): os planos antigos entram nos grupos atuais só para organizar o app. O contrato guardado (a.plano) e as regras de benefício não mudam. ONE fica separado até ele decidir.
+const ehAntigo = p => /antigo/i.test(p || '');
+const familia = p => /black|\bvip\b/i.test(p) ? 'Black' : /\bone\b/i.test(p) ? 'ONE' : /prime/i.test(p) || ehAntigo(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outros';
+const FAM_ORDEM = ['Start','Prime','Black','ONE','Outros'];
+const plTela = p => String(p || '').split(/ \+ (?=VM Club|VIP|Plano|Club)/).map(x => !ehAntigo(x) ? x : familia(x) === 'ONE' ? 'ONE' : `Plano ${familia(x)} - ${tipoPlano(x)}`).filter((x, i, l) => l.indexOf(x) === i).join(' + ');
 const assinPorTel = () => { const m = new Map(); for(const a of assin) if(a.telefone) m.set(a.telefone, a); return m; };
 let _mapa = null, _mapaRef = null;
 function assinDe(c){ if(!c.telefone || !assin.length) return null; if(_mapaRef !== assin){ _mapa = assinPorTel(); _mapaRef = assin; } return _mapa.get(c.telefone) || null; }
@@ -691,13 +694,13 @@ const ST_CANC = ['A contatar','Contatado','Voltou','Não quer'];
 const canceladosAbertos = () => canc.filter(c => c.status !== 'Voltou' && c.status !== 'Não quer');
 function listaCanc(){
   let l = canc; const q = buscaClub.trim().toLowerCase(), qd = soDig(q);
-  if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano||'').toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
+  if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano + ' ' + plTela(a.plano)).toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
   const ord = {'A contatar':0, Contatado:1, 'Não quer':2, Voltou:3};
   l = [...l].sort((a,b) => (ord[a.status]??9) - (ord[b.status]??9) || (b.cancelado_em||'').localeCompare(a.cancelado_em||''));
   if(!cancOk) return `<div class="empty">Falta criar a tabela de cancelados no banco.<br>Rode o arquivo <b>schema-cancelados.sql</b> no SQL Editor do Supabase.</div>`;
   if(!l.length) return `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém cancelou ainda. Quando você importar um relatório novo, quem sumiu da lista entra aqui.'}</div>`;
   return l.slice(0,120).map(a => `<div class="cli"><button class="cli-main" type="button" data-canc="${esc(a.id)}"><h3>${esc(a.nome || 'Sem nome')}</h3>
-    <div class="meta"><span>${esc(a.plano)}</span><span>Saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</span>${a.motivo ? `<span>Motivo: ${esc(a.motivo)}</span>` : ''}${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div>
+    <div class="meta"><span>${esc(plTela(a.plano))}</span><span>Saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</span>${a.motivo ? `<span>Motivo: ${esc(a.motivo)}</span>` : ''}${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div>
     ${a.obs ? `<p class="obs">${esc(a.obs)}</p>` : ''}</button>
     <div class="cli-acts">${chip(a.status)}${a.telefone && a.status !== 'Voltou' ? `<button class="btn wa" type="button" data-msgcanc="${esc(a.id)}">WhatsApp</button>` : ''}</div></div>`).join('')
     + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
@@ -710,7 +713,7 @@ const MODELOS_CANC = [
 function abrirMsgCanc(id){
   const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
   $('#frm').innerHTML = `<h2>Recuperar <span style="color:var(--teal)">${esc(primeiro(a.nome) || 'cliente')}</span></h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(plTela(a.plano))} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</p>
   ${ultimoContatoTxt(a.telefone)}<div class="msgs">${MODELOS_CANC.map(m => `<a class="msg" href="${esc(waTxt(a, preenche(m.txt, a)))}" target="_blank" rel="noopener" data-fecha="1" data-canccont="${esc(a.id)}" ${lg('Cancelado', m.nome, a.nome, a.telefone)}><b>${esc(m.nome)}</b><span>${esc(preenche(m.txt, a))}</span></a>`).join('')}</div>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
@@ -718,7 +721,7 @@ function abrirMsgCanc(id){
 function abrirCanc(id){
   const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
   $('#frm').innerHTML = `<h2>${esc(a.nome || 'Cancelado')}</h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}${a.telefone?' · '+esc(fmtTel(a.telefone)):''}${a.voltou_em?' · voltou em '+esc(new Date(a.voltou_em).toLocaleDateString('pt-BR')):''}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(plTela(a.plano))} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}${a.telefone?' · '+esc(fmtTel(a.telefone)):''}${a.voltou_em?' · voltou em '+esc(new Date(a.voltou_em).toLocaleDateString('pt-BR')):''}</p>
   <label>Situação<select id="c-st">${ST_CANC.map(x => `<option ${x===a.status?'selected':''}>${x}</option>`).join('')}</select></label>
   <label>Anotações<textarea id="c-obs" rows="4" placeholder="Ex.: saiu porque mudou de bairro; ligar em março">${esc(a.obs)}</textarea></label>
   <div class="acts"><div>${admin()?'<button type="button" class="btn g" id="canc-del">Apagar</button>':''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="canc-ok">Salvar</button></div></div>`;
@@ -738,13 +741,13 @@ function listaClub(){
   let l = assin;
   if(FAM_ORDEM.includes(filtroClub)) l = l.filter(a => familia(a.plano) === filtroClub);
   const q = buscaClub.trim().toLowerCase(), qd = soDig(q);
-  if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano||'').toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
+  if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano + ' ' + plTela(a.plano)).toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
   l = [...l].sort((a,b) => (a.vencimento||'').localeCompare(b.vencimento||''));
   if(!l.length) return `<div class="empty">Nenhum contrato encontrado.</div>`;
   return l.slice(0,120).map(a => {
-    const atrasado = /atras/i.test(a.status), sug = atrasado ? 'cobranca' : familia(a.plano)==='Planos antigos' ? 'migrar' : 'geral';
+    const atrasado = /atras/i.test(a.status), sug = atrasado ? 'cobranca' : ehAntigo(a.plano) ? 'migrar' : 'geral';
     return `<div class="cli"><div class="cli-main" style="cursor:default"><h3><span class="fc-link" data-ficha="${esc(a.nome || '')}" data-fichatel="${esc(a.telefone || '')}">${esc(a.nome || 'Sem nome')}</span></h3>
-      <div class="meta"><span>${esc(a.plano)}</span><span>Vence ${esc(fmtData(a.vencimento))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div></div>
+      <div class="meta"><span>${esc(plTela(a.plano))}</span><span>Vence ${esc(fmtData(a.vencimento))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div></div>
       <div class="cli-acts">${chip(atrasado ? 'Inadimplente' : 'Regular')}${a.telefone ? `<button class="btn wa" type="button" data-msgassin="${esc(a.id)}" data-sug="${sug}">WhatsApp</button>` : ''}</div></div>`;
   }).join('') + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
 }
@@ -753,7 +756,7 @@ function abrirMsgAssin(id, sug){
   const lista = [...MODELOS_CLUB].sort((x,y) => (y.id===sug) - (x.id===sug));
   const fill = t => preenche(t.replace(/\{plano\}/gi, a.plano.replace(/\s*\(ANTIGO\)/i,'')).replace(/\{vencimento\}/gi, fmtData(a.vencimento)), a);
   $('#frm').innerHTML = `<h2>Mensagem para <span style="color:var(--teal)">${esc(primeiro(a.nome) || 'assinante')}</span></h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · vence ${esc(fmtData(a.vencimento))}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(plTela(a.plano))} · vence ${esc(fmtData(a.vencimento))}</p>
   ${ultimoContatoTxt(a.telefone)}<div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(a, fill(m.txt)))}" target="_blank" rel="noopener" data-fecha="1" ${lg('Assinante', m.nome, a.nome, a.telefone)}><b>${esc(m.nome)}</b><span>${esc(fill(m.txt))}</span></a>`).join('')}</div>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
@@ -819,8 +822,8 @@ async function confirmaContratos(btn){
     const jaA = new Set([...assin.map(chaveAssin), ...blips.map(b => b.chave)]), d = hoje();
     const vn = lista.filter(a => !jaA.has(chaveAssin(a))).map(a => ({ tipo: 'vendas', chave: ('vn|' + (a.telefone || normCab(a.nome)) + '|' + a.plano + '|' + d).slice(0, 300), dia: d, dados: { nome: a.nome, tel: a.telefone || '', plano: a.plano, status: a.status || '' }, importado_em: agora }));
     if(vn.length) await sb.from('cb_registros').upsert(vn, { onConflict: 'chave' }); }
-  { const jaAssin = new Set([...assin.map(chaveAssin), ...blips.map(b => b.chave)]), novosN = assin.length ? lista.filter(a => !jaAssin.has(chaveAssin(a))).length : 0, cnt = f => lista.filter(a => familia(a.plano) === f).length;
-    const foto = { dia: hoje(), ativos: lista.length, atrasados: lista.filter(a => /atras/i.test(a.status)).length, start: cnt('Start'), prime: cnt('Prime'), black: cnt('Black'), antigos: cnt('Planos antigos'), outros: cnt('Outros') };
+  { const jaAssin = new Set([...assin.map(chaveAssin), ...blips.map(b => b.chave)]), novosN = assin.length ? lista.filter(a => !jaAssin.has(chaveAssin(a))).length : 0, cnt = f => lista.filter(a => !ehAntigo(a.plano) && familia(a.plano) === f).length;
+    const foto = { dia: hoje(), ativos: lista.length, atrasados: lista.filter(a => /atras/i.test(a.status)).length, start: cnt('Start'), prime: cnt('Prime'), black: cnt('Black'), antigos: lista.filter(a => ehAntigo(a.plano)).length, outros: cnt('Outros') };
     const mov = { entraram: novosN, sairam: saidas.length - blips.length, voltaram: voltas.length };
     const ja = hist.filter(h => h.dia === hoje()).pop();
     let rh = null;
@@ -1109,7 +1112,7 @@ const gaBtn = i => {
   return `${/\{/.test(gaMsg(i)) ? `<button type="button" class="btn wa" data-ga="hora" ${d}>WhatsApp</button>` : `<a class="btn wa" href="${esc(waTxt({ telefone: i.p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gazap="${esc(i.p.k)}" ${gaLg(i)}>WhatsApp</a>`}<button type="button" class="btn g" data-ga="feito" ${d}>Resolvido</button>`;
 };
 const gaNome = p => `<b class="fc-link" data-ficha="${esc(p.nome)}" data-fichatel="${esc(p.tel)}">${esc(p.nome)}</b>`;
-const gaCard = i => `<div class="hj hj-${i.cor}"><i class="hj-dot"></i><div class="hj-t">${gaNome(i.p)}<span class="ga-pl">${esc(i.p.plano)}</span><span class="ga-m">${esc(i.t)}${i.dono ? ' <em class="selo-up">com você</em>' : ''}</span><span>${esc(i.s)}</span></div><div class="hj-acts">${gaBtn(i)}</div></div>`;
+const gaCard = i => `<div class="hj hj-${i.cor}"><i class="hj-dot"></i><div class="hj-t">${gaNome(i.p)}<span class="ga-pl">${esc(plTela(i.p.plano))}</span><span class="ga-m">${esc(i.t)}${i.dono ? ' <em class="selo-up">com você</em>' : ''}</span><span>${esc(i.s)}</span></div><div class="hj-acts">${gaBtn(i)}</div></div>`;
 const gaIr = f => { gaAba = f === 'atrasados' ? 'cobranca' : f === 'cancelados' ? 'saidas' : 'assinantes'; if(f === 'atrasados' || f === 'cancelados') filtroClub = 'todos'; else filtroClub = f; };
 const gaSQL = () => `<div class="empty">Falta preparar o banco para a fila e o histórico.<br>Rode o arquivo <b>schema-gestao-assinantes.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
 function viewClub(){
@@ -1120,7 +1123,7 @@ function viewClub(){
   if(!gaPronto()) return cab + carregandoHTML('Juntando assinantes, visitas e mensagens');
   if((gaAba === 'numeros' || gaAba === 'textos') && !admin()) gaAba = 'hoje';
   const D = gaDados(), fila = D.fila.filter(gaMinha), em = assin[0]?.importado_em ? iso(new Date(assin[0].importado_em)) : '', velho = em ? diasEntre(em, hoje()) : 0, novosN = D.pess.filter(p => p.dIni <= 104).length, atr = D.pess.filter(p => p.atras).length;
-  const abas = [['hoje', 'Hoje', evOk ? fila.length : ''], ['assinantes', 'Assinantes', new Set(assin.map(a => nomeK(a.nome))).size], ['novos', 'Novos', novosN], ['cobranca', 'Cobrança', atr], ['saidas', 'Cancelamento', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
+  const abas = [['hoje', 'Hoje', evOk ? fila.length : ''], ['assinantes', 'Assinantes', nAssin()], ['novos', 'Novos', novosN], ['cobranca', 'Cobrança', atr], ['saidas', 'Cancelamento', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
   const aviso = velho >= 1 ? `<p class="ga-aviso">Os contratos são de <b>${esc(fmtData(em))}</b>${velho > 1 ? `, ${velho} dias atrás` : ', ontem'}. Quem pagou depois disso ainda aparece em aberto: confira antes de cobrar.${admin() ? ' Importe os três arquivos da Cel Cash de hoje.' : ' Peça para o Vinicius importar as planilhas.'}</p>` : '';
   const visV = D.ate && diasEntre(D.ate, hoje()) > 3 && (gaAba === 'hoje' || gaAba === 'novos') ? `<p class="ga-aviso">As visitas vão só até <b>${esc(fmtData(D.ate))}</b>. Quem veio depois pode aparecer como "sem vir". Importe o Relatório 03 para atualizar.</p>` : '';
   return cab + `<div class="busca ga-topo"><p class="lead">${em ? `Última atualização: <b>${esc(fmtData(em))} às ${new Date(assin[0].importado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>` : ''}</p><div class="ga-bts">${evOk ? '<button class="btn g" type="button" data-ga="novopedido">Pediu para cancelar</button>' : ''}${imp}</div></div>
@@ -1138,40 +1141,41 @@ function gaHoje(D, fila){
 }
 const gaPassoNome = ps => { const k = String(ps || '').split('|')[0]; return k === 'bv' ? 'Boas-vindas' : k === 'cobLig' || /^lig/.test(k) ? 'Ligação' : GA_TXT[k] ? GA_TXT[k].n : k === 'motivo' ? 'Motivo' : k === 'baixa' ? 'Cancelar na Cel Cash' : ''; };
 const gaEvTxt = e => { const n = gaPassoNome(e.passo), b = GA_EV[e.tipo] || e.tipo; return (e.tipo === 'enviada' ? 'Mensagem: ' + (n || 'enviada') : e.tipo === 'resolvido' && n ? n + ': resolvido' : b) + (e.motivo ? ': ' + e.motivo : '') + (e.detalhe ? (e.motivo ? ' (' + e.detalhe + ')' : ': ' + e.detalhe) : ''); };
+const nAssin = () => new Set(assin.map(a => nomeK(a.nome))).size; // por nome: família pode dividir o mesmo telefone
 function gaAssin(D){
   const fam = FAM_ORDEM.map(f => ({ f, n: assin.filter(a => familia(a.plano) === f).length })).filter(x => x.n), maxV = Math.max(...fam.map(x => x.n), 1);
   const F = [['todos', 'Todos', assin.length], ...fam.map(x => [x.f, x.f, x.n]), ['uso', 'Mais usam o plano', '']]; if(!F.some(x => x[0] === filtroClub)) filtroClub = 'todos';
   return `<div class="planos">${fam.map(x => `<div class="pl"><span class="pl-n">${esc(x.f)}</span><span class="pl-bar"><i style="width:${(x.n / maxV * 100).toFixed(1)}%"></i></span><span class="pl-v">${x.n}</span></div>`).join('')}</div>
   <div class="filt">${F.map(([k, t, n]) => `<button type="button" data-fclub="${esc(k)}" aria-pressed="${filtroClub === k}">${esc(t)}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>
   ${filtroClub === 'uso' ? `<div id="clublist">${listaUso()}</div>` : `<div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off"></div>
-  <p class="count">São ${assin.length} contratos de ${D.pess.length} pessoas. Toque no nome para ver a ficha com o histórico.</p><div class="list" id="clublist">${listaClub()}</div>`}`;
+  <p class="count">São ${assin.length} contratos de ${nAssin()} pessoas.${assin.some(a => ehAntigo(a.plano)) ? ` ${assin.filter(a => ehAntigo(a.plano)).length} são de planos antigos, já somados nos grupos.` : ''} Toque no nome para ver a ficha com o histórico.</p><div class="list" id="clublist">${listaClub()}</div>`}`;
 }
 function gaNovos(D){
   const l = D.pess.filter(p => p.dIni <= 104).sort((a, b) => a.dIni - b.dIni);
   const st = (ok, t, agora) => `<span class="ga-st${ok ? ' ok' : agora ? ' ag' : ''}">${ok ? '✓ ' : ''}${t}</span>`;
   return `<p class="lead">Quem assinou nos últimos 3 meses e em que passo está. É a fase em que mais gente cancela.</p>
   <div class="hj-l">${l.map(p => { const i = gaPasso(p), veio = p.dias.some(d => d >= p.ini) || (p.ult && p.ult >= p.ini);
-    return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(p.plano)} · assinou em ${esc(fmtData(p.ini))}, há ${p.dIni} dia${p.dIni === 1 ? '' : 's'}</span><span class="ga-sts">${st(p.fez('bv|' + p.ini) || gaJa(p, /novos assinantes|boas-vindas do plano/i, p.ini), 'Boas-vindas', p.dIni <= 10)}${st(veio, '1ª visita', p.dIni >= 7)}${st(p.fez('nov30|' + p.ini), '1 mês', p.dIni >= 30 && p.dIni <= 44)}${st(p.fez('nov90|' + p.ini), '3 meses', p.dIni >= 90)}</span></div><div class="hj-acts">${i && evOk ? gaBtn(i) : ''}</div></div>`; }).join('') || '<div class="empty">Nenhuma assinatura nos últimos 3 meses nos relatórios importados.</div>'}</div>`;
+    return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))} · assinou em ${esc(fmtData(p.ini))}, há ${p.dIni} dia${p.dIni === 1 ? '' : 's'}</span><span class="ga-sts">${st(p.fez('bv|' + p.ini) || gaJa(p, /novos assinantes|boas-vindas do plano/i, p.ini), 'Boas-vindas', p.dIni <= 10)}${st(veio, '1ª visita', p.dIni >= 7)}${st(p.fez('nov30|' + p.ini), '1 mês', p.dIni >= 30 && p.dIni <= 44)}${st(p.fez('nov90|' + p.ini), '3 meses', p.dIni >= 90)}</span></div><div class="hj-acts">${i && evOk ? gaBtn(i) : ''}</div></div>`; }).join('') || '<div class="empty">Nenhuma assinatura nos últimos 3 meses nos relatórios importados.</div>'}</div>`;
 }
 function gaCobranca(D){
   const l = D.pess.filter(p => p.atras).sort((a, b) => b.dAtr - a.dAtr);
   return `<p class="lead">Quem venceu e não pagou. A recepção chama no dia, no 3º e no 7º dia para trocar o cartão, e depois liga.</p>
   <div class="hj-l">${l.map(p => { const i = gaPasso(p), n = [1, 2, 3].filter(x => p.fez(`cob${x}|${p.a.vencimento || ''}`)).length, u = p.ev.find(e => /^cob/.test(e.passo) && e.passo.endsWith('|' + (p.a.vencimento || '')));
-    return `<div class="hj hj-down"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(p.plano)}</span><span class="ga-m">${p.a.vencimento ? `Venceu em ${esc(fmtData(p.a.vencimento))}, há ${p.dAtr} dia${p.dAtr === 1 ? '' : 's'}` : 'Em aberto, sem data de vencimento'}</span>${p.rec ? `<span>Cartão recusado: ${esc(p.rec)}</span>` : ''}<span>${n ? `${n} de 3 avisos enviados${u ? `, o último em ${esc(fmtData(u.dia))} por ${esc(u.por_nome)}` : ''}` : 'Nenhum aviso registrado nesta página'}</span></div><div class="hj-acts">${i && evOk ? gaBtn(i) : `${evOk ? '<small class="ga-semtel">aguardando</small>' : ''}${p.tel ? `<button class="btn g" type="button" data-msgassin="${esc(p.a.id)}" data-sug="cobranca">Outra mensagem</button>` : ''}`}</div></div>`; }).join('') || '<div class="empty">Ninguém com mensalidade em aberto. 👏</div>'}</div>`;
+    return `<div class="hj hj-down"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${p.a.vencimento ? `Venceu em ${esc(fmtData(p.a.vencimento))}, há ${p.dAtr} dia${p.dAtr === 1 ? '' : 's'}` : 'Em aberto, sem data de vencimento'}</span>${p.rec ? `<span>Cartão recusado: ${esc(p.rec)}</span>` : ''}<span>${n ? `${n} de 3 avisos enviados${u ? `, o último em ${esc(fmtData(u.dia))} por ${esc(u.por_nome)}` : ''}` : 'Nenhum aviso registrado nesta página'}</span></div><div class="hj-acts">${i && evOk ? gaBtn(i) : `${evOk ? '<small class="ga-semtel">aguardando</small>' : ''}${p.tel ? `<button class="btn g" type="button" data-msgassin="${esc(p.a.id)}" data-sug="cobranca">Outra mensagem</button>` : ''}`}</div></div>`; }).join('') || '<div class="empty">Ninguém com mensalidade em aberto. 👏</div>'}</div>`;
 }
 function gaSaidas(D){
   const q = D.pess.filter(p => p.quer || p.vai), velhos = D.pess.filter(p => p.velho), m = D.sai.filter(p => p.dSai <= 30 && !p.motivo && !p.fim).length;
   return `<p class="lead">Quem pediu para sair e quem já saiu. O cancelamento continua sendo feito no sistema de hoje; aqui fica o motivo e o próximo contato.</p>
   ${evOk ? '<div class="busca"><button class="btn y" type="button" data-ga="novopedido">+ Cadastrar pedido de cancelamento</button></div>' : ''}
-  ${q.length ? `<h2 class="s">Querem cancelar (${q.length})</h2><div class="hj-l">${q.map(p => { const i = gaPasso(p); return i && evOk ? gaCard(i) : `<div class="hj hj-mid"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(p.plano)}</span><span class="ga-m">${p.vai ? 'Vai cancelar: ' + esc(p.vai.motivo || 'sem motivo') : 'Pediu para cancelar'}</span><span>${p.vai ? 'Cancele no sistema. Quando sair dos contratos, passa para a lista de baixo.' : ''}</span></div></div>`; }).join('')}</div>` : ''}
-  ${velhos.length ? `<h2 class="s">Pedidos antigos para conferir (${velhos.length})</h2><p class="count">Vieram do Cash Barber sem data ou há mais de 30 dias, e a pessoa continua com contrato ativo. Se ainda quer sair, cadastre o pedido.</p><div class="hj-l">${velhos.map(p => `<div class="hj hj-mid"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(p.plano)}</span><span class="ga-m">${p.velho.dia ? 'Pedido de ' + esc(fmtData(p.velho.dia)) : 'Pedido sem data'}</span></div><div class="hj-acts"><button type="button" class="btn g" data-ga="pediu" data-gak="${esc(p.k)}">Ainda quer sair</button><button type="button" class="btn g" data-ga="descarta" data-gak="${esc(p.k)}">Já resolvido</button></div></div>`).join('')}</div>` : ''}
+  ${q.length ? `<h2 class="s">Querem cancelar (${q.length})</h2><div class="hj-l">${q.map(p => { const i = gaPasso(p); return i && evOk ? gaCard(i) : `<div class="hj hj-mid"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${p.vai ? 'Vai cancelar: ' + esc(p.vai.motivo || 'sem motivo') : 'Pediu para cancelar'}</span><span>${p.vai ? 'Cancele no sistema. Quando sair dos contratos, passa para a lista de baixo.' : ''}</span></div></div>`; }).join('')}</div>` : ''}
+  ${velhos.length ? `<h2 class="s">Pedidos antigos para conferir (${velhos.length})</h2><p class="count">Vieram do Cash Barber sem data ou há mais de 30 dias, e a pessoa continua com contrato ativo. Se ainda quer sair, cadastre o pedido.</p><div class="hj-l">${velhos.map(p => `<div class="hj hj-mid"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${p.velho.dia ? 'Pedido de ' + esc(fmtData(p.velho.dia)) : 'Pedido sem data'}</span></div><div class="hj-acts"><button type="button" class="btn g" data-ga="pediu" data-gak="${esc(p.k)}">Ainda quer sair</button><button type="button" class="btn g" data-ga="descarta" data-gak="${esc(p.k)}">Já resolvido</button></div></div>`).join('')}</div>` : ''}
   <h2 class="s">Já saíram (${D.sai.length})</h2>${m ? `<p class="count">Falta o motivo de ${m} cancelamento${m > 1 ? 's' : ''} dos últimos 30 dias.</p>` : ''}
   ${!cancOk ? listaCanc() : `<div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off"></div><div class="hj-l" id="clublist">${gaListaSai(D)}</div>`}`;
 }
 function gaListaSai(D){
-  const q = buscaClub.trim().toLowerCase(), qd = soDig(q), l = D.sai.filter(p => !q || p.nome.toLowerCase().includes(q) || p.plano.toLowerCase().includes(q) || (qd.length >= 3 && soDig(p.tel).includes(qd)));
+  const q = buscaClub.trim().toLowerCase(), qd = soDig(q), l = D.sai.filter(p => !q || p.nome.toLowerCase().includes(q) || (p.plano + ' ' + plTela(p.plano)).toLowerCase().includes(q) || (qd.length >= 3 && soDig(p.tel).includes(qd)));
   return (l.slice(0, 120).map(p => { const i = evOk ? gaPassoSaiu(p) : null, com = i && gaMinha(i) && i.ac !== 'motivo';
-    return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(p.plano)} · ${p.exata ? 'cancelou' : 'saiu da lista'} em ${esc(fmtData(p.emSai))}</span><span class="ga-m">${p.motivo ? 'Motivo: ' + esc(p.motivo) : '<span class="t-down">Falta o motivo</span>'}</span>${p.c.obs ? `<span>${esc(p.c.obs)}</span>` : ''}</div><div class="hj-acts">${chip(p.c.status)}${com ? gaBtn(i) : p.tel && !p.fim && !p.naoChamar ? `<button class="btn g" type="button" data-msgcanc="${esc(p.c.id)}">Mensagem</button>` : ''}${evOk && (!p.motivo || !com) ? `<button type="button" class="btn g" data-ga="motivo" data-gak="${esc(p.k)}">${p.motivo ? 'Mudar motivo' : 'Anotar motivo'}</button>` : ''}<button type="button" class="btn g" data-canc="${esc(p.c.id)}">Situação</button></div></div>`; }).join('') || `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém saiu ainda.'}</div>`) + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
+    return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))} · ${p.exata ? 'cancelou' : 'saiu da lista'} em ${esc(fmtData(p.emSai))}</span><span class="ga-m">${p.motivo ? 'Motivo: ' + esc(p.motivo) : '<span class="t-down">Falta o motivo</span>'}</span>${p.c.obs ? `<span>${esc(p.c.obs)}</span>` : ''}</div><div class="hj-acts">${chip(p.c.status)}${com ? gaBtn(i) : p.tel && !p.fim && !p.naoChamar ? `<button class="btn g" type="button" data-msgcanc="${esc(p.c.id)}">Mensagem</button>` : ''}${evOk && (!p.motivo || !com) ? `<button type="button" class="btn g" data-ga="motivo" data-gak="${esc(p.k)}">${p.motivo ? 'Mudar motivo' : 'Anotar motivo'}</button>` : ''}<button type="button" class="btn g" data-canc="${esc(p.c.id)}">Situação</button></div></div>`; }).join('') || `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém saiu ainda.'}</div>`) + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
 }
 function gaNumeros(D){
   const m = anoMes(), ma = addMes(m, -1), H = (x, c) => hist.filter(h => h.dia.slice(0, 7) === x).reduce((t, h) => t + (h[c] || 0), 0), kpi = (v, t, s) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
@@ -1206,7 +1210,7 @@ function gaForm(tipo, p){
     : tipo === 'reclamou' ? '<label>O que aconteceu<textarea id="ga-det" rows="4" maxlength="500" placeholder="O que o cliente contou e o que foi prometido"></textarea></label><p class="count">Enquanto estiver em aberto, o app não sugere cobrança nem convite para este cliente.</p>'
     : tipo === 'desfecho' ? `<label>Como terminou<select id="ga-fim"><option value="">Escolha</option><option value="ficou">Decidiu ficar</option><option value="trocou">Ficou e trocou de plano</option><option value="vai_cancelar">Vai cancelar</option></select></label><div id="ga-motbox" hidden>${mot}</div>` : mot;
   if(tipo === 'hora') gaIt.i = i;
-  $('#frm').innerHTML = `<h2>${{ hora: 'Oferecer um horário', reclamou: 'Anotar a reclamação', desfecho: 'Pedido de cancelamento', motivo: 'Por que saiu?' }[tipo]}</h2><p style="margin:0;color:var(--mut);font-size:13px">${esc(p.nome)} · ${esc(p.plano)}</p>${corpo}
+  $('#frm').innerHTML = `<h2>${{ hora: 'Oferecer um horário', reclamou: 'Anotar a reclamação', desfecho: 'Pedido de cancelamento', motivo: 'Por que saiu?' }[tipo]}</h2><p style="margin:0;color:var(--mut);font-size:13px">${esc(p.nome)} · ${esc(plTela(p.plano))}</p>${corpo}
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button>${tipo === 'hora' ? `<a class="btn t" id="ga-envia" href="#" target="_blank" rel="noopener" aria-disabled="true" ${gaLg(i)}>Abrir WhatsApp</a>` : '<button type="button" class="btn t" id="ga-ok">Salvar</button>'}</div></div>`;
   if(!$('#dlg').open) $('#dlg').showModal();
 }
@@ -1223,7 +1227,7 @@ function gaPedido(p){
   if(!$('#dlg').open) $('#dlg').showModal(); gaPedQuem();
 }
 function gaPedQuem(){ const n = nomeK($('#gp-nome').value), l = gaDados().pess.filter(p => nomeK(p.nome) === n), ant = gaPedP; gaPedP = gaPedP && nomeK(gaPedP.nome) === n ? gaPedP : l.length === 1 ? l[0] : null;
-  const p = gaPedP; $('#gp-quem').textContent = p ? `${p.plano}${p.tel ? ' · ' + fmtTel(p.tel) : ' · sem telefone'}${p.quer && p.quer.ev ? ' · já tem um pedido aberto' : ''}` : l.length > 1 ? 'Tem mais de um assinante com esse nome. Abra a ficha da pessoa certa na aba Assinantes e toque em "Pediu para cancelar".' : '';
+  const p = gaPedP; $('#gp-quem').textContent = p ? `${plTela(p.plano)}${p.tel ? ' · ' + fmtTel(p.tel) : ' · sem telefone'}${p.quer && p.quer.ev ? ' · já tem um pedido aberto' : ''}` : l.length > 1 ? 'Tem mais de um assinante com esse nome. Abra a ficha da pessoa certa na aba Assinantes e toque em "Pediu para cancelar".' : '';
   if(p && (p !== ant || !$('#gp-prazo').value)) $('#gp-prazo').value = !p.atras && p.a.vencimento && p.a.vencimento >= hoje() ? p.a.vencimento : ''; }
 async function gaPedSalva(btn){
   const p = gaPedP, mot = $('#gp-mot').value, det = $('#gp-det').value.trim(), dia = $('#gp-dia').value, z = $('#gp-prazo').value;
@@ -1610,7 +1614,7 @@ async function carregarIndic(){
   hist = c.error ? [] : c.data;
 }
 const usadasNoMes = tel => indic.filter(i => i.assinante_tel === tel && i.dia.slice(0,7) === anoMes()).length;
-const indicaveis = () => assin.filter(a => COTA[familia(a.plano)] && a.telefone);
+const indicaveis = () => assin.filter(a => !ehAntigo(a.plano) && COTA[familia(a.plano)] && a.telefone);
 function ranking(){
   const m = new Map();
   for(const i of indic){ const k = i.assinante_tel || i.assinante_nome; const r = m.get(k) || { nome: i.assinante_nome, plano: i.assinante_plano, total: 0, fechou: 0 }; r.total++; if(i.status === 'Fechou plano') r.fechou++; m.set(k, r); }
@@ -2247,7 +2251,7 @@ const bvLink = (plano, serv, nome) => { const n = primeiro(nome || ''); return B
 // Uma mensagem só para tudo: o texto de Mensagens > Novos assinantes (dá para mudar lá)
 const bvMsg = (plano, serv, nome) => { let t = dispModelo(DISP.find(x => x.k === 'bvclub')); const link = bvLink(plano, serv, nome); if(!nome) t = t.replace(/,?\s*\{nome\}/gi, '');
   t = dispFill(t, { nome: nome || '', plano: plano + ' ' + serv, inclui: PLANO_INCLUI[plano] }).replace(/\{pagina\}/gi, link); return t.includes(link) ? t : t + '\n' + link; };
-const msgAssinante = v => BV_PLANOS.includes(familia(v.dados.plano || '')) ? bvMsg(familia(v.dados.plano), tipoPlano(v.dados.plano), v.dados.nome)
+const msgAssinante = v => !ehAntigo(v.dados.plano) && BV_PLANOS.includes(familia(v.dados.plano || '')) ? bvMsg(familia(v.dados.plano), tipoPlano(v.dados.plano), v.dados.nome)
   : comLink(`Olá, ${primeiro(v.dados.nome)}! Seja muito bem-vindo ao VM Club! 🎉 Obrigado por confiar na VM BARBEARIA. Seu plano ${v.dados.plano} já está ativo.`);
 // ---- Página "Boas-vindas VM Club" (22/12, pedido dele): os 9 links, a mensagem e a prévia do WhatsApp ----
 const bvS = { nome: '', tel: '', plano: 'Start', serv: 'Corte' };
@@ -3551,12 +3555,13 @@ function viewBold(){
 /* ================= VM CLUB: ASSINANTES QUE MAIS USAM (ranking + upgrade) ================= */
 // Regras de upgrade (fácil de mudar): plano atual, mínimo de usos no mês, plano sugerido
 const UPGRADE = [
-  { de: /\(antigo\)|\bvip\b/i, min: 5, para: 'Prime ou Black', porque: 'plano antigo e usa muito (prioridade 1)' },
+  { de: /\bone\b/i, min: 5, para: 'Prime ou Black', porque: 'plano antigo e usa muito (prioridade 1)' },
+  { de: /^(?!.*\bvip\b).*\(antigo\)/i, min: 5, para: 'Black', porque: 'plano antigo e usa muito (prioridade 1)' },
   { de: /start/i, min: 4, para: 'Prime', porque: 'chegou ao limite de 4 serviços do Start' },
   { de: /prime/i, min: 5, para: 'Black', porque: 'usa muito o Prime' }
 ];
 let usoMes = '';
-const nivelPlano = p => /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outro';
+const nivelPlano = p => ehAntigo(p) ? 'do VM Club' : /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outro';
 const regraUp = (plano, n) => UPGRADE.find(r => r.de.test(plano || '') && n >= r.min);
 function usosClub(){
   // atendimentos finalizados com "Acesso ao clube = Sim", por mês e por nome
@@ -3589,7 +3594,7 @@ function listaUso(){
   const msgUp = l => `Olá, ${primeiro(l.a.nome)}! Aqui é da VM Barbearia. Vimos que você está aproveitando muito o seu plano ${nivelPlano(l.a.plano)}, que bom! Tenho uma condição especial para você passar para o ${l.up.para}, com mais vantagens. Posso te explicar?`;
   const msgZero = l => `Olá, ${primeiro(l.a.nome)}! Aqui é da VM Barbearia. Sentimos sua falta este mês! Seu plano VM Club está ativo, quer que eu já reserve um horário para você?`;
   const item = (l, i) => `<div class="cli uso"><div class="cli-main" style="cursor:default"><h3>${sub === 'ranking' ? `<span class="uso-pos">${i + 1}º</span>` : ''}<span class="fc-link" data-ficha="${esc(l.a.nome || '')}" data-fichatel="${esc(l.a.telefone || '')}">${esc(l.a.nome || 'Sem nome')}</span></h3>
-    <div class="meta"><span>${esc(l.a.plano)}</span>${l.prof ? `<span>mais com ${esc(l.prof)}</span>` : ''}${l.up ? `<span class="selo-up">Oferecer upgrade: ${esc(l.up.para)}</span>${l.seg > 1 ? `<span>${l.seg} meses seguidos</span>` : ''}` : ''}</div>
+    <div class="meta"><span>${esc(plTela(l.a.plano))}</span>${l.prof ? `<span>mais com ${esc(l.prof)}</span>` : ''}${l.up ? `<span class="selo-up">Oferecer upgrade: ${esc(l.up.para)}</span>${l.seg > 1 ? `<span>${l.seg} meses seguidos</span>` : ''}` : ''}</div>
     ${l.up ? `<small class="uso-pq">${esc(l.up.porque)}</small>` : ''}</div>
     <div class="cli-acts"><span class="uso-n"><b>${l.n}</b> uso${l.n === 1 ? '' : 's'}</span>${l.a.telefone && (l.up || !l.n) ? `<a class="btn wa" href="${esc(waTxt(l.a, l.up ? msgUp(l) : msgZero(l)))}" target="_blank" rel="noopener" ${lg('VM Club uso', l.up ? 'Upgrade' : 'Não usou', l.a.nome, l.a.telefone)}>WhatsApp</a>` : ''}</div></div>`;
   return `<p class="count">Atendimentos finalizados com acesso ao clube (Relatório 03 do Cash Barber), comparados com a lista de contratos. Quem usa muito é sinal para oferecer um plano maior.</p>
@@ -3646,7 +3651,7 @@ function dispLista(k){
   }
   if(k === 'bvclub'){
     for(const v of cbDe('vendas').filter(v => noR(v.dia)).sort((a, b) => b.dia.localeCompare(a.dia))){ const f = familia(v.dados.plano);
-      add({ nome: v.dados.nome, tel: v.dados.tel, info: 'fechou ' + fmtData(v.dia) + ' · ' + (v.dados.plano || ''), plano: f !== 'Outros' && f !== 'Planos antigos' ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano, inclui: PLANO_INCLUI[f], planoOrig: v.dados.plano || '' }); }
+      add({ nome: v.dados.nome, tel: v.dados.tel, info: 'fechou ' + fmtData(v.dia) + ' · ' + (v.dados.plano || ''), plano: BV_PLANOS.includes(f) && !ehAntigo(v.dados.plano) ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano, inclui: ehAntigo(v.dados.plano) ? '' : PLANO_INCLUI[f], planoOrig: v.dados.plano || '' }); }
     return L;
   }
   if(k === 'upgrade' || k === 'naousou'){
@@ -3655,8 +3660,8 @@ function dispLista(k){
     const doP = {}; for(const x of cbDe('agendamentos')){ if(!x.dia || x.dia < ini || x.dia > fim || !/finaliz/i.test(x.dados.status || '') || !/^s/i.test(x.dados.clube || '')) continue; const kk = normCab(nomeAg(x.dados.cliente)); if(kk) doP[kk] = (doP[kk] || 0) + 1; }
     const esc30 = Math.max(1, Math.round((diasEntre(ini, fim > h ? h : fim) + 1) / 30));
     for(const a of assin){ const n = doP[normCab(a.nome)] || 0;
-      if(k === 'upgrade'){ const r = UPGRADE.find(u => u.de.test(a.plano || '') && n >= u.min * esc30); if(r) add({ nome: a.nome, tel: a.telefone, info: `${a.plano} · usou ${n} vezes ${rot}`, plano: nivelPlano(a.plano), novo: r.para, ord: -n }); }
-      else if(!n && !/atras/i.test(a.status)) add({ nome: a.nome, tel: a.telefone, info: `${a.plano} · não veio ${rot}` }); }
+      if(k === 'upgrade'){ const r = UPGRADE.find(u => u.de.test(a.plano || '') && n >= u.min * esc30); if(r) add({ nome: a.nome, tel: a.telefone, info: `${plTela(a.plano)} · usou ${n} vezes ${rot}`, plano: nivelPlano(a.plano), novo: r.para, ord: -n }); }
+      else if(!n && !/atras/i.test(a.status)) add({ nome: a.nome, tel: a.telefone, info: `${plTela(a.plano)} · não veio ${rot}` }); }
     return L.sort((a, b) => (a.ord || 0) - (b.ord || 0));
   }
   if(k === 'inadimplentes'){
@@ -4425,7 +4430,7 @@ function acoesHoje(){
     if(atr) add({ k: 'inad|' + atr, cor: 'mid', t: `${atr} assinante${atr > 1 ? 's' : ''} com pagamento atrasado`, s: 'Mensagem de cobrança pronta no VM Club', ver: ['vmclub', 'Ver'], filtro: 'atrasados' });
     if(assin.length){ const U = usosClub()[anoMes()] || {};
       const up = assin.map(a => { const u = U[normCab(a.nome)]; const r = u && regraUp(a.plano, u.n); return r ? { a, n: u.n, r } : null; }).filter(Boolean).sort((x, y) => y.n - x.n);
-      for(const x of up.slice(0, 3)) add({ k: 'up|' + anoMes() + '|' + normCab(x.a.nome), cor: 'mid', t: `${primeiro(x.a.nome)}: oferecer upgrade para ${x.r.para}`, s: `${nivelPlano(x.a.plano)} · usou ${x.n} vez${x.n > 1 ? 'es' : ''} este mês`, selo: 'Oferecer upgrade', nome: x.a.nome, tel: x.a.telefone, msg: `Olá, ${primeiro(x.a.nome)}! Aqui é da VM Barbearia. Vimos que você está aproveitando muito o seu plano ${nivelPlano(x.a.plano)}, que bom! Tenho uma condição especial para você passar para o ${x.r.para}, com mais vantagens. Posso te explicar?` });
+      for(const x of up.slice(0, 3)) add({ k: 'up|' + anoMes() + '|' + normCab(x.a.nome), cor: 'mid', t: `${primeiro(x.a.nome)}: oferecer upgrade para ${x.r.para}`, s: `${plTela(x.a.plano)} · usou ${x.n} vez${x.n > 1 ? 'es' : ''} este mês`, selo: 'Oferecer upgrade', nome: x.a.nome, tel: x.a.telefone, msg: `Olá, ${primeiro(x.a.nome)}! Aqui é da VM Barbearia. Vimos que você está aproveitando muito o seu plano ${nivelPlano(x.a.plano)}, que bom! Tenho uma condição especial para você passar para o ${x.r.para}, com mais vantagens. Posso te explicar?` });
       if(up.length > 3) add({ k: 'upmais|' + anoMes() + up.length, cor: 'mid', t: `Mais ${up.length - 3} para oferecer upgrade`, s: 'Lista completa no VM Club', ver: ['vmclub', 'Ver todos'], filtro: 'uso' });
     }
     const esp = clientes.filter(c => c.aguardando).length;
@@ -4476,7 +4481,7 @@ function resultadosBusca(){
   const tem = (n, t) => normCab(n || '').includes(q) || (qd.length >= 4 && soDig(t).includes(qd));
   const grupos = [];
   if(pode('clientes')){ const l = clientes.filter(c => tem(c.nome, c.telefone)).slice(0, 6); if(l.length) grupos.push(['Clientes', l.map(c => [`${c.nome}`, [c.ultima_visita ? 'última visita ' + fmtData(c.ultima_visita) : '', c.aguardando ? 'aguardando horário' : ''].filter(Boolean).join(' · '), `data-ficha="${esc(c.nome)}" data-fichatel="${esc(c.telefone || '')}"`])]); }
-  if(pode('vmclub')){ const l = assin.filter(a => tem(a.nome, a.telefone)).slice(0, 5); if(l.length) grupos.push(['VM Club', l.map(a => [a.nome, `${a.plano}${/atras/i.test(a.status) ? ' · atrasado' : ''}`, `data-ficha="${esc(a.nome)}" data-fichatel="${esc(a.telefone || '')}"`])]); }
+  if(pode('vmclub')){ const l = assin.filter(a => tem(a.nome, a.telefone)).slice(0, 5); if(l.length) grupos.push(['VM Club', l.map(a => [a.nome, `${plTela(a.plano)}${/atras/i.test(a.status) ? ' · atrasado' : ''}`, `data-ficha="${esc(a.nome)}" data-fichatel="${esc(a.telefone || '')}"`])]); }
   const it = items.filter(i => pode(i.secao) && normCab(i.titulo || '').includes(q)).slice(0, 5); if(it.length) grupos.push(['Anotações', it.map(i => [i.titulo, SEC[i.secao]?.nome || '', `data-tab="${i.secao}"`])]);
   if(!grupos.length) return '<div class="bg-res"><div class="bg-v">Nada encontrado.</div></div>';
   return `<div class="bg-res">${grupos.map(([g, l]) => `<div class="bg-g">${esc(g)}</div>${l.map(([n, s, at]) => `<button type="button" class="bg-i" ${at}><b>${esc(n)}</b>${s ? `<small>${esc(s)}</small>` : ''}</button>`).join('')}`).join('')}</div>`;
@@ -4746,7 +4751,7 @@ function fichaHTML(nome, tel){
     <div class="fc-b"><h3>Visitas</h3><div class="fc-meses">${meses.map(m => `<div><i style="height:${Math.round((porMes[m] || 0) / maxM * 100)}%"></i><b>${porMes[m] || 0}</b><span>${esc(nomeMes(m))}</span></div>`).join('')}</div>
       <div class="fc-p">${linha('Última visita', esc(fmtData(c?.ultima_visita || ultAg?.dia || '')))}${linha('Barbeiro que mais atende', profTop ? esc(profTop[0]) + ` (${profTop[1]}x)` : (c?.barbeiro ? esc(c.barbeiro) : ''))}${linha('Faltas', falt.length ? `<b class="t-down">${falt.length}</b>` : '0')}${linha('Cancelou agendamento', canc_.length || '0')}</div>
       ${!ag.length ? '<p class="count">Sem agendamentos nos relatórios dos últimos meses.</p>' : ''}</div>
-    <div class="fc-b"><h3>VM Club</h3><div class="fc-p">${a ? linha('Plano', esc(a.plano)) + linha('Vencimento', esc(fmtData(a.vencimento))) + linha('Usou este mês', usoMes + (/start/i.test(a.plano) ? ' de 4' : '')) : linha('Plano', cc ? esc(cc.plano) + ' (cancelado)' : 'Não é assinante')}
+    <div class="fc-b"><h3>VM Club</h3><div class="fc-p">${a ? linha('Plano', esc(plTela(a.plano))) + (ehAntigo(a.plano) ? linha('Nome no contrato', esc(a.plano.replace(/\s*\(ANTIGO\)/i, ''))) : '') + linha('Vencimento', esc(fmtData(a.vencimento))) + linha('Usou este mês', usoMes + (/start/i.test(a.plano) ? ' de 4' : '')) : linha('Plano', cc ? esc(cc.plano) + ' (cancelado)' : 'Não é assinante')}
       ${cm ? linha('Motivo do cancelamento', esc(cm.dados.motivo)) : cc?.obs ? linha('Anotação', esc(cc.obs)) : ''}${ind.length ? linha('Indicou', ind.map(i => esc(primeiro(i.convidado_nome)) + (/fechou/i.test(i.status) ? ' ✓' : '')).join(', ')) : ''}${indPor ? linha('Veio indicado por', esc(indPor.assinante_nome)) : ''}</div></div>
     ${pessoal ? `<div class="fc-b"><h3>Pessoal</h3><div class="fc-p">${linha('Aniversário', c?.nascimento ? esc(fmtData(c.nascimento).slice(0, 5)) : '')}${linha('Corte preferido', esc(c?.corte || ''))}${linha('Horário preferido', esc(c?.preferencia || ''))}${linha('Recompra', rec.map(r => esc(r.dados.item)).join(', '))}${linha('Aguardando horário', c?.aguardando ? 'Sim' : '')}</div>
       ${c?.obs ? `<p class="fc-obs">${esc(c.obs)}</p>` : ''}</div>` : ''}
@@ -5586,7 +5591,7 @@ function casaMesa(mes){
   { const cs = canceladosAbertos().filter(c => c.status === 'A contatar'), v = cs.reduce((t, c) => t + Number(c.valor || 0), 0);
     if(cs.length) it.push({ k: 'cancClub', t: 'Assinantes que cancelaram (para chamar de volta)', q: `${cs.length} cancelado${cs.length > 1 ? 's' : ''}`, rs: v * 0.3, acao: 'Ligar ou mandar mensagem perguntando o motivo e oferecer 1 mês com desconto para voltar. Conta 30% voltando (por mês).', tab: 'vmclub', x: 'data-dfclub="cancelados"' }); }
   // 7) upgrade de plano (quem usa muito o plano mais barato)
-  { const U = usosClub(), m = U[mes] || U[addMes(mes, -1)] || {}, med = f => { const l = assin.filter(a => familia(a.plano) === f); return l.length ? l.reduce((t, a) => t + Number(a.valor || 0), 0) / l.length : 0; };
+  { const U = usosClub(), m = U[mes] || U[addMes(mes, -1)] || {}, med = f => { const l = assin.filter(a => !ehAntigo(a.plano) && familia(a.plano) === f); return l.length ? l.reduce((t, a) => t + Number(a.valor || 0), 0) / l.length : 0; };
     let n = 0, v = 0; for(const a of assin){ const u = m[normCab(a.nome)]; const r = u && regraUp(a.plano, u.n); if(!r) continue; n++; const alvo = /black/i.test(r.para) ? med('Black') : med('Prime'); v += Math.max(0, alvo - Number(a.valor || 0)); }
     if(n) it.push({ k: 'upgrade', t: 'Assinantes para subir de plano', q: `${n} assinante${n > 1 ? 's' : ''} usando muito`, rs: v * 0.5, acao: 'Oferecer o upgrade na cadeira: "você já usa como Prime, pagando menos por serviço". Conta metade aceitando.', tab: 'vmclub', x: 'data-dfclub="uso"' }); }
   // 8) produtos e extras abaixo do potencial (soma da equipe)
