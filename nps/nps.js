@@ -2,7 +2,7 @@
 (function(){
 var P = new URLSearchParams(location.search), TOKEN = (P.get('c') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
 var DEMO = P.get('demo') === '1', PREVIA = P.get('previa') === '1', CLUB1 = /\/assinante/.test(location.pathname); // /nps/assinante sem token = link geral dos assinantes
-var corpo = document.getElementById('corpo'), titulo = document.getElementById('titulo'), pessoal = false, nome = '', nota = null, motivos = [], clube = false, R = { gosta: [], falta: [] };
+var corpo = document.getElementById('corpo'), titulo = document.getElementById('titulo'), pessoal = false, nome = '', nota = null, motivos = [], clube = false, R = {};
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function el(id){ return document.getElementById(id); }
 function rpc(f, body){
@@ -12,8 +12,8 @@ function rpc(f, body){
 function demoDb(){ try { return JSON.parse(localStorage.getItem('vm-demo-db') || 'null') || {}; } catch(e){ return {}; } }
 function primeiro(s){ s = String(s || '').trim().split(/\s+/)[0]; return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
 function abrir(){
-  if(PREVIA) return Promise.resolve({ nome: P.get('nome'), pessoal: true, respondido: false, tipo: CLUB1 ? 'assinante' : '' });
-  if(DEMO){ var c = (demoDb().nps_convites || []).find(function(x){ return x.token === TOKEN; }); return Promise.resolve({ nome: c ? c.nome : null, pessoal: !!c, respondido: !!(c && c.respondido_em), tipo: c ? c.grupo : '' }); }
+  if(PREVIA) return Promise.resolve({ nome: P.get('nome'), pessoal: true, respondido: false, tipo: CLUB1 ? 'assinante' : '', perg: 2 });
+  if(DEMO){ var c = (demoDb().nps_convites || []).find(function(x){ return x.token === TOKEN; }); return Promise.resolve({ nome: c ? c.nome : null, pessoal: !!c, respondido: !!(c && c.respondido_em), tipo: c ? c.grupo : '', perg: 2 }); }
   return rpc('nps_abrir', { t: TOKEN || null });
 }
 function responder(txt, n, tel){
@@ -22,7 +22,7 @@ function responder(txt, n, tel){
     var db = demoDb(), agora = new Date().toISOString(), cs = db.nps_convites = db.nps_convites || [], c = cs.find(function(x){ return x.token === TOKEN; });
     if(!c){ c = { token: 'geral' + Date.now(), nome: n, telefone: tel, barbeiro: '', grupo: clube ? 'assinante' : '', canal: 'geral', criado_em: agora }; cs.push(c); }
     if(c.respondido_em) return Promise.resolve('ja');
-    c.respondido_em = agora; (db.nps_respostas = db.nps_respostas || []).push({ id: 'nr' + Date.now(), token: c.token, nome: c.nome, telefone: c.telefone, barbeiro: c.barbeiro, grupo: c.grupo, clube: clube ? R : null, nota: nota, motivos: motivos, comentario: txt, feito: false, criado_em: agora });
+    c.respondido_em = agora; (db.nps_respostas = db.nps_respostas || []).push({ id: 'nr' + Date.now(), token: c.token, nome: c.nome, telefone: c.telefone, barbeiro: c.barbeiro, grupo: c.grupo, escrito: clube ? R : null, nota: nota, motivos: motivos, comentario: txt, feito: false, criado_em: agora });
     localStorage.setItem('vm-demo-db', JSON.stringify(db)); return Promise.resolve('ok');
   }
   if(clube) return rpc('nps_responder_club', { t: pessoal ? TOKEN : null, nota: nota, r: R, comentario: txt, n: n, tel: tel });
@@ -49,30 +49,19 @@ function passo2(){
 // Assinante: as perguntas do plano, na ordem do Vinicius
 function clubeHTML(){
   return (pessoal ? (nome ? '<div class="q nomeq"><small>Nome</small><b>' + esc(nome) + '</b></div>' : '') : quemHTML('Quem é você?')) + VM_NPS.CLUBE.map(function(q){
-    return '<div class="q" data-q="' + q.k + '"><h2>' + esc(q.t) + '</h2>' + (q.varias ? '<p class="aj">Pode marcar mais de um</p>' : '') + '<div class="ops ' + (q.varias ? 'multi dois' : 'lado n' + q.ops.length) + '">'
-      + q.ops.map(function(o){ return '<button type="button" data-ck="' + q.k + '" data-cv="' + esc(o) + '" aria-pressed="false">' + esc(o) + '</button>'; }).join('') + '</div>'
-      + (q.qual ? '<label class="lb" id="qualL" hidden>Qual problema? (opcional)<input id="qual" maxlength="300" placeholder="Conte pra gente"></label>' : '') + '</div>';
-  }).join('') + notasHTML() + '<div class="q"><h2>Quer deixar uma sugestão ou observação?</h2><label class="lb">Opcional<textarea id="txt" maxlength="600" placeholder="Escreva aqui, se quiser"></textarea></label></div>'
+    return '<div class="q"><h2 id="t_' + q.k + '">' + esc(q.t) + '</h2><textarea class="esc" data-ck="' + q.k + '" aria-labelledby="t_' + q.k + '" rows="2" maxlength="600" placeholder="Escreva aqui"></textarea></div>';
+  }).join('') + notasHTML() + '<div class="q"><h2 id="t_txt">Quer deixar uma sugestão ou observação?</h2><textarea class="esc" id="txt" aria-labelledby="t_txt" rows="2" maxlength="600" placeholder="Escreva aqui, se quiser"></textarea></div>'
     + '<button class="enviar" id="enviar" type="button">Enviar</button><p class="msg-erro" id="erro" hidden></p>';
 }
-function marcaClube(k, v){
-  var q = VM_NPS.CLUBE.find(function(x){ return x.k === k; });
-  if(!q.varias) R[k] = v;
-  else if(R[k].indexOf(v) >= 0) R[k] = R[k].filter(function(x){ return x !== v; });
-  else R[k] = v === q.so ? [v] : R[k].filter(function(x){ return x !== q.so; }).concat(v); // "Nada, está ótimo" não combina com os outros
-  corpo.querySelectorAll('[data-ck="' + k + '"]').forEach(function(b){ b.setAttribute('aria-pressed', String(q.varias ? R[k].indexOf(b.dataset.cv) >= 0 : R[k] === b.dataset.cv)); });
-  corpo.querySelector('[data-q="' + k + '"]').classList.remove('erro');
-  if(k === 'problema') el('qualL').hidden = v !== 'Sim';
-  if(!corpo.querySelector('.q.erro')) el('erro').hidden = true;
-}
+// o campo cresce conforme o cliente escreve
+corpo.addEventListener('input', function(e){ var t = e.target; if(t.classList.contains('esc')){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; } });
 corpo.addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return;
   if(b.id === 'enviar') return enviar();
-  if(b.dataset.ck) return marcaClube(b.dataset.ck, b.dataset.cv);
   if(b.dataset.nota !== undefined && clube){
     nota = +b.dataset.nota; el('q1').classList.remove('erro');
     corpo.querySelectorAll('[data-nota]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
-    if(!corpo.querySelector('.q.erro')) el('erro').hidden = true;
+    el('erro').hidden = true;
     return;
   }
   if(b.dataset.nota !== undefined){
@@ -89,11 +78,8 @@ function enviar(){
   var err = el('erro'), n = '', tel = '', b = el('enviar');
   if(!pessoal){ n = el('pNome').value.trim(); tel = el('pTel').value.replace(/\D/g, ''); if(n.length < 2 || tel.length < 10){ el('qId').classList.add('erro'); if(clube) el('qId').scrollIntoView({ behavior: 'smooth', block: 'center' }); err.textContent = 'Coloque seu nome e WhatsApp com DDD.'; err.hidden = false; return; } }
   if(clube){
-    var f = VM_NPS.CLUBE.filter(function(q){ return !q.varias && !R[q.k]; }).map(function(q){ return corpo.querySelector('[data-q="' + q.k + '"]'); });
-    if(nota === null) f.push(el('q1'));
-    f.forEach(function(x){ x.classList.add('erro'); });
-    if(f.length){ err.textContent = f.length > 1 ? 'Faltou responder ' + f.length + ' perguntas.' : 'Faltou responder 1 pergunta.'; err.hidden = false; f[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    R.qual = R.problema === 'Sim' ? el('qual').value.trim() : '';
+    if(nota === null){ el('q1').classList.add('erro'); err.textContent = 'Falta tocar na nota de 0 a 10.'; err.hidden = false; el('q1').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    R = {}; corpo.querySelectorAll('[data-ck]').forEach(function(x){ var v = x.value.trim(); if(v) R[x.dataset.ck] = v; });
   }
   b.disabled = true; b.textContent = 'Enviando…'; err.hidden = true;
   function falha(m){ b.disabled = false; b.textContent = 'Enviar'; err.textContent = m; err.hidden = false; }
@@ -104,16 +90,17 @@ function enviar(){
   }).catch(function(){ falha('Sem conexão. Tente de novo em instantes.'); });
 }
 function obrigado(ja, n){
-  var pn = nome || primeiro(n), ruim = !ja && (VM_NPS.faixa(nota) === 'detrator' || VM_NPS.alertas(clube ? R : null).length > 0);
+  var pn = nome || primeiro(n), ruim = !ja && VM_NPS.faixa(nota) === 'detrator';
   titulo.innerHTML = 'Valeu' + (pn ? ', <em>' + esc(pn) + '</em>' : '') + '!';
   corpo.innerHTML = '<div class="fim"><div class="ok"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div><h2>' + (ja ? 'Você já respondeu' : 'Resposta enviada') + '</h2><p>'
     + (ja ? 'Obrigado! A gente já recebeu sua opinião.' : ruim ? 'Obrigado pela sinceridade. Vamos ler com atenção para melhorar.' : 'Obrigado por ajudar a VM a evoluir. Te esperamos na próxima!') + '</p></div>';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 abrir().then(function(d){
-  d = d || {}; pessoal = !!d.pessoal; clube = d.tipo === 'assinante' || (CLUB1 && !pessoal); nome = d.nome ? primeiro(d.nome) : '';
+  // sem perg 2, falta rodar o schema-nps.sql novo: segue a pesquisa geral
+  d = d || {}; pessoal = !!d.pessoal; clube = d.perg === 2 && (d.tipo === 'assinante' || (CLUB1 && !pessoal)); nome = d.nome ? primeiro(d.nome) : '';
   if(d.respondido) return obrigado(true);
-  if(clube) document.querySelector('.eyebrow').textContent = 'Pesquisa do assinante · leva 1 minuto';
+  if(clube) document.querySelector('.eyebrow').textContent = 'Pesquisa do assinante · é rapidinho';
   if(clube) titulo.innerHTML = (nome ? esc(nome) + ', como' : 'Como') + ' está sendo sua <em>experiência</em> no VM Club?';
   else if(nome) titulo.innerHTML = esc(nome) + ', sua opinião nos ajuda a <em>evoluir a VM</em> em 2027';
   tela();

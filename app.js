@@ -2693,7 +2693,7 @@ document.addEventListener('click', async e => {
 
 /* ================= PESQUISA NPS (23/12, pedido dele): nota de 0 a 10 de todos os clientes, notas baixas para o dono falar e fila de envio da recepção ================= */
 // Resultado e "Falar com o cliente": só dono e admin (o banco também barra). Recepção: só a fila de envio, sem ver as notas.
-let npsResp = [], npsConv = [], npsOk = true, npsCarr = false, npsIndo = false, npsAba = 'resultado', npsPer = '90', npsVer = 'falar', npsEnvAba = 'fila', npsTodos = false, npsTok = {}, npsTxt = null, npsQuem = 'todos', npsPlano = '', npsClubOk = true, npsTxtC = null;
+let npsResp = [], npsConv = [], npsOk = true, npsCarr = false, npsIndo = false, npsAba = 'resultado', npsPer = '90', npsVer = 'falar', npsEnvAba = 'fila', npsTodos = false, npsTok = {}, npsTxt = null, npsQuem = 'todos', npsPlano = '', npsPerg = '', npsClubOk = true, npsTxtC = null;
 const NPS_DIA = 15, NPS_COMECO = '2027-01-06', NPS_URL = 'https://barbeariavm.com.br/nps';
 const NPS_GRUPO = { assinante: 'Assinante VM Club', frequente: 'Avulso que vem sempre', eventual: 'Veio 1 ou 2 vezes' };
 const NPS_TXT0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nDe 0 a 10, quanto você indicaria a VM para um amigo? Sua opinião nos ajuda a evoluir a VM em 2027.\n\nÉ só tocar na nota, leva menos de 1 minuto:\n{link}';
@@ -2704,20 +2704,18 @@ const npsModelo = () => { if(npsTxt !== null) return npsTxt; try{ return JSON.pa
 const npsLinkClub = () => npsLink('', true);
 const npsModeloC = () => { if(npsTxtC !== null) return npsTxtC; try{ return JSON.parse((cfg && cfg.msg_disparo) || '{}').npsclub || NPS_TXTC0; }catch(x){ return NPS_TXTC0; } };
 const npsMsg = (nome, tok, grupo) => { const c = grupo === 'assinante' && npsClubOk; return pesqMsg(primeiro(nome), npsLink(tok, c), c ? npsModeloC() : npsModelo()); };
-const npsFalarMsg = x => x.clube ? `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa sobre o VM Club. Vi suas respostas e quero entender o que podemos melhorar para você. Posso te ligar rapidinho?` : `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa com sinceridade. Quero muito entender o que aconteceu e melhorar. Posso te ligar rapidinho?`;
+const npsFalarMsg = x => x.escrito ? `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa sobre o VM Club. Vi suas respostas e quero entender o que podemos melhorar para você. Posso te ligar rapidinho?` : `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa com sinceridade. Quero muito entender o que aconteceu e melhorar. Posso te ligar rapidinho?`;
 const npsSinal = v => v === null ? '–' : (v > 0 ? '+' : '') + v;
 const npsDia = t => t ? iso(new Date(t)) : '';
 async function carregarNps(){
-  const [a, b, c] = await Promise.all([tudo('nps_convites', '*', 'token'), admin() ? tudo('nps_respostas', '*', 'id') : { data: [] }, sb.from('nps_respostas').select('clube').limit(1)]);
+  const [a, b, c] = await Promise.all([tudo('nps_convites', '*', 'token'), admin() ? tudo('nps_respostas', '*', 'id') : { data: [] }, sb.from('nps_respostas').select('escrito').limit(1)]);
   npsClubOk = !c.error; // falta a parte dos assinantes no schema-nps.sql: segue a pesquisa geral para todos
   if(a.error || b.error){ npsOk = false; return; }
   const rec = (x, y) => String(y.criado_em).localeCompare(String(x.criado_em));
   npsOk = true; npsConv = a.data.sort(rec); npsResp = b.data.sort(rec);
 }
-const npsAlerta = x => VM_NPS.alertas(x.clube); // assinante com problema, dificuldade para agendar ou insatisfeito com o barbeiro
-const npsFalar = x => VM_NPS.faixa(x.nota) === 'detrator' || npsAlerta(x).length > 0;
-const npsUrg = x => npsAlerta(x).length * 2 + (VM_NPS.faixa(x.nota) === 'detrator' ? 1 : 0);
-const npsBaixas = () => npsResp.filter(x => !x.feito && npsFalar(x)).sort((x, y) => npsUrg(y) - npsUrg(x));
+const npsFalar = x => VM_NPS.faixa(x.nota) === 'detrator'; // as perguntas são escritas: só a nota avisa sozinha
+const npsBaixas = () => npsResp.filter(x => !x.feito && npsFalar(x));
 const npsFam = x => { let p = x.plano; if(!p){ const t = tel9(x.telefone), a = assin.find(a => t.length >= 8 && tel9(a.telefone) === t) || assin.find(a => nomeN(a.nome || '') === nomeN(x.nome || '')); p = a ? a.plano : ''; } return p ? familia(p) : 'Sem plano hoje'; };
 const npsGrupoDe = x => { if(x.grupo) return x.grupo; const t = tel9(x.telefone); return t.length >= 8 && assin.some(a => tel9(a.telefone) === t) ? 'assinante' : 'avulso'; };
 // Quem recebe: veio nos últimos 60 dias (não hoje), tem telefone, não respondeu nem recebeu nos últimos 90 dias e não é cliente novo na 1ª visita.
@@ -2771,7 +2769,7 @@ function npsViewResultado(){
   const F = VM_NPS.FAIXAS, cor = C.nps >= 50 ? 'up' : C.nps >= 0 ? 'mid' : 'down', rot = C.nps >= 75 ? 'Excelente' : C.nps >= 50 ? 'Muito bom' : C.nps >= 0 ? 'Pode melhorar' : 'Atenção';
   const gr = {}; for(const x of l){ const g = npsGrupoDe(x) === 'assinante' ? 'Assinantes VM Club' : 'Avulsos'; (gr[g] = gr[g] || []).push(x); }
   const mot = k => { const o = {}; for(const x of l) if((VM_NPS.faixa(x.nota) === 'promotor') === (k === 'gosta')) for(const y of x.motivos || []) o[y] = (o[y] || 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([r, v]) => ({ rotulo: r, v, t: v, c: k === 'gosta' ? '' : 'mid' })); };
-  const g1 = mot('gosta'), g2 = mot('falta'), com = l.filter(x => x.comentario), so = npsQuem === 'assinante', clube = l.some(x => x.clube);
+  const g1 = mot('gosta'), g2 = mot('falta'), so = npsQuem === 'assinante', clube = l.some(x => x.escrito), com = l.filter(x => so ? x.comentario && !x.escrito : x.comentario || (x.escrito && Object.keys(x.escrito).length));
   return per + `<div class="chart nps-top"><div class="nps-n t-${cor}"><strong>${npsSinal(C.nps)}</strong><span>${rot}</span></div><div class="nps-x"><p><b>NPS ${so ? 'dos assinantes' : npsQuem === 'avulso' ? 'dos avulsos' : 'da VM'}</b> com ${C.n} resposta${C.n > 1 ? 's' : ''}${A.n ? `. Era <b>${npsSinal(A.nps)}</b> ${antRot} (${A.n} resposta${A.n > 1 ? 's' : ''})` : ''}.</p>
       <div class="nps-bar" role="img" aria-label="${pct('promotor')}% promotores, ${pct('neutro')}% neutros, ${pct('detrator')}% detratores">${['promotor', 'neutro', 'detrator'].map(k => C[k] ? `<i class="${F[k].cor}" style="flex:${C[k]}"></i>` : '').join('')}</div>
       <div class="nps-leg">${['promotor', 'neutro', 'detrator'].map(k => `<span class="${F[k].cor}"><b>${pct(k)}%</b> ${F[k].nome}<small>${C[k]} · ${F[k].d}</small></span>`).join('')}</div>
@@ -2785,32 +2783,30 @@ function npsViewResultado(){
 // Assinantes: o que acham do plano, separado por plano (29/12)
 const npsClubeAviso = () => `<p class="nps-av velho">Falta um passo para os assinantes receberem as perguntas do plano: rode o arquivo <b>schema-nps.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</p>`;
 function npsClubeHTML(l0){
-  const cl = l0.filter(x => x.clube), av = npsClubOk ? '' : npsClubeAviso();
+  const cl = l0.filter(x => x.escrito), av = npsClubOk ? '' : npsClubeAviso();
   if(!cl.length) return av + '<div class="empty">Nenhum assinante respondeu as perguntas do plano nesse período.</div>';
   const P = {}; for(const x of cl){ const f = npsFam(x); (P[f] = P[f] || []).push(x); }
   const ord = [...FAM_ORDEM, 'Sem plano hoje'].filter(f => P[f]), sel = P[npsPlano] ? npsPlano : '', l = sel ? P[sel] : cl;
-  const pc = (a, k, ...v) => Math.round(a.filter(x => v.includes(x.clube[k])).length / a.length * 100) + '%';
-  const tab = (rot, ks, G) => `<div class="nps-tab"><table><thead><tr><th>${rot}</th><th>Respostas</th><th>NPS</th><th>Acham ótimo ou bom</th><th>Com problema</th><th>Dificuldade p/ agendar</th><th>Barbeiro atinge</th></tr></thead><tbody>${ks.map(f => { const a = G[f]; return `<tr><th>${esc(f)}</th><td>${a.length}</td><td>${npsSinal(VM_NPS.conta(a).nps)}</td><td>${pc(a, 'acha', 'Ótimo', 'Bom')}</td><td>${pc(a, 'problema', 'Sim')}</td><td>${pc(a, 'agenda', 'Sim', 'Às vezes')}</td><td>${pc(a, 'barbeiro', 'Sim')}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const tab = (rot, ks, G) => `<div class="nps-tab"><table><thead><tr><th>${rot}</th><th>Respostas</th><th>Nota média</th><th>NPS</th><th>Notas 9 e 10</th><th>Notas 7 e 8</th><th>Notas 0 a 6</th></tr></thead><tbody>${ks.map(f => { const a = G[f], c = VM_NPS.conta(a); return `<tr><th>${esc(f)}</th><td>${a.length}</td><td>${(a.reduce((s, x) => s + +x.nota, 0) / a.length).toFixed(1).replace('.', ',')}</td><td>${npsSinal(c.nps)}</td><td>${c.promotor}</td><td>${c.neutro}</td><td>${c.detrator}</td></tr>`; }).join('')}</tbody></table></div>`;
   const B = {}; for(const x of l) if(x.barbeiro) (B[x.barbeiro] = B[x.barbeiro] || []).push(x);
   const barb = Object.keys(B).sort((a, b) => B[b].length - B[a].length || a.localeCompare(b));
   const filt = ord.length > 1 ? `<div class="filt">${[['', 'Todos os planos'], ...ord.map(f => [f, f])].map(([k, t]) => `<button type="button" data-npsplano="${esc(k)}" aria-pressed="${sel === k}">${esc(t)}</button>`).join('')}</div>` : '';
-  const CR = { acha: ['up', 'up2', 'mid', 'down'], problema: ['up', 'down'] }, um = VM_NPS.CLUBE.filter(q => !q.varias).map(q => { const c = CR[q.k] || ['up', 'mid', 'down'], n = q.ops.map(o => l.filter(x => x.clube[q.k] === o).length); return `<div class="chart"><h3>${esc(q.t)}</h3><div class="nps-bar" role="img" aria-label="${esc(q.ops.map((o, i) => `${o}: ${n[i]}`).join(', '))}">${n.map((v, i) => v ? `<i class="${c[i]}" style="flex:${v}"></i>` : '').join('')}</div><div class="nps-leg" style="grid-template-columns:repeat(${n.length},1fr)">${q.ops.map((o, i) => `<span class="${c[i]}"><b>${Math.round(n[i] / l.length * 100)}%</b> ${esc(o)}<small>${n[i]} de ${l.length}</small></span>`).join('')}</div></div>`; }).join('');
-  const conta = k => { const o = {}; for(const x of l) for(const y of x.clube[k] || []) o[y] = (o[y] || 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([r, v]) => ({ rotulo: r, v, t: v, c: k === 'gosta' ? '' : /^Nada/.test(r) ? 'up' : 'mid' })); };
-  const g = conta('gosta'), f = conta('falta'), vz = '<p class="vazio">Ninguém marcou nada.</p>';
-  return `${av}<h2 class="s">O que os assinantes acham do plano</h2>${tab('Plano', ord, P)}${filt}
-    <div class="nps-2"><div class="chart"><h3>O que mais pedem para melhorar</h3><p class="count">${l.length} assinante${l.length > 1 ? 's' : ''}${sel ? ' do ' + esc(sel) : ''}, podiam marcar mais de um</p>${f.length ? hbarras(f) : vz}</div><div class="chart"><h3>O que mais gostam no plano</h3><p class="count">Podiam marcar mais de um</p>${g.length ? hbarras(g) : vz}</div></div>
-    <div class="nps-3">${um}</div>${barb.length ? `<h2 class="s">Por barbeiro${sel ? ' · ' + esc(sel) : ''}</h2><p class="count">Barbeiro da última visita antes do envio. Com poucas respostas, um cliente só já muda muito a porcentagem.</p>${tab('Barbeiro', barb, B)}` : ''}`;
+  const Q = [...VM_NPS.CLUBE, { k: 'comentario', t: 'Sugestão ou observação', c: 'Sugestões' }], q = Q.find(x => x.k === npsPerg), txt = x => q.k === 'comentario' ? x.comentario : x.escrito[q.k], tem = q ? l.filter(txt) : l;
+  const esc1 = `<div class="filt">${[['', 'Por cliente'], ...Q.map(x => [x.k, x.c])].map(([k, t]) => `<button type="button" data-npsperg="${k}" aria-pressed="${(q ? q.k : '') === k}">${esc(t)}</button>`).join('')}</div>`;
+  const lista = q ? `<div class="chart"><h3>${esc(q.t)}</h3><p class="count">${tem.length} de ${l.length} escreveram</p>${tem.length ? `<ul class="nps-esc">${tem.slice(0, 200).map(x => `<li class="${VM_NPS.FAIXAS[VM_NPS.faixa(x.nota)].cor}"><p>${esc(txt(x))}</p><small><b>${esc(x.nome || 'Sem nome')}</b> · ${esc(npsFam(x))} · nota ${x.nota}${x.barbeiro ? ' · com ' + esc(x.barbeiro) : ''}</small></li>`).join('')}</ul>` : '<p class="vazio">Ninguém escreveu nessa pergunta.</p>'}</div>` : `<div class="list">${l.slice(0, 100).map(x => npsCard(x)).join('')}</div>`;
+  return `${av}<h2 class="s">Nota por plano</h2>${tab('Plano', ord, P)}${barb.length ? `<h2 class="s">Nota por barbeiro${sel ? ' · ' + esc(sel) : ''}</h2><p class="count">Barbeiro da última visita antes do envio. Com poucas respostas, um cliente só já muda muito o número.</p>${tab('Barbeiro', barb, B)}` : ''}
+    <h2 class="s">O que os assinantes escreveram</h2>${filt}${esc1}${lista}`;
 }
 function npsCard(x, acoes){
   const f = VM_NPS.FAIXAS[VM_NPS.faixa(x.nota)], g = npsGrupoDe(x);
   return `<div class="cli nps-r ${f.cor}${acoes && x.feito ? ' pq-feito' : ''}"><div class="nps-nota ${f.cor}">${x.nota}</div><div class="cli-main" style="cursor:default"><h3>${esc(x.nome || 'Sem nome')}</h3>
-    <div class="meta"><span>respondeu ${esc(fmtData(npsDia(x.criado_em)))}</span><span>${esc(NPS_GRUPO[g] || 'Avulso')}${x.clube ? ' · ' + esc(npsFam(x)) : ''}</span>${npsAlerta(x).map(t => `<span class="nps-sair">${t}</span>`).join('')}${x.barbeiro ? `<span>com ${esc(x.barbeiro)}</span>` : ''}${x.telefone ? `<span class="tel">${esc(fmtTel(tel55(x.telefone)))}</span>` : ''}</div>
-    ${(x.motivos || []).length ? `<p class="pq-o">${esc(x.motivos.join(', '))}</p>` : ''}${x.clube ? `<p class="pq-o">Plano: <b>${esc(x.clube.acha)}</b> · Dificuldade para agendar: <b>${esc(x.clube.agenda)}</b> · Barbeiro atinge: <b>${esc(x.clube.barbeiro)}</b>${x.clube.problema === 'Sim' ? `<br>Problema: <b>${esc(x.clube.qual || 'não contou qual')}</b>` : ''}${(x.clube.falta || []).length ? `<br>Falta: <b>${esc(x.clube.falta.join(', '))}</b>` : ''}${(x.clube.gosta || []).length ? `<br>Gosta: ${esc(x.clube.gosta.join(', '))}` : ''}</p>` : ''}${x.comentario ? `<p class="nps-com">“${esc(x.comentario)}”</p>` : ''}</div>
+    <div class="meta"><span>respondeu ${esc(fmtData(npsDia(x.criado_em)))}</span><span>${esc(NPS_GRUPO[g] || 'Avulso')}${x.escrito ? ' · ' + esc(npsFam(x)) : ''}</span>${x.barbeiro ? `<span>com ${esc(x.barbeiro)}</span>` : ''}${x.telefone ? `<span class="tel">${esc(fmtTel(tel55(x.telefone)))}</span>` : ''}</div>
+    ${(x.motivos || []).length ? `<p class="pq-o">${esc(x.motivos.join(', '))}</p>` : ''}${x.escrito ? `<dl class="nps-dl">${VM_NPS.CLUBE.filter(q => x.escrito[q.k]).map(q => `<dt>${esc(q.c)}</dt><dd>${esc(x.escrito[q.k])}</dd>`).join('')}</dl>` : ''}${x.comentario ? `<p class="nps-com">“${esc(x.comentario)}”</p>` : ''}</div>
     ${acoes ? `<div class="cli-acts">${x.telefone ? `<a class="btn wa" href="${esc(waTxt({ telefone: tel55(x.telefone) }, npsFalarMsg(x)))}" target="_blank" rel="noopener" ${lg('Pesquisa NPS', 'Retorno', x.nome, tel55(x.telefone))}>WhatsApp</a><a class="btn g" href="tel:+${esc(tel55(x.telefone))}">Ligar</a>` : ''}<button type="button" class="btn g" data-npsfeito="${esc(x.id)}">${x.feito ? 'Desfazer' : 'Já falei'}</button></div>` : ''}</div>`;
 }
 function npsViewFalar(){
   const det = npsResp.filter(npsFalar), ab = npsBaixas(), fe = det.filter(x => x.feito), l = npsVer === 'falar' ? ab : fe;
-  return `<p class="lead">Quem deu nota de 0 a 6 e assinante com problema no plano, dificuldade para agendar ou que não está satisfeito com o barbeiro. Fale logo, de preferência no mesmo dia, e toque em <b>Já falei</b>.</p>
+  return `<p class="lead">Quem deu nota de 0 a 6. Fale logo, de preferência no mesmo dia, e toque em <b>Já falei</b>.</p>
     <div class="filt"><button type="button" data-npsver="falar" aria-pressed="${npsVer === 'falar'}">Falta falar (${ab.length})</button><button type="button" data-npsver="feitos" aria-pressed="${npsVer === 'feitos'}">Já falei (${fe.length})</button></div>
     <div class="list">${l.slice(0, 300).map(x => npsCard(x, true)).join('') || `<div class="empty">${npsVer === 'falar' ? 'Ninguém esperando retorno.' : 'Ninguém aqui ainda.'}</div>`}</div>`;
 }
@@ -2848,6 +2844,7 @@ document.addEventListener('click', async e => {
   if(D.npsaba){ npsAba = D.npsaba; render(); return; }
   if(D.npsquem){ npsQuem = D.npsquem; render(); return; }
   if(D.npsplano !== undefined){ npsPlano = D.npsplano; render(); return; }
+  if(D.npsperg !== undefined){ npsPerg = D.npsperg; render(); return; }
   if(D.npsper){ npsPer = D.npsper; render(); return; }
   if(D.npsver){ npsVer = D.npsver; render(); return; }
   if(D.npsenvaba){ npsEnvAba = D.npsenvaba; render(); return; }
@@ -4966,7 +4963,7 @@ function acoesHoje(){
   const telDe = nome => { const n = normCab(nome || ''); const a = assin.find(x => normCab(x.nome) === n); if(a?.telefone) return a.telefone; const c = clientes.find(x => normCab(x.nome || '') === n); return c?.telefone || ''; };
   if(gestao()){
     for(const e of ped) add({ k: 'ped|' + e.id, cor: 'down', t: `${primeiro(e.nome)} pediu para cancelar`, s: [e.nome, e.motivo && `Motivo: ${e.motivo}${e.detalhe ? ` (${e.detalhe})` : ''}`, gaPrazoTxt(gaPrazo(e)).replace(/\.$/, '')].filter(Boolean).join(' · '), ver: ['vmclub', 'Falar com a pessoa'], filtro: 'cancelados' });
-    if(admin() && npsCarr) for(const x of npsBaixas().slice(0, 3)) add({ k: 'nps|' + x.id, cor: 'down', t: npsAlerta(x).length ? `${primeiro(x.nome)} (assinante): ${npsAlerta(x)[0].toLowerCase()}` : `${primeiro(x.nome)} deu nota ${x.nota} para a VM`, s: `Pesquisa NPS${x.clube ? ' · ' + npsFam(x) + ' · nota ' + x.nota : ''}${x.clube && x.clube.qual ? ' · ' + x.clube.qual : ''}${(x.motivos || []).length ? ' · ' + x.motivos.join(', ') : ''}`, nome: x.nome, tel: tel55(x.telefone), msg: npsFalarMsg(x), ver: ['nps', 'Ver'] });
+    if(admin() && npsCarr) for(const x of npsBaixas().slice(0, 3)) add({ k: 'nps|' + x.id, cor: 'down', t: `${primeiro(x.nome)} deu nota ${x.nota} para a VM`, s: `Pesquisa NPS${x.escrito ? ' · ' + npsFam(x) : ''}${x.escrito && x.escrito.problema ? ' · ' + x.escrito.problema.slice(0, 80) : ''}${(x.motivos || []).length ? ' · ' + x.motivos.join(', ') : ''}`, nome: x.nome, tel: tel55(x.telefone), msg: npsFalarMsg(x), ver: ['nps', 'Ver'] });
     const falt = cbDe('agendamentos').filter(x => x.dia === ontem() && /faltou/i.test(x.dados.scli || ''));
     if(falt.length) add({ k: 'faltas|' + ontem(), cor: 'down', t: `${falt.length} cliente${falt.length > 1 ? 's' : ''} faltaram ontem`, s: 'Remarcar: ' + falt.slice(0, 4).map(x => primeiro(nomeAg(x.dados.cliente))).join(', ') + (falt.length > 4 ? '…' : ''), ver: ['cashbarber', 'Ver'] });
     if(compOk && admin()){ const urg = comprasAbertas().filter(c => /urgente/i.test(c.urgencia || '')); for(const c of urg.slice(0, 3)) add({ k: 'cp|' + c.id, cor: 'down', t: c.descricao, s: `${c.tipo} · urgente${c.criado_nome ? ' · ' + c.criado_nome : ''}`, ver: ['comprar', 'Resolver'] }); }
