@@ -1149,7 +1149,7 @@ const gaNome = p => `<b class="fc-link" data-ficha="${esc(p.nome)}" data-fichate
 const gaCard = i => `<div class="hj hj-${i.cor}"><i class="hj-dot"></i><div class="hj-t">${gaNome(i.p)}<span class="ga-pl">${esc(plTela(i.p.plano))}</span><span class="ga-m">${esc(i.t)}${i.dono ? ' <em class="selo-up">com você</em>' : ''}</span><span>${esc(i.s)}</span></div><div class="hj-acts">${gaBtn(i)}</div></div>`;
 const gaIr = f => { gaAba = f === 'atrasados' ? 'cobranca' : f === 'cancelados' ? 'saidas' : 'assinantes'; if(f === 'atrasados' || f === 'cancelados') filtroClub = 'todos'; else filtroClub = f; };
 // período (29/12, pedido dele): cada aba guarda o seu. A data que vale muda por aba.
-const gaPerC = {}, gaDatas = {}, GA_PER_ROT = { novos: 'Data da assinatura', assinantes: 'Data do vencimento', cobranca: 'Data do vencimento', saidas: 'Data do cancelamento ou do pedido', numeros: 'Período' };
+const gaPerC = {}, gaDatas = {}, GA_PER_ROT = { novos: 'Data da assinatura', assinantes: 'Data do vencimento', cobranca: 'Data do vencimento', saidas: 'Data do cancelamento', numeros: 'Período' };
 const gaPerDe = t => gaPerC[t] || (t === 'numeros' ? 'mes' : 'tudo');
 function gaRange(t){
   const h = hoje(), k = gaPerDe(t), m = anoMes(), ma = addMes(m, -1), fimMes = x => iso(new Date(+x.slice(0, 4), +x.slice(5, 7), 0, 12)), seg = addDias(h, -((new Date(h + 'T12:00').getDay() + 6) % 7));
@@ -1210,11 +1210,18 @@ function gaCobranca(D){
   <div class="hj-l">${l.map(p => { const i = gaPasso(p), n = [1, 2, 3].filter(x => p.fez(`cob${x}|${p.a.vencimento || ''}`)).length, u = p.ev.find(e => /^cob/.test(e.passo) && e.passo.endsWith('|' + (p.a.vencimento || '')));
     return `<div class="hj hj-down"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${p.a.vencimento ? `Venceu em ${esc(fmtData(p.a.vencimento))}, há ${p.dAtr} dia${p.dAtr === 1 ? '' : 's'}` : 'Em aberto, sem data de vencimento'}</span>${p.rec ? `<span>Cartão recusado: ${esc(p.rec)}</span>` : ''}<span>${n ? `${n} de 3 avisos enviados${u ? `, o último em ${esc(fmtData(u.dia))} por ${esc(u.por_nome)}` : ''}` : 'Nenhum aviso registrado nesta página'}</span></div><div class="hj-acts">${i && evOk ? gaBtn(i) : `${evOk ? '<small class="ga-semtel">aguardando</small>' : ''}${gaZap(p)}`}</div></div>`; }).join('') || `<div class="empty">${P.tudo ? 'Ninguém com mensalidade em aberto. 👏' : `Ninguém em aberto com vencimento ${P.rot}.`}</div>`}</div>`;
 }
+// pedido em aberto: aparece sempre, com qualquer período escolhido, para ninguém ficar sem contato
+function gaPediu(p){
+  const i = evOk ? gaPasso(p) : null, o = p.quer || p.vai, det = o.mot || o.motivo || '', x = p.quer ? p.quer.det : p.vai.detalhe, por = p.quer ? p.quer.por : p.vai.por_nome;
+  return `<div class="hj hj-${p.vai ? 'mid' : 'down'}"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${p.vai ? 'Vai cancelar' : 'Pediu para cancelar'}${o.dia ? ' em ' + esc(fmtData(o.dia)) : ''}</span><span>${det ? `Motivo: ${esc(det)}${x ? ` (${esc(x)})` : ''}` : 'Falta perguntar o motivo'}${por ? ` · anotado por ${esc(por)}` : ''}</span>${p.quer && p.quer.prazo ? `<span>${esc(gaPrazoTxt(p.quer.prazo))}</span>` : ''}${p.vai ? '<span>Cancele no sistema. Depois da próxima planilha, passa para a lista de baixo.</span>' : ''}</div><div class="hj-acts">${i && /^(quer|baixa)/.test(i.passo) ? gaBtn(i) : gaZap(p)}${evOk && !(i && i.ac === 'desfecho') ? `<button type="button" class="btn g" data-ga="desfecho" data-gak="${esc(p.k)}">Como terminou</button>` : ''}</div></div>`;
+}
 function gaSaidas(D){
-  const P = gaRange('saidas'), sai = D.sai.filter(p => gaNoPer('saidas', gaSaiuDia(p))), q = D.pess.filter(p => (p.quer || p.vai) && gaNoPer('saidas', gaPedDia(p))), m = sai.filter(p => p.dSai <= 30 && !p.motivo && !p.fim).length;
+  const P = gaRange('saidas'), sai = D.sai.filter(p => gaNoPer('saidas', gaSaiuDia(p))), q = D.pess.filter(p => p.quer || p.vai).sort((a, b) => gaPedDia(b).localeCompare(gaPedDia(a))), m = sai.filter(p => p.dSai <= 30 && !p.motivo && !p.fim).length;
   return `<p class="lead">Quem pediu para cancelar e quem já cancelou. O cancelamento continua sendo feito no sistema de hoje; aqui fica o motivo e o próximo contato.</p>
-  ${evOk ? '<div class="busca"><button class="btn y" type="button" data-ga="novopedido">+ Cadastrar pedido de cancelamento</button></div>' : ''}${gaPerBar('saidas')}
-  ${q.length ? `<h2 class="s">Querem cancelar (${q.length})</h2><div class="hj-l">${q.map(p => { const i = gaPasso(p); return i && evOk ? gaCard(i) : `<div class="hj hj-mid"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${p.vai ? 'Vai cancelar: ' + esc(p.vai.motivo || 'sem motivo') : 'Pediu para cancelar'}</span><span>${p.vai ? 'Cancele no sistema. Quando o contrato for cancelado, passa para a lista de baixo.' : ''}</span></div><div class="hj-acts">${gaZap(p)}</div></div>`; }).join('')}</div>` : ''}
+  <h2 class="s">Pediram para cancelar (${q.length})</h2><p class="count">Ainda são assinantes. Fale com eles antes do cancelamento.</p>
+  ${evOk ? '<div class="busca"><button class="btn y" type="button" data-ga="novopedido">+ Cadastrar pedido de cancelamento</button></div>' : ''}
+  <div class="hj-l">${q.map(gaPediu).join('') || '<div class="empty">Ninguém com pedido aberto. Quando um cliente pedir para cancelar, cadastre no botão acima e ele aparece aqui.</div>'}</div>
+  ${gaPerBar('saidas')}
   <h2 class="s">Cancelamentos${P.rot ? ' ' + P.rot : ''} (${sai.length})</h2>${m ? `<p class="count">Falta o motivo de ${m} cancelamento${m > 1 ? 's' : ''} dos últimos 30 dias.</p>` : ''}
   ${!cancOk ? listaCanc() : `<div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off"></div><div class="hj-l" id="clublist">${gaListaSai(D)}</div>`}`;
 }
