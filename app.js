@@ -1457,8 +1457,10 @@ function analisaDia(S, per){
   const nb = fbs.filter(x => x.caixa === 'Não bateu').length;
   if(nb){ pts -= 15; melhorar.push(`Caixa não bateu${um ? '' : ` em ${nb} dia(s)`}. Registre cada pagamento na hora e confira o caixa no meio do dia.`); } else if(fbs.some(x => x.caixa === 'Bateu')) bom.push('Caixa conferido e bateu.');
   const txt = k => fbs.map(x => x[k] || '').join(' ').toLowerCase();
-  if(/reclam|demor|atras|ruim|insatisf/.test(txt('clientes'))){ pts -= 8; melhorar.push('Teve reclamação de cliente. Leve o caso ao Vinicius e combine uma resposta para o cliente.'); }
-  if(/elogi|gost|ador|amou|parab/.test(txt('clientes'))){ pts += 5; bom.push('Cliente elogiou o atendimento.'); }
+  // "nenhuma reclamação" ou "sem reclamações nem elogios" não contam como reclamação nem como elogio
+  const cliTx = txt('clientes').replace(/(nenhuma?|sem|n[aã]o (teve|houve|tivemos))\s+(reclama[^\s.,;]*|elogio[^\s.,;]*)(\s+(ou|e|nem)\s+(reclama[^\s.,;]*|elogio[^\s.,;]*))*/g, '');
+  if(/reclam|demor|atras|ruim|insatisf/.test(cliTx)){ pts -= 8; melhorar.push('Teve reclamação de cliente. Leve o caso ao Vinicius e combine uma resposta para o cliente.'); }
+  if(/elogi|gost|ador|amou|parab/.test(cliTx)){ pts += 5; bom.push('Cliente elogiou o atendimento.'); }
   if(txt('deu_errado').trim()) pts -= 4;
   if(!txt('deu_certo').trim() && !txt('deu_errado').trim() && fbs.length && !fbs.some(x => x.dados)) melhorar.push('O feedback veio sem detalhes. Conte o que deu certo e o que deu errado, isso ajuda a melhorar a casa.');
   const m = S.msgs.length;
