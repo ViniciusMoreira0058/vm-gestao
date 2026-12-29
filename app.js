@@ -1093,7 +1093,7 @@ const gaFalta30 = p => { if(!p || !p.ini || p.dIni <= GA_NOVO_ATE || !p.tel || p
 const GA_60 = 60, GA_60_ATE = 89, npsRecentes = () => { const d = addDias(hoje(), -90); return new Set(npsConv.filter(c => npsDia(c.criado_em) >= d || npsDia(c.respondido_em) >= d).map(c => tel9(c.telefone))); };
 const ga60 = (p, rec) => !!rec && !!p.ini && p.dIni >= GA_60 && p.dIni <= GA_60_ATE && tel9(p.tel).length >= 8 && !p.naoChamar && !p.quer && !p.vai && !p.reclam && !rec.has(tel9(p.tel));
 const ga60Btn = (p, rec) => { if(!ga60(p, rec)) return ''; const t = tel9(p.tel), tk = npsTok[t] = npsTok[t] || pesqNovoToken();
-  return `<a class="ga-st ga-stb ag" href="${esc(waTxt({ telefone: tel55(p.tel) }, npsMsg(p.nome, tk)))}" target="_blank" rel="noopener" data-ga60="${esc(tk)}" data-gak="${esc(p.k)}" title="Abrir o WhatsApp com o link da pesquisa de satisfação" ${lg('Pesquisa NPS', 'Convite', p.nome, tel55(p.tel))}>60 dias: pesquisa</a>`; };
+  return `<a class="ga-st ga-stb ag" href="${esc(waTxt({ telefone: tel55(p.tel) }, npsMsg(p.nome, tk, 'assinante')))}" target="_blank" rel="noopener" data-ga60="${esc(tk)}" data-gak="${esc(p.k)}" title="Abrir o WhatsApp com o link da pesquisa de satisfação" ${lg('Pesquisa NPS', 'Convite', p.nome, tel55(p.tel))}>60 dias: pesquisa</a>`; };
 document.addEventListener('click', async e => { const x = e.target.closest('a[data-ga60]'); if(!x) return; const tk = x.dataset.ga60, p = gaDados().por.get(x.dataset.gak); if(!p || npsConv.some(c => c.token === tk)) return;
   const r = await sb.from('nps_convites').insert({ token: tk, nome: p.nome, telefone: tel55(p.tel), barbeiro: p.barb || '', grupo: 'assinante', ultima_visita: p.ult || null }).select();
   if(r.error){ toast('O WhatsApp abriu, mas não registrei o envio: ' + r.error.message); return; }
@@ -2696,10 +2696,12 @@ document.addEventListener('click', async e => {
 let npsResp = [], npsConv = [], npsOk = true, npsCarr = false, npsIndo = false, npsAba = 'resultado', npsPer = '90', npsVer = 'falar', npsEnvAba = 'fila', npsTodos = false, npsTok = {}, npsTxt = null;
 const NPS_DIA = 15, NPS_COMECO = '2027-01-06', NPS_URL = 'https://barbeariavm.com.br/nps';
 const NPS_GRUPO = { assinante: 'Assinante VM Club', frequente: 'Avulso que vem sempre', eventual: 'Veio 1 ou 2 vezes' };
-const NPS_TXT0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nDe 0 a 10, quanto você indicaria a VM para um amigo? Sua opinião nos ajuda a evoluir a VM em 2027.\n\nÉ rapidinho pra responder, leva menos de 1 minuto. É só tocar na nota:\n{link}';
+const NPS_TXT0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nDe 0 a 10, quanto você indicaria a VM para um amigo? Sua opinião nos ajuda a evoluir a VM em 2027.\n\nÉ só tocar na nota, leva menos de 1 minuto:\n{link}';
+// assinante responde outra pesquisa, sobre o plano, então a mensagem também é outra
+const NPS_TXT_ASS = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nComo está sendo sua experiência no VM Club? Quero ouvir você para deixar o plano cada vez melhor.\n\nÉ rapidinho pra responder:\n{link}';
 const npsLink = tok => window.VM_DEMO ? location.origin + '/nps/index.html?' + (tok ? 'c=' + tok + '&' : '') + 'demo=1' : NPS_URL + (tok ? '?c=' + tok : '');
 const npsModelo = () => { if(npsTxt !== null) return npsTxt; try{ return JSON.parse((cfg && cfg.msg_disparo) || '{}').nps || NPS_TXT0; }catch(x){ return NPS_TXT0; } };
-const npsMsg = (nome, tok) => pesqMsg(primeiro(nome), npsLink(tok), npsModelo());
+const npsMsg = (nome, tok, grupo) => pesqMsg(primeiro(nome), npsLink(tok), grupo === 'assinante' ? NPS_TXT_ASS : npsModelo());
 const npsFalarMsg = x => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa com sinceridade. Quero muito entender o que aconteceu e melhorar. Posso te ligar rapidinho?`;
 const npsSinal = v => v === null ? '–' : (v > 0 ? '+' : '') + v;
 const npsDia = t => t ? iso(new Date(t)) : '';
@@ -2787,14 +2789,14 @@ function npsViewEnviar(){
   const { l, F, ate } = npsFila(), h = hoje(), meus = npsConv.filter(c => c.canal !== 'geral'), hj = meus.filter(c => npsDia(c.criado_em) === h).length, falta = Math.max(0, NPS_DIA - hj);
   const enviadas = meus.filter(c => npsDia(c.criado_em) >= addDias(h, -90)), cont = g => l.filter(x => x.grupo === g).length, velho = ate ? diasEntre(ate, h) : 999;
   const mostra = npsTodos ? l.slice(0, 300) : l.slice(0, falta), link = npsLink('');
-  const botao = (p, tk, t) => `<a class="btn wa" href="${esc(waTxt({ telefone: p.tel }, npsMsg(p.nome, tk)))}" target="_blank" rel="noopener" data-npsenv="${esc(tk)}" ${lg('Pesquisa NPS', 'Convite', p.nome, p.tel)}>${t}</a>`;
+  const botao = (p, tk, t) => `<a class="btn wa" href="${esc(waTxt({ telefone: p.tel }, npsMsg(p.nome, tk, p.grupo)))}" target="_blank" rel="noopener" data-npsenv="${esc(tk)}" ${lg('Pesquisa NPS', 'Convite', p.nome, p.tel)}>${t}</a>`;
   const sub = `<div class="filt"><button type="button" data-npsenvaba="fila" aria-pressed="${npsEnvAba === 'fila'}">Para enviar (${l.length})</button><button type="button" data-npsenvaba="enviadas" aria-pressed="${npsEnvAba === 'enviadas'}">Enviadas (${enviadas.length})</button></div>`;
   const topo = `${h < NPS_COMECO ? `<p class="nps-av">Os envios começam em <b>${esc(fmtData(NPS_COMECO))}</b>, na volta do recesso.</p>` : ''}
     <p class="lead">Toque em <b>Enviar</b> em cada pessoa: o WhatsApp abre com a mensagem pronta e o link pessoal, e o app marca como enviada.</p>
     <p class="nps-av${velho > 3 ? ' velho' : ''}">Visitas no app até <b>${ate ? esc(fmtData(ate)) : 'nenhuma data'}</b>. ${velho > 3 ? 'Para mandar perto do dia do corte, importe as planilhas <b>Agendamentos (Rel. 03)</b> e <b>Clientes</b>.' : 'Quem veio por último em cada grupo aparece primeiro.'}</p>
     <div class="flow nps-flow4"><div><strong class="${falta ? 't-mid' : 't-up'}">${hj} de ${NPS_DIA}</strong><span>enviadas hoje</span></div><div><strong>${cont('assinante')}</strong><span>1º assinantes</span></div><div><strong>${cont('frequente')}</strong><span>2º avulsos que vêm sempre</span></div><div><strong>${cont('eventual')}</strong><span>3º vieram 1 ou 2 vezes</span></div></div>`;
   const lista = npsEnvAba === 'enviadas'
-    ? enviadas.slice(0, 300).map(c => `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(c.nome)}</h3><div class="meta"><span>enviada ${esc(fmtData(npsDia(c.criado_em)))}</span><span class="tel">${esc(fmtTel(c.telefone))}</span></div></div><div class="cli-acts">${c.respondido_em ? '<span class="chip s-ok">Respondeu</span>' : `<span class="chip s-and">Sem resposta</span>${botao({ nome: c.nome, tel: c.telefone }, c.token, 'Enviar de novo')}`}</div></div>`).join('') || '<div class="empty">Nada enviado nos últimos 90 dias.</div>'
+    ? enviadas.slice(0, 300).map(c => `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(c.nome)}</h3><div class="meta"><span>enviada ${esc(fmtData(npsDia(c.criado_em)))}</span><span class="tel">${esc(fmtTel(c.telefone))}</span></div></div><div class="cli-acts">${c.respondido_em ? '<span class="chip s-ok">Respondeu</span>' : `<span class="chip s-and">Sem resposta</span>${botao({ nome: c.nome, tel: c.telefone, grupo: c.grupo }, c.token, 'Enviar de novo')}`}</div></div>`).join('') || '<div class="empty">Nada enviado nos últimos 90 dias.</div>'
     : mostra.map(p => { const tk = npsTok[p.id] = npsTok[p.id] || pesqNovoToken(); return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(p.nome)}</h3><div class="meta"><span class="nps-g ${p.grupo}">${esc(NPS_GRUPO[p.grupo])}</span><span>veio ${esc(fmtData(p.ult))}${p.barb ? ' com ' + esc(p.barb) : ''}</span><span class="tel">${esc(fmtTel(p.tel))}</span></div></div><div class="cli-acts">${botao(p, tk, 'Enviar')}</div></div>`; }).join('')
       || `<div class="empty">${l.length ? 'Meta de hoje feita. 👏 Amanhã tem mais.' : 'Ninguém para enviar agora. A lista vem das planilhas importadas.'}</div>`;
   return topo + sub + `<div class="list">${lista}</div>
