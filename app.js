@@ -31,6 +31,7 @@ const ICONES = {
   espera:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
   clientes:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-1.8-5.6-4.5-6.6"/>',
   vmclub:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+  feedback:'<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M9 12l2.5 2.5L16 10"/>',
   rotina:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   comprar:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.6-.4-.4-2.6z"/>',
   indicacoes:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7 1.6 0 3 .5 4.2 1.4"/><path d="M19 14v6M16 17h6"/>',
@@ -54,6 +55,8 @@ const ICONES = {
   boasvindas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   possiveis:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   ausentes:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 11-5.7M17 14v4l2.5 1.5"/><circle cx="18" cy="18" r="4.5"/>',
+  whats:'<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path d="M8.5 9.5c.5 3 3 5.5 6 6l1-2-2-1-1 .8c-.9-.5-1.5-1.2-2-2l.8-1-1-2z"/>',
+  emails:'<path d="M3 5h18v14H3z"/><path d="M3 6l9 7 9-7"/>',
   disparos:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h6M9 13h4"/>',
   servicos:'<path d="M6 3l6 9 6-9"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 15l3-3 3 3"/>',
   caixa:'<path d="M3 7h14l-3-3M21 17H7l3 3"/>',
@@ -72,7 +75,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios'];
+const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios','emails','whats'];
 let items = [], perfis = [], eu = null, tab = 'hoje', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -217,17 +220,20 @@ function tabs(){
   add(admin() ? ['painel','gestaodono','metas'] : ['painel','metas'], 'Dashboard', 0, 'painel');
   G('Clientes');
   add(['clientes','espera','novos'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
+  add('vmclub', 'Gestão de assinantes', gaConta());
   add(['formularios','pesquisa','nps','entrevista'], 'Formulários', formPend(), 'formularios');
   add('disparos', 'Mensagens', 0);
-  add('boasvindas', 'Boas-vindas VM Club', 0);
+  if(admin()) add('emails', 'E-mails', 0);
+  if(admin()) add('whats', 'WhatsApp', 0);
   add('ausentes', 'Clientes ausentes', 0);
   add('possiveis', 'Possíveis assinantes', 0);
-  add(['vmclub','indicacoes'], 'VM Club', assin.filter(a => /atras/i.test(a.status)).length + (indOk ? indic.filter(i => i.status === 'Veio').length : 0));
+  add(['boasvindas','indicacoes'], 'Boas-vindas e indicações', indOk ? indic.filter(i => i.status === 'Veio').length : 0, 'boasvindas');
   add('todoslinks', 'Todos os links', 0);
   if(admin()) add('site', 'Site e links', 0);
   G('Dia a dia');
   if(gestao()) add('agenda', 'Agenda', 0);
   const r = gestao() && rotinaOk && tarefas.length ? resumoDia(hoje()) : null; add('rotina', 'Rotina da recepção', r ? r.total - r.feitas : 0);
+  add('feedback', 'Feedback', gestao() && rotinaOk ? (admin() ? feedbacks.filter(f => !f.lido_em).length : fbDe(hoje()) ? 0 : 1) : 0);
   add('comprar', 'Comprar e consertar', compOk && admin() ? comprasAbertas().length : 0);
   add(ORDER, 'Ideias e reuniões', items.filter(x => ORDER.includes(x.secao) && pode(x.secao) && x.secao !== 'mensagens' && aberto(x)).length, 'ideias');
   G('Gestão');
@@ -310,14 +316,15 @@ function equipeAntiga(){
   <h2 class="s">Esperando aprovação</h2><div class="list">${esp.length ? esp.map(linha).join('') : '<div class="empty">Ninguém esperando.</div>'}</div>
   <h2 class="s" style="margin-top:22px">Com acesso</h2><div class="list">${ok.map(linha).join('')}</div>`;
 }
-let finCarr = false, cbCarr = false, comPedCarr = false;
+let movTent = false, finCarr = false, cbCarr = false, comPedCarr = false;
 function render(){
   if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono' || tab === 'painel') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
+  if(!movPronto() && !movIndo && !movTent && ['painel', 'gestaodono', 'metas', 'performance'].includes(tab) && gestao()){ movTent = true; carregarMov().then(render); }
   if(!cbCarr && tab === 'importar' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar') && admin()){ bCmdCarr = true; carregarCmd().then(render); } else if(bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar')) vigiaCmd();
   if(!hojeCarr && tab === 'hoje' && eu){ hojeCarr = true; carregarHoje().then(render); }
   if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
-  if(!cbCarr && tab === 'vmclub' && filtroClub === 'uso' && gestao()){ cbCarr = true; carregarCB().then(render); }
+  if(tab === 'vmclub' && gestao()){ if(!cbCarr){ cbCarr = true; carregarCB().then(render); } if(!evCarr && !evIndo){ evIndo = true; carregarEv().then(() => { evIndo = false; render(); }); } }
   if(!barbsCarr && tab === 'equipe' && admin()){ barbsCarr = true; Promise.all([carregarBarbs(), finCarr || !pode('financeiro') ? 0 : (finCarr = true, carregarFin()), cbCarr || !gestao() ? 0 : (cbCarr = true, carregarCB())]).then(render); }
   if(!servCarr && tab === 'servicos' && podeServ()) carregarServicos().then(render);
   if(!contasCarr && ((tab === 'caixa' && caixaRec()) || ((tab === 'contas' || tab === 'caixa' || tab === 'painel' || tab === 'financeiro') && soDono()))){ contasCarr = true; carregarContas().then(render); }
@@ -327,21 +334,23 @@ function render(){
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
   if(tab === 'possiveis' && gestao() && !cbCarr){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
+  if(!zpCarr && !zpIndo && tab === 'whats' && admin()){ zpIndo = true; Promise.all([zpCarrega(), gestao() && !cbCarr ? (cbCarr = true, carregarCB()) : 0, evCarr ? 0 : carregarEv()]).then(() => { zpCarr = true; zpIndo = false; render(); }); }
+  if(!emCarr && !emIndo && tab === 'emails' && admin()){ emIndo = true; Promise.all([emCarrega(), gestao() && !cbCarr ? (cbCarr = true, carregarCB()) : 0, evCarr ? 0 : carregarEv()]).then(() => { emCarr = true; emIndo = false; render(); }); }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!entCarr && !entIndo && (tab === 'entrevista' || tab === 'formularios') && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
   if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'nps' || tab === 'formularios' || tab === 'disparos' || tab === 'site') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
-  if(!npsCarr && !npsIndo && (tab === 'nps' || tab === 'formularios' || tab === 'disparos' || ((tab === 'hoje' || tab === 'site') && admin())) && pode('nps')){ npsIndo = true; carregarNps().then(() => { npsCarr = true; npsIndo = false; render(); }); }
+  if(!npsCarr && !npsIndo && (tab === 'vmclub' || tab === 'nps' || tab === 'formularios' || tab === 'disparos' || ((tab === 'hoje' || tab === 'site') && admin())) && pode('nps')){ npsIndo = true; carregarNps().then(() => { npsCarr = true; npsIndo = false; render(); }); }
   if(!cbCarr && tab === 'nps' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'agenda' && gestao()){ const sg = agSeg(agDia); if(!agCarr[sg] || Date.now() - agCarr[sg] > 5 * 60000) carregarAgenda(sg).then(render); if(!barbsCarr){ barbsCarr = true; carregarBarbs().then(render); } }
   tabs();
   if(tab==='clientes' && $('#busca') && document.activeElement === $('#busca')){ $('#clist').innerHTML = listaClientes(); return; }
-  if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
+  if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = gaAba === 'saidas' ? gaListaSai(gaDados()) : listaClub(); return; }
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== sitePadrao()){ siteP = sitePadrao(); siteRes = null; siteAp = null; }
   siteTabAnt = tab;
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='whats' ? (admin() ? viewWhats() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'whats' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -478,7 +487,7 @@ function cardCli(c, tipo){
   else {
     if(c.aguardando) m.push('<span class="flag">Na lista de espera</span>');
     if(c.ultima_visita){ if(sumido(c)) m.push('<span class="flag">Sumido</span>'); m.push({ cls: 'ult', h: 'Última visita '+esc(fmtData(c.ultima_visita)) }); }
-    const as = assinDe(c); if(as) m.push(`<span class="flag">${esc(familia(as.plano)==='Planos antigos' ? 'VM Club antigo' : 'VM Club '+familia(as.plano))}${/atras/i.test(as.status)?' · inadimplente':''}</span>`);
+    const as = assinDe(c); if(as) m.push(`<span class="flag">${esc('VM Club '+familia(as.plano))}${/atras/i.test(as.status)?' · inadimplente':''}</span>`);
     else if(c.vm_club==='assinante') m.push('<span class="flag">VM Club</span>'); else if(c.vm_club==='convidado') m.push('Convidado pro VM Club');
     if(c.corte) m.push('Corte: '+esc(c.corte));
     if(aniversariante(c)) m.push('<span class="flag">Aniversário '+esc(fmtData(c.nascimento).slice(0,5))+'</span>');
@@ -584,6 +593,7 @@ async function lerPlanilha(arquivo){
   const linhas = XLSX.utils.sheet_to_json(ws, {defval:'', raw:false});
   if(!linhas.length) throw new Error('A planilha está vazia.');
   const cabs = Object.keys(linhas[0]);
+  if(tipoCel(cabs.map(normCab)) === 'inadimplentes' || tipoCel(cabs.map(normCab)) === 'contratos') throw new Error('Esse arquivo é da Cel Cash. Importe em Gestão de assinantes.');
   importacao = { arquivo: arquivo.name, lm: arquivo.lastModified || 0, linhas, cabs,
     col: {
       codigo: acha(cabs, h => h === 'id' || h === 'codigo' || h === 'cod' || h === 'id cliente'),
@@ -658,13 +668,17 @@ async function confirmaImportacao(btn){
 
 /* ================= ASSINANTES VM CLUB ================= */
 let canc = [], cancOk = true, cancAtual = null;
-let assin = [], assinOk = true, filtroClub = 'atrasados', buscaClub = '', modoArquivo = 'clientes', impClub = null;
+let assin = [], assinOk = true, filtroClub = 'todos', buscaClub = '', modoArquivo = 'clientes', impClub = null;
 const ACESSO_GESTAO = ['agenda','vmclub','indicacoes','rotina','novos','pesquisa','importar','gestaodono','cashbarber'];
 const gestao = () => !!eu && (admin() || eu.papel === 'recepcao' || (Array.isArray(eu.acessos) && eu.acessos.some(k => ACESSO_GESTAO.includes(k))));
 const moeda0 = v => 'R$ ' + Math.round(Number(v||0)).toLocaleString('pt-BR');
 const moeda = v => Number(v||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
-const familia = p => /antigo/i.test(p) ? 'Planos antigos' : /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outros';
-const FAM_ORDEM = ['Start','Prime','Black','Planos antigos','Outros'];
+// Planos antigos: o dono marcou um por um em qual grupo entram (só organização na tela; contrato, valor e benefícios não mudam).
+const ehAntigo = p => /antigo/i.test(p || '');
+const GRUPO_ANTIGO = p => !ehAntigo(p) ? '' : /\bone\b/i.test(p) ? 'ONE' : /\bvip\b/i.test(p) ? 'Black' : 'Prime'; // marcado por ele em 29/12, plano por plano; ONE = plano de um corte só
+const familia = p => ehAntigo(p) ? GRUPO_ANTIGO(p) : /\bone\b/i.test(p) ? 'ONE' : /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outros';
+const FAM_ORDEM = ['Start','Prime','Black','ONE','Outros'];
+const plTela = p => String(p || '').split(/ \+ (?=VM Club|VIP|Plano|Club)/).map(x => !ehAntigo(x) ? x : familia(x) === 'ONE' ? 'Plano ONE - 1 corte' : `Plano ${familia(x)} - ${tipoPlano(x)}`).filter((x, i, l) => l.indexOf(x) === i).join(' + ');
 const assinPorTel = () => { const m = new Map(); for(const a of assin) if(a.telefone) m.set(a.telefone, a); return m; };
 let _mapa = null, _mapaRef = null;
 function assinDe(c){ if(!c.telefone || !assin.length) return null; if(_mapaRef !== assin){ _mapa = assinPorTel(); _mapaRef = assin; } return _mapa.get(c.telefone) || null; }
@@ -688,26 +702,26 @@ const ST_CANC = ['A contatar','Contatado','Voltou','Não quer'];
 const canceladosAbertos = () => canc.filter(c => c.status !== 'Voltou' && c.status !== 'Não quer');
 function listaCanc(){
   let l = canc; const q = buscaClub.trim().toLowerCase(), qd = soDig(q);
-  if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano||'').toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
+  if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano + ' ' + plTela(a.plano)).toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
   const ord = {'A contatar':0, Contatado:1, 'Não quer':2, Voltou:3};
   l = [...l].sort((a,b) => (ord[a.status]??9) - (ord[b.status]??9) || (b.cancelado_em||'').localeCompare(a.cancelado_em||''));
   if(!cancOk) return `<div class="empty">Falta criar a tabela de cancelados no banco.<br>Rode o arquivo <b>schema-cancelados.sql</b> no SQL Editor do Supabase.</div>`;
   if(!l.length) return `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém cancelou ainda. Quando você importar um relatório novo, quem sumiu da lista entra aqui.'}</div>`;
   return l.slice(0,120).map(a => `<div class="cli"><button class="cli-main" type="button" data-canc="${esc(a.id)}"><h3>${esc(a.nome || 'Sem nome')}</h3>
-    <div class="meta"><span>${esc(a.plano)}</span><span>Saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</span>${a.motivo ? `<span>Motivo: ${esc(a.motivo)}</span>` : ''}${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div>
+    <div class="meta"><span>${esc(plTela(a.plano))}</span><span>Cancelou em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</span>${a.motivo ? `<span>Motivo: ${esc(a.motivo)}</span>` : ''}${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div>
     ${a.obs ? `<p class="obs">${esc(a.obs)}</p>` : ''}</button>
     <div class="cli-acts">${chip(a.status)}${a.telefone && a.status !== 'Voltou' ? `<button class="btn wa" type="button" data-msgcanc="${esc(a.id)}">WhatsApp</button>` : ''}</div></div>`).join('')
     + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
 }
 const MODELOS_CANC = [
-  {id:'volta', nome:'Convite para voltar', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você saiu do VM Club e sentimos sua falta por aqui. Aconteceu alguma coisa? Se quiser voltar, a gente prepara uma condição especial pra você.'},
+  {id:'volta', nome:'Convite para voltar', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você cancelou o VM Club e sentimos sua falta por aqui. Aconteceu alguma coisa? Se quiser voltar, a gente prepara uma condição especial pra você.'},
   {id:'feedback', nome:'Perguntar o motivo', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Notamos que seu plano do VM Club foi cancelado. Pode contar pra gente o que motivou? Sua opinião ajuda muito a melhorar.'},
   {id:'planos', nome:'Apresentar os planos novos', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Agora o VM Club tem os planos Start, Prime e Black, com opções pra todo bolso e descontos em produtos e serviços extras. Quer que eu te mostre qual combina com você?'}
 ];
 function abrirMsgCanc(id){
   const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
   $('#frm').innerHTML = `<h2>Recuperar <span style="color:var(--teal)">${esc(primeiro(a.nome) || 'cliente')}</span></h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(plTela(a.plano))} · cancelou em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</p>
   ${ultimoContatoTxt(a.telefone)}<div class="msgs">${MODELOS_CANC.map(m => `<a class="msg" href="${esc(waTxt(a, preenche(m.txt, a)))}" target="_blank" rel="noopener" data-fecha="1" data-canccont="${esc(a.id)}" ${lg('Cancelado', m.nome, a.nome, a.telefone)}><b>${esc(m.nome)}</b><span>${esc(preenche(m.txt, a))}</span></a>`).join('')}</div>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
@@ -715,9 +729,9 @@ function abrirMsgCanc(id){
 function abrirCanc(id){
   const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
   $('#frm').innerHTML = `<h2>${esc(a.nome || 'Cancelado')}</h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}${a.telefone?' · '+esc(fmtTel(a.telefone)):''}${a.voltou_em?' · voltou em '+esc(new Date(a.voltou_em).toLocaleDateString('pt-BR')):''}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(plTela(a.plano))} · cancelou em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}${a.telefone?' · '+esc(fmtTel(a.telefone)):''}${a.voltou_em?' · voltou em '+esc(new Date(a.voltou_em).toLocaleDateString('pt-BR')):''}</p>
   <label>Situação<select id="c-st">${ST_CANC.map(x => `<option ${x===a.status?'selected':''}>${x}</option>`).join('')}</select></label>
-  <label>Anotações<textarea id="c-obs" rows="4" placeholder="Ex.: saiu porque mudou de bairro; ligar em março">${esc(a.obs)}</textarea></label>
+  <label>Anotações<textarea id="c-obs" rows="4" placeholder="Ex.: cancelou porque mudou de bairro; ligar em março">${esc(a.obs)}</textarea></label>
   <div class="acts"><div>${admin()?'<button type="button" class="btn g" id="canc-del">Apagar</button>':''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="canc-ok">Salvar</button></div></div>`;
   $('#dlg').showModal();
 }
@@ -731,37 +745,19 @@ const MODELOS_CLUB = [
   {id:'migrar', nome:'Migrar do plano antigo', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Você está no {plano}, da versão antiga do VM Club. Agora temos os planos Start, Prime e Black, com mais benefícios, como descontos em produtos e serviços extras. Quer que eu te explique qual combina mais com você?'},
   {id:'geral', nome:'Só abrir a conversa', txt:'Olá, {nome}! Aqui é da VM BARBEARIA.'}
 ];
-function viewClub(){
-  const cab = `<div class="hd"><h1>Assinantes <em>VM Club</em></h1></div>${brush}`;
-  if(!assinOk) return cab + `<div class="empty">Falta criar a tabela de assinantes no banco.<br>Rode o arquivo <b>schema-vmclub.sql</b> no SQL Editor do Supabase.</div>`;
-  const imp = admin() ? `<button class="btn y" type="button" id="importarClub">Importar contratos</button>` : '';
-  if(!assin.length) return cab + `<p class="lead">Importe o relatório de contratos ativos do Cel Cash para ver assinantes e clientes inadimplentes.</p><div class="busca">${imp}</div><div class="empty">Nenhum contrato importado ainda.</div>`;
-  const total = assin.reduce((s,a) => s + Number(a.valor||0), 0), atr = assin.filter(a => /atras/i.test(a.status));
-  const fam = FAM_ORDEM.map(f => { const l = assin.filter(a => familia(a.plano) === f); return {f, n:l.length, v:l.reduce((s,a) => s + Number(a.valor||0), 0)}; }).filter(x => x.n);
-  const maxV = Math.max(...fam.map(x => x.n), 1);
-  const quando = assin[0]?.importado_em ? new Date(assin[0].importado_em).toLocaleDateString('pt-BR') : '';
-  const ant = assin.filter(a => familia(a.plano) === 'Planos antigos').length;
-  return cab + `<p class="lead">Contratos ativos importados do Cel Cash${quando?` em ${esc(quando)}`:''}. Para atualizar, importe o relatório novo: ele substitui a lista inteira.</p>
-  <div class="flow"><div><strong>${assin.length}</strong><span>assinantes ativos</span></div><div><strong>${atr.length}</strong><span>clientes inadimplentes</span></div><div><strong>${cancOk ? canc.filter(c => c.status === 'A contatar').length : 0}</strong><span>cancelados para chamar</span></div></div>
-  <div class="planos">${fam.map(x => `<div class="pl"><span class="pl-n">${esc(x.f)}</span><span class="pl-bar"><i style="width:${(x.n/maxV*100).toFixed(1)}%"></i></span><span class="pl-v">${x.n}</span></div>`).join('')}</div>
-  <div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off">${imp}</div>
-  <div class="filt"><button data-fclub="atrasados" aria-pressed="${filtroClub==='atrasados'}">Clientes inadimplentes (${atr.length})</button><button data-fclub="antigos" aria-pressed="${filtroClub==='antigos'}">Planos antigos (${ant})</button><button data-fclub="uso" aria-pressed="${filtroClub==='uso'}">Mais usam o plano</button><button data-fclub="todos" aria-pressed="${filtroClub==='todos'}">Todos (${assin.length})</button><button data-fclub="cancelados" aria-pressed="${filtroClub==='cancelados'}">Cancelados (${cancOk ? canceladosAbertos().length : '!'})</button></div>
-  ${filtroClub==='cancelados' ? `<p class="count">Quem estava num relatório e não apareceu no seguinte. Chame no WhatsApp e marque a situação. Se a pessoa voltar a assinar, ela é marcada como “Voltou” sozinha na próxima importação.</p>` : ''}
-  ${filtroClub==='uso' ? `<div id="clublist">${listaUso()}</div>` : `<div class="list" id="clublist">${filtroClub==='cancelados' ? listaCanc() : listaClub()}</div>`}`;
-}
 function listaClub(){
-  let l = assin;
-  if(filtroClub === 'atrasados') l = l.filter(a => /atras/i.test(a.status));
-  if(filtroClub === 'antigos') l = l.filter(a => familia(a.plano) === 'Planos antigos');
+  let l = assin.filter(gaVence);
+  if(FAM_ORDEM.includes(filtroClub)) l = l.filter(a => familia(a.plano) === filtroClub);
   const q = buscaClub.trim().toLowerCase(), qd = soDig(q);
-  if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano||'').toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
-  l = [...l].sort((a,b) => (a.vencimento||'').localeCompare(b.vencimento||''));
-  if(!l.length) return `<div class="empty">${filtroClub==='atrasados' && !q ? 'Nenhum cliente inadimplente.' : 'Nenhum contrato encontrado.'}</div>`;
+  if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano + ' ' + plTela(a.plano)).toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
+  const D = gaPronto() ? gaDados() : null, rec = D && npsCarr && npsOk ? npsRecentes() : null, m30 = new Map(l.map(a => { const p = D && D.por.get(chaveAssin(a)); return [a, p ? gaFalta30(p) || ga60Btn(p, rec) : '']; })); // quem ainda não recebeu a mensagem de 30 dias ou a pesquisa de 60 dias vem primeiro
+  l = [...l].sort((a,b) => !!m30.get(b) - !!m30.get(a) || (a.vencimento||'').localeCompare(b.vencimento||''));
+  if(!l.length) return `<div class="empty">Nenhum contrato encontrado.</div>`;
   return l.slice(0,120).map(a => {
-    const atrasado = /atras/i.test(a.status), sug = atrasado ? 'cobranca' : familia(a.plano)==='Planos antigos' ? 'migrar' : 'geral';
+    const atrasado = /atras/i.test(a.status), sug = atrasado ? 'cobranca' : ehAntigo(a.plano) ? 'migrar' : 'geral';
     return `<div class="cli"><div class="cli-main" style="cursor:default"><h3><span class="fc-link" data-ficha="${esc(a.nome || '')}" data-fichatel="${esc(a.telefone || '')}">${esc(a.nome || 'Sem nome')}</span></h3>
-      <div class="meta"><span>${esc(a.plano)}</span><span>Vence ${esc(fmtData(a.vencimento))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div></div>
-      <div class="cli-acts">${chip(atrasado ? 'Inadimplente' : 'Regular')}${a.telefone ? `<button class="btn wa" type="button" data-msgassin="${esc(a.id)}" data-sug="${sug}">WhatsApp</button>` : ''}</div></div>`;
+      <div class="meta"><span>${esc(plTela(a.plano))}</span><span>Vence ${esc(fmtData(a.vencimento))}</span>${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div></div>
+      <div class="cli-acts">${m30.get(a)}${chip(atrasado ? 'Inadimplente' : 'Regular')}${a.telefone ? `<button class="btn wa" type="button" data-msgassin="${esc(a.id)}" data-sug="${sug}">WhatsApp</button>` : ''}</div></div>`;
   }).join('') + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
 }
 function abrirMsgAssin(id, sug){
@@ -769,7 +765,7 @@ function abrirMsgAssin(id, sug){
   const lista = [...MODELOS_CLUB].sort((x,y) => (y.id===sug) - (x.id===sug));
   const fill = t => preenche(t.replace(/\{plano\}/gi, a.plano.replace(/\s*\(ANTIGO\)/i,'')).replace(/\{vencimento\}/gi, fmtData(a.vencimento)), a);
   $('#frm').innerHTML = `<h2>Mensagem para <span style="color:var(--teal)">${esc(primeiro(a.nome) || 'assinante')}</span></h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">${esc(a.plano)} · vence ${esc(fmtData(a.vencimento))}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(plTela(a.plano))} · vence ${esc(fmtData(a.vencimento))}</p>
   ${ultimoContatoTxt(a.telefone)}<div class="msgs">${lista.map(m => `<a class="msg" href="${esc(waTxt(a, fill(m.txt)))}" target="_blank" rel="noopener" data-fecha="1" ${lg('Assinante', m.nome, a.nome, a.telefone)}><b>${esc(m.nome)}</b><span>${esc(fill(m.txt))}</span></a>`).join('')}</div>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
@@ -781,6 +777,7 @@ async function lerContratos(arquivo){
   const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:'', raw:false});
   if(!linhas.length) throw new Error('A planilha está vazia.');
   const cabs = Object.keys(linhas[0]);
+  if(tipoCel(cabs.map(normCab))) return lerCel([arquivo]); // arquivos do painel da Cel Cash não são a lista de ativos
   const col = { nome: acha(cabs, h => h.includes('cliente') || h.includes('nome')), email: acha(cabs, h => h.includes('email')),
     telefone: acha(cabs, h => ['telefone','celular','whats','fone'].some(p => h.includes(p))), plano: acha(cabs, h => h.includes('plano')),
     cobranca: acha(cabs, h => h.includes('cobranca')), vencimento: acha(cabs, h => h.includes('venc')), valor: acha(cabs, h => h.includes('valor')), status: acha(cabs, h => h.includes('status')) };
@@ -789,24 +786,29 @@ async function lerContratos(arquivo){
     .map(l => ({ nome: String(l[col.nome]).trim().slice(0,120), email: String(l[col.email] ?? '').trim().toLowerCase().slice(0,120), telefone: normTel(l[col.telefone]),
       plano: String(l[col.plano]).trim().slice(0,120), cobranca: String(l[col.cobranca] ?? '').trim().slice(0,60), vencimento: dataBR(l[col.vencimento]),
       valor: reaisNum(l[col.valor]), status: String(l[col.status] ?? '').trim().slice(0,30) }));
+  telaContratos(lista, arquivo.name, arquivo.lastModified || 0);
+}
+// confere o que muda e mostra a janela antes de gravar. cel = resumo do histórico quando vem dos arquivos da Cel Cash
+function telaContratos(lista, nomeArq, lm, cel, avisos = '', fora = []){
   const novas = new Set(lista.map(chaveAssin)), velhas = new Map(assin.map(a => [chaveAssin(a), a]));
   const saidas = [...velhas].filter(([k]) => !novas.has(k)).map(([,a]) => a);
   const voltasTodas = canc.filter(c => c.status !== 'Voltou' && novas.has(c.chave));
   // sumiu do relatório há poucos dias e ninguém chamou: foi só falha do relatório, não cancelamento
   const blips = voltasTodas.filter(c => c.status === 'A contatar' && !c.contatado_em && c.cancelado_em && (Date.now() - new Date(c.cancelado_em)) < 7 * 864e5);
   const voltas = voltasTodas.filter(c => !blips.includes(c));
-  impClub = { arquivo: arquivo.name, lm: arquivo.lastModified || 0, lista, saidas, voltas, blips };
+  impClub = { arquivo: nomeArq, lm, lista, saidas, voltas, blips, cel, refaz: cel ? marc => telaContratos(lista.filter(a => !fora.includes(a)).concat(marc), nomeArq, lm, cel, avisos, fora.map(a => Object.assign(a, { _fica: marc.includes(a) }))) : null, fora };
   const total = lista.reduce((s,a) => s + a.valor, 0), atr = lista.filter(a => /atras/i.test(a.status)).length;
   cliAtual = null; atual = null; cliMsg = null;
   $('#frm').innerHTML = `<h2>Importar <span style="color:var(--teal)">contratos</span></h2>
-  <p style="margin:0;color:#cfcfcf">${esc(arquivo.name)}</p>
+  <p style="margin:0;color:var(--mut)">${esc(nomeArq)}</p>
   <div class="flow" style="margin:0"><div><strong>${lista.length}</strong><span>contratos</span></div><div><strong>${new Set(lista.map(chaveAssin)).size}</strong><span>assinantes</span></div><div><strong>${atr}</strong><span>inadimplentes</span></div></div>
-  ${assin.length ? `<div class="flow" style="margin:0"><div><strong>${saidas.length}</strong><span>saíram (vão para Cancelados)</span></div><div><strong>${voltas.length}</strong><span>cancelados que voltaram</span></div><div><strong>${lista.filter(a => !velhas.has(chaveAssin(a))).length}</strong><span>assinantes novos</span></div></div>` : ''}
+  ${assin.length ? `<div class="flow" style="margin:0"><div><strong>${saidas.length}</strong><span>cancelaram (vão para Cancelados)</span></div><div><strong>${voltas.length}</strong><span>cancelados que voltaram</span></div><div><strong>${lista.filter(a => !velhas.has(chaveAssin(a))).length}</strong><span>assinantes novos</span></div></div>` : ''}
   ${saidas.length && saidas.length > assin.length / 2 ? `<p style="margin:0;font-size:13px;color:var(--yel)">Atenção: mais da metade dos assinantes sumiu nesse relatório. Confira se é o relatório completo de contratos ativos antes de importar.</p>` : ''}
-  ${!cancOk && saidas.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">A lista de cancelados ainda não existe no banco (rode schema-cancelados.sql). Sem ela, quem saiu não será guardado.</p>` : ''}
+  ${!cancOk && saidas.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">A lista de cancelados ainda não existe no banco (rode schema-cancelados.sql). Sem ela, quem cancelou não será guardado.</p>` : ''}
+  ${avisos}${fora.length ? `<div class="cel-fora"><b>Pagam fora da Cel Cash?</b><small>Estavam na lista com cobrança manual e não estão nos arquivos. Deixe marcado quem continua assinante.</small>${fora.map((a, i) => `<label class="ck"><input type="checkbox" data-celfora="${i}" ${lista.includes(a) ? 'checked' : ''}> ${esc(a.nome)} <span>${esc(a.plano)}</span></label>`).join('')}</div>` : ''}
   <p style="margin:0;font-size:13px;color:var(--mut)">Isso <b>substitui</b> a lista atual de assinantes (${assin.length}) por esta. Linhas de total são ignoradas.</p>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="club-ok" ${lista.length?'':'disabled'}>Importar ${lista.length}</button></div></div>`;
-  $('#dlg').showModal();
+  if(!$('#dlg').open) $('#dlg').showModal();
 }
 async function confirmaContratos(btn){
   const { lista } = impClub; btn.disabled = true; btn.textContent = 'Importando…';
@@ -814,10 +816,12 @@ async function confirmaContratos(btn){
   if(d.error){ toast('Erro ao limpar a lista antiga: '+d.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
   const agora = new Date().toISOString();
   for(let i = 0; i < lista.length; i += 500){
-    const r = await sb.from('assinaturas').insert(lista.slice(i, i+500).map(a => ({...a, importado_em: agora})));
+    const r = await sb.from('assinaturas').insert(lista.slice(i, i+500).map(({ id, _fica, ...a }) => ({...a, importado_em: agora})));
     if(r.error){ toast('Erro ao importar: '+r.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
   }
   const { saidas = [], voltas = [], blips = [] } = impClub;
+  if(!evCarr) await carregarEv();
+  if(evOk) await gaGrava(gaMudancas(assin, lista, saidas, voltas, blips));
   if(cancOk && blips.length){ const r = await sb.from('cancelados').delete().in('id', blips.map(v => v.id)); if(r.error) await sb.from('cancelados').update({ status: 'Voltou', voltou_em: agora }).in('id', blips.map(v => v.id)); }
   if(cancOk && saidas.length){
     const reg = saidas.map(a => ({ chave: chaveAssin(a), nome: a.nome, email: a.email || '', telefone: a.telefone || '', plano: a.plano, valor: a.valor, cancelado_em: agora, status: 'A contatar', voltou_em: null, contatado_em: null }));
@@ -827,8 +831,8 @@ async function confirmaContratos(btn){
     const jaA = new Set([...assin.map(chaveAssin), ...blips.map(b => b.chave)]), d = hoje();
     const vn = lista.filter(a => !jaA.has(chaveAssin(a))).map(a => ({ tipo: 'vendas', chave: ('vn|' + (a.telefone || normCab(a.nome)) + '|' + a.plano + '|' + d).slice(0, 300), dia: d, dados: { nome: a.nome, tel: a.telefone || '', plano: a.plano, status: a.status || '' }, importado_em: agora }));
     if(vn.length) await sb.from('cb_registros').upsert(vn, { onConflict: 'chave' }); }
-  { const jaAssin = new Set([...assin.map(chaveAssin), ...blips.map(b => b.chave)]), novosN = assin.length ? lista.filter(a => !jaAssin.has(chaveAssin(a))).length : 0, cnt = f => lista.filter(a => familia(a.plano) === f).length;
-    const foto = { dia: hoje(), ativos: lista.length, atrasados: lista.filter(a => /atras/i.test(a.status)).length, start: cnt('Start'), prime: cnt('Prime'), black: cnt('Black'), antigos: cnt('Planos antigos'), outros: cnt('Outros') };
+  { const jaAssin = new Set([...assin.map(chaveAssin), ...blips.map(b => b.chave)]), novosN = assin.length ? lista.filter(a => !jaAssin.has(chaveAssin(a))).length : 0, cnt = f => lista.filter(a => !ehAntigo(a.plano) && familia(a.plano) === f).length;
+    const foto = { dia: hoje(), ativos: lista.length, atrasados: lista.filter(a => /atras/i.test(a.status)).length, start: cnt('Start'), prime: cnt('Prime'), black: cnt('Black'), antigos: lista.filter(a => ehAntigo(a.plano)).length, outros: cnt('Outros') };
     const mov = { entraram: novosN, sairam: saidas.length - blips.length, voltaram: voltas.length };
     const ja = hist.filter(h => h.dia === hoje()).pop();
     let rh = null;
@@ -836,8 +840,521 @@ async function confirmaContratos(btn){
     if(!ja || rh?.error || !rh?.data?.length) rh = await sb.from('club_historico').insert({ ...foto, ...mov }).select();
     if(rh && !rh.error && rh.data?.[0]){ hist = hist.filter(h => h.id !== rh.data[0].id).concat(rh.data[0]); } }
   if(cancOk && voltas.length){ await sb.from('cancelados').update({ status: 'Voltou', voltou_em: agora }).in('id', voltas.map(v => v.id)); }
+  if(impClub.cel){ const x = await sb.from('cb_registros').upsert(celDocs(impClub.cel), { onConflict: 'chave' }); impCancl = null; if(x.error) toast('Assinantes importados, mas não salvei o histórico: ' + x.error.message); }
+  await carregarCB();
   $('#dlg').close(); const lmC = impClub.lm; impClub = null; marcaImp(['contratos'], { contratos: lmC }); bmProxFila(); toast(`${lista.length} contratos importados` + (saidas.length ? ` · ${saidas.length} foram para Cancelados` : '') + (voltas.length ? ` · ${voltas.length} voltaram` : '') + (blips.length ? ` · ${blips.length} reapareceram (não eram cancelamento)` : '')); carregarAssin();
 }
+
+/* ================= GESTÃO DE ASSINANTES (29/12, pedido dele): fila do dia + histórico de cada assinante ================= */
+// Junta contratos, vendas, cancelados, visitas e mensagens. O app nunca cobra nem cancela ninguém: só mostra quem chamar.
+let cbEmMem = false, evs = [], evOk = true, evCarr = false, evIndo = false, gaAba = 'assinantes', gaFam = 'todos', gaIt = null, gaMemo = null, gaMemoK = [];
+const GA_TXT = { // dá para mudar em VM Club > Textos
+  cob1: { n: 'Cobrança: 1º aviso', q: 'No dia do vencimento', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. A mensalidade do seu VM Club ainda não aparece como paga. Pode ser só o cartão. Quer ajuda para trocar?' },
+  cobsaldo: { n: 'Cobrança: 1º aviso, sem saldo ou limite', q: 'Quando a Cel Cash informa saldo ou limite', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. A mensalidade do seu VM Club não passou no cartão. Quer usar outro cartão ou prefere que a gente combine um dia melhor para tentar de novo?' },
+  cobcartao: { n: 'Cobrança: 1º aviso, problema no cartão', q: 'Quando a Cel Cash informa senha vencida ou cartão inválido', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. O cartão da sua mensalidade do VM Club precisa ser cadastrado de novo, o banco não aceitou os dados. Quer que eu te ajude a atualizar?' },
+  cob2: { n: 'Cobrança: 2º aviso', q: '3 dias depois do vencimento', t: 'Oi, {nome}! Sua mensalidade do VM Club ainda está em aberto. Quer usar outro cartão? Se preferir, resolvemos no balcão.' },
+  cob3: { n: 'Cobrança: último aviso', q: '7 dias depois do vencimento', t: 'Oi, {nome}! Não quero que você perca o seu plano. Aconteceu alguma coisa ou é só o cartão? Me conta que a gente encontra o melhor jeito.' },
+  quer: { n: 'Quer cancelar', q: 'Na hora em que pedir', t: 'Claro, {nome}, eu te ajudo com isso. Antes, posso saber o que aconteceu?' },
+  quer2: { n: 'Quer cancelar, motivo já anotado', q: 'Quando a recepção cadastrou o pedido', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. Recebi seu pedido para cancelar o VM Club e queria entender melhor o que aconteceu. Posso te ligar ou prefere me contar por aqui? Se decidir sair mesmo assim, eu cuido do cancelamento.' },
+  nov10: { n: '10 dias de plano', q: '10 dias depois de assinar', t: 'Olá, {nome}! Já faz 10 dias que você faz parte do VM Club. Me fala aí, o que você está achando? Está gostando? Conseguiu ver o link que te mandei aquele dia? Está conseguindo agendar seus horários? Qualquer dúvida que tiver, estou à disposição 😊' },
+  nov30: { n: '30 dias de plano', q: '30 dias depois de assinar. É a última mensagem de quem é novo', t: 'Uau, {nome}! 🤩 Já faz 30 dias que você faz parte do VM Club, e estamos muito felizes de ter você aqui! Esperamos que esteja tudo nos conformes e que você esteja tendo uma experiência incrível na nossa barbearia. Me fala aí, o que você está achando?' },
+  semvir: { n: 'Sem vir', q: '14 dias sem vir e sem horário marcado', t: 'Oi, {nome}! Separei um horário para você{com barbeiro}: {dia e hora}. Posso confirmar?' },
+  can0: { n: 'Cancelou', q: 'No dia em que o app percebe o cancelamento', t: 'Oi, {nome}! Seu plano foi cancelado, está tudo certo. Obrigado por ter feito parte do VM Club. O que faltou para você ficar?' },
+  canmud: { n: 'Cancelou porque mudou de cidade', q: 'No mesmo dia, e para', t: 'Oi, {nome}! Seu plano foi cancelado, está tudo certo. Que essa mudança seja ótima! Quando estiver por Franca, a cadeira está aqui.' },
+  cancart: { n: 'Cancelado porque não pagou', q: '3 dias depois do cancelamento', t: 'Oi, {nome}! Seu plano do VM Club foi encerrado porque a mensalidade ficou em aberto. Quer que eu te ajude a assinar de novo?' },
+  can30: { n: 'Convite de volta', q: '30 dias depois do cancelamento', t: 'Oi, {nome}, tudo bem? Aqui é da VM. Quer que eu separe um horário para você esta semana? Pode vir sem plano mesmo.' },
+  can90: { n: 'Último convite', q: '90 dias depois do cancelamento', t: 'Oi, {nome}! Passando para dizer que você continua bem-vindo aqui. Se quiser voltar, me chama que eu cuido de tudo. Um abraço!' }
+};
+const GA_SEMVIR = 14; // dias sem vir
+const GA_EV = { assinou: 'Assinou', saiu: 'Cancelou', voltou: 'Voltou a assinar', reapareceu: 'Voltou para a lista (era falha do relatório)', mudou_plano: 'Mudou de plano', atrasou: 'Mensalidade em aberto', pagou: 'Pagou', enviada: 'Mensagem', resolvido: 'Marcado como resolvido', pediu_cancelar: 'Pediu para cancelar', ficou: 'Decidiu ficar', vai_cancelar: 'Vai cancelar', motivo: 'Motivo do cancelamento', reclamou: 'Reclamou', reclamacao_ok: 'Reclamação resolvida', nao_chamar: 'Pediu para não receber mensagens', pode_chamar: 'Pode receber mensagens de novo' };
+const gaAtras = a => /atras/i.test(a.status || '');
+const gaTextos = () => { try{ return JSON.parse((cfg && cfg.msg_assinantes) || '{}') || {}; }catch(x){ return {}; } };
+const gaTxt = k => gaTextos()[k] || GA_TXT[k].t;
+const gaFill = (k, p) => gaTxt(k).replace(/\{com barbeiro\}/gi, p.barb ? ' com o ' + primeiro(p.barb) : '').replace(/\{plano\}/gi, (p.plano || 'VM Club').replace(/\s*\(ANTIGO\)/i, '')).replace(/\{nome\}/gi, primeiro(p.nome));
+async function carregarEv(){
+  if(!gestao()) return;
+  const out = [], desde = addDias(hoje(), -400);
+  for(let i = 0; ; i += 1000){
+    const r = await sb.from('assin_eventos').select('*').gte('dia', desde).order('criado_em', { ascending: false }).range(i, i + 999);
+    if(r.error){ evOk = false; evs = []; evCarr = true; gaMemo = null; return; }
+    out.push(...r.data); if(r.data.length < 1000) break;
+  }
+  evOk = true; evs = out; evCarr = true; gaMemo = null;
+}
+// grava um ou mais acontecimentos; devolve false se o banco recusou
+async function gaGrava(l){
+  l = [].concat(l); if(!l.length || !evOk || !eu) return false;
+  const reg = l.map(o => ({ chave: o.chave, nome: String(o.nome || '').slice(0, 120), telefone: o.telefone || '', dia: o.dia || hoje(), tipo: o.tipo, passo: o.passo || '', motivo: o.motivo || '', detalhe: String(o.detalhe || '').slice(0, 500), por: eu.id, por_nome: primeiro(eu.nome) }));
+  for(let i = 0; i < reg.length; i += 500){
+    const r = await sb.from('assin_eventos').insert(reg.slice(i, i + 500)).select();
+    if(r.error){ toast('Não consegui guardar no histórico: ' + r.error.message); return false; }
+    evs = r.data.concat(evs);
+  }
+  gaMemo = null; return true;
+}
+// Relatório de contratos/vendas do painel da Cel Cash (ativos e cancelados, com a data do 1º pagamento). NUNCA substitui a lista de ativos.
+// Guarda só um resumo por pessoa: [1º contrato, contrato mais novo, quantos contratos].
+const ehVendasCel = cabs => cabs.includes('codigo') && cabs.some(h => h.startsWith('data da primeira transa'));
+let impCel = null, impCancl = null;
+const celDocs = cel => [cel && { tipo: 'celdesde', chave: 'celdesde|1', dia: null, dados: { pessoas: cel } }, impCancl && { tipo: 'canclista', chave: 'canclista|1', dia: null, dados: { pessoas: impCancl } }].filter(Boolean).map(x => ({ ...x, importado_em: new Date().toISOString() }));
+const nomeK = n => normCab(n || '').replace(/\s+/g, ' ');
+const tipoCel = cabs => ehVendasCel(cabs) ? 'contratos' : cabs.includes('tid') && cabs.includes('vencimento') || cabs.includes('descricao do status atual') ? 'inadimplentes' : cabs.includes('documento do cliente') && cabs.some(h => h.startsWith('nome')) ? 'clientes' : cabs.includes('cancelado em') && cabs.includes('cliente') ? 'cancelados' : '';
+// nome do plano na Cel Cash -> nome que o app já usa (conferido contrato a contrato em 29/12)
+const CEL_PLANO = { 'corte': 'VM Club - Corte (ANTIGO)', 'corte 2025': 'VM Club - Corte (ANTIGO)', 'corte promo': 'VM Club - Corte 69,90 (ANTIGO)', 'corte + barba': 'VM Club - Corte e Barba (ANTIGO)', 'corte e barba 2025': 'VM Club - Corte e Barba (ANTIGO)', 'barba': 'VM Club - Barba (ANTIGO)', 'barba 2025': 'VM Club - Barba (ANTIGO)', 'vm club - one': 'VM Club - ONE (ANTIGO)', 'club one 2025': 'VM Club - ONE (ANTIGO)', 'vm club - vip corte e barba': 'VIP - Corte e barba (ANTIGO)', 'plano vip corte': 'VIP - Corte (ANTIGO)', 'plano start corte 2026': 'Plano Start - Corte', 'plano start corte e barba 2026': 'Plano Start - Corte e Barba', 'plano prime barba': 'Plano Prime - Barba' };
+const celRecusa = a => (String(a.cobranca || '').match(/^Recusado: (.*)$/) || [])[1] || '';
+const celTipoRec = m => /saldo|limite|insuf/i.test(m) ? 'saldo' : /senha|inv[aá]lid|cripto|expirad|vencid|bloquead|perdid|roubad|restri/i.test(m) ? 'cartao' : '';
+// próximo vencimento: todo mês no dia do primeiro pagamento
+function celProx(d1){ const h = hoje(), dia = +d1.slice(8), noMes = (a, m) => { const u = new Date(a, m + 1, 0).getDate(); return iso(new Date(a, m, Math.min(dia, u), 12)); }; const x = noMes(+h.slice(0, 4), +h.slice(5, 7) - 1); return x >= h ? x : noMes(+h.slice(0, 4), +h.slice(5, 7)); }
+// Lê juntos os arquivos do painel da Cel Cash: contratos + clientes + inadimplentes. CPF, cartão, TID e código de aprovação são ignorados aqui e nunca gravados.
+async function lerCel(files){
+  if(!gestao()) throw new Error('Só dono e recepção importam essa planilha.');
+  await carregaSheetJS(); const F = {}, nomes = {}; let lm = 0;
+  for(const f of files){
+    const wb = await abrePlanilha(f), sh = wb.Sheets[wb.SheetNames[0]], cab = (XLSX.utils.sheet_to_json(sh, { header: 1, defval: '', raw: false })[0] || []).map(normCab), t = tipoCel(cab);
+    if(!t) throw new Error(`Não reconheci o arquivo ${f.name}. Escolha só os da Cel Cash.`);
+    if(F[t]) throw new Error(`Você escolheu dois arquivos de ${t}. Fique só com o mais novo.`);
+    const usa = { contratos: h => /^(nome|cliente|plano|valor|codigo|status|data da primeira)/.test(h), clientes: h => /^(nome|e-?mail|telefone|celular)/.test(h), inadimplentes: h => /^(nome|plano|vencimento|status|descricao do status)/.test(h), cancelados: h => /^(cliente|cancelado em|motivo)/.test(h) }[t];
+    F[t] = XLSX.utils.sheet_to_json(sh, { defval: '', raw: false }).map(l => { const o = {}; for(const [k, v] of Object.entries(l)){ const h = normCab(k); if(usa(h)) o[h] = String(v ?? '').trim(); } o.nome = o.nome || o['nome do cliente'] || o.cliente || o[Object.keys(o).find(h => h.startsWith('nome'))] || ''; return o; }).filter(l => l.nome);
+    nomes[t] = f.name; lm = Math.max(lm, f.lastModified || 0);
+  }
+  if(!cbCarr){ cbCarr = true; await carregarCB(); } if(!cbOk) throw new Error('Falta criar a tabela dos relatórios. Rode o arquivo schema-cashbarber.sql no Supabase.');
+  // datas reais de cancelamento: {nome: [[dia, motivo], ...]}
+  impCancl = null; if(F.cancelados){ impCancl = {}; for(const l of F.cancelados){ const d = dataLivre(l['cancelado em']).dia, k = nomeK(l.nome); if(d) (impCancl[k] = impCancl[k] || []).push([d, String(l[Object.keys(l).find(h => h.startsWith('motivo'))] || '').slice(0, 80)]); }
+    if(!F.contratos){ const q = Object.values(impCancl).flat().length; if(!q) throw new Error('Não achei datas de cancelamento nesse arquivo.'); cliAtual = null; atual = null; cliMsg = null; impCel = null;
+      $('#frm').innerHTML = `<h2>Datas de <span style="color:var(--teal)">cancelamento</span></h2><p style="margin:0">${q} cancelamentos de ${Object.keys(impCancl).length} pessoas. O app passa a contar os dias pela data real, e não pela data da importação. Não muda a lista de assinantes.</p><div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="cel-ok">Salvar</button></div></div>`;
+      $('#dlg').showModal(); return; } }
+  if(!F.contratos) throw new Error(`Falta o arquivo de contratos (relatorio-contrato-venda). Escolha os três juntos.`);
+  // histórico: [1º contrato, contrato mais novo, quantos, contrato ativo mais novo]
+  const P = {}; let n = 0; const cDia = l => dataLivre(l[Object.keys(l).find(h => h.startsWith('data da primeira'))]).dia;
+  for(const l of F.contratos){ const k = nomeK(l.nome), d = cDia(l); if(!d) continue; n++; const o = P[k] = P[k] || [d, d, 0, '']; if(d < o[0]) o[0] = d; if(d > o[1]) o[1] = d; o[2]++; if(/^ativ/i.test(l.status) && d > o[3]) o[3] = d; }
+  if(!n) throw new Error('Não achei contratos com data nessa planilha.');
+  const at = F.contratos.filter(l => /^ativ/i.test(l.status));
+  if(!F.inadimplentes) return telaCelSo(P, n, at.length, nomes.contratos);
+  if(!admin()) throw new Error('Só o dono e os administradores atualizam a lista de assinantes.');
+  if(!at.length) throw new Error('Nenhum contrato ativo nesse arquivo. Baixe de novo, sem filtro.');
+  // cada pessoa: nome e e-mail. O telefone que o app já tem vale mais, para não perder o histórico dela
+  const junta = (l, f) => { const m = new Map(); for(const x of l){ const k = f(x); if(k) m.has(k) ? m.get(k).push(x) : m.set(k, [x]); } return m; };
+  const cN = junta(F.clientes || [], x => nomeK(x.nome)), aN = junta(assin, x => nomeK(x.nome)), aE = junta(assin.filter(a => a.email), x => x.email), sN = junta(canc.filter(c => c.telefone), x => nomeK(x.nome)), kN = junta(clientes.filter(c => c.telefone), x => nomeK(x.nome));
+  const unico = l => { const t = [...new Set(l.filter(Boolean))]; return t.length === 1 ? t[0] : ''; }, telC = x => normTel(x.telefone || x.celular || ''), mailC = x => (x['e-mail'] || x.email || '').toLowerCase().slice(0, 120);
+  const semTel = [], dupl = [], planoNovo = new Set(), pess = new Map();
+  const quem = nome => { const k = nomeK(nome); if(pess.has(k)) return pess.get(k); const cs = cN.get(k) || [], mails = cs.map(mailC).filter(Boolean);
+    const nA = aN.get(k) || []; let ant = nA, telA = unico(nA.map(a => a.telefone)); if(!nA.length){ ant = [...new Set(mails)].flatMap(m => aE.get(m) || []).filter(a => !at.some(l => nomeK(l.nome) === nomeK(a.nome))); telA = unico(ant.map(a => a.telefone)); }
+    const tC = [...new Set(cs.map(telC).filter(Boolean))], tel = telA || (tC.length === 1 ? tC[0] : '') || unico((sN.get(k) || []).map(c => c.telefone)) || unico((kN.get(k) || []).map(c => c.telefone));
+    const o = { tel, email: unico(ant.map(a => a.email)) || unico(mails), ant }; if(!tel) (tC.length > 1 ? dupl : semTel).push(nome); pess.set(k, o); return o; };
+  // quem está devendo: recusada ou em aberto, já vencida e sem pagamento posterior no mesmo arquivo
+  const h = hoje(), deve = new Map(), pago = new Map(), kT = l => nomeK(l.nome) + '|' + nomeK(l.plano);
+  const RUIM = /negad|recus|n[aã]o autoriz|atras|inadimpl|vencid|em aberto|falh/i, BOM = /captur|pag[oa]|aprovad|autorizad|liquid/i;
+  for(const l of F.inadimplentes){ const v = dataBR(l.vencimento), k = kT(l); if(v && v <= h && !RUIM.test(l.status) && BOM.test(l.status) && v > (pago.get(k) || '')) pago.set(k, v); }
+  const ativosK = new Set(at.map(kT)); let foraAt = 0, estr = 0;
+  for(const l of F.inadimplentes){ const v = dataBR(l.vencimento), k = kT(l); if(!RUIM.test(l.status)){ if(!BOM.test(l.status)) estr++; continue; } if(!v || v > h || (pago.get(k) || '') >= v) continue; if(!ativosK.has(k)){ foraAt++; continue; }
+    const m = ((l['descricao do status atual'] || '').match(/motivo:\s*(.+)$/i) || [])[1] || ''; if(!deve.has(k) || v < deve.get(k).v) deve.set(k, { v, m: m.replace(/\d{4,}/g, '').slice(0, 48) }); }
+  const lista = at.map(l => { const q = quem(l.nome), d = deve.get(kT(l)), pl = CEL_PLANO[nomeK(l.plano)] || l.plano; if(familia(pl) === 'Outros') planoNovo.add(pl);
+    return { nome: l.nome.replace(/\s+/g, ' ').slice(0, 120), email: q.email, telefone: q.tel, plano: pl.slice(0, 120), cobranca: d ? ('Recusado: ' + (d.m || 'sem motivo informado')).slice(0, 60) : 'Cel Cash', vencimento: d ? d.v : cDia(l) ? celProx(cDia(l)) : null, valor: reaisNum(l.valor), status: d ? 'Atrasado' : 'Regular' }; });
+  // mesma pessoa que ganhou telefone ou e-mail agora: não é saída nem assinatura nova
+  for(const q of pess.values()) for(const a of q.ant){ a.telefone = q.tel; a.email = q.email; }
+  const ks = new Set(lista.map(chaveAssin)), fora = assin.filter(a => /manual/i.test(a.cobranca || '') && !ks.has(chaveAssin(a)));
+  const nm = l => l.slice(0, 8).map(esc).join(', ') + (l.length > 8 ? ` e mais ${l.length - 8}` : ''), av = [];
+  if(!F.clientes) av.push('Sem o arquivo de clientes (todos-clientes), assinante novo pode entrar sem telefone.');
+  if(dupl.length) av.push(`<b>Nome repetido com telefones diferentes</b>, entrou sem telefone: ${nm(dupl)}.`);
+  if(semTel.length) av.push(`<b>Sem telefone</b> (${semTel.length}): ${nm(semTel)}. Complete o cadastro na Cel Cash.`);
+  if(planoNovo.size) av.push(`Plano que o app ainda não conhece: ${nm([...planoNovo])}.`);
+  if(foraAt) av.push(`${foraAt} cobrança${foraAt > 1 ? 's' : ''} em aberto de contrato que já não está ativo: não entra na cobrança.`);
+  if(estr) av.push(`${estr} transaç${estr > 1 ? 'ões' : 'ão'} com situação que o app não conhece: não entr${estr > 1 ? 'aram' : 'ou'} na cobrança.`);
+  telaContratos(lista.concat(fora), `Cel Cash: ${Object.keys(F).join(', ')}`, lm, P, av.map(x => `<p class="ga-aviso" style="margin:0">${x}</p>`).join(''), fora);
+}
+function telaCelSo(P, n, ativos, arquivo){
+  impCel = P; cliAtual = null; atual = null; cliMsg = null;
+  $('#frm').innerHTML = `<h2>Histórico da <span style="color:var(--teal)">Cel Cash</span></h2><p style="margin:0;color:var(--mut)">${esc(arquivo)}</p>
+  <div class="flow" style="margin:0"><div><strong>${n}</strong><span>contratos</span></div><div><strong>${Object.keys(P).length}</strong><span>pessoas</span></div><div><strong>${ativos}</strong><span>ativos</span></div></div>
+  <p style="margin:0;font-size:13px;color:var(--mut)">Serve para o app saber desde quando cada um é assinante. <b>Não muda</b> a lista de assinantes. Para atualizar a lista, cancele e escolha juntos os três arquivos: contratos, clientes e inadimplentes.</p>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="cel-ok">Salvar</button></div></div>`;
+  $('#dlg').showModal();
+}
+document.addEventListener('click', async e => { const b = e.target.closest('#cel-ok'); if(!b || !(impCel || impCancl)) return; b.disabled = true;
+  const r = await sb.from('cb_registros').upsert(celDocs(impCel), { onConflict: 'chave' });
+  if(r.error){ toast('Não consegui salvar: ' + r.error.message); b.disabled = false; return; }
+  impCel = impCancl = null; await carregarCB(); $('#dlg').close(); toast('Histórico salvo'); render(); });
+// o que mudou entre o arquivo anterior e o novo (chamado ao gravar os contratos)
+function gaMudancas(antes, lista, saidas, voltas, blips){
+  const por = l => { const m = new Map(); for(const a of l){ const k = chaveAssin(a); m.set(k, (m.get(k) || []).concat(a)); } return m; };
+  const V = por(antes), N = por(lista), vol = new Set(voltas.map(v => v.chave)), bl = new Set(blips.map(b => b.chave)), out = [];
+  if(!antes.length) return out;
+  const pl = l => l.map(a => a.plano).sort().join(' + ');
+  for(const [k, l] of N){
+    const a = l[0], o = { chave: k, nome: a.nome, telefone: a.telefone }, v = V.get(k);
+    if(!v){ out.push({ ...o, tipo: bl.has(k) ? 'reapareceu' : vol.has(k) ? 'voltou' : 'assinou', detalhe: pl(l) }); if(l.some(gaAtras)) out.push({ ...o, tipo: 'atrasou', passo: l.find(gaAtras).vencimento || '' }); continue; }
+    if(pl(v) !== pl(l)) out.push({ ...o, tipo: 'mudou_plano', detalhe: `${pl(v)} → ${pl(l)}` });
+    const av = v.find(gaAtras), an = l.find(gaAtras);
+    if(av && !an) out.push({ ...o, tipo: 'pagou', passo: av.vencimento || '' });
+    if(an && !av) out.push({ ...o, tipo: 'atrasou', passo: an.vencimento || '' });
+  }
+  for(const a of saidas) out.push({ chave: chaveAssin(a), nome: a.nome, telefone: a.telefone, tipo: 'saiu', detalhe: a.plano, passo: gaAtras(a) ? 'atrasado' : '' });
+  return out;
+}
+const gaCausa = m => /mudou de (cidade|bairro)|mudan[cç]a de|endere[cç]o/i.test(m || '') ? 'mudou' : /atendimento|insatisf|barbeiro|sa[ií]da de prof/i.test(m || '') ? 'atend' : /cart[aã]o|cobran[cç]a/i.test(m || '') ? 'cart' : 'outro';
+const gaSemMotivo = m => !m || /^(n[aã]o informado|n\/?a|-)$|webhook/i.test(m.trim()); // "webhook" só diz que veio do sistema de cobrança, não o motivo
+// Uma conta só para assinaturas e cancelamentos, pela data real: a Gestão de assinantes, o Dashboard, as metas e os PDFs usam esta (regra dele: os números têm que bater).
+let movCb = null, movIndo = null, movMemo = null, movK = [];
+const MOV_TIPOS = ['celdesde', 'canclista', 'cancmotivo', 'vendas', 'vendasorigem'], movFonte = () => cbEmMem ? cb : movCb, movPronto = () => !!movFonte();
+const carregarMov = () => movIndo || (movIndo = baixaMov().finally(() => { movIndo = null; })); // quem chamar no meio espera a mesma leitura
+async function baixaMov(){ // só os relatórios que esta conta usa, sem baixar o resto
+  if(!gestao() || movPronto()) return; const out = [];
+  for(let i = 0; ; i += 1000){ const r = await sb.from('cb_registros').select('tipo,chave,dia,dados,importado_em').in('tipo', MOV_TIPOS).or(`dia.gte.${addDias(hoje(), -120)},dia.is.null`).order('chave').range(i, i + 999);
+    if(r.error) return; out.push(...r.data); if(r.data.length < 1000) break; }
+  movCb = out;
+}
+function clubBase(){
+  const F = movFonte() || [], K = [assin, canc, F, hoje()]; if(movMemo && K.every((x, i) => x === movK[i])) return movMemo;
+  const h = hoje(), de = t => F.filter(x => x.tipo === t);
+  // data em que assinou: vendas do Club (contratos novos e Relatório 30)
+  const vend = new Map(), poe = (k, d) => { if(k && d) vend.has(k) ? vend.get(k).push(d) : vend.set(k, [d]); };
+  for(const t of ['vendas', 'vendasorigem']) for(const x of de(t)) poe(normCab(x.dados.nome || ''), x.dia);
+  const saiu = new Map(); for(const x of de('cancmotivo')) if(x.dia){ const k = normCab(x.dados.nome || ''); saiu.set(k, (saiu.get(k) || []).concat(x)); }
+  for(const [k, l] of Object.entries((de('canclista')[0] || { dados: {} }).dados.pessoas || {})) for(const [dia, motivo] of l) saiu.set(k, (saiu.get(k) || []).concat({ dia, dados: { motivo } }));
+  const cel = (de('celdesde')[0] || { dados: {} }).dados.pessoas || {};
+  const inicio = k => { // junta datas até 10 dias próximas; troca de plano não conta como começo novo
+    const d = [...new Set(vend.get(k) || [])].sort(); if(!d.length) return ''; let i = d.length - 1;
+    while(i > 0){ const perto = diasEntre(d[i - 1], d[i]) <= 10, troca = (saiu.get(k) || []).some(s => Math.abs(diasEntre(s.dia, d[i])) <= 5); if(perto || troca) i--; else break; }
+    return i === 0 && (saiu.get(k) || []).some(s => s.dia <= d[0] && diasEntre(s.dia, d[0]) <= 5) ? '' : d[i]; };
+  // quem já teve contrato antes na Cel Cash não é novato
+  const comeco = nome => { const c = cel[nomeK(nome)], o = { desde: c ? c[0] : '', nCont: c ? c[2] : 0, ini: inicio(normCab(nome)) };
+    if(c){ if(!o.ini && diasEntre(c[0], h) <= 104) o.ini = c[0]; else if(o.ini && diasEntre(c[0], o.ini) > 10) o.ini = ''; else if(o.ini && c[0] < o.ini) o.ini = c[0]; } return o; };
+  const P = new Map();
+  for(const a of assin){ const k = chaveAssin(a), p = P.get(k); if(!p) P.set(k, { a, todos: [a] }); else { p.todos.push(a); if(gaAtras(a) && (!gaAtras(p.a) || (a.vencimento || '') < (p.a.vencimento || ''))) p.a = a; } }
+  const nomes = new Set([...P.values()].map(o => normCab(o.a.nome || 'Sem nome')));
+  const saidas = canc.filter(c => !P.has(c.chave) && !nomes.has(normCab(c.nome || ''))).map(c => { const n = normCab(c.nome || ''), cEm = c.cancelado_em ? iso(new Date(c.cancelado_em)) : '';
+    const rels = [...(saiu.get(n) || []), ...(n !== nomeK(c.nome) ? saiu.get(nomeK(c.nome)) || [] : [])].filter(x => !cEm || (x.dia <= addDias(cEm, 1) && diasEntre(x.dia, cEm) <= 45)).sort((x, y) => y.dia.localeCompare(x.dia));
+    return { c, rels, dia: rels[0] ? rels[0].dia : cEm, exata: !!rels[0] }; });
+  const ini = nome => { const o = comeco(nome); return o.ini || o.desde; };
+  const novosA = [...P.values()].map(o => ini(o.a.nome || 'Sem nome')), novosS = [...new Map(saidas.map(x => [nomeK(x.c.nome), ini(x.c.nome || '')])).values()];
+  movK = K; return movMemo = { P, comeco, saidas, saiu, novosA, novosS };
+}
+// assinaram (os que continuam e os que já cancelaram) e cancelaram entre duas datas
+function clubMov(ini, fim){
+  const hs = hist.filter(x => x.dia >= ini && x.dia <= fim), soma = k => hs.reduce((t, x) => t + (x[k] || 0), 0);
+  if(!movPronto()) return { entraram: soma('entraram'), sairam: soma('sairam'), voltaram: soma('voltaram') }; // sem acesso aos relatórios: soma das importações
+  const B = clubBase(), no = d => !!d && d >= ini && d <= fim, ficam = B.novosA.filter(no).length;
+  return { entraram: ficam + B.novosS.filter(no).length, ficam, sairam: B.saidas.filter(x => no(x.dia)).length, voltaram: soma('voltaram') };
+}
+const clubMes = m => clubMov(m + '-01', m + '-31'), clubTem = (ini, fim) => hist.some(x => x.dia >= ini && x.dia <= fim); // antes da 1ª importação não há com o que comparar
+function gaDados(){
+  const K = [assin, canc, cb, evs, contatosRec, contatosRec.length, clientes, feedbacks, cfg && cfg.msg_assinantes, hoje()];
+  if(gaMemo && K.every((x, i) => x === gaMemoK[i])) return gaMemo;
+  const h = hoje(), E = new Map(), M = new Map();
+  for(const e of evs) E.has(e.chave) ? E.get(e.chave).push(e) : E.set(e.chave, [e]); // mais novo primeiro
+  for(const c of contatosRec) if(c.alvo_tel && c.origem !== 'Lista de espera') M.has(c.alvo_tel) ? M.get(c.alvo_tel).push(c) : M.set(c.alvo_tel, [c]);
+  // visitas (Relatório 03) e última visita da planilha de clientes
+  const vis = {}; let ate = '';
+  for(const x of cbDe('agendamentos')){ if(!x.dia || x.dia > h || !/finaliz/i.test(x.dados.status || '')) continue; const k = normCab(nomeAg(x.dados.cliente)); if(!k) continue;
+    if(x.dia > ate) ate = x.dia; const v = vis[k] = vis[k] || { ult: '', dias: [], prof: {} }; v.dias.push(x.dia); if(x.dia > v.ult) v.ult = x.dia; if(x.dados.prof) v.prof[x.dados.prof] = (v.prof[x.dados.prof] || 0) + 1; }
+  const cliTel = new Map(), cliNome = new Map(); for(const c of clientes){ if(c.telefone) cliTel.set(c.telefone, c); cliNome.set(normCab(c.nome || ''), c); }
+  const fut = comHorarioFuturo();
+  const { P, comeco, saidas, saiu } = clubBase();
+  const pessoa = (k, a) => { const n = normCab(a.nome), v = vis[n], c = (a.telefone && cliTel.get(a.telefone)) || cliNome.get(n), ev = E.get(k) || [], ct = M.get(a.telefone) || [];
+    const ult = [v ? v.ult : '', c && c.ultima_visita && c.ultima_visita <= h ? c.ultima_visita : ''].sort().pop() || '';
+    const barb = v ? Object.entries(v.prof).sort((x, y) => y[1] - x[1])[0]?.[0] || '' : '';
+    const env = ev.filter(e => e.tipo === 'enviada'), msg = [env[0] && env[0].dia, ct[0] && ct[0].dia].filter(Boolean).sort().pop() || '';
+    const nc = ev.find(e => e.tipo === 'nao_chamar' || e.tipo === 'pode_chamar'), rc = ev.find(e => e.tipo === 'reclamou' || e.tipo === 'reclamacao_ok');
+    return { k, nome: a.nome || 'Sem nome', tel: a.telefone || '', plano: a.plano || '', a, ev, ct, ult, barb: barb && !ehDonoNome(barb) ? barb : '', dias: v ? v.dias : [], futuro: fut.tem(a.nome), msg, dMsg: msg ? diasEntre(msg, h) : 999,
+      naoChamar: !!nc && nc.tipo === 'nao_chamar', reclam: rc && rc.tipo === 'reclamou' ? rc : null, fez: ps => ev.find(e => e.passo === ps && (e.tipo === 'enviada' || e.tipo === 'resolvido')) }; };
+  const pess = [...P].map(([k, o]) => { const p = pessoa(k, o.a); p.plano = [...new Set(o.todos.map(a => a.plano))].join(' + '); { // com o histórico da Cel Cash: quem já teve contrato antes não é novato
+      Object.assign(p, comeco(p.nome)); }
+    p.dIni = p.ini ? diasEntre(p.ini, h) : 999; p.dVis = p.ult ? diasEntre(p.ult, h) : null; p.atras = gaAtras(p.a); p.rec = celRecusa(p.a); p.tRec = celTipoRec(p.rec); p.dAtr = p.atras && p.a.vencimento ? Math.max(0, diasEntre(p.a.vencimento, h)) : 0; return p; });
+  // quem pediu para cancelar: só o pedido anotado no app. O pré-cancelado do Cash Barber não entra (29/12, pedido dele): vale o status da Cel Cash
+  for(const p of pess){ const e = p.ev.find(e => ['pediu_cancelar', 'ficou', 'vai_cancelar'].includes(e.tipo) && (e.tipo === 'ficou' || pedVale(p.nome, e.dia)));
+    if(e && e.tipo === 'pediu_cancelar') p.quer = { passo: 'quer|' + e.id, dia: e.dia, ev: e, mot: e.motivo, det: e.detalhe, por: e.por_nome, prazo: gaPrazo(e) };
+    else if(e && (!p.quer || !p.quer.dia || e.dia >= p.quer.dia || diasEntre(e.dia, h) <= 30)){ if(e.tipo === 'vai_cancelar') p.vai = e; delete p.quer; } }
+  // quem saiu de verdade (não está em nenhum contrato ativo)
+  const chF = {}; for(const f of feedbacks) for(const x of fbCanc(f)) if(x.motivo && x.nome) chF[normCab(x.nome)] = x.motivo;
+  const sai = saidas.map(({ c, rels, dia, exata }) => { const p = pessoa(c.chave, c), n = normCab(c.nome || '');
+    const em = p.ev.find(e => e.motivo), evS = p.ev.find(e => e.tipo === 'saiu');
+    p.c = c; p.motivo = [em && em.motivo, c.motivo, chF[n], ...rels.map(x => x.dados.motivo)].find(m => !gaSemMotivo(m)) || ''; p.emSai = dia; p.exata = exata; p.dSai = p.emSai ? Math.max(0, diasEntre(p.emSai, h)) : 999;
+    p.causa = p.motivo ? gaCausa(p.motivo) : evS && evS.passo === 'atrasado' ? 'cart' : 'outro'; p.fim = c.status === 'Voltou' || c.status === 'Não quer'; return p; }).sort((x, y) => x.dSai - y.dSai);
+  gaMemoK = K; gaMemo = { pess, sai, ate, saiu, por: new Map([...pess, ...sai].map(p => [p.k, p])) }; return gaMemo;
+}
+// contatos antigos feitos por outras páginas também contam, para não chamar duas vezes
+const gaJa = (p, re, desde) => p.ct.some(c => re.test(c.tipo || '') && (!desde || c.dia >= desde));
+// pedido de cancelamento que ainda vale: sem contrato ativo assinado depois dele
+const celAtivo = nome => { const c = ((cbDe('celdesde')[0] || { dados: {} }).dados.pessoas || {})[nomeK(nome)]; return c ? (c.length > 3 ? c[3] : c[1]) || '' : ''; }; // importado antes desta versão: só tem o contrato mais novo
+const pedVale = (nome, dia) => !(dia && celAtivo(nome) > dia);
+const gaPrazo = e => (String(e.passo || '').match(/^prazo\|(\d{4}-\d{2}-\d{2})$/) || [])[1] || '';
+const gaPrazoTxt = d => { if(!d) return ''; const n = diasEntre(hoje(), d); return n > 1 ? `Próxima cobrança em ${fmtData(d)}, faltam ${n} dias.` : n === 1 ? 'Próxima cobrança amanhã.' : n === 0 ? 'A cobrança é hoje.' : `A cobrança era em ${fmtData(d)}.`; };
+const gaUrg = d => d && diasEntre(hoje(), d) <= 2;
+// novo assinante (pedido dele, 29/12): boas-vindas no dia, depois 10 e 30 dias. É novo só durante 30 dias (pedido dele). Quem saiu dos novos sem a mensagem de 30 dias fica com o botão na aba Assinantes até o dia 44
+const GA_ETAPAS = [['bv', 0, 'Boas-vindas'], ['nov10', 10, '10 dias'], ['nov30', 30, '30 dias']], GA_NOVO_ATE = 30, GA_MSG30_ATE = 44;
+function gaEtapas(p){
+  if(!p.ini) return [];
+  const l = GA_ETAPAS.map(([k, d, n]) => ({ k, n, dia: addDias(p.ini, d), abre: p.dIni >= d, ok: !!p.fez(k + '|' + p.ini) || (k === 'bv' && gaJa(p, /novos assinantes|boas-vindas do plano/i, p.ini)) }));
+  const u = l.filter(e => e.abre).pop(); if(u && !u.ok && p.dIni <= GA_MSG30_ATE) u.agora = true; return l;
+}
+const gaEhNovo = p => !!p.ini && p.dIni <= GA_NOVO_ATE && !p.fez('nov30|' + p.ini);
+const gaFalta30 = p => { if(!p || !p.ini || p.dIni <= GA_NOVO_ATE || !p.tel || p.naoChamar || !evOk) return ''; const e = gaEtapas(p).find(e => e.k === 'nov30' && e.agora); return e ? gaEtBtn(p, { ...e, n: 'Mensagem de 30 dias' }) : ''; };
+// 60 dias de plano (pedido dele, 29/12): botão com o link pessoal da pesquisa NPS. O envio fica em nps_convites, então conta também na lista da NPS
+const GA_60 = 60, GA_60_ATE = 89, npsRecentes = () => { const d = addDias(hoje(), -90); return new Set(npsConv.filter(c => npsDia(c.criado_em) >= d || npsDia(c.respondido_em) >= d).map(c => tel9(c.telefone))); };
+const ga60 = (p, rec) => npsClubOk && !!rec && !!p.ini && p.dIni >= GA_60 && p.dIni <= GA_60_ATE && tel9(p.tel).length >= 8 && !p.naoChamar && !p.quer && !p.vai && !p.reclam && !rec.has(tel9(p.tel));
+const ga60Btn = (p, rec) => { if(!ga60(p, rec)) return ''; const t = tel9(p.tel), tk = npsTok[t] = npsTok[t] || pesqNovoToken();
+  return `<a class="ga-st ga-stb ag" href="${esc(waTxt({ telefone: tel55(p.tel) }, npsMsg(p.nome, tk, 'assinante')))}" target="_blank" rel="noopener" data-ga60="${esc(tk)}" data-gak="${esc(p.k)}" title="Abrir o WhatsApp com o link da pesquisa de satisfação" ${lg('Pesquisa NPS', 'Convite', p.nome, tel55(p.tel))}>60 dias: pesquisa</a>`; };
+document.addEventListener('click', async e => { const x = e.target.closest('a[data-ga60]'); if(!x) return; const tk = x.dataset.ga60, p = gaDados().por.get(x.dataset.gak); if(!p || npsConv.some(c => c.token === tk)) return;
+  const r = await sb.from('nps_convites').insert({ token: tk, nome: p.nome, telefone: tel55(p.tel), barbeiro: p.barb || '', grupo: 'assinante', ultima_visita: p.ult || null }).select();
+  if(r.error){ toast('O WhatsApp abriu, mas não registrei o envio: ' + r.error.message); return; }
+  if(r.data?.[0]) npsConv.unshift(r.data[0]); toast('Anotado na Pesquisa NPS. Se não chegou a enviar, use "Enviar de novo" em Formulários > Pesquisa NPS > Enviar > Enviadas.'); setTimeout(render, 300); });
+const gaEtItem = (p, e) => ({ p, pri: 5, cor: 'up', passo: e.k + '|' + p.ini, msg: e.k, t: e.k === 'bv' ? `Assinou em ${fmtData(p.ini)}` : `Completou ${e.n} de plano`, s: e.k === 'bv' ? 'Enviar as boas-vindas com a página do plano.' : 'Perguntar o que está achando.' });
+const gaEtBtn = (p, e) => { const t = (e.ok ? '✓ ' : '') + e.n;
+  if(!e.abre) return `<span class="ga-st">${t} · em ${esc(fmtData(e.dia).slice(0, 5))}</span>`;
+  if(!p.tel || p.naoChamar || !evOk) return `<span class="ga-st${e.ok ? ' ok' : ''}">${t}</span>`;
+  const i = gaEtItem(p, e); return `<a class="ga-st ga-stb${e.ok ? ' ok' : e.agora ? ' ag' : ''}" href="${esc(waTxt({ telefone: p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gaet="${e.k}" data-gak="${esc(p.k)}" title="${e.ok ? 'Já enviada. Toque para enviar de novo' : 'Abrir o WhatsApp com a mensagem pronta'}" ${gaLg(i)}>${t}</a>`; };
+function gaPasso(p){ // o próximo passo de quem ainda assina
+  const cob = n => `cob${n}|${p.a.vencimento || ''}`, item = o => ({ p, ...o });
+  if(p.reclam) return item({ pri: 1, cor: 'down', passo: 'reclam|' + p.reclam.id, ac: 'reclam', t: 'Reclamação em aberto', s: p.reclam.detalhe || 'Resolver antes de mandar qualquer outra mensagem.' });
+  if(p.quer) return p.fez(p.quer.passo) ? item({ pri: 3, cor: 'down', passo: p.quer.passo + '|fim', urg: gaUrg(p.quer.prazo), ac: 'desfecho', t: 'Pediu para cancelar: como terminou?', s: [gaPrazoTxt(p.quer.prazo), 'Anote se ficou, trocou de plano ou vai cancelar.'].filter(Boolean).join(' ') })
+    : item({ pri: 3, cor: 'down', passo: p.quer.passo, urg: gaUrg(p.quer.prazo), msg: p.quer.mot ? 'quer2' : 'quer', t: `Pediu para cancelar${p.quer.dia && p.quer.dia <= hoje() ? ' em ' + fmtData(p.quer.dia) : ''}`, s: p.quer.mot ? [`Motivo: ${p.quer.mot}${p.quer.det ? ` (${p.quer.det})` : ''}.`, gaPrazoTxt(p.quer.prazo), p.quer.por ? `Anotado por ${p.quer.por}.` : ''].filter(Boolean).join(' ') : 'Pergunte o motivo e ofereça uma alternativa só.' });
+  if(p.vai){ const z = gaPrazo(p.vai), ps = 'baixa|' + p.vai.id; // decidiu sair: não deixar cobrar de novo
+    return p.fez(ps) || diasEntre(p.vai.dia, hoje()) > 60 ? null : item({ pri: 3, cor: 'down', passo: ps, urg: gaUrg(z), ac: 'baixa', t: 'Decidiu cancelar: fazer o cancelamento na Cel Cash', s: [gaPrazoTxt(z), 'Cancele antes da próxima cobrança.'].filter(Boolean).join(' ') }); }
+  if(p.atras){
+    const f = [1, 2, 3].map(n => p.fez(cob(n))), d = p.dAtr, t = d ? `Mensalidade em aberto há ${d} dia${d > 1 ? 's' : ''}` : 'Mensalidade em aberto, vence hoje', gap = f.find((x, i) => x && !f.slice(i + 1).some(Boolean)), g = gap ? diasEntre(gap.dia, hoje()) : 99;
+    const antigo = !f[0] && !f[1] && !f[2] && gaJa(p, /inadimpl|cobran/i, p.a.vencimento || addDias(hoje(), -10));
+    if(!f[0] && !f[1] && !f[2] && !antigo) return p.naoChamar ? null : item({ pri: 2, cor: 'down', passo: cob(1), msg: p.tRec ? 'cob' + p.tRec : 'cob1', t, s: (p.rec ? `Cartão recusado: ${p.rec}. ` : '') + 'Primeiro aviso. Confira antes se já pagou.' });
+    if(!f[1] && !f[2]) return d >= 3 && (antigo ? p.dMsg : g) >= 2 && !p.naoChamar ? item({ pri: 2, cor: 'down', passo: cob(2), msg: 'cob2', t, s: 'Já recebeu o primeiro aviso.' }) : null;
+    if(!f[2]) return d >= 7 && g >= 2 && !p.naoChamar ? item({ pri: 2, cor: 'down', passo: cob(3), msg: 'cob3', t, s: 'Já recebeu dois avisos. Este é o último.' }) : null;
+    return g >= 2 && !p.fez(cob('Lig')) ? item({ pri: 2, cor: 'down', passo: cob('Lig'), ac: 'ligar', t, s: 'Recebeu os três avisos. Ligar e entender o que houve.' }) : null;
+  }
+  if(p.naoChamar) return null;
+  if(p.dIni <= 104){
+    const e = gaEtapas(p).find(e => e.agora); if(e) return gaEtItem(p, e);
+    if(p.dIni < 21) return null;
+  }
+  if(p.dVis !== null && p.dVis >= GA_SEMVIR && !p.futuro && p.dMsg >= 7){
+    const u = p.ev.find(e => /^semvir/.test(e.passo)); if(u && diasEntre(u.dia, hoje()) < 21) return null;
+    return item({ pri: 7, cor: 'mid', passo: 'semvir|' + p.ult, msg: 'semvir', t: `${p.dVis} dias sem vir e sem horário marcado`, s: `Oferecer um horário${p.barb ? ' com o ' + primeiro(p.barb) + ', que mais atende ele' : ''}.` });
+  }
+  return null;
+}
+function gaPassoSaiu(p){ // o próximo passo de quem saiu
+  const b = iso(new Date(p.c.cancelado_em)), item = o => ({ p, saiu: true, ...o }), d = p.dSai, x = n => `${n}|${b}`, falou = p.fez(x('can0')) || (p.c.contatado_em && iso(new Date(p.c.contatado_em)) >= b);
+  if(p.reclam) return item({ pri: 1, cor: 'down', passo: 'reclam|' + p.reclam.id, ac: 'reclam', t: 'Reclamação em aberto', s: p.reclam.detalhe || 'Resolver antes de mandar qualquer outra mensagem.' });
+  if(p.fim) return null;
+  const quando = `${p.exata ? 'Cancelou' : 'Cancelamento visto'} ${d ? `em ${fmtData(p.emSai)}, há ${d} dia${d > 1 ? 's' : ''}` : 'hoje'}`;
+  if(p.causa === 'atend'){ // saída por atendimento: quem fala é o dono
+    for(const [n, i, f] of [['lig0', 0, 6], ['lig7', 7, 20], ['lig30', 30, 44]]) if(d >= i && d <= f && !p.fez(x(n))) return item({ pri: 4, cor: 'down', dono: true, passo: x(n), ac: 'ligar', t: `${quando}: ${p.motivo.toLowerCase()}`, s: n === 'lig0' ? 'O Vinicius liga, pede desculpas e já leva uma solução.' : 'O Vinicius liga de novo e conta o que mudou.' });
+    return null; }
+  if(d <= 10 && !falou && !p.naoChamar){
+    if(p.causa === 'mudou') return item({ pri: 4, cor: 'up', passo: x('can0'), msg: 'canmud', t: quando + ': mudou de cidade ou bairro', s: 'Só a despedida. Depois disso o app não chama mais.' });
+    if(p.causa === 'cart') return d >= 3 ? item({ pri: 4, cor: 'down', passo: x('can0'), msg: 'cancart', t: quando + ' com a mensalidade em aberto', s: 'Ajudar a assinar de novo.' }) : null;
+    return item({ pri: 4, cor: 'down', passo: x('can0'), msg: 'can0', t: quando, s: 'Agradecer e perguntar o que faltou.' }); }
+  if(!p.motivo && d <= 30) return item({ pri: 4, cor: 'mid', passo: x('motivo'), ac: 'motivo', t: quando + ': falta o motivo', s: 'Todo cancelamento precisa de um motivo anotado.' });
+  if(p.naoChamar || p.causa === 'mudou' || p.dMsg < 7) return null;
+  for(const [n, i, f] of [['can30', 30, 44], ['can90', 90, 104]]) if(d >= i && d <= f && !p.fez(x(n))) return item({ pri: 6, cor: 'up', passo: x(n), msg: n, t: quando, s: n === 'can30' ? 'Convidar para voltar, com ou sem plano.' : 'Último convite. Depois disso o app não chama mais.' });
+  return null;
+}
+const gaPronto = () => evCarr && cbCarr && cbEmMem;
+const gaMinha = i => !i.dono || admin();
+// número no menu: quem está com mensalidade em aberto ou pediu para cancelar
+const gaConta = () => evOk && gaPronto() ? gaDados().pess.filter(p => p.atras || p.quer || p.vai).length : 0;
+const gaMsg = i => i.msg === 'bv' ? msgAssinante({ dados: { nome: i.p.nome, plano: i.p.a.plano } }) : gaFill(i.msg, i.p);
+const gaLg = i => i.msg === 'bv' ? lg('Mensagens', 'Novos assinantes', i.p.nome, i.p.tel) : /^cob/.test(i.msg) ? lg('Mensagens', 'Inadimplentes', i.p.nome, i.p.tel) : lg('Assinantes', GA_TXT[i.msg].n, i.p.nome, i.p.tel);
+// WhatsApp sempre à mão, mesmo sem passo pendente (pedido dele, 29/12): abre a escolha da mensagem. Só não aparece para quem pediu para não ser chamado.
+const gaZap = p => !p.tel ? '<small class="ga-semtel">sem telefone</small>' : p.naoChamar || (p.c && p.fim) ? '' : p.c ? `<button class="btn wa" type="button" data-msgcanc="${esc(p.c.id)}">WhatsApp</button>` : `<button class="btn wa" type="button" data-msgassin="${esc(p.a.id)}" data-sug="${p.atras ? 'cobranca' : ehAntigo(p.a.plano) ? 'migrar' : 'geral'}">WhatsApp</button>`;
+const gaBtn = i => {
+  const d = `data-gak="${esc(i.p.k)}"`, z = gaZap(i.p), t = z + (i.p.tel ? `<a class="btn g" href="tel:+${esc(soDig(i.p.tel))}">Ligar</a>` : '');
+  if(i.ac === 'motivo') return `${z}<button type="button" class="btn pr" data-ga="motivo" ${d}>Anotar motivo</button>`;
+  if(i.ac === 'desfecho') return `${z}<button type="button" class="btn pr" data-ga="desfecho" ${d}>Anotar</button>`;
+  if(i.ac === 'baixa') return `${z}<button type="button" class="btn pr" data-ga="feito" ${d}>Já cancelei</button>`;
+  if(i.ac === 'reclam') return `${t}<button type="button" class="btn pr" data-ga="reclamok" ${d}>Resolvida</button>`;
+  if(i.ac === 'ligar') return `${t}<button type="button" class="btn pr" data-ga="feito" ${d}>Já liguei</button>`;
+  if(!i.p.tel) return `<small class="ga-semtel">sem telefone</small><button type="button" class="btn g" data-ga="feito" ${d}>Resolvido</button>`;
+  return `${/\{/.test(gaMsg(i)) ? `<button type="button" class="btn wa" data-ga="hora" ${d}>WhatsApp</button>` : `<a class="btn wa" href="${esc(waTxt({ telefone: i.p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gazap="${esc(i.p.k)}" ${gaLg(i)}>WhatsApp</a>`}<button type="button" class="btn g" data-ga="feito" ${d}>Resolvido</button>`;
+};
+const gaNome = p => `<b class="fc-link" data-ficha="${esc(p.nome)}" data-fichatel="${esc(p.tel)}">${esc(p.nome)}</b>`;
+const gaCard = i => `<div class="hj hj-${i.cor}"><i class="hj-dot"></i><div class="hj-t">${gaNome(i.p)}<span class="ga-pl">${esc(plTela(i.p.plano))}</span><span class="ga-m">${esc(i.t)}${i.dono ? ' <em class="selo-up">com você</em>' : ''}</span><span>${esc(i.s)}</span></div><div class="hj-acts">${gaBtn(i)}</div></div>`;
+const gaIr = f => { gaAba = f === 'atrasados' ? 'cobranca' : f === 'cancelados' ? 'saidas' : 'assinantes'; if(f === 'atrasados' || f === 'cancelados') filtroClub = 'todos'; else filtroClub = f; };
+// período (29/12, pedido dele): cada aba guarda o seu. A data que vale muda por aba.
+const gaPerC = {}, gaDatas = {}, GA_PER_ROT = { novos: 'Data da assinatura', assinantes: 'Data do vencimento', cobranca: 'Data do vencimento', saidas: 'Data do cancelamento', numeros: 'Período' };
+const gaPerDe = t => gaPerC[t] || (t === 'numeros' ? 'mes' : 'tudo');
+function gaRange(t){
+  const h = hoje(), k = gaPerDe(t), m = anoMes(), ma = addMes(m, -1), fimMes = x => iso(new Date(+x.slice(0, 4), +x.slice(5, 7), 0, 12)), seg = addDias(h, -((new Date(h + 'T12:00').getDay() + 6) % 7));
+  if(k === 'hoje') return { ini: h, fim: h, rot: 'hoje' };
+  if(k === 'ontem') return { ini: addDias(h, -1), fim: addDias(h, -1), rot: 'ontem' };
+  if(k === 'semana') return { ini: seg, fim: addDias(seg, 6), rot: 'nesta semana' };
+  if(k === 'semant') return { ini: addDias(seg, -7), fim: addDias(seg, -1), rot: 'na semana passada' };
+  if(k === 'mes') return { ini: m + '-01', fim: fimMes(m), rot: 'neste mês' };
+  if(k === 'mesant') return { ini: ma + '-01', fim: fimMes(ma), rot: 'no mês passado' };
+  if(k === 'amanha') return { ini: addDias(h, 1), fim: addDias(h, 1), rot: 'amanhã' };
+  if(k === 'mesprox'){ const mp = addMes(m, 1); return { ini: mp + '-01', fim: fimMes(mp), rot: 'no mês que vem' }; }
+  if(k === '30d' || k === '90d') return { ini: addDias(h, -parseInt(k)), fim: h, rot: `nos últimos ${parseInt(k)} dias` };
+  if(k === 'datas'){ const [a, b] = [(gaDatas[t] || [])[0] || h, (gaDatas[t] || [])[1] || h].sort(); return { ini: a, fim: b, rot: a === b ? `em ${fmtData(a)}` : `de ${fmtData(a)} a ${fmtData(b)}` }; }
+  return { tudo: true, ini: '0000-01-01', fim: '9999-12-31', rot: '' };
+}
+const gaNoPer = (t, d) => { const P = gaRange(t); return P.tudo || (!!d && d >= P.ini && d <= P.fim); };
+const gaPerBar = t => { const k = gaPerDe(t), P = gaRange(t); return `<div class="ds-per ga-per"><span>${GA_PER_ROT[t]}</span><div class="filt" role="group" aria-label="Período">${[['tudo', t === 'novos' ? 'Em acompanhamento' : 'Tudo'], ['hoje', 'Hoje'], ['ontem', 'Ontem'], ['semana', 'Esta semana'], ['semant', 'Semana passada'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['datas', 'Escolher período']].map(([x, n]) => `<button type="button" data-gaper="${x}" aria-pressed="${k === x}">${n}</button>`).join('')}</div>${k === 'datas' ? `<div class="two nv-datas"><label>De<input type="date" id="gaDe" value="${esc(P.ini)}"></label><label>Até<input type="date" id="gaAte" value="${esc(P.fim)}"></label></div>` : ''}</div>`; };
+const gaIni = p => p.ini || p.desde || ''; // dia em que assinou: o começo recente ou o 1º contrato na Cel Cash
+const gaSaiuDia = p => p.emSai || '', gaPedDia = p => (p.quer || p.vai || {}).dia || '';
+const gaVence = a => gaNoPer('assinantes', a.vencimento);
+function viewClub(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Da assinatura ao cancelamento</p><h1>Gestão de <em>assinantes</em></h1></div></div>${brush}`;
+  if(!assinOk) return cab + `<div class="empty">Falta criar a tabela de assinantes no banco.<br>Rode o arquivo <b>schema-vmclub.sql</b> no SQL Editor do Supabase.</div>`;
+  const imp = admin() ? `<button class="btn y" type="button" id="importarClub">Importar planilhas</button>` : '';
+  if(!assin.length) return cab + `<p class="lead">Baixe na Cel Cash os arquivos de contratos, clientes e inadimplentes e escolha os três juntos.</p><div class="busca">${imp}</div><div class="empty">Nenhum contrato importado ainda.</div>`;
+  if(!gaPronto()) return cab + carregandoHTML('Juntando assinantes, visitas e mensagens');
+  if((gaAba === 'numeros' || gaAba === 'textos') && !admin()) gaAba = 'assinantes';
+  const D = gaDados(), em = assin[0]?.importado_em ? iso(new Date(assin[0].importado_em)) : '', velho = em ? diasEntre(em, hoje()) : 0, novosN = D.pess.filter(gaEhNovo).length, atr = D.pess.filter(p => p.atras).length;
+  const abas = [['assinantes', 'Assinantes', nAssin()], ['novos', 'Novos', novosN], ['cobranca', 'Cobrança', atr], ['saidas', 'Cancelamento', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
+  const aviso = velho >= 1 ? `<p class="ga-aviso">Os contratos são de <b>${esc(fmtData(em))}</b>${velho > 1 ? `, ${velho} dias atrás` : ', ontem'}. Quem pagou depois disso ainda aparece em aberto: confira antes de cobrar.${admin() ? ' Importe os três arquivos da Cel Cash de hoje.' : ' Peça para o Vinicius importar as planilhas.'}</p>` : '';
+  const visV = D.ate && diasEntre(D.ate, hoje()) > 3 && gaAba === 'novos' ? `<p class="ga-aviso">As visitas vão só até <b>${esc(fmtData(D.ate))}</b>. Quem veio depois pode aparecer como "sem vir". Importe o Relatório 03 para atualizar.</p>` : '';
+  return cab + `<div class="busca ga-topo"><p class="lead">${em ? `Última atualização: <b>${esc(fmtData(em))} às ${new Date(assin[0].importado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>` : ''}</p><div class="ga-bts">${evOk ? '<button class="btn g" type="button" data-ga="novopedido">Pediu para cancelar</button>' : ''}${imp}</div></div>
+  <div class="filt ga-abas" role="group" aria-label="Partes da página">${abas.map(([k, t, n]) => `<button type="button" data-gaaba="${k}" aria-pressed="${gaAba === k}">${t}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>${aviso}${visV}
+  ${gaAba === 'novos' ? gaNovos(D) : gaAba === 'cobranca' ? gaCobranca(D) : gaAba === 'saidas' ? gaSaidas(D) : gaAba === 'numeros' ? gaNumeros(D) : gaAba === 'textos' ? gaTextosV() : gaAssin(D)}`;
+}
+const gaPassoNome = ps => { const k = String(ps || '').split('|')[0]; return k === 'bv' ? 'Boas-vindas' : k === 'cobLig' || /^lig/.test(k) ? 'Ligação' : GA_TXT[k] ? GA_TXT[k].n : k === 'nov7' ? 'Novo sem horário' : k === 'nov90' ? '3 meses de plano' : k === 'motivo' ? 'Motivo' : k === 'baixa' ? 'Cancelar na Cel Cash' : ''; };
+const gaEvTxt = e => { const n = gaPassoNome(e.passo), b = GA_EV[e.tipo] || e.tipo; return (e.tipo === 'enviada' ? 'Mensagem: ' + (n || 'enviada') : e.tipo === 'resolvido' && n ? n + ': resolvido' : b) + (e.motivo ? ': ' + e.motivo : '') + (e.detalhe ? (e.motivo ? ' (' + e.detalhe + ')' : ': ' + e.detalhe) : ''); };
+const nAssin = (l = assin) => new Set(l.map(a => nomeK(a.nome))).size; // por nome: família pode dividir o mesmo telefone
+function gaAssin(D){
+  const base = assin.filter(gaVence), P = gaRange('assinantes'), fam = FAM_ORDEM.map(f => ({ f, n: base.filter(a => familia(a.plano) === f).length })).filter(x => x.n || filtroClub === x.f), maxV = Math.max(...fam.map(x => x.n), 1);
+  const F = [['todos', 'Todos', base.length], ...fam.map(x => [x.f, x.f, x.n]), ['uso', 'Mais usam o plano', '']]; if(!F.some(x => x[0] === filtroClub)) filtroClub = 'todos';
+  const rc = evOk ? [...D.pess, ...D.sai].filter(p => p.reclam) : [];
+  return `${rc.length ? `<h2 class="s">Reclamações em aberto (${rc.length})</h2><div class="hj-l">${rc.map(p => gaCard(p.c ? gaPassoSaiu(p) : gaPasso(p))).join('')}</div>` : ''}${filtroClub === 'uso' ? '' : gaPerBar('assinantes')}<div class="planos">${fam.map(x => `<div class="pl"><span class="pl-n">${esc(x.f)}</span><span class="pl-bar"><i style="width:${(x.n / maxV * 100).toFixed(1)}%"></i></span><span class="pl-v">${x.n}</span></div>`).join('')}</div>
+  <div class="filt">${F.map(([k, t, n]) => `<button type="button" data-fclub="${esc(k)}" aria-pressed="${filtroClub === k}">${esc(t)}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>
+  ${filtroClub === 'uso' ? `<div id="clublist">${listaUso()}</div>` : `<div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off"></div>
+  <p class="count">${P.tudo ? `São ${base.length} contratos de ${nAssin(base)} pessoas.` : `${base.length} contrato${base.length === 1 ? '' : 's'} com vencimento ${P.rot}.`}${base.some(a => ehAntigo(a.plano)) ? ` ${base.filter(a => ehAntigo(a.plano)).length} são de planos antigos, já somados nos grupos.` : ''} Toque no nome para ver a ficha com o histórico.</p><div class="list" id="clublist">${listaClub()}</div>`}`;
+}
+const gaNovosL = (D, t = 'novos') => D.pess.filter(p => gaRange(t).tudo ? gaEhNovo(p) : gaNoPer(t, gaIni(p))).sort((a, b) => gaIni(b).localeCompare(gaIni(a)) || a.nome.localeCompare(b.nome));
+function gaNovos(D){
+  const P = gaRange('novos'), l = gaNovosL(D);
+  return `<p class="lead">Toque na etapa para abrir o WhatsApp com a mensagem pronta. O cliente fica aqui durante 30 dias e depois continua em Assinantes.</p>${gaPerBar('novos')}
+  <p class="count"><b>${l.length}</b> ${P.rot ? `${l.length === 1 ? 'assinou' : 'assinaram'} ${P.rot}` : `${l.length === 1 ? 'assinante novo' : 'assinantes novos'} em acompanhamento`}.</p>
+  <div class="hj-l">${l.map(p => { const i = gaPasso(p), n = diasEntre(gaIni(p), hoje()), veio = p.dias.some(d => d >= p.ini) || (p.ult && p.ult >= p.ini), E = gaEtapas(p);
+    return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))} · assinou em ${esc(fmtData(gaIni(p)))}, ${n ? `há ${n} dia${n === 1 ? '' : 's'}` : 'hoje'}${p.ini ? veio ? ' · já veio' : ' · ainda não veio' : ''}</span>${E.length ? `<span class="ga-sts">${E.map(e => gaEtBtn(p, e)).join('')}</span>` : ''}</div><div class="hj-acts">${i && evOk ? gaBtn(i) : gaZap(p)}</div></div>`; }).join('') || `<div class="empty">${P.tudo ? 'Nenhum assinante novo em acompanhamento.' : `Ninguém assinou ${P.rot}.`}</div>`}</div>`;
+}
+function gaCobranca(D){
+  const P = gaRange('cobranca'), l = D.pess.filter(p => p.atras && gaNoPer('cobranca', p.a.vencimento)).sort((a, b) => b.dAtr - a.dAtr);
+  return `<p class="lead">Quem venceu e não pagou. A recepção chama no dia, no 3º e no 7º dia para trocar o cartão, e depois liga.</p>${gaPerBar('cobranca')}
+  ${P.tudo ? '' : `<p class="count"><b>${l.length}</b> em aberto com vencimento ${P.rot}.</p>`}
+  <div class="hj-l">${l.map(p => { const i = gaPasso(p), n = [1, 2, 3].filter(x => p.fez(`cob${x}|${p.a.vencimento || ''}`)).length, u = p.ev.find(e => /^cob/.test(e.passo) && e.passo.endsWith('|' + (p.a.vencimento || '')));
+    return `<div class="hj hj-down"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${p.a.vencimento ? `Venceu em ${esc(fmtData(p.a.vencimento))}, há ${p.dAtr} dia${p.dAtr === 1 ? '' : 's'}` : 'Em aberto, sem data de vencimento'}</span>${p.rec ? `<span>Cartão recusado: ${esc(p.rec)}</span>` : ''}<span>${n ? `${n} de 3 avisos enviados${u ? `, o último em ${esc(fmtData(u.dia))} por ${esc(u.por_nome)}` : ''}` : 'Nenhum aviso registrado nesta página'}</span></div><div class="hj-acts">${i && evOk ? gaBtn(i) : `${evOk ? '<small class="ga-semtel">aguardando</small>' : ''}${gaZap(p)}`}</div></div>`; }).join('') || `<div class="empty">${P.tudo ? 'Ninguém com mensalidade em aberto. 👏' : `Ninguém em aberto com vencimento ${P.rot}.`}</div>`}</div>`;
+}
+// pedido em aberto: aparece sempre, com qualquer período escolhido, para ninguém ficar sem contato
+function gaPediu(p){
+  const i = evOk ? gaPasso(p) : null, o = p.quer || p.vai, det = o.mot || o.motivo || '', x = p.quer ? p.quer.det : p.vai.detalhe, por = p.quer ? p.quer.por : p.vai.por_nome;
+  return `<div class="hj hj-${p.vai ? 'mid' : 'down'}"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${p.vai ? 'Vai cancelar' : 'Pediu para cancelar'}${o.dia ? ' em ' + esc(fmtData(o.dia)) : ''}</span><span>${det ? `Motivo: ${esc(det)}${x ? ` (${esc(x)})` : ''}` : 'Falta perguntar o motivo'}${por ? ` · anotado por ${esc(por)}` : ''}</span>${p.quer && p.quer.prazo ? `<span>${esc(gaPrazoTxt(p.quer.prazo))}</span>` : ''}${p.vai ? '<span>Cancele no sistema. Depois da próxima planilha, passa para a lista de baixo.</span>' : ''}</div><div class="hj-acts">${i && /^(quer|baixa)/.test(i.passo) ? gaBtn(i) : gaZap(p)}${evOk && !(i && i.ac === 'desfecho') ? `<button type="button" class="btn g" data-ga="desfecho" data-gak="${esc(p.k)}">Como terminou</button>` : ''}</div></div>`;
+}
+function gaSaidas(D){
+  const P = gaRange('saidas'), sai = D.sai.filter(p => gaNoPer('saidas', gaSaiuDia(p))), q = D.pess.filter(p => p.quer || p.vai).sort((a, b) => gaPedDia(b).localeCompare(gaPedDia(a))), m = sai.filter(p => p.dSai <= 30 && !p.motivo && !p.fim).length;
+  return `<p class="lead">Quem pediu para cancelar e quem já cancelou. O cancelamento continua sendo feito no sistema de hoje; aqui fica o motivo e o próximo contato.</p>
+  <h2 class="s">Pediram para cancelar (${q.length})</h2><p class="count">Ainda são assinantes. Fale com eles antes do cancelamento.</p>
+  ${evOk ? '<div class="busca"><button class="btn y" type="button" data-ga="novopedido">+ Cadastrar pedido de cancelamento</button></div>' : ''}
+  <div class="hj-l">${q.map(gaPediu).join('') || '<div class="empty">Ninguém com pedido aberto. Quando um cliente pedir para cancelar, cadastre no botão acima e ele aparece aqui.</div>'}</div>
+  ${gaPerBar('saidas')}
+  <h2 class="s">Cancelamentos${P.rot ? ' ' + P.rot : ''} (${sai.length})</h2>${m ? `<p class="count">Falta o motivo de ${m} cancelamento${m > 1 ? 's' : ''} dos últimos 30 dias.</p>` : ''}
+  ${!cancOk ? listaCanc() : `<div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off"></div><div class="hj-l" id="clublist">${gaListaSai(D)}</div>`}`;
+}
+function gaListaSai(D){
+  const q = buscaClub.trim().toLowerCase(), qd = soDig(q), l = D.sai.filter(p => gaNoPer('saidas', gaSaiuDia(p))).filter(p => !q || p.nome.toLowerCase().includes(q) || (p.plano + ' ' + plTela(p.plano)).toLowerCase().includes(q) || (qd.length >= 3 && soDig(p.tel).includes(qd)));
+  return (l.slice(0, 120).map(p => { const i = evOk ? gaPassoSaiu(p) : null, com = i && gaMinha(i) && i.ac !== 'motivo';
+    return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))} · ${p.exata ? 'cancelou' : 'cancelamento visto'} em ${esc(fmtData(p.emSai))}</span><span class="ga-m">${p.motivo ? 'Motivo: ' + esc(p.motivo) : '<span class="t-down">Falta o motivo</span>'}</span>${p.c.obs ? `<span>${esc(p.c.obs)}</span>` : ''}</div><div class="hj-acts">${chip(p.c.status)}${com ? gaBtn(i) : gaZap(p)}${evOk && (!p.motivo || !com) ? `<button type="button" class="btn g" data-ga="motivo" data-gak="${esc(p.k)}">${p.motivo ? 'Mudar motivo' : 'Anotar motivo'}</button>` : ''}<button type="button" class="btn g" data-canc="${esc(p.c.id)}">Situação</button></div></div>`; }).join('') || `<div class="empty">${q ? 'Ninguém encontrado.' : gaRange('saidas').tudo ? 'Nenhum cancelamento ainda.' : `Nenhum cancelamento ${gaRange('saidas').rot}.`}</div>`) + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
+}
+function gaNumeros(D){
+  const P = gaRange('numeros'), no = d => gaNoPer('numeros', d), rot = P.rot || 'em todo o período', kpi = (v, t, s) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+  const ab = assin.filter(gaAtras), abV = ab.reduce((t, a) => t + Number(a.valor || 0), 0), tot = assin.reduce((t, a) => t + Number(a.valor || 0), 0), sai = D.sai.filter(p => no(gaSaiuDia(p))), mv = clubMov(P.ini, P.fim);
+  // quem recebeu cobrança no período e pagou depois (pelo mesmo vencimento)
+  const cob = new Map(); for(const e of evs) if(e.tipo === 'enviada' && /^cob\d/.test(e.passo) && no(e.dia)) cob.set(e.chave + '|' + e.passo.split('|')[1], e);
+  const pg = [...cob.values()].filter(e => evs.some(x => x.chave === e.chave && x.tipo === 'pagou' && x.passo === e.passo.split('|')[1])).length;
+  const mot = {}; for(const p of sai) mot[p.motivo || 'Sem motivo anotado'] = (mot[p.motivo || 'Sem motivo anotado'] || 0) + 1;
+  return `<p class="lead">Só você e os administradores veem esta parte.</p>${gaPerBar('numeros')}
+  <div class="kpis">${kpi(mv.entraram, 'assinaram ' + rot, `${mv.ficam} continua${mv.ficam === 1 ? '' : 'm'} assinante${mv.ficam === 1 ? '' : 's'}`)}${kpi(mv.sairam, 'cancelaram ' + rot, '')}${kpi(evs.filter(e => e.tipo === 'mudou_plano' && no(e.dia)).length, 'trocaram de plano', 'não conta como cancelamento')}${kpi(cob.size ? `${pg} de ${cob.size}` : '–', 'pagaram depois da mensagem', '')}</div>
+  <h2 class="s">Agora</h2>
+  <div class="kpis">${kpi(brl(tot, 0), 'mensalidades ativas', `${assin.length} contratos`)}${kpi(brl(abV, 0), 'em aberto', `${ab.length} contrato${ab.length === 1 ? '' : 's'}`)}${kpi(D.pess.filter(p => p.quer || p.vai).length, 'querem cancelar', '')}</div>
+  <div class="chart"><h3>Por que cancelaram ${esc(rot)}</h3>${sai.length ? hbarras(Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([rotulo, v]) => ({ rotulo, v, c: rotulo === 'Sem motivo anotado' ? 'mid' : '' }))) : `<p class="vazio">Nenhum cancelamento ${esc(rot)}.</p>`}</div>
+  <p class="count">Vale a data real da assinatura e do cancelamento, a mesma conta do Dashboard. Trocas de plano e pagamentos são contados a partir da importação de contratos de 29/12/2026.</p>`;
+}
+function gaTextosV(){
+  return `<p class="lead">As mensagens que a recepção envia. O app troca <b>{nome}</b>, <b>{plano}</b> e <b>{com barbeiro}</b> sozinho. Em <b>{dia e hora}</b>, a recepção escreve o horário antes de enviar. As boas-vindas ficam em Mensagens, grupo Novos assinantes.</p>
+  <div class="ga-txts">${Object.entries(GA_TXT).map(([k, c]) => `<div class="chart ds-box"><label><b>${esc(c.n)}</b><small>${esc(c.q)}</small><textarea id="gat-${k}" rows="4" maxlength="700">${esc(gaTxt(k))}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-gatxt="${k}">Salvar texto</button>${gaTextos()[k] ? `<button type="button" class="lnk" data-gapadrao="${k}">Voltar ao texto original</button>` : ''}</div></div>`).join('')}</div>`;
+}
+// dentro da ficha do cliente: histórico e registros
+function gaFicha(nome, tel){
+  if(!evOk || !evCarr || !pode('vmclub')) return '';
+  const n = normCab(nome || ''), D = gaDados(), p = [...D.pess, ...D.sai].find(p => (tel && p.tel === tel) || normCab(p.nome) === n); if(!p) return '';
+  const b = (a, t) => `<button type="button" class="btn g" data-ga="${a}" data-gak="${esc(p.k)}">${t}</button>`;
+  return `<div class="fc-b ga-fc"><h3>Histórico no VM Club</h3>${p.desde ? `<p class="count">Assinante desde ${esc(fmtData(p.desde))}${p.nCont > 1 ? `, com ${p.nCont} contratos na Cel Cash` : ''}.</p>` : ''}${p.ev.length ? `<div class="fc-p">${p.ev.slice(0, 12).map(e => `<div class="fc-pi"><span>${esc(fmtData(e.dia))}${e.por_nome ? ' · ' + esc(e.por_nome) : ''}</span><span>${esc(gaEvTxt(e))}${e.dia === hoje() && !['assinou', 'saiu', 'voltou', 'reapareceu', 'mudou_plano', 'atrasou', 'pagou'].includes(e.tipo) && (admin() || e.por === eu.id) ? ` <button type="button" class="lnk" data-gadesfaz="${esc(e.id)}">Desfazer</button>` : ''}</span></div>`).join('')}</div>` : '<p class="count">Nada registrado ainda. O histórico começa a partir de agora.</p>'}
+    <div class="ga-reg">${p.c ? b('motivo', p.motivo ? 'Mudar motivo' : 'Anotar motivo') : p.quer || p.vai ? b('desfecho', 'Como terminou o pedido') : b('pediu', 'Pediu para cancelar')}${p.reclam ? b('reclamok', 'Reclamação resolvida') : b('reclamou', 'Reclamou')}${b(p.naoChamar ? 'podechamar' : 'naochamar', p.naoChamar ? 'Pode receber mensagens' : 'Não quer receber mensagens')}</div></div>`;
+}
+function gaForm(tipo, p){
+  gaIt = { tipo, p }; cliMsg = null; cliAtual = null; atual = null;
+  const mot = `<label>Motivo<select id="ga-mot"><option value="">Escolha</option>${FB_MOTIVOS.map(m => `<option ${m === (p.motivo || p.quer?.mot) ? 'selected' : ''}>${m}</option>`).join('')}</select></label><label>Detalhe (opcional)<input id="ga-det" maxlength="300" placeholder="O que o cliente contou" value="${esc(p.quer?.det || '')}"></label>`;
+  const i = p.c ? gaPassoSaiu(p) : gaPasso(p);
+  const corpo = tipo === 'hora' ? `<label>Dia e hora livre na agenda<input id="ga-hora" maxlength="60" autocomplete="off" placeholder="Ex.: quinta às 15h"></label><div class="pq-wa-bolha"><p id="ga-prev">${esc(gaMsg(i))}</p></div>`
+    : tipo === 'reclamou' ? '<label>O que aconteceu<textarea id="ga-det" rows="4" maxlength="500" placeholder="O que o cliente contou e o que foi prometido"></textarea></label><p class="count">Enquanto estiver em aberto, o app não sugere cobrança nem convite para este cliente.</p>'
+    : tipo === 'desfecho' ? `<label>Como terminou<select id="ga-fim"><option value="">Escolha</option><option value="ficou">Decidiu ficar</option><option value="trocou">Ficou e trocou de plano</option><option value="vai_cancelar">Vai cancelar</option></select></label><div id="ga-motbox" hidden>${mot}</div>` : mot;
+  if(tipo === 'hora') gaIt.i = i;
+  $('#frm').innerHTML = `<h2>${{ hora: 'Oferecer um horário', reclamou: 'Anotar a reclamação', desfecho: 'Pedido de cancelamento', motivo: 'Por que cancelou?' }[tipo]}</h2><p style="margin:0;color:var(--mut);font-size:13px">${esc(p.nome)} · ${esc(plTela(p.plano))}</p>${corpo}
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button>${tipo === 'hora' ? `<a class="btn t" id="ga-envia" href="#" target="_blank" rel="noopener" aria-disabled="true" ${gaLg(i)}>Abrir WhatsApp</a>` : '<button type="button" class="btn t" id="ga-ok">Salvar</button>'}</div></div>`;
+  if(!$('#dlg').open) $('#dlg').showModal();
+}
+// a recepção cadastra quem pediu para cancelar, para alguém falar com a pessoa antes do cancelamento
+let gaPedP = null;
+function gaPedido(p){
+  gaIt = null; gaPedP = p || null; cliMsg = null; cliAtual = null; atual = null; const D = gaDados();
+  $('#frm').innerHTML = `<h2>Pediu para <span style="color:var(--teal)">cancelar</span></h2><p style="margin:0;color:var(--mut);font-size:13px">O pedido entra na aba Cancelamento e aparece em destaque para o Vinicius. O contato vem antes; se a pessoa quiser cancelar mesmo assim, o cancelamento é feito antes da próxima cobrança.</p>
+  <label>Assinante<input id="gp-nome" list="gp-l" maxlength="120" autocomplete="off" placeholder="Comece a digitar o nome" value="${esc(p ? p.nome : '')}"></label><datalist id="gp-l">${[...new Set(D.pess.map(x => x.nome))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">`).join('')}</datalist><p class="count" id="gp-quem" style="margin:0"></p>
+  <label>Motivo<select id="gp-mot"><option value="">Escolha</option>${FB_MOTIVOS.map(m => `<option>${m}</option>`).join('')}</select></label>
+  <label>O que a pessoa contou<textarea id="gp-det" rows="3" maxlength="500" placeholder="Com as palavras dela, se der"></textarea></label>
+  <div class="two"><label>Data do pedido<input type="date" id="gp-dia" value="${hoje()}" max="${hoje()}"></label><label>Próxima cobrança<input type="date" id="gp-prazo"></label></div>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="gp-ok">Salvar pedido</button></div></div>`;
+  if(!$('#dlg').open) $('#dlg').showModal(); gaPedQuem();
+}
+function gaPedQuem(){ const n = nomeK($('#gp-nome').value), l = gaDados().pess.filter(p => nomeK(p.nome) === n), ant = gaPedP; gaPedP = gaPedP && nomeK(gaPedP.nome) === n ? gaPedP : l.length === 1 ? l[0] : null;
+  const p = gaPedP; $('#gp-quem').textContent = p ? `${plTela(p.plano)}${p.tel ? ' · ' + fmtTel(p.tel) : ' · sem telefone'}${p.quer && p.quer.ev ? ' · já tem um pedido aberto' : ''}` : l.length > 1 ? 'Tem mais de um assinante com esse nome. Abra a ficha da pessoa certa na aba Assinantes e toque em "Pediu para cancelar".' : '';
+  if(p && (p !== ant || !$('#gp-prazo').value)) $('#gp-prazo').value = !p.atras && p.a.vencimento && p.a.vencimento >= hoje() ? p.a.vencimento : ''; }
+async function gaPedSalva(btn){
+  const p = gaPedP, mot = $('#gp-mot').value, det = $('#gp-det').value.trim(), dia = $('#gp-dia').value, z = $('#gp-prazo').value;
+  if(!p) return toast('Escolha o assinante na lista.'); if(p.quer && p.quer.ev) return toast('Essa pessoa já tem um pedido aberto. Anote como terminou na aba Cancelamento.');
+  if(!mot) return toast('Escolha o motivo.'); if(mot === 'Outro' && !det) return toast('Conte qual foi o motivo.'); if(!dia || dia > hoje()) return toast('Confira a data do pedido.'); if(z && z < dia) return toast('A próxima cobrança precisa ser depois do pedido.');
+  btn.disabled = true; if(!await gaGrava({ ...gaBase(p), dia, tipo: 'pediu_cancelar', motivo: mot, detalhe: det, passo: z ? 'prazo|' + z : '' })){ btn.disabled = false; return; }
+  gaPedP = null; $('#dlg').close(); toast('Pedido anotado. Está na aba Cancelamento.'); render();
+}
+document.addEventListener('input', e => { if(e.target.id === 'gp-nome') gaPedQuem(); });
+const gaBase = p => ({ chave: p.k, nome: p.nome, telefone: p.tel });
+async function gaSalva(btn){
+  const { tipo, p } = gaIt || {}; if(!p) return;
+  const fim = $('#ga-fim')?.value, mot = $('#ga-mot')?.value || '', det = $('#ga-det')?.value.trim() || '';
+  if(tipo === 'desfecho' && !fim) return toast('Escolha como terminou.');
+  if((tipo === 'motivo' || fim === 'vai_cancelar') && !mot) return toast('Escolha o motivo.');
+  if(mot === 'Outro' && !det) return toast('Conte no detalhe qual foi o motivo.');
+  if(tipo === 'reclamou' && !det) return toast('Escreva o que aconteceu.');
+  btn.disabled = true;
+  if(!await gaGrava({ ...gaBase(p), tipo: tipo === 'desfecho' ? (fim === 'trocou' ? 'ficou' : fim) : tipo, motivo: fim === 'ficou' || fim === 'trocou' ? '' : mot, detalhe: fim === 'ficou' ? '' : fim === 'trocou' ? 'trocou de plano' : det, ...(fim === 'vai_cancelar' && p.quer && p.quer.prazo ? { passo: 'prazo|' + p.quer.prazo } : {}) })){ btn.disabled = false; return; }
+  if(tipo === 'motivo' && p.c){ const r = await sb.from('cancelados').update({ motivo: mot }).eq('id', p.c.id).select(); if(!r.error && r.data?.[0]) Object.assign(p.c, r.data[0]); gaMemo = null; }
+  gaIt = null; $('#dlg').close(); toast('Anotado'); render();
+}
+async function gaEnviou(i){
+  if(!evOk || i.p.fez(i.passo)) return;
+  if(await gaGrava({ ...gaBase(i.p), tipo: 'enviada', passo: i.passo }) && i.p.c && /^can/.test(i.passo)){ const c = i.p.c, up = { contatado_em: new Date().toISOString() }; if(c.status === 'A contatar') up.status = 'Contatado';
+    const r = await sb.from('cancelados').update(up).eq('id', c.id).select(); if(!r.error && r.data?.[0]) Object.assign(c, r.data[0]); gaMemo = null; }
+  toast((/^nov30/.test(i.passo) ? 'Anotado. Agora ele fica em Assinantes.' : 'Anotado.') + ' Se não chegou a enviar, abra a ficha e toque em Desfazer.'); setTimeout(render, 300);
+}
+document.addEventListener('click', e => { const a = e.target.closest('a[data-gazap]'); if(!a) return; const p = gaDados().por.get(a.dataset.gazap), i = p && (p.c ? gaPassoSaiu(p) : gaPasso(p)); if(i) gaEnviou(i); });
+document.addEventListener('click', e => { const a = e.target.closest('a[data-gaet]'); if(!a) return; const p = gaDados().por.get(a.dataset.gak), et = p && gaEtapas(p).find(x => x.k === a.dataset.gaet); if(et) gaEnviou(gaEtItem(p, et)); });
+document.addEventListener('click', e => { const a = e.target.closest('#ga-envia'); if(!a) return; if(a.getAttribute('aria-disabled') === 'true'){ e.preventDefault(); e.stopImmediatePropagation(); toast('Escreva o dia e a hora primeiro.'); return; } const i = gaIt && gaIt.i; gaIt = null; if(i) gaEnviou(i); setTimeout(() => $('#dlg').close(), 300); }, true);
+document.addEventListener('input', e => { if(e.target.id !== 'ga-hora' || !gaIt) return; const v = e.target.value.trim(), t = gaMsg(gaIt.i).replace(/\{dia e hora\}/gi, () => v || '{dia e hora}'), a = $('#ga-envia'); $('#ga-prev').textContent = t; a.setAttribute('aria-disabled', String(!v)); a.href = v ? waTxt({ telefone: gaIt.p.tel }, t) : '#'; });
+document.addEventListener('change', e => { if((e.target.id === 'gaDe' || e.target.id === 'gaAte') && e.target.value){ const P = gaRange(gaAba); gaDatas[gaAba] = e.target.id === 'gaDe' ? [e.target.value, P.fim < e.target.value ? e.target.value : P.fim] : [P.ini > e.target.value ? e.target.value : P.ini, e.target.value]; render(); } });
+document.addEventListener('change', e => { if(e.target.id === 'ga-fim') $('#ga-motbox').hidden = e.target.value !== 'vai_cancelar'; });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-gaaba],[data-gaper],[data-ga],[data-gadesfaz],[data-gatxt],[data-gapadrao],#ga-ok,#gp-ok'); if(!b) return;
+  if(b.id === 'ga-ok') return gaSalva(b);
+  if(b.id === 'gp-ok') return gaPedSalva(b);
+  if(b.dataset.ga === 'novopedido') return gaPedido();
+  if(b.dataset.gaper){ gaPerC[gaAba] = b.dataset.gaper; render(); return; }
+  if(b.dataset.gaaba){ gaAba = b.dataset.gaaba; buscaClub = ''; render(); return; }
+  if(b.dataset.gadesfaz){ b.disabled = true; const id = b.dataset.gadesfaz, r = await sb.from('assin_eventos').delete().eq('id', id); if(r.error){ toast('Não consegui desfazer: ' + r.error.message); b.disabled = false; return; } evs = evs.filter(x => x.id !== id); gaMemo = null; if($('#dlg').open) $('#dlg').close(); toast('Desfeito'); render(); return; }
+  if(b.dataset.gatxt || b.dataset.gapadrao){ if(!admin()) return; const k = b.dataset.gatxt || b.dataset.gapadrao, o = gaTextos(), v = $('#gat-' + k).value.trim().slice(0, 700); if(b.dataset.gapadrao || !v || v === GA_TXT[k].t) delete o[k]; else o[k] = v;
+    const val = JSON.stringify(o), r = await sb.from('config').upsert({ chave: 'msg_assinantes', valor: val }, { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_assinantes = val; toast('Texto salvo para todos.'); render(); return; }
+  const p = gaDados().por.get(b.dataset.gak), k = b.dataset.ga; if(!p) return;
+  if(['motivo', 'desfecho', 'hora', 'reclamou'].includes(k)) return gaForm(k, p);
+  if(k === 'pediu') return gaPedido(p);
+  const T = { reclamok: 'reclamacao_ok', naochamar: 'nao_chamar', podechamar: 'pode_chamar' }; b.disabled = true;
+  const i = k === 'feito' ? (p.c ? gaPassoSaiu(p) : gaPasso(p)) : null; if(k === 'feito' && !i) return render();
+  const ok = await gaGrava({ ...gaBase(p), tipo: i ? 'resolvido' : T[k], passo: i ? i.passo : '' }); if(!ok){ b.disabled = false; return; }
+  toast(i ? 'Resolvido' : 'Anotado'); if($('#dlg').open) $('#dlg').close(); render();
+});
 
 /* ================= ROTINA DA RECEPÇÃO ================= */
 let tarefas = [], feitas = [], feedbacks = [], rotinaOk = true, diaRot = null, modoRot = 'tarefas', tarAtual = null, fbDia = null;
@@ -864,15 +1381,13 @@ const semTabelaRotina = () => `<div class="empty">Falta criar as tabelas da roti
 function viewRotina(){
   const cab = `<div class="hd"><h1>Rotina da <em>recepção</em></h1></div>${brush}`;
   if(!rotinaOk) return cab + semTabelaRotina();
-  const sub = `<div class="filt"><button data-modorot="tarefas" aria-pressed="${modoRot==='tarefas'}">Tarefas do dia</button><button data-modorot="feedbacks" aria-pressed="${modoRot==='feedbacks'}">Feedbacks${admin() && feedbacks.some(f => !f.lido_em) ? ` (${feedbacks.filter(f => !f.lido_em).length} novos)` : ''}</button>${admin() ? `<button data-modorot="editar" aria-pressed="${modoRot==='editar'}">Editar tarefas</button>` : ''}</div>`;
-  if(modoRot === 'feedbacks') return cab + sub + viewFeedbacks();
+  const sub = !admin() ? '' : `<div class="filt"><button data-modorot="tarefas" aria-pressed="${modoRot==='tarefas'}">Tarefas do dia</button>${admin() ? `<button data-modorot="editar" aria-pressed="${modoRot==='editar'}">Editar tarefas</button>` : ''}</div>`;
   if(modoRot === 'editar' && admin()) return cab + sub + viewEditarTarefas();
-  const d = diaRot, l = tarefasDoDia(d), r = resumoDia(d), fb = fbDe(d), ehHoje = d === hoje();
+  const d = diaRot, l = tarefasDoDia(d), r = resumoDia(d), ehHoje = d === hoje();
   const pct = r.total ? Math.round(r.feitas / r.total * 100) : 0;
   return cab + sub + `<div class="dianav"><button class="btn g" type="button" data-diarot="-1" aria-label="Dia anterior">‹</button><div><b>${ehHoje ? 'Hoje' : d === addDias(hoje(), -1) ? 'Ontem' : esc(diaLongo(d).split(',')[0])}</b><span>${esc(diaLongo(d))}</span></div><button class="btn g" type="button" data-diarot="1" ${ehHoje ? 'disabled' : ''} aria-label="Próximo dia">›</button></div>
   <div class="prog"><div class="prog-t"><b>${r.feitas} de ${r.total} feitas</b><span>${pct}%</span></div><div class="pl-bar"><i style="width:${pct}%"></i></div></div>
-  <div class="fbcard ${fb ? 'ok' : ''}">${fb ? `<div><b>Feedback enviado</b><span>por ${esc(fb.autor_nome)} às ${esc(new Date(fb.enviado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))} · nota ${fb.nota}/5</span></div><span class="foot-btns"><button class="btn g" type="button" data-fbver="${esc(d)}">Ver${ehHoje ? ' / editar' : ''}</button><button class="btn y" type="button" data-pdfdia="${esc(d)}" data-pdfpessoa="${esc(fb.autor || '')}">PDF do feedback</button></span>`
-    : `<div><b>Feedback do dia</b><span>${ehHoje ? 'Ao fechar o dia: preencha, gere o PDF e envie no grupo da equipe.' : 'Não foi enviado.'}</span></div>${ehHoje || admin() ? `<button class="btn y" type="button" data-fbnovo="${esc(d)}">Gerar feedback</button>` : ''}`}</div>
+  ${fbAmanha(d) ? `<div class="fbcard ok"><div><b>Pendências do dia anterior</b><span>${esc(fbAmanha(d).dados.amanha)}</span></div></div>` : ''}
   ${!l.length ? `<div class="empty">Nenhuma tarefa para este dia.${admin() ? ' Cadastre em “Editar tarefas”.' : ''}</div>` : TURNOS.map(tu => { const g = l.filter(t => t.turno === tu); if(!g.length) return '';
     return `<h2 class="s">${tu} <small>${g.filter(t => feitaDe(t.id, d)).length}/${g.length}</small></h2><div class="tars">${g.map(t => { const f = feitaDe(t.id, d);
       return `<button class="tar ${f ? 'on' : ''}" type="button" data-tar="${esc(t.id)}" aria-pressed="${!!f}"><span class="box">${f ? '✓' : ''}</span><span class="tt">${esc(t.titulo)}${t.dia_semana!=null ? ` <em>só ${DIAS_SEM[t.dia_semana]}</em>` : ''}${f ? `<small>${esc(f.por_nome)} · ${esc(new Date(f.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</small>` : ''}</span></button>`; }).join('')}</div>`; }).join('')}`;
@@ -920,51 +1435,126 @@ const FB_CAMPOS = [
   ['ideia','Ideia do dia','Vira uma Ideia no app']
 ];
 const FB_NUM = [['atendimentos','Atendimentos'],['faltas','Faltas (não vieram)'],['encaixes','Encaixes da lista de espera'],['planos','Planos VM Club vendidos'],['produtos','Produtos vendidos']];
+// Feedback novo (29/12): números do dia, cancelamentos com motivo e caixa por forma de pagamento ficam em feedbacks.dados (schema-feedback-novo.sql).
+// "Ocorreu tudo bem?" também grava a nota (5, 3 ou 2), para os gráficos e médias antigos continuarem valendo.
+const FB_BEM = [[5,'Sim, tudo bem'],[3,'Teve problema, já resolvido'],[2,'Não, precisa de atenção']];
+const FB_CX = [['debito','Débito'],['pix','Pix'],['dinheiro','Dinheiro']];
+const FB_MOTIVOS = ['Financeiro','Não estava usando','Mudou de cidade','Não gostou do atendimento','Problema no cartão ou na cobrança','Foi para outra barbearia','Barbeiro dele saiu','Não quis dizer','Outro'];
+const fbBem = f => (FB_BEM.find(x => x[0] === f.nota) || [])[1] || 'Nota ' + f.nota + '/5';
+const fbSelo = f => f.dados ? fbBem(f) : 'Nota ' + f.nota + '/5';
+const fbCaixa = f => f?.dados?.caixa ? FB_CX.reduce((t, [k]) => t + Number(f.dados.caixa[k] || 0), 0) : null;
+const fbCanc = f => f?.dados?.cancelamentos || [];
+const fbMotivo = c => c.motivo === 'Outro' && c.detalhe ? c.detalhe : c.motivo + (c.detalhe ? ` (${c.detalhe})` : '');
+const fbAmanha = d => { const f = feedbacks.filter(x => x.dia < d).sort((a, b) => b.dia.localeCompare(a.dia))[0]; return f && diasEntre(f.dia, d) <= 4 && f.dados?.amanha ? f : null; };
+// "1.250,50", "1250.5" e "1250" viram número; vazio = null; texto inválido = NaN
+const lerRS = v => { v = String(v).replace(/[R$\s]/g, ''); if(!v) return null; if(v.includes(',')) v = v.replace(/\./g, '').replace(',', '.'); else if(/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ''); return /^\d+(\.\d+)?$/.test(v) ? Math.round(Number(v) * 100) / 100 : NaN; };
+const fmtRS = v => v === null || v === undefined ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fbLinhaCanc = (c, i) => `<div class="fb-canc"><b>${i + 1}º cancelamento</b><label>Quem cancelou<input class="fbc-nome" maxlength="120" value="${esc(c.nome || '')}" placeholder="Nome do cliente"></label>
+  <label>Motivo<select class="fbc-mot"><option value="">Escolha</option>${FB_MOTIVOS.map(m => `<option ${c.motivo === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label><label>Detalhe do motivo<input class="fbc-det" maxlength="300" value="${esc(c.detalhe || '')}" placeholder="O que o cliente falou"></label></div>`;
+const fbLeCanc = () => [...$('#frm').querySelectorAll('.fb-canc')].map(x => ({ nome: x.querySelector('.fbc-nome').value.trim(), motivo: x.querySelector('.fbc-mot').value, detalhe: x.querySelector('.fbc-det').value.trim() }));
+function fbSoma(){ const t = $('#fbTotal'); if(t) t.textContent = moeda(FB_CX.reduce((s, [k]) => s + (lerRS($('#fb-cx-' + k).value) || 0), 0)); }
+document.addEventListener('input', e => {
+  if(e.target.id === 'fb-ncanc'){ const l = fbLeCanc(), n = Math.min(20, Math.max(0, Math.round(Number(e.target.value) || 0))); $('#fbCancs').innerHTML = Array.from({ length: n }, (_, i) => fbLinhaCanc(l[i] || {}, i)).join(''); }
+  else if(/^fb-cx-/.test(e.target.id)) fbSoma();
+});
 function abrirFeedback(d){
-  const fb = fbDe(d) || {}, r = resumoDia(d); fbDia = d; atual = null; cliAtual = null; cliMsg = null;
+  const fb = fbDe(d) || {}, D = fb.dados || {}, cx = D.caixa || {}, cs = fbCanc(fb), r = resumoDia(d); fbDia = d; atual = null; cliAtual = null; cliMsg = null;
   const pend = tarefasDoDia(d).filter(t => !feitaDe(t.id, d));
-  const pode = d === hoje() || admin();
+  const pode = d === hoje() || admin(), num = (id, l, v) => `<label>${l}<input type="number" min="0" inputmode="numeric" id="fb-${id}" value="${v ?? ''}"></label>`;
+  const antigo = [['deu_certo','O que deu certo'],['faltou','O que faltou'],['precisa_dono','O que precisa do Vinicius'],['ideia','Ideia do dia'],['caixa_dif','Diferença do caixa']].filter(([k]) => fb[k]);
   $('#frm').innerHTML = `<h2>Feedback <span style="color:var(--teal)">do dia</span></h2>
   <p style="margin:0;color:var(--mut);font-size:13px">${esc(diaLongo(d))} · tarefas: ${r.feitas} de ${r.total} feitas${fb.autor_nome ? ' · enviado por '+esc(fb.autor_nome) : ''}</p>
   ${pend.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">Ficaram sem marcar: ${esc(pend.map(t => t.titulo).join('; '))}.</p>` : ''}
-  <label>Como foi o dia?</label><div class="notas">${[1,2,3,4,5].map(n => `<button type="button" class="nota ${fb.nota===n?'on':''}" data-nota="${n}">${n}</button>`).join('')}<span>1 = muito ruim · 5 = excelente</span></div>
-  <div class="nums">${FB_NUM.map(([k,l]) => `<label>${l}<input type="number" min="0" inputmode="numeric" id="fb-${k}" value="${fb[k] ?? ''}"></label>`).join('')}</div>
-  <div class="two"><label>O caixa bateu?<select id="fb-caixa"><option value="">-</option>${['Bateu','Não bateu'].map(x => `<option ${fb.caixa===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Diferença e motivo<input id="fb-caixa_dif" value="${esc(fb.caixa_dif||'')}" placeholder="Ex.: faltou R$ 10 de troco"></label></div>
-  ${FB_CAMPOS.map(([k,l,ph]) => `<label>${l}<textarea id="fb-${k}" rows="2" placeholder="${esc(ph)}">${esc(fb[k]||'')}</textarea></label>`).join('')}
-  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">${pode ? 'Cancelar' : 'Fechar'}</button>${pode ? `<button type="button" class="btn t" id="fbOk">${fb.id ? 'Salvar e gerar PDF' : 'Gerar feedback'}</button>` : ''}</div></div>`;
+  <h3 class="fb-h">Clientes e VM Club</h3>
+  <div class="nums">${num('novos_clientes', 'Novos clientes', D.novos_clientes)}${num('planos', 'Novos assinantes', fb.planos)}${num('ncanc', 'Cancelamentos', D.cancelamentos ? cs.length : null)}</div>
+  <div id="fbCancs">${cs.map(fbLinhaCanc).join('')}</div>
+  <h3 class="fb-h">Faturamento do caixa</h3>
+  <div class="nums">${FB_CX.map(([k, l]) => `<label>${l} (R$)<input inputmode="decimal" autocomplete="off" id="fb-cx-${k}" value="${fmtRS(cx[k])}" placeholder="0,00"></label>`).join('')}</div>
+  <p class="fb-total"><span>Total do caixa</span><b id="fbTotal">${moeda(fbCaixa(fb) || 0)}</b></p>
+  <h3 class="fb-h">Ocorreu tudo bem?</h3>
+  <div class="notas tipos">${FB_BEM.map(([n, l]) => `<button type="button" class="nota ${fb.nota===n || (fb.nota===4 && n===5) || (fb.nota===1 && n===2) ?'on':''}" data-nota="${n}">${l}</button>`).join('')}</div>
+  <label>Se teve problema, o que aconteceu?<textarea id="fb-deu_errado" rows="2" placeholder="Ex.: barbeiro atrasou 20 min; remarcamos 1 cliente">${esc(fb.deu_errado||'')}</textarea></label>
+  <label>Reclamações ou elogios<textarea id="fb-clientes" rows="2" placeholder="Ex.: cliente elogiou o corte; reclamaram da espera">${esc(fb.clientes||'')}</textarea></label>
+  <label>Pendências para amanhã<textarea id="fb-amanha" rows="2" placeholder="Aparece aqui e na Rotina no dia seguinte">${esc(D.amanha||'')}</textarea></label>
+  <label>Observação geral<textarea id="fb-obs" rows="3" placeholder="Ex.: se algo estragou, se está faltando alguma coisa, qualquer recado">${esc(D.obs||'')}</textarea></label>
+  ${antigo.map(([k, l]) => `<p style="margin:0;font-size:13px"><b>${l}:</b> ${esc(fb[k])}</p>`).join('')}
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">${pode ? 'Cancelar' : 'Fechar'}</button>${pode ? `<button type="button" class="btn t" id="fbOk">${fb.id ? 'Salvar' : 'Salvar feedback'}</button>` : ''}</div></div>`;
   if(!pode) $('#frm').querySelectorAll('input,textarea,select,.nota').forEach(x => x.disabled = true);
   $('#dlg').showModal();
   if(admin() && fb.id && !fb.lido_em){ sb.from('feedbacks').update({ lido_em: new Date().toISOString() }).eq('id', fb.id).select().then(x => { if(!x.error && x.data?.[0]) Object.assign(fb, x.data[0]); }); }
 }
 async function enviarFeedback(btn){
   const d = fbDia, antes = fbDe(d), nota = Number($('#frm .nota.on')?.dataset.nota || 0);
-  if(!nota){ toast('Escolha a nota do dia (1 a 5).'); return; }
-  const r0 = resumoDia(d), o = { dia: d, nota, tarefas_feitas: r0.feitas, tarefas_total: r0.total };
-  for(const [k] of FB_NUM){ const v = $('#fb-'+k).value; o[k] = v === '' ? null : Math.max(0, Math.round(Number(v))); }
-  o.caixa = $('#fb-caixa').value; o.caixa_dif = $('#fb-caixa_dif').value.trim().slice(0,300);
-  for(const [k] of FB_CAMPOS) o[k] = $('#fb-'+k).value.trim().slice(0,2000);
+  const falta = (id, t) => { toast(t); const el = $(id); if(el) el.focus(); }, int = id => { const v = $('#fb-' + id).value; return v === '' ? null : Math.max(0, Math.round(Number(v))); };
+  for(const [id, l] of [['novos_clientes','os novos clientes'],['planos','os novos assinantes'],['ncanc','os cancelamentos']]) if(int(id) === null) return falta('#fb-' + id, `Preencha ${l}. Se não teve, coloque 0.`);
+  const cancs = fbLeCanc(), ic = cancs.findIndex(c => !c.nome || !c.motivo || (c.motivo === 'Outro' && !c.detalhe));
+  if(int('ncanc') > 20) return falta('#fb-ncanc', 'Confira o número de cancelamentos (máximo 20).');
+  if(ic >= 0){ const c = cancs[ic], q = !c.nome ? ['.fbc-nome', 'quem cancelou'] : !c.motivo ? ['.fbc-mot', 'o motivo'] : ['.fbc-det', 'o detalhe do motivo']; toast(`${ic + 1}º cancelamento: preencha ${q[1]}.`); $('#frm').querySelectorAll(q[0])[ic].focus(); return; }
+  const caixa = {};
+  for(const [k, l] of FB_CX){ const v = lerRS($('#fb-cx-' + k).value); if(Number.isNaN(v)) return falta('#fb-cx-' + k, `Confira o valor de ${l}. Ex.: 1.250,50`); if(v === null) return falta('#fb-cx-' + k, `Preencha ${l}. Se não teve, coloque 0.`); caixa[k] = v; }
+  if(!nota) return falta('#frm .nota', 'Responda se ocorreu tudo bem.');
+  if(nota < 5 && !$('#fb-deu_errado').value.trim()) return falta('#fb-deu_errado', 'Conte o que aconteceu.');
+  const r0 = resumoDia(d), o = { dia: d, nota, tarefas_feitas: r0.feitas, tarefas_total: r0.total, planos: int('planos') };
+  for(const k of ['deu_errado','clientes']) o[k] = $('#fb-'+k).value.trim().slice(0,2000);
+  o.dados = { novos_clientes: int('novos_clientes'), cancelamentos: cancs, caixa, obs: $('#fb-obs').value.trim().slice(0,2000), amanha: $('#fb-amanha').value.trim().slice(0,2000) };
   if(!antes){ o.autor = eu.id; o.autor_nome = primeiro(eu.nome); o.enviado_em = new Date().toISOString(); }
   btn.disabled = true;
   const r = await sb.from('feedbacks').upsert(o, { onConflict: 'dia' }).select();
-  if(r.error){ toast('Não consegui enviar: '+r.error.message); btn.disabled = false; return; }
+  if(r.error){ toast(/dados/.test(r.error.message) ? 'Falta rodar o schema-feedback-novo.sql no Supabase.' : 'Não consegui enviar: '+r.error.message); btn.disabled = false; return; }
   feedbacks = feedbacks.filter(x => x.dia !== d).concat(r.data).sort((a,b) => b.dia.localeCompare(a.dia));
-  const quem = primeiro(eu.nome), quando = fmtData(d), extra = [];
-  try{
-    if(o.precisa_dono && o.precisa_dono !== (antes?.precisa_dono || '')){ await salvar(null, { secao:'pendencias', titulo: o.precisa_dono.split('\n')[0].slice(0,150), detalhe: `Do feedback de ${quando} (${quem}):\n${o.precisa_dono}`, status:'Aberta', levar:false }); extra.push('pendência criada'); }
-    if(compOk && o.faltou && o.faltou !== (antes?.faltou || '')){ const r2 = await sb.from('compras').insert({ tipo:'Comprar', descricao: o.faltou.slice(0,500), urgencia:'Importante', criado_por: eu.id, criado_nome: quem }).select(); if(!r2.error && r2.data?.[0]){ compras.unshift(r2.data[0]); extra.push('anotado em Comprar e consertar'); } }
-    if(o.ideia && o.ideia !== (antes?.ideia || '')){ await salvar(null, { secao:'ideias', titulo: o.ideia.split('\n')[0].slice(0,150), detalhe: `Do feedback de ${quando} (${quem}):\n${o.ideia}`, status:'Nova' }); extra.push('ideia criada'); }
-  }catch(x){}
-  $('#dlg').close(); const dFb = fbDia, autorFb = r.data[0].autor || eu.id; fbDia = null; toast('Feedback enviado' + (extra.length ? ' · ' + extra.join(' e ') : '')); render();
-  try{ await gerarRelatorio('Dia', dFb, null, 'Feedback de ' + (r.data[0].autor_nome || quem) + ' + dados do dia'); }catch(x){ toast('Feedback salvo, mas o PDF falhou: ' + (x.message || x)); }
+  fbDia = null; toast('Feedback salvo'); render(); verFeedback(d, true);
+}
+// Texto do feedback: é o que aparece ao abrir um dia e o que vai pronto para o WhatsApp
+function fbLinhas(f){
+  const D = f.dados, l = [], sec = (t, x) => { if(x) l.push([t, String(x)]); };
+  if(D){ sec('Novos clientes', String(D.novos_clientes ?? 0)); sec('Novos assinantes', String(f.planos ?? 0)); sec('Cancelamentos', String(fbCanc(f).length)); sec('Quem cancelou e motivo', fbCanc(f).map(c => `${c.nome}: ${fbMotivo(c)}`).join('\n'));
+    if(D.caixa){ for(const [k, n] of FB_CX) sec(n, moeda(D.caixa[k])); sec('Total do caixa', moeda(fbCaixa(f))); } }
+  else for(const [k, n] of FB_NUM) if(f[k] != null) sec(n, String(f[k]));
+  sec('Ocorreu tudo bem?', fbSelo(f)); sec(D ? 'O que aconteceu' : 'O que deu errado', f.deu_errado);
+  if(f.caixa) sec('Caixa', f.caixa + (f.caixa_dif ? ` (${f.caixa_dif})` : ''));
+  sec('Reclamações ou elogios', f.clientes); sec('Pendências para amanhã', D?.amanha); sec('Observação geral', D?.obs);
+  for(const [k, n] of [['deu_certo','O que deu certo'],['faltou','O que faltou'],['precisa_dono','O que precisa do Vinicius'],['ideia','Ideia do dia']]) sec(n, f[k]);
+  return l;
+}
+const fbZap = f => `*FEEDBACK DO DIA · VM BARBEARIA*\n${diaLongo(f.dia)}${f.autor_nome ? '\n*Feito por:* ' + f.autor_nome : ''}\n\n` + fbLinhas(f).map(([t, x]) => x.includes('\n') || x.length > 40 ? `*${t.replace(/\?$/, '')}:*\n${x}` : `*${t.replace(/\?$/, '')}:* ${x}`).join('\n');
+function verFeedback(d, novo){
+  const f = fbDe(d); if(!f) return; atual = null; cliAtual = null; cliMsg = null;
+  $('#frm').innerHTML = `<h2>Feedback ${novo ? '<span style="color:var(--teal)">salvo</span>' : '<span style="color:var(--teal)">do dia</span>'}</h2>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(diaLongo(d))}${f.autor_nome ? ' · feito por <b>' + esc(f.autor_nome) + '</b>' : ''}</p>
+  ${novo ? '<p style="margin:0">Agora toque em <b>Enviar no WhatsApp</b> e escolha o contato. O texto já vai pronto.</p>' : ''}
+  <dl class="fb-ver">${fbLinhas(f).map(([t, x]) => `<div${x.includes('\n') || x.length > 40 ? ' class="lg"' : ''}><dt>${esc(t)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
+  <div class="acts"><div>${d === hoje() || admin() ? `<button type="button" class="btn g" data-fbedita="${esc(d)}">Editar</button>` : ''}<button type="button" class="btn g" data-pdfdia="${esc(d)}" data-pdfpessoa="${esc(f.autor || '')}">PDF</button></div><div><button type="button" class="btn g" id="cancel">Fechar</button><a class="btn t" id="fbZap" href="${esc('https://wa.me/?text=' + encodeURIComponent(fbZap(f)))}" target="_blank" rel="noopener">Enviar no WhatsApp</a></div></div>`;
+  if(!$('#dlg').open) $('#dlg').showModal(); $('#dlg').scrollTop = 0;
+  if(admin() && !f.lido_em){ sb.from('feedbacks').update({ lido_em: new Date().toISOString() }).eq('id', f.id).select().then(x => { if(!x.error && x.data?.[0]){ Object.assign(f, x.data[0]); render(); } }); }
+}
+async function irDiaFeedback(d){
+  if(!d) return;
+  if(!fbDe(d)){ const r = await sb.from('feedbacks').select('*').eq('dia', d); if(r.error){ toast('Não consegui buscar: ' + r.error.message); return; } if(!r.data.length){ toast(`Não tem feedback em ${fmtData(d)}.`); return; } feedbacks = feedbacks.concat(r.data).sort((a, b) => b.dia.localeCompare(a.dia)); }
+  verFeedback(d);
+}
+document.addEventListener('change', e => { if(e.target.id === 'fbIr') irDiaFeedback(e.target.value); });
+function viewFeedback(){
+  const cab = `<div class="hd"><h1>Feed<em>back</em></h1></div>${brush}`; if(!rotinaOk) return cab + semTabelaRotina();
+  const h = hoje(), f = fbDe(h), am = fbAmanha(h);
+  return cab + `<div class="fbcard ${f ? 'ok' : ''}"><div><b>${f ? 'Feedback de hoje salvo' : 'Feedback de hoje'}</b><span>${f ? `por ${esc(f.autor_nome)} às ${esc(new Date(f.enviado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))} · ${esc(fbSelo(f))}` : esc(diaLongo(h)) + ' · preencha ao fechar o dia e envie no WhatsApp.'}</span></div>${f ? `<button class="btn y" type="button" data-fbver="${esc(h)}">Ver e enviar no WhatsApp</button>` : `<button class="btn y" type="button" data-fbnovo="${esc(h)}">+ Novo feedback</button>`}</div>
+  ${am ? `<div class="fbcard ok"><div><b>Pendências do dia anterior</b><span>${esc(am.dados.amanha)}</span></div></div>` : ''}` + viewFeedbacks();
+}
+function resumoFbMes(){
+  const l = feedbacks.filter(f => f.dados && f.dia.slice(0, 7) === hoje().slice(0, 7)); if(!l.length) return '';
+  const t = g => l.reduce((s, f) => s + Number(g(f) || 0), 0), mot = {}; for(const f of l) for(const c of fbCanc(f)) mot[c.motivo] = (mot[c.motivo] || 0) + 1;
+  return `<h2 class="s">Este mês, pelos feedbacks <small>${l.length} dia${l.length > 1 ? 's' : ''}</small></h2>
+  <div class="flow"><div><strong>${t(f => f.dados.novos_clientes)}</strong><span>novos clientes</span></div><div><strong>${t(f => f.planos)}</strong><span>novos assinantes</span></div><div><strong>${t(f => fbCanc(f).length)}</strong><span>cancelamentos</span></div>${admin() ? `<div style="grid-column:1/-1"><strong>${moeda(t(fbCaixa))}</strong><span>caixa da recepção · ${FB_CX.map(([k, n]) => `${n} ${moeda(t(f => f.dados.caixa?.[k]))}`).join(' · ')}</span></div>` : ''}</div>
+  ${Object.keys(mot).length ? `<div class="chart"><h3>Motivos dos cancelamentos</h3>${hbarras(Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([rotulo, v]) => ({ rotulo, v, c: 'mid' })))}</div>` : ''}
+  `;
 }
 function viewFeedbacks(){
   if(!feedbacks.length) return `<div class="empty">Nenhum feedback enviado ainda.</div>`;
-  const ult = feedbacks.slice(0, 30), media = (ult.reduce((s,f) => s + (f.nota||0), 0) / ult.length).toFixed(1).replace('.', ',');
-  const faltando = []; for(let i = 1; i <= 14; i++){ const d = addDias(hoje(), -i); const w = new Date(d+'T12:00').getDay(); if(w !== 0 && w !== 1 && !fbDe(d)) faltando.push(d); }
-  return `<div class="flow"><div><strong>${media}</strong><span>nota média (últimos ${ult.length})</span></div><div><strong>${faltando.length}</strong><span>dias sem feedback (14 dias, sem dom/seg)</span></div><div><strong>${ult.filter(f => f.caixa === 'Não bateu').length}</strong><span>dias com caixa que não bateu</span></div></div>
-  <div class="list">${ult.map(f => `<button class="item" type="button" data-fbver="${esc(f.dia)}"><div class="row"><h3>${esc(diaLongo(f.dia))}</h3><span class="chip s-${f.nota>=4?'ok':f.nota>=3?'and':'novo'}">Nota ${f.nota}/5</span></div>
-    <div class="meta"><span>${esc(f.autor_nome)}</span>${f.atendimentos!=null?`<span>${f.atendimentos} atendimentos</span>`:''}${f.faltas?`<span>${f.faltas} faltas</span>`:''}${f.planos?`<span>${f.planos} planos</span>`:''}${f.tarefas_total?`<span>tarefas ${f.tarefas_feitas}/${f.tarefas_total}</span>`:''}${f.caixa==='Não bateu'?'<span style="color:var(--yel)">caixa não bateu</span>':''}${admin() && !f.lido_em ? '<span style="color:var(--teal)">novo</span>' : ''}</div>
-    ${f.deu_errado ? `<p class="dt"><b>Deu errado:</b> ${esc(f.deu_errado)}</p>` : ''}${f.faltou ? `<p class="dt"><b>Faltou:</b> ${esc(f.faltou)}</p>` : ''}</button>`).join('')}</div>`;
+  const ult = [...feedbacks].sort((a, b) => b.dia.localeCompare(a.dia));
+  return `${resumoFbMes()}<h2 class="s">Feedbacks salvos</h2>
+  <div class="f relf"><label>Ver um dia<input type="date" id="fbIr" max="${hoje()}"></label></div>
+  <div class="list">${ult.map(f => `<button class="item" type="button" data-fbver="${esc(f.dia)}"><div class="row"><h3>${esc(diaLongo(f.dia))}</h3><span class="chip s-${f.nota>=4?'ok':f.nota>=3?'and':'novo'}">${esc(fbSelo(f))}</span></div>
+    <div class="meta"><span>${f.autor_nome ? 'Feito por ' + esc(f.autor_nome) : ''}</span>${f.dados ? `<span>Novos clientes: ${f.dados.novos_clientes}</span><span>Novos assinantes: ${f.planos}</span><span>Cancelamentos: ${fbCanc(f).length}</span>${admin() ? `<span>caixa ${moeda(fbCaixa(f))}</span>` : ''}` : ''}${f.atendimentos!=null?`<span>${f.atendimentos} atendimentos</span>`:''}${f.faltas?`<span>${f.faltas} faltas</span>`:''}${f.planos && !f.dados?`<span>${f.planos} planos</span>`:''}${f.tarefas_total?`<span>tarefas ${f.tarefas_feitas}/${f.tarefas_total}</span>`:''}${f.caixa==='Não bateu'?'<span style="color:var(--yel)">caixa não bateu</span>':''}${admin() && !f.lido_em ? '<span style="color:var(--teal)">novo</span>' : ''}</div>
+    ${fbCanc(f).length ? `<p class="dt"><b>Cancelaram:</b> ${esc(fbCanc(f).map(c => `${c.nome}: ${fbMotivo(c)}`).join('; '))}</p>` : ''}${f.dados && f.clientes ? `<p class="dt"><b>Reclamações ou elogios:</b> ${esc(f.clientes)}</p>` : ''}${f.dados?.amanha ? `<p class="dt"><b>Para amanhã:</b> ${esc(f.dados.amanha)}</p>` : ''}${f.dados?.obs ? `<p class="dt"><b>Observação geral:</b> ${esc(f.dados.obs)}</p>` : ''}${f.deu_errado ? `<p class="dt"><b>Deu errado:</b> ${esc(f.deu_errado)}</p>` : ''}${f.faltou ? `<p class="dt"><b>Faltou:</b> ${esc(f.faltou)}</p>` : ''}</button>`).join('')}</div>`;
 }
 
 /* ================= COMPRAR E CONSERTAR ================= */
@@ -1100,7 +1690,7 @@ async function carregarIndic(){
   hist = c.error ? [] : c.data;
 }
 const usadasNoMes = tel => indic.filter(i => i.assinante_tel === tel && i.dia.slice(0,7) === anoMes()).length;
-const indicaveis = () => assin.filter(a => COTA[familia(a.plano)] && a.telefone);
+const indicaveis = () => assin.filter(a => !ehAntigo(a.plano) && COTA[familia(a.plano)] && a.telefone);
 function ranking(){
   const m = new Map();
   for(const i of indic){ const k = i.assinante_tel || i.assinante_nome; const r = m.get(k) || { nome: i.assinante_nome, plano: i.assinante_plano, total: 0, fechou: 0 }; r.total++; if(i.status === 'Fechou plano') r.fechou++; m.set(k, r); }
@@ -1284,7 +1874,8 @@ function hbarras(dados){
   return `<div class="planos">${dados.map(d => `<div class="pl" title="${esc(d.rotulo)}: ${d.v}"><span class="pl-n">${esc(d.rotulo)}</span><span class="pl-bar"><i class="${d.c || ''}" style="width:${(d.v/max*100).toFixed(1)}%"></i></span><span class="pl-v">${d.t ?? d.v}</span></div>`).join('')}</div>`;
 }
 function porMes(){
-  const m = new Map(); for(const h of hist){ const k = h.dia.slice(0,7); const x = m.get(k) || { ativos: 0, entraram: 0, sairam: 0, voltaram: 0 }; x.ativos = h.ativos; x.entraram += h.entraram; x.sairam += h.sairam; x.voltaram += h.voltaram; m.set(k, x); }
+  const m = new Map(); for(const h of hist){ const k = h.dia.slice(0,7); const x = m.get(k) || { ativos: 0, entraram: 0, sairam: 0, voltaram: 0 }; x.ativos = h.ativos; m.set(k, x); }
+  for(const [k, x] of m) Object.assign(x, clubMes(k));
   return [...m.entries()].slice(-6).map(([k, x]) => ({ k, ...x, rot: new Date(k+'-15T12:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','') }));
 }
 function painelDash(){
@@ -1302,14 +1893,14 @@ function painelDash(){
   add(nh, `aniversariante${nh>1?'s':''} hoje`, 'clientes', 'data-dfc="niver"');
   add(comp - urgC, 'para comprar ou consertar', 'comprar');
   if(rotinaOk && r.total && r.feitas < r.total) add(r.total - r.feitas, 'tarefas da recepção abertas', 'rotina');
-  if(rotinaOk && !fb) fazer.push(`<button class="todo" type="button" data-tab="rotina"><b>!</b><span>feedback do dia pendente</span></button>`);
+  if(rotinaOk && !fb) fazer.push(`<button class="todo" type="button" data-tab="feedback"><b>!</b><span>feedback do dia pendente</span></button>`);
   add(pendA, 'pendências em aberto', 'pendencias');
   const nSemB = novosOk ? novos.filter(n => !n.barbeiro).length : 0; add(nSemB, `cliente${nSemB>1?'s':''} novo${nSemB>1?'s':''} sem barbeiro`, 'novos', 'data-dfnovos="sembarbeiro"');
   const nMes = novosOk ? novosDoMes() : [], nAss = nMes.filter(assinDeNovo).length, nConv = nMes.length ? Math.round(nAss / nMes.length * 100) : 0;
   const nPorB = {}; for(const n of nMes){ const k = n.barbeiro || 'Sem barbeiro'; nPorB[k] = nPorB[k] || { n: 0, a: 0 }; nPorB[k].n++; if(assinDeNovo(n)) nPorB[k].a++; }
   const fam = FAM_ORDEM.map(f => ({ rotulo: f, v: assin.filter(a => familia(a.plano) === f).length })).filter(x => x.v);
-  const mes = anoMes(), hm = hist.filter(h => h.dia.slice(0,7) === mes);
-  const entr = hm.reduce((s,h) => s + h.entraram, 0), sai = hm.reduce((s,h) => s + h.sairam, 0), volt = hm.reduce((s,h) => s + h.voltaram, 0);
+  const mes = anoMes(), hm = hist.filter(h => h.dia.slice(0,7) === mes), mv = clubMes(mes);
+  const entr = mv.entraram, sai = mv.sairam, volt = mv.voltaram;
   const indMes = indic.filter(i => i.dia.slice(0,7) === mes), convMes = indMes.filter(i => i.status === 'Fechou plano').length;
   const ult = feedbacks.slice(0, 30), media = ult.length ? (ult.reduce((s,f) => s + (f.nota||0), 0) / ult.length).toFixed(1).replace('.', ',') : '-';
   const dias7 = []; for(let k = 6; k >= 0; k--){ const d = addDias(hoje(), -k); const x = resumoDia(d); dias7.push({ d, ...x }); }
@@ -1323,7 +1914,7 @@ function painelDash(){
   <div class="kpis">
     ${kpi(assin.length, 'assinantes ativos', assin.length ? (atr ? `<span class="t-down">${atr} inadimplente${atr===1?'':'s'}</span>` : 'nenhum inadimplente') : 'importe os contratos')}
     ${kpi(clientes.length.toLocaleString('pt-BR'), 'clientes cadastrados', `${clientes.filter(sumido).length.toLocaleString('pt-BR')} sumidos`)}
-    ${kpi(entr ? `<span class="t-up">${entr}</span>` : entr, 'novos assinantes no mês', hm.length ? '' : 'conta a partir da próxima importação')}
+    ${kpi(entr ? `<span class="t-up">${entr}</span>` : entr, 'novos assinantes no mês', '')}
     ${kpi(sai ? `<span class="t-down">${sai}</span>` : sai, 'cancelamentos no mês', volt ? `<span class="t-up">${volt} voltaram</span>` : '')}
     ${kpi(indMes.length, 'convidados no mês', `${convMes} fecharam plano`)}
     ${kpi(media, 'nota média do feedback', ult.length ? `últimos ${ult.length} dias` : 'sem feedbacks ainda')}
@@ -1333,8 +1924,8 @@ function painelDash(){
   </div>
   <div class="charts">
     <div class="chart"><h3>Assinantes por plano</h3>${fam.length ? hbarras(fam) : '<p class="vazio">Importe os contratos para ver.</p>'}</div>
-    <div class="chart"><h3>Assinantes ativos por mês</h3>${pm.length ? barras(pm.map((x, k) => ({ c: k === 0 ? '' : x.ativos > pm[k-1].ativos ? 'up' : x.ativos < pm[k-1].ativos ? 'down' : 'mid', rotulo: x.rot, v: x.ativos, dica: `${x.rot}: ${x.ativos} ativos · ${x.entraram} entraram · ${x.sairam} saíram` })), 'Assinantes ativos por mês') : '<p class="vazio">O gráfico começa na próxima importação de contratos. Cada importação guarda uma foto do mês.</p>'}</div>
-    <div class="chart"><h3>Entradas e saídas por mês</h3>${pm.length ? `<div class="io">${pm.map(x => `<div title="${esc(x.rot)}: ${x.entraram} entraram, ${x.sairam} saíram"><span>${esc(x.rot)}</span><b class="in">+${x.entraram}</b><b class="out">−${x.sairam}</b></div>`).join('')}</div>` : '<p class="vazio">Aparece a partir da próxima importação.</p>'}</div>
+    <div class="chart"><h3>Assinantes ativos por mês</h3>${pm.length ? barras(pm.map((x, k) => ({ c: k === 0 ? '' : x.ativos > pm[k-1].ativos ? 'up' : x.ativos < pm[k-1].ativos ? 'down' : 'mid', rotulo: x.rot, v: x.ativos, dica: `${x.rot}: ${x.ativos} ativos · ${x.entraram} entraram · ${x.sairam} cancelaram` })), 'Assinantes ativos por mês') : '<p class="vazio">O gráfico começa na próxima importação de contratos. Cada importação guarda uma foto do mês.</p>'}</div>
+    <div class="chart"><h3>Novos e cancelamentos por mês</h3>${pm.length ? `<div class="io">${pm.map(x => `<div title="${esc(x.rot)}: ${x.entraram} entraram, ${x.sairam} cancelaram"><span>${esc(x.rot)}</span><b class="in">+${x.entraram}</b><b class="out">−${x.sairam}</b></div>`).join('')}</div>` : '<p class="vazio">Aparece a partir da próxima importação.</p>'}</div>
     <div class="chart"><h3>Funil das indicações</h3>${indic.length ? hbarras([{rotulo:'Vieram', v: indic.length}, {rotulo:'Contatados', v: indic.filter(i => i.status !== 'Veio').length, c:'mid'}, {rotulo:'Fecharam', v: indic.filter(i => i.status === 'Fechou plano').length, c:'up'}]) : '<p class="vazio">Registre os convidados em Indicações.</p>'}</div>
     ${novosOk ? `<div class="chart"><h3>Clientes novos por barbeiro (mês)</h3>${nMes.length ? hbarras(Object.entries(nPorB).sort((a,b) => b[1].n - a[1].n).map(([k, v]) => ({ rotulo: k + (v.a ? ` · ${v.a} assinou` : ''), v: v.n, c: k === 'Sem barbeiro' ? 'mid' : '' }))) : '<p class="vazio">Aparece quando a planilha de clientes trouxer clientes novos.</p>'}</div>` : ''}
     <div class="chart"><h3>Nota do dia (14 dias)</h3>${feedbacks.length ? barras(notas, 'Nota do feedback por dia') : '<p class="vazio">Aparece quando a recepção enviar os feedbacks.</p>'}</div>
@@ -1366,23 +1957,26 @@ function ultimoContatoTxt(tel){
 function analisaDia(S, per){
   let pts = 50; const bom = [], melhorar = [];
   const um = per === 'Dia', f = um ? S.fbs[S.fbs.length - 1] : null, nota = S.nota;
-  if(nota !== null){ pts += (nota - 3) * 14; if(nota >= 4) bom.push(um ? `Dia avaliado com nota ${f.nota}/5.` : `Nota média ${String(Math.round(nota*10)/10).replace('.',',')}/5.`); if(nota <= 2) melhorar.push('Dia difícil. Registre com detalhe o que aconteceu e combine com o Vinicius como evitar que se repita.'); }
+  if(nota !== null){ pts += (nota - 3) * 14; if(nota >= 4) bom.push(um ? (f.dados ? 'Ocorreu tudo bem no dia.' : `Dia avaliado com nota ${f.nota}/5.`) : `Nota média ${String(Math.round(nota*10)/10).replace('.',',')}/5.`); if(nota <= 2) melhorar.push('Dia difícil. Registre com detalhe o que aconteceu e combine com o Vinicius como evitar que se repita.'); }
   else { pts -= 10; melhorar.push(um ? 'O feedback do dia não foi enviado. Ele é obrigatório ao fechar o dia.' : 'Faltaram feedbacks em vários dias. Envie todos os dias ao fechar.'); }
   if(S.pct !== null){ pts += Math.max(-20, Math.min(10, (S.pct - 80) / 2)); if(S.pct >= 90) bom.push(`${S.pct}% das tarefas feitas.`); else if(S.pct < 70) melhorar.push(`Só ${S.pct}% das tarefas foram marcadas. Use a lista ao longo do dia, não só no fim.`); }
   if(um){ const naoFeitas = tarefasDoDia(S.ini).filter(t => !S.tf.some(x => x.tarefa_id === t.id)); if(naoFeitas.length && naoFeitas.length <= 6) melhorar.push('Ficaram sem marcar: ' + naoFeitas.map(t => t.titulo).join('; ') + '.'); }
   const fbs = S.fbs, soma = k => fbs.reduce((s,x) => s + (Number(x[k]) || 0), 0);
   const at = soma('atendimentos'), fa = soma('faltas'), pl = soma('planos'), en = soma('encaixes'), pr = soma('produtos');
   if(at && fa / at > 0.12){ pts -= 10; melhorar.push(`${fa} falta${fa>1?'s':''} em ${at} atendimentos. Confirme todos os horários na véspera e de novo pela manhã.`); }
-  if(pl){ pts += 8; bom.push(`${pl} plano${pl>1?'s':''} VM Club vendido${pl>1?'s':''}.`); }
+  if(pl){ pts += 8; bom.push(`${pl} plano${pl>1?'s':''} VM Club vendido${pl>1?'s':''}, pelo feedback da recepção.`); }
   if(en){ pts += 4; bom.push(`${en} encaixe${en>1?'s':''} feito${en>1?'s':''} com a lista de espera.`); }
   if(pr) bom.push(`${pr} produto${pr>1?'s':''} vendido${pr>1?'s':''}.`);
+  const nv = fbs.reduce((s,x) => s + (Number(x.dados?.novos_clientes) || 0), 0), nc = fbs.reduce((s,x) => s + fbCanc(x).length, 0);
+  if(nv) bom.push(`${nv} cliente${nv>1?'s':''} novo${nv>1?'s':''}.`);
+  if(nc){ pts -= Math.min(10, nc * 3); melhorar.push(`${nc} cancelamento${nc>1?'s':''} do VM Club no feedback da recepção. Veja o motivo e tente recuperar com uma mensagem.`); }
   const nb = fbs.filter(x => x.caixa === 'Não bateu').length;
   if(nb){ pts -= 15; melhorar.push(`Caixa não bateu${um ? '' : ` em ${nb} dia(s)`}. Registre cada pagamento na hora e confira o caixa no meio do dia.`); } else if(fbs.some(x => x.caixa === 'Bateu')) bom.push('Caixa conferido e bateu.');
   const txt = k => fbs.map(x => x[k] || '').join(' ').toLowerCase();
   if(/reclam|demor|atras|ruim|insatisf/.test(txt('clientes'))){ pts -= 8; melhorar.push('Teve reclamação de cliente. Leve o caso ao Vinicius e combine uma resposta para o cliente.'); }
   if(/elogi|gost|ador|amou|parab/.test(txt('clientes'))){ pts += 5; bom.push('Cliente elogiou o atendimento.'); }
   if(txt('deu_errado').trim()) pts -= 4;
-  if(!txt('deu_certo').trim() && !txt('deu_errado').trim() && fbs.length) melhorar.push('O feedback veio sem detalhes. Conte o que deu certo e o que deu errado, isso ajuda a melhorar a casa.');
+  if(!txt('deu_certo').trim() && !txt('deu_errado').trim() && fbs.length && !fbs.some(x => x.dados)) melhorar.push('O feedback veio sem detalhes. Conte o que deu certo e o que deu errado, isso ajuda a melhorar a casa.');
   const m = S.msgs.length;
   if(m >= 5){ pts += 5; bom.push(`${m} mensagens enviadas pelo app.`); } else if(m === 0) { pts -= 5; }
   const atr = assin.filter(a => /atras/i.test(a.status)).length, cobr = S.msgs.filter(x => x.origem === 'Assinante').length;
@@ -1456,12 +2050,12 @@ function calcula(base, ini, fim, pessoa){
   const dias = [...new Set([...tf.map(x => x.dia), ...fbs.map(x => x.dia), ...cts.map(x => x.dia)])].sort();
   const esperadas = dias.reduce((s, d) => s + tarefasDoDia(d).length, 0);
   const porTipo = {}; for(const m of msgs){ const k = m.origem + ': ' + m.tipo; porTipo[k] = (porTipo[k] || 0) + 1; }
-  const hs = hist.filter(h => em(h.dia)), ultH = [...hist].filter(h => h.dia <= fim).pop();
+  const mv = clubMov(ini, fim), ultH = [...hist].filter(h => h.dia <= fim).pop();
   const notas = fbs.filter(f => f.nota);
   return { ini, fim, tf, fbs, msgs, dias, esperadas, porTipo,
     pct: esperadas ? Math.round(tf.length / esperadas * 100) : null,
     nota: notas.length ? notas.reduce((s,f) => s + f.nota, 0) / notas.length : null,
-    entraram: hs.reduce((s,h) => s + h.entraram, 0), sairam: hs.reduce((s,h) => s + h.sairam, 0), voltaram: hs.reduce((s,h) => s + h.voltaram, 0), ativos: ultH ? ultH.ativos : null, atrasados: ultH ? ultH.atrasados : null,
+    entraram: mv.entraram, sairam: mv.sairam, voltaram: mv.voltaram, temClub: clubTem(ini, fim), ativos: ultH ? ultH.ativos : null, atrasados: ultH ? ultH.atrasados : null,
     recuperados: canc.filter(c => emTs(c.voltou_em)).length,
     indReg: indic.filter(i => em(i.dia) && dono(i.criado_por)), indFech: indic.filter(i => emTs(i.fechou_em) && (!pessoa || i.criado_por === pessoa)),
     esperaIn: cts.filter(x => x.origem === 'Lista de espera' && x.tipo === 'Entrou na espera'), agendados: cts.filter(x => x.origem === 'Lista de espera' && x.tipo === 'Agendado'),
@@ -1475,9 +2069,10 @@ function subPeriodos(per, ini, fim){
   else if(per !== 'Dia'){ let d = ini; while(d <= fim && d <= hoje()){ const [a, b] = intervalo('Mês', d); r.push([a, b, new Date(a+'T12:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','')]); d = addDias(b, 1); } }
   return r;
 }
+// Valores do caixa só saem no PDF gerado pelo dono/admin. O da recepção vai para o grupo da equipe, então sai sem R$.
 async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
   const [ini, fim] = intervalo(per, dataRef), pessoa = pessoaId ? perfis.find(p => p.id === pessoaId) : null, nomeP = rotulo || (pessoa ? pessoa.nome : 'Equipe toda');
-  toast('Gerando o PDF…');
+  toast('Gerando o PDF…'); await carregarMov();
   const A = await pdfAssets(), { atual: S, ant: P } = await dadosPeriodo(per, ini, fim, pessoaId);
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
   doc.addFileToVFS('LS.ttf', A.ls); doc.addFont('LS.ttf', 'LS', 'bold');
@@ -1519,14 +2114,28 @@ async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
   y = 62; doc.setFont('P','bold'); doc.setFontSize(12); doc.setTextColor(...INK); doc.text(nomeP, M, y);
   y += 6; doc.setFont('P','normal'); doc.setFontSize(10); doc.setTextColor(...MUT); doc.text(rotIntervalo(ini, fim) + (per !== 'Dia' && S.dias.length ? ` · ${S.dias.length} dia${S.dias.length>1?'s':''} com registro` : ''), M, y);
   y += 8;
-  kpis([
+  const FN = per === 'Dia' && S.fbs[0]?.dados ? S.fbs[0] : null, valores = !!FN && admin();
+  kpis(FN ? [
+    [FN.dados.novos_clientes, 'novos clientes', ''], [FN.planos, 'novos assinantes', ''], [fbCanc(FN).length, 'cancelamentos', ''],
+    [FN.nota >= 4 ? 'Sim' : 'Não', 'ocorreu tudo bem?', FN.nota === 3 ? 'problema já resolvido' : FN.nota < 3 ? 'precisa de atenção' : '', FN.nota >= 4 ? GRN : FN.nota === 3 ? YELT : RED],
+    [S.pct === null ? '-' : S.pct + '%', 'tarefas feitas', S.esperadas ? `${S.tf.length} de ${S.esperadas}` : ''],
+    [S.msgs.length, 'mensagens enviadas', delta(S.msgs.length, P.msgs.length)]
+  ] : [
     [S.pct === null ? '-' : S.pct + '%', 'tarefas feitas', S.esperadas ? `${S.tf.length} de ${S.esperadas}` + (per !== 'Dia' && P.pct !== null && S.pct !== null ? ' · ' + delta(S.pct, P.pct) : '') : ''],
     [S.msgs.length, 'mensagens enviadas', delta(S.msgs.length, P.msgs.length)],
     [fmtNota(S.nota), 'nota do feedback', S.fbs.length ? `${S.fbs.length} feedback${S.fbs.length>1?'s':''}` + (P.nota !== null && S.nota !== null ? ' · ' + delta(S.nota, P.nota) : '') : 'sem feedback'],
-    [S.entraram, 'novos assinantes', delta(S.entraram, P.entraram)],
-    [S.sairam, 'cancelamentos', S.voltaram || S.recuperados ? `${Math.max(S.voltaram, S.recuperados)} voltaram` : delta(S.sairam, P.sairam), S.voltaram || S.recuperados ? GRN : null, true],
+    [S.entraram, 'novos assinantes', delta(S.entraram, P.temClub ? P.entraram : null)],
+    [S.sairam, 'cancelamentos', S.voltaram || S.recuperados ? `${Math.max(S.voltaram, S.recuperados)} voltaram` : delta(S.sairam, P.temClub ? P.sairam : null), S.voltaram || S.recuperados ? GRN : null, true],
     [`${S.indFech.length}/${S.indReg.length}`, 'indicações fechadas / vieram', '']
   ]);
+  if(FN){
+    const bloco = (l, t) => { if(!t) return; y += 1.5; texto(l, { b: true, s: 9.5, c: TEAL }); texto(t, { s: 9.5 }); };
+    titulo('Feedback do', 'dia');
+    if(fbCanc(FN).length){ texto('Quem cancelou e por quê', { b: true, s: 9.5, c: TEAL }); for(const c of fbCanc(FN)) texto(`${c.nome}  ·  ${fbMotivo(c)}`, { s: 9.5 }); }
+    else texto('Nenhum cancelamento no dia.', { s: 9.5 });
+    if(valores){ y += 1.5; texto('Faturamento do caixa', { b: true, s: 9.5, c: TEAL }); for(const [k, l] of FB_CX) texto(`${l}: ${moeda(FN.dados.caixa[k])}`, { s: 9.5 }); texto(`Total: ${moeda(fbCaixa(FN))}`, { b: true, s: 9.5 }); }
+    bloco('O que aconteceu', FN.deu_errado); bloco('Reclamações ou elogios', FN.clientes); bloco('Pendências para amanhã', FN.dados.amanha); bloco('Observação geral', FN.dados.obs);
+  }
   // Análise
   const AN = analisaDia(S, per), corAn = AN.cls === 'Positivo' ? GRN : AN.cls === 'Médio' ? YEL : RED;
   titulo('Análise do', per === 'Dia' ? 'feedback' : 'período');
@@ -1559,8 +2168,9 @@ async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
     for(const m of [...S.msgs].sort((a,b) => a.em.localeCompare(b.em)).slice(0, 80)) texto(`${new Date(m.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}  ${m.alvo_nome}  ·  ${m.tipo}`, { s: 9 }); }
   else if(per !== 'Dia'){ const sp = subPeriodos(per, ini, fim); if(sp.length > 1){ y += 2; texto('Mensagens por ' + (per === 'Trimestre' || per === 'Semestre' || per === 'Ano' ? 'mês' : 'dia'), { b: true, s: 9.5, c: MUT }); vbars(sp.map(([a, b, r]) => ({ r, v: S.msgs.filter(m => m.dia >= a && m.dia <= b).length }))); } }
   // Feedback
-  titulo('Feedback do', per === 'Dia' ? 'dia' : 'período');
-  if(per === 'Dia'){
+  if(!FN) titulo('Feedback do', per === 'Dia' ? 'dia' : 'período');
+  if(FN){ /* já saiu no começo do PDF */ }
+  else if(per === 'Dia'){
     const f = S.fbs[0] || (!pessoaId ? null : fbDe(ini));
     if(!f) texto('Feedback não enviado.', { c: MUT });
     else { espaco(10); selo('Nota ' + f.nota + '/5', M, y, f.nota >= 4 ? GRN : f.nota >= 3 ? YEL : RED, f.nota === 3 ? [0,0,0] : [255,255,255]); y += 7;
@@ -1569,20 +2179,23 @@ async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
       for(const [k, l] of FB_CAMPOS) if(f[k]){ y += 1.5; texto(l, { b: true, s: 9.5, c: TEAL }); texto(f[k], { s: 9.5 }); } }
   } else {
     texto(`${S.fbs.length} feedback${S.fbs.length===1?'':'s'} enviado${S.fbs.length===1?'':'s'} · nota média ${fmtNota(S.nota)}${S.fbs.filter(f => f.caixa === 'Não bateu').length ? ' · caixa não bateu em ' + S.fbs.filter(f => f.caixa === 'Não bateu').length + ' dia(s)' : ''}.`, { s: 9.5 });
+    const fd = S.fbs.filter(f => f.dados); if(fd.length){ const cs = fd.flatMap(f => fbCanc(f).map(c => ({ ...c, dia: f.dia })));
+      texto(`Informado pela recepção em ${fd.length} dia${fd.length > 1 ? 's' : ''}: ${fd.reduce((s, f) => s + (f.dados.novos_clientes || 0), 0)} novos clientes · ${fd.reduce((s, f) => s + (f.planos || 0), 0)} novos assinantes · ${cs.length} cancelamentos.`, { s: 9.5 });
+      if(cs.length){ y += 1.5; texto('Quem cancelou e por quê', { b: true, s: 9.5, c: TEAL }); for(const c of cs.slice(-40)) texto(`${fmtData(c.dia).slice(0,5)}  ${c.nome}  ·  ${fbMotivo(c)}`, { s: 9 }); } }
     const sp = subPeriodos(per, ini, fim); if(sp.length > 1 && S.fbs.length){ y += 2; texto('Nota média', { b: true, s: 9.5, c: MUT }); vbars(sp.map(([a, b, r]) => { const l = S.fbs.filter(f => f.dia >= a && f.dia <= b && f.nota); const v = l.length ? Math.round(l.reduce((s,f) => s + f.nota, 0) / l.length * 10) / 10 : null; return { r, v, c: v === null ? '' : v >= 4 ? 'up' : v >= 3 ? 'mid' : 'down' }; }), fmtNota); }
     for(const [k, l] of [['deu_errado','O que deu errado'],['clientes','Reclamações e elogios'],['precisa_dono','O que precisou do Vinicius']]){ const it = S.fbs.filter(f => f[k]).slice(-25); if(!it.length) continue; y += 1.5; texto(l, { b: true, s: 9.5, c: TEAL }); for(const f of it) texto(`${fmtData(f.dia).slice(0,5)}  ${f[k]}`, { s: 9 }); }
   }
   // VM Club
   titulo('Assinantes', 'VM Club');
   texto(`Assinantes ativos: ${S.ativos ?? '-'}${S.atrasados != null ? ` · clientes inadimplentes: ${S.atrasados}` : ''}`, { s: 9.5 });
-  texto(`Novos: ${S.entraram} · cancelamentos: ${S.sairam} · cancelados que voltaram: ${Math.max(S.voltaram, S.recuperados)}`, { s: 9.5 });
-  if(!hist.some(h => h.dia >= ini && h.dia <= fim)) texto('Os números de novos e cancelamentos vêm das importações de contratos feitas no período.', { s: 8.5, c: MUT });
+  if(!FN) texto(`Novos: ${S.entraram} · cancelamentos: ${S.sairam} · cancelados que voltaram: ${Math.max(S.voltaram, S.recuperados)}`, { s: 9.5 });
+  if(!FN) texto('Novos e cancelamentos pela data real da assinatura e do cancelamento.', { s: 8.5, c: MUT });
   // Indicações
   titulo('Indicações', 'VM Club');
   texto(`${S.indReg.length} convidado${S.indReg.length===1?'':'s'} registrado${S.indReg.length===1?'':'s'} · ${S.indFech.length} fechou${S.indFech.length===1?'':'ram'} plano.`, { s: 9.5 });
   if(S.indReg.length && S.indReg.length <= 40) for(const i of S.indReg) texto(`${fmtData(i.dia).slice(0,5)}  ${i.convidado_nome}  ·  trazido por ${i.assinante_nome}  ·  ${i.status}`, { s: 9 });
   // Clientes novos
-  if(novosOk){ titulo('Clientes', 'novos'); const nv = S.novosCli, na = nv.filter(assinDeNovo);
+  if(novosOk && !(FN && !S.novosCli.length)){ titulo('Clientes', FN ? 'novos já no sistema' : 'novos'); const nv = S.novosCli, na = nv.filter(assinDeNovo);
     texto(`${nv.length} cliente${nv.length===1?'':'s'} novo${nv.length===1?'':'s'} · ${na.length} virou${na.length===1?'':'ram'} assinante${nv.length ? ` (${Math.round(na.length / nv.length * 100)}%)` : ''}.`, { s: 9.5 });
     const pb = {}; for(const n of nv){ const k = n.barbeiro || 'Sem barbeiro'; pb[k] = (pb[k] || 0) + 1; } const l = Object.entries(pb).sort((a,b) => b[1] - a[1]);
     if(l.length){ y += 1; const mx = l[0][1]; for(const [k, v] of l) hbar(k, v, mx, k === 'Sem barbeiro' ? YEL : null); }
@@ -1609,9 +2222,10 @@ async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
   $('#frm').innerHTML = `<h2>PDF <span style="color:var(--teal)">pronto</span></h2>
   <p style="margin:0;color:#cfcfcf">Relatório ${esc(NOME_PER[per])} · ${esc(rotIntervalo(ini, fim))} · ${esc(nomeP)}</p>
   ${relUltimoAn ? `<div class="anl"><span class="chip s-${relUltimoAn.cls==='Positivo'?'ok':relUltimoAn.cls==='Médio'?'novo':'urg'}">${relUltimoAn.cls}</span><span>Pontuação ${relUltimoAn.pts}/100</span></div>${relUltimoAn.melhorar.length ? `<ul class="anl-l">${relUltimoAn.melhorar.slice(0,3).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}` : ''}
-  <p style="margin:0;font-size:13px;color:var(--mut)">${navigator.canShare ? 'Toque em <b>Enviar no grupo</b> e escolha o grupo da equipe no WhatsApp.' : 'Baixe o PDF e anexe no grupo da equipe no WhatsApp.'} Uma cópia fica salva para o Vinicius.</p>
-  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button><button type="button" class="btn g" id="relBaixar">Baixar</button>${navigator.canShare ? '<button type="button" class="btn wa" id="relShare">Enviar no grupo</button>' : '<a class="btn wa" href="https://web.whatsapp.com/" target="_blank" rel="noopener">Abrir WhatsApp</a>'}</div></div>`;
-  $('#dlg').showModal(); render();
+  ${FN ? `<p style="margin:0;font-size:13px;color:var(--yel)">${valores ? 'Este PDF tem os valores do caixa. Não envie no grupo da equipe.' : 'Os valores do caixa não saem neste PDF. O Vinicius vê no app.'}</p>` : ''}
+  <p style="margin:0;font-size:13px;color:var(--mut)">${valores ? 'Baixe para guardar.' : navigator.canShare ? 'Toque em <b>Enviar no grupo</b> e escolha o grupo da equipe no WhatsApp.' : 'Baixe o PDF e anexe no grupo da equipe no WhatsApp.'} Uma cópia fica salva para o Vinicius.</p>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button><button type="button" class="btn g" id="relBaixar">Baixar</button>${valores ? '' : navigator.canShare ? '<button type="button" class="btn wa" id="relShare">Enviar no grupo</button>' : '<a class="btn wa" href="https://web.whatsapp.com/" target="_blank" rel="noopener">Abrir WhatsApp</a>'}</div></div>`;
+  if(!$('#dlg').open) $('#dlg').showModal(); render();
 }
 function baixarUltimo(){ if(!relUltimo) return; const u = URL.createObjectURL(relUltimo.blob), a = document.createElement('a'); a.href = u; a.download = relUltimo.nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 async function compartilharUltimo(){
@@ -1624,7 +2238,7 @@ const TIPOS_PLANILHA = [
   {id:'clientes', nome:'Clientes', ic:'clientes', desc:'Cadastro de clientes do sistema da barbearia (nome, WhatsApp, nascimento, última visita). Importar de novo só atualiza e acrescenta os novos.'},
   {id:'financeiro', nome:'Financeiro (comandas e assinaturas)', ic:'financeiro', desc:'Relatório do sistema com ID da comanda, Profissional, Cliente, Tipo, Valor e Data. Pode mandar vários meses: o que já foi importado não duplica. Só dono e quem ele liberar.'},
   {id:'cashbarber', nome:'Relatórios do Cash Barber', ic:'cashbarber', desc:'Agendamentos e faltas (03), ausentes (16), cancelados com motivo (21), vendas do Club (22 e 30), pré-cancelados, aniversariantes (14), frequência (05), sem preferência (33), captação (11) e recompras. O app reconhece cada um sozinho.'},
-  {id:'club', nome:'Contratos VM Club', ic:'vmclub', desc:'Relatório de contratos ativos do Cel Cash. Substitui a lista de assinantes inteira pela nova.'}
+  {id:'club', nome:'Contratos VM Club', ic:'vmclub', desc:'Escolha juntos os três arquivos da Cel Cash: contratos, clientes e inadimplentes. Substitui a lista de assinantes pela nova.'}
 ];
 function viewImportar(){
   const quandoClub = assin[0]?.importado_em ? new Date(assin[0].importado_em).toLocaleDateString('pt-BR') : '';
@@ -1649,6 +2263,7 @@ async function lerAuto(arquivo){
   const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:'', raw:false});
   if(!linhas.length) throw new Error('A planilha está vazia.');
   const cabs = Object.keys(linhas[0]).map(normCab);
+  if(tipoCel(cabs)) return lerCel([arquivo]);
   const tem = f => cabs.some(f);
   const tcb = tipoCB(cabs); if(tcb) return lerCashBarber(tcb, linhas, arquivo.name);
   if(tem(h => h.includes('comanda')) && tem(h => h === 'tipo' || h.includes('valor'))) return lerFinanceiro(linhas, arquivo.name);
@@ -1713,7 +2328,7 @@ const bvLink = (plano, serv, nome) => { const n = primeiro(nome || ''); return B
 // Uma mensagem só para tudo: o texto de Mensagens > Novos assinantes (dá para mudar lá)
 const bvMsg = (plano, serv, nome) => { let t = dispModelo(DISP.find(x => x.k === 'bvclub')); const link = bvLink(plano, serv, nome); if(!nome) t = t.replace(/,?\s*\{nome\}/gi, '');
   t = dispFill(t, { nome: nome || '', plano: plano + ' ' + serv, inclui: PLANO_INCLUI[plano] }).replace(/\{pagina\}/gi, link); return t.includes(link) ? t : t + '\n' + link; };
-const msgAssinante = v => BV_PLANOS.includes(familia(v.dados.plano || '')) ? bvMsg(familia(v.dados.plano), tipoPlano(v.dados.plano), v.dados.nome)
+const msgAssinante = v => !ehAntigo(v.dados.plano) && BV_PLANOS.includes(familia(v.dados.plano || '')) ? bvMsg(familia(v.dados.plano), tipoPlano(v.dados.plano), v.dados.nome)
   : comLink(`Olá, ${primeiro(v.dados.nome)}! Seja muito bem-vindo ao VM Club! 🎉 Obrigado por confiar na VM BARBEARIA. Seu plano ${v.dados.plano} já está ativo.`);
 // ---- Página "Boas-vindas VM Club" (22/12, pedido dele): os 9 links, a mensagem e a prévia do WhatsApp ----
 const bvS = { nome: '', tel: '', plano: 'Start', serv: 'Corte' };
@@ -2084,35 +2699,45 @@ document.addEventListener('click', async e => {
 
 /* ================= PESQUISA NPS (23/12, pedido dele): nota de 0 a 10 de todos os clientes, notas baixas para o dono falar e fila de envio da recepção ================= */
 // Resultado e "Falar com o cliente": só dono e admin (o banco também barra). Recepção: só a fila de envio, sem ver as notas.
-let npsResp = [], npsConv = [], npsOk = true, npsCarr = false, npsIndo = false, npsAba = 'resultado', npsPer = '90', npsVer = 'falar', npsEnvAba = 'fila', npsTodos = false, npsTok = {}, npsTxt = null;
+let npsResp = [], npsConv = [], npsOk = true, npsCarr = false, npsIndo = false, npsAba = 'resultado', npsPer = '90', npsVer = 'falar', npsEnvAba = 'fila', npsTodos = false, npsTok = {}, npsTxt = null, npsQuem = 'todos', npsPlano = '', npsClubOk = true, npsTxtC = null;
 const NPS_DIA = 15, NPS_COMECO = '2027-01-06', NPS_URL = 'https://barbeariavm.com.br/nps';
 const NPS_GRUPO = { assinante: 'Assinante VM Club', frequente: 'Avulso que vem sempre', eventual: 'Veio 1 ou 2 vezes' };
 const NPS_TXT0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nDe 0 a 10, quanto você indicaria a VM para um amigo? Sua opinião nos ajuda a evoluir a VM em 2027.\n\nÉ só tocar na nota, leva menos de 1 minuto:\n{link}';
-const npsLink = tok => window.VM_DEMO ? location.origin + '/nps/index.html?' + (tok ? 'c=' + tok + '&' : '') + 'demo=1' : NPS_URL + (tok ? '?c=' + tok : '');
+// Assinante tem perguntas próprias, sobre o plano (29/12, pedido dele): o link pessoal com grupo "assinante" abre essa versão
+const NPS_TXTC0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nComo está sendo sua experiência no VM Club? Quero ouvir você para deixar o plano cada vez melhor.\n\nÉ rapidinho pra responder:\n{link}';
+const npsLink = (tok, club) => (window.VM_DEMO ? location.origin + (club ? '/nps/assinante.html?' : '/nps/index.html?') + (tok ? 'c=' + tok + '&' : '') + 'demo=1' : NPS_URL + (club ? '/assinante' : '') + (tok ? '?c=' + tok : ''));
 const npsModelo = () => { if(npsTxt !== null) return npsTxt; try{ return JSON.parse((cfg && cfg.msg_disparo) || '{}').nps || NPS_TXT0; }catch(x){ return NPS_TXT0; } };
-const npsMsg = (nome, tok) => pesqMsg(primeiro(nome), npsLink(tok), npsModelo());
-const npsFalarMsg = x => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa com sinceridade. Quero muito entender o que aconteceu e melhorar. Posso te ligar rapidinho?`;
+const npsLinkClub = () => npsLink('', true);
+const npsModeloC = () => { if(npsTxtC !== null) return npsTxtC; try{ return JSON.parse((cfg && cfg.msg_disparo) || '{}').npsclub || NPS_TXTC0; }catch(x){ return NPS_TXTC0; } };
+const npsMsg = (nome, tok, grupo) => { const c = grupo === 'assinante' && npsClubOk; return pesqMsg(primeiro(nome), npsLink(tok, c), c ? npsModeloC() : npsModelo()); };
+const npsFalarMsg = x => x.clube ? `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa sobre o VM Club. Vi suas respostas e quero entender o que podemos melhorar para você. Posso te ligar rapidinho?` : `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa com sinceridade. Quero muito entender o que aconteceu e melhorar. Posso te ligar rapidinho?`;
 const npsSinal = v => v === null ? '–' : (v > 0 ? '+' : '') + v;
 const npsDia = t => t ? iso(new Date(t)) : '';
 async function carregarNps(){
-  const [a, b] = await Promise.all([tudo('nps_convites', '*', 'token'), admin() ? tudo('nps_respostas', '*', 'id') : { data: [] }]);
+  const [a, b, c] = await Promise.all([tudo('nps_convites', '*', 'token'), admin() ? tudo('nps_respostas', '*', 'id') : { data: [] }, sb.from('nps_respostas').select('clube').limit(1)]);
+  npsClubOk = !c.error; // falta a parte dos assinantes no schema-nps.sql: segue a pesquisa geral para todos
   if(a.error || b.error){ npsOk = false; return; }
   const rec = (x, y) => String(y.criado_em).localeCompare(String(x.criado_em));
   npsOk = true; npsConv = a.data.sort(rec); npsResp = b.data.sort(rec);
 }
-const npsBaixas = () => npsResp.filter(x => !x.feito && VM_NPS.faixa(x.nota) === 'detrator');
+const npsAlerta = x => VM_NPS.alertas(x.clube); // assinante com problema, dificuldade para agendar ou insatisfeito com o barbeiro
+const npsFalar = x => VM_NPS.faixa(x.nota) === 'detrator' || npsAlerta(x).length > 0;
+const npsUrg = x => npsAlerta(x).length * 2 + (VM_NPS.faixa(x.nota) === 'detrator' ? 1 : 0);
+const npsBaixas = () => npsResp.filter(x => !x.feito && npsFalar(x)).sort((x, y) => npsUrg(y) - npsUrg(x));
+const npsFam = x => { let p = x.plano; if(!p){ const t = tel9(x.telefone), a = assin.find(a => t.length >= 8 && tel9(a.telefone) === t) || assin.find(a => nomeN(a.nome || '') === nomeN(x.nome || '')); p = a ? a.plano : ''; } return p ? familia(p) : 'Sem plano hoje'; };
 const npsGrupoDe = x => { if(x.grupo) return x.grupo; const t = tel9(x.telefone); return t.length >= 8 && assin.some(a => tel9(a.telefone) === t) ? 'assinante' : 'avulso'; };
 // Quem recebe: veio nos últimos 60 dias (não hoje), tem telefone, não respondeu nem recebeu nos últimos 90 dias e não é cliente novo na 1ª visita.
 // Ordem: assinantes, avulsos com 3+ visitas em 90 dias, quem veio 1 ou 2 vezes; dentro de cada grupo, a visita mais recente primeiro.
 function npsFila(){
-  const h = hoje(), d60 = addDias(h, -60), d90 = addDias(h, -90), V = {}, F = { novos: 0, semTel: 0, recentes: 0 };
+  const h = hoje(), d60 = addDias(h, -60), d90 = addDias(h, -90), V = {}, F = { jovens: 0, novos: 0, semTel: 0, recentes: 0 };
   let ate = '';
   for(const a of agsFin()){ if(a.dia > h) continue; if(a.dia > ate) ate = a.dia; if(a.dia < d90) continue; const k = nomeN(a.cli); if(!k) continue;
     const v = V[k] = V[k] || { dias: new Set(), ult: '', prof: '', club: false }; v.dias.add(a.dia); if(a.dia >= v.ult){ v.ult = a.dia; v.prof = a.prof; } if(a.club) v.club = true; }
   const porNome = {}; for(const c of clientes){ const k = nomeN(c.nome || ''); if(!k) continue; const o = porNome[k]; if(!o || (c.ultima_visita || '') > (o.ultima_visita || '')) porNome[k] = c; if((c.ultima_visita || '') > ate && c.ultima_visita <= h) ate = c.ultima_visita; }
   const assN = new Map(), assT = new Set(); for(const a of assin){ const k = nomeN(a.nome || ''), t = tel9(a.telefone); if(k) assN.set(k, a); if(t.length >= 8) assT.add(t); }
   const novT = new Set(), novC = new Set(); for(const n of novos){ if((n.primeiro_atendimento || '') < d60) continue; const t = tel9(n.telefone); if(t.length >= 8) novT.add(t); if(n.codigo) novC.add(n.codigo); }
-  const rec = new Set(npsConv.filter(c => npsDia(c.criado_em) >= d90 || npsDia(c.respondido_em) >= d90).map(c => tel9(c.telefone)));
+  const rec = npsRecentes();
+  const jovT = new Set(); if(movPronto()){ const B = clubBase(); for(const o of B.P.values()){ const i = B.comeco(o.a.nome || '').ini, t = tel9(o.a.telefone); if(i && diasEntre(i, h) < GA_60 && t.length >= 8) jovT.add(t); } } // assinante novo só recebe com 60 dias de plano
   const pesq30 = new Set(pesqConv.filter(c => npsDia(c.criado_em) >= addDias(h, -30)).map(c => tel9(c.telefone)));
   const vis = new Set(), out = [];
   for(const k of new Set([...Object.keys(V), ...Object.keys(porNome)])){
@@ -2124,6 +2749,7 @@ function npsFila(){
     const ass = !!a || assT.has(t) || !!(v && v.club);
     if((n <= 1 && (novT.has(t) || (c && novC.has(c.codigo)))) || pesq30.has(t)){ F.novos++; continue; }
     if(rec.has(t)){ F.recentes++; continue; }
+    if(jovT.has(t) || (a && jovT.has(tel9(a.telefone)))){ F.jovens++; continue; }
     out.push({ id: t, nome: (c && c.nome) || (a && a.nome) || k, tel, n, ult, barb: (v && v.prof) || (c && c.barbeiro) || '', grupo: ass ? 'assinante' : n >= 3 ? 'frequente' : 'eventual' });
   }
   const O = { assinante: 0, frequente: 1, eventual: 2 };
@@ -2143,56 +2769,79 @@ function npsViewResultado(){
   const h = hoje(), m = anoMes(), ma = addMes(m, -1);
   const no = (de, ate) => npsResp.filter(x => { const d = npsDia(x.criado_em); return d >= de && d <= ate; });
   const [de, ate, ade, aate, antRot] = npsPer === 'mes' ? [m + '-01', h, ma + '-01', ma + '-31', 'no mês passado'] : npsPer === 'mesant' ? [ma + '-01', ma + '-31', addMes(m, -2) + '-01', addMes(m, -2) + '-31', 'no mês anterior'] : npsPer === 'tudo' ? ['0000', '9999', '9998', '9998', ''] : [addDias(h, -89), h, addDias(h, -179), addDias(h, -90), 'nos 90 dias anteriores'];
-  const l = no(de, ate), C = VM_NPS.conta(l), A = VM_NPS.conta(no(ade, aate)), pct = k => C.n ? Math.round(C[k] / C.n * 100) : 0;
-  const env = npsConv.filter(c => c.canal !== 'geral' && npsDia(c.criado_em) >= de && npsDia(c.criado_em) <= ate), resp = env.filter(c => c.respondido_em).length;
-  const per = `<div class="filt">${[['90', 'Últimos 90 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['tudo', 'Tudo']].map(([k, t]) => `<button type="button" data-npsper="${k}" aria-pressed="${npsPer === k}">${t}</button>`).join('')}</div>`;
-  if(!C.n) return per + `<div class="empty">${npsResp.length ? 'Nenhuma resposta nesse período.' : 'Nenhuma resposta ainda. Os envios ficam na aba <b>Enviar</b>.'}</div>`;
+  const quem = x => npsQuem === 'todos' || (npsGrupoDe(x) === 'assinante') === (npsQuem === 'assinante');
+  const l = no(de, ate).filter(quem), C = VM_NPS.conta(l), A = VM_NPS.conta(no(ade, aate).filter(quem)), pct = k => C.n ? Math.round(C[k] / C.n * 100) : 0;
+  const env = npsConv.filter(c => c.canal !== 'geral' && npsDia(c.criado_em) >= de && npsDia(c.criado_em) <= ate && quem(c)), resp = env.filter(c => c.respondido_em).length;
+  const per = `<div class="filt">${[['todos', 'Todos'], ['assinante', 'Assinantes VM Club'], ['avulso', 'Avulsos']].map(([k, t]) => `<button type="button" data-npsquem="${k}" aria-pressed="${npsQuem === k}">${t}</button>`).join('')}</div><div class="filt">${[['90', 'Últimos 90 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['tudo', 'Tudo']].map(([k, t]) => `<button type="button" data-npsper="${k}" aria-pressed="${npsPer === k}">${t}</button>`).join('')}</div>`;
+  if(!C.n) return per + `<div class="empty">${npsResp.length ? 'Nenhuma resposta aqui nesse período.' : 'Nenhuma resposta ainda. Os envios ficam na aba <b>Enviar</b>.'}</div>`;
   const F = VM_NPS.FAIXAS, cor = C.nps >= 50 ? 'up' : C.nps >= 0 ? 'mid' : 'down', rot = C.nps >= 75 ? 'Excelente' : C.nps >= 50 ? 'Muito bom' : C.nps >= 0 ? 'Pode melhorar' : 'Atenção';
   const gr = {}; for(const x of l){ const g = npsGrupoDe(x) === 'assinante' ? 'Assinantes VM Club' : 'Avulsos'; (gr[g] = gr[g] || []).push(x); }
   const mot = k => { const o = {}; for(const x of l) if((VM_NPS.faixa(x.nota) === 'promotor') === (k === 'gosta')) for(const y of x.motivos || []) o[y] = (o[y] || 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([r, v]) => ({ rotulo: r, v, t: v, c: k === 'gosta' ? '' : 'mid' })); };
-  const g1 = mot('gosta'), g2 = mot('falta'), com = l.filter(x => x.comentario);
-  return per + `<div class="chart nps-top"><div class="nps-n t-${cor}"><strong>${npsSinal(C.nps)}</strong><span>${rot}</span></div><div class="nps-x"><p><b>NPS da VM</b> com ${C.n} resposta${C.n > 1 ? 's' : ''}${A.n ? `. Era <b>${npsSinal(A.nps)}</b> ${antRot} (${A.n} resposta${A.n > 1 ? 's' : ''})` : ''}.</p>
+  const g1 = mot('gosta'), g2 = mot('falta'), com = l.filter(x => x.comentario), so = npsQuem === 'assinante', clube = l.some(x => x.clube);
+  return per + `<div class="chart nps-top"><div class="nps-n t-${cor}"><strong>${npsSinal(C.nps)}</strong><span>${rot}</span></div><div class="nps-x"><p><b>NPS ${so ? 'dos assinantes' : npsQuem === 'avulso' ? 'dos avulsos' : 'da VM'}</b> com ${C.n} resposta${C.n > 1 ? 's' : ''}${A.n ? `. Era <b>${npsSinal(A.nps)}</b> ${antRot} (${A.n} resposta${A.n > 1 ? 's' : ''})` : ''}.</p>
       <div class="nps-bar" role="img" aria-label="${pct('promotor')}% promotores, ${pct('neutro')}% neutros, ${pct('detrator')}% detratores">${['promotor', 'neutro', 'detrator'].map(k => C[k] ? `<i class="${F[k].cor}" style="flex:${C[k]}"></i>` : '').join('')}</div>
       <div class="nps-leg">${['promotor', 'neutro', 'detrator'].map(k => `<span class="${F[k].cor}"><b>${pct(k)}%</b> ${F[k].nome}<small>${C[k]} · ${F[k].d}</small></span>`).join('')}</div>
       <p class="count">NPS = % de promotores menos % de detratores. Acima de 50 é muito bom, acima de 75 é excelente.${C.n < 100 ? ` Com 100 respostas o número fica mais confiável.` : ''}</p></div></div>
-    <div class="flow nps-flow">${['Assinantes VM Club', 'Avulsos'].map(k => { const c = VM_NPS.conta(gr[k] || []); return `<div><strong>${npsSinal(c.nps)}</strong><span>${k} (${c.n} resposta${c.n === 1 ? '' : 's'})</span></div>`; }).join('')}<div><strong>${env.length ? Math.round(resp / env.length * 100) + '%' : '–'}</strong><span>responderam (${resp} de ${env.length} enviadas)</span></div></div>
-    <div class="nps-2"><div class="chart"><h3>Do que mais gostam</h3><p class="count">Notas 9 e 10</p>${g1.length ? hbarras(g1) : '<p class="vazio">Sem motivos marcados.</p>'}</div><div class="chart"><h3>O que falta melhorar</h3><p class="count">Notas de 0 a 8</p>${g2.length ? hbarras(g2) : '<p class="vazio">Sem motivos marcados.</p>'}</div></div>
+    <div class="flow nps-flow">${(npsQuem === 'todos' ? ['Assinantes VM Club', 'Avulsos'] : []).map(k => { const c = VM_NPS.conta(gr[k] || []); return `<div><strong>${npsSinal(c.nps)}</strong><span>${k} (${c.n} resposta${c.n === 1 ? '' : 's'})</span></div>`; }).join('')}<div><strong>${env.length ? Math.round(resp / env.length * 100) + '%' : '–'}</strong><span>responderam (${resp} de ${env.length} enviadas)</span></div></div>
+    ${so ? npsClubeHTML(l) : ''}
+    ${so && !l.some(x => (x.motivos || []).length) ? '' : `<div class="nps-2"><div class="chart"><h3>Do que mais gostam${so ? ' na barbearia' : ''}</h3><p class="count">Notas 9 e 10</p>${g1.length ? hbarras(g1) : '<p class="vazio">Sem motivos marcados.</p>'}</div><div class="chart"><h3>O que falta melhorar</h3><p class="count">Notas de 0 a 8</p>${g2.length ? hbarras(g2) : '<p class="vazio">Sem motivos marcados.</p>'}</div></div>`}
+    ${npsQuem === 'todos' && clube ? '<p class="count">As respostas dos assinantes sobre o plano estão em <b>Assinantes VM Club</b>, aqui no topo.</p>' : ''}
     ${com.length ? `<h2 class="s">O que escreveram (${com.length})</h2><div class="list">${com.slice(0, 100).map(x => npsCard(x)).join('')}</div>` : ''}`;
+}
+// Assinantes: o que acham do plano, separado por plano (29/12)
+const npsClubeAviso = () => `<p class="nps-av velho">Falta um passo para os assinantes receberem as perguntas do plano: rode o arquivo <b>schema-nps.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</p>`;
+function npsClubeHTML(l0){
+  const cl = l0.filter(x => x.clube), av = npsClubOk ? '' : npsClubeAviso();
+  if(!cl.length) return av + '<div class="empty">Nenhum assinante respondeu as perguntas do plano nesse período.</div>';
+  const P = {}; for(const x of cl){ const f = npsFam(x); (P[f] = P[f] || []).push(x); }
+  const ord = [...FAM_ORDEM, 'Sem plano hoje'].filter(f => P[f]), sel = P[npsPlano] ? npsPlano : '', l = sel ? P[sel] : cl;
+  const pc = (a, k, ...v) => Math.round(a.filter(x => v.includes(x.clube[k])).length / a.length * 100) + '%';
+  const tab = (rot, ks, G) => `<div class="nps-tab"><table><thead><tr><th>${rot}</th><th>Respostas</th><th>NPS</th><th>Acham ótimo ou bom</th><th>Com problema</th><th>Dificuldade p/ agendar</th><th>Barbeiro atinge</th></tr></thead><tbody>${ks.map(f => { const a = G[f]; return `<tr><th>${esc(f)}</th><td>${a.length}</td><td>${npsSinal(VM_NPS.conta(a).nps)}</td><td>${pc(a, 'acha', 'Ótimo', 'Bom')}</td><td>${pc(a, 'problema', 'Sim')}</td><td>${pc(a, 'agenda', 'Sim', 'Às vezes')}</td><td>${pc(a, 'barbeiro', 'Sim')}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const B = {}; for(const x of l) if(x.barbeiro) (B[x.barbeiro] = B[x.barbeiro] || []).push(x);
+  const barb = Object.keys(B).sort((a, b) => B[b].length - B[a].length || a.localeCompare(b));
+  const filt = ord.length > 1 ? `<div class="filt">${[['', 'Todos os planos'], ...ord.map(f => [f, f])].map(([k, t]) => `<button type="button" data-npsplano="${esc(k)}" aria-pressed="${sel === k}">${esc(t)}</button>`).join('')}</div>` : '';
+  const CR = { acha: ['up', 'up2', 'mid', 'down'], problema: ['up', 'down'] }, um = VM_NPS.CLUBE.filter(q => !q.varias).map(q => { const c = CR[q.k] || ['up', 'mid', 'down'], n = q.ops.map(o => l.filter(x => x.clube[q.k] === o).length); return `<div class="chart"><h3>${esc(q.t)}</h3><div class="nps-bar" role="img" aria-label="${esc(q.ops.map((o, i) => `${o}: ${n[i]}`).join(', '))}">${n.map((v, i) => v ? `<i class="${c[i]}" style="flex:${v}"></i>` : '').join('')}</div><div class="nps-leg" style="grid-template-columns:repeat(${n.length},1fr)">${q.ops.map((o, i) => `<span class="${c[i]}"><b>${Math.round(n[i] / l.length * 100)}%</b> ${esc(o)}<small>${n[i]} de ${l.length}</small></span>`).join('')}</div></div>`; }).join('');
+  const conta = k => { const o = {}; for(const x of l) for(const y of x.clube[k] || []) o[y] = (o[y] || 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([r, v]) => ({ rotulo: r, v, t: v, c: k === 'gosta' ? '' : /^Nada/.test(r) ? 'up' : 'mid' })); };
+  const g = conta('gosta'), f = conta('falta'), vz = '<p class="vazio">Ninguém marcou nada.</p>';
+  return `${av}<h2 class="s">O que os assinantes acham do plano</h2>${tab('Plano', ord, P)}${filt}
+    <div class="nps-2"><div class="chart"><h3>O que mais pedem para melhorar</h3><p class="count">${l.length} assinante${l.length > 1 ? 's' : ''}${sel ? ' do ' + esc(sel) : ''}, podiam marcar mais de um</p>${f.length ? hbarras(f) : vz}</div><div class="chart"><h3>O que mais gostam no plano</h3><p class="count">Podiam marcar mais de um</p>${g.length ? hbarras(g) : vz}</div></div>
+    <div class="nps-3">${um}</div>${barb.length ? `<h2 class="s">Por barbeiro${sel ? ' · ' + esc(sel) : ''}</h2><p class="count">Barbeiro da última visita antes do envio. Com poucas respostas, um cliente só já muda muito a porcentagem.</p>${tab('Barbeiro', barb, B)}` : ''}`;
 }
 function npsCard(x, acoes){
   const f = VM_NPS.FAIXAS[VM_NPS.faixa(x.nota)], g = npsGrupoDe(x);
   return `<div class="cli nps-r ${f.cor}${acoes && x.feito ? ' pq-feito' : ''}"><div class="nps-nota ${f.cor}">${x.nota}</div><div class="cli-main" style="cursor:default"><h3>${esc(x.nome || 'Sem nome')}</h3>
-    <div class="meta"><span>respondeu ${esc(fmtData(npsDia(x.criado_em)))}</span><span>${esc(NPS_GRUPO[g] || 'Avulso')}</span>${x.barbeiro ? `<span>com ${esc(x.barbeiro)}</span>` : ''}${x.telefone ? `<span class="tel">${esc(fmtTel(tel55(x.telefone)))}</span>` : ''}</div>
-    ${(x.motivos || []).length ? `<p class="pq-o">${esc(x.motivos.join(', '))}</p>` : ''}${x.comentario ? `<p class="nps-com">“${esc(x.comentario)}”</p>` : ''}</div>
+    <div class="meta"><span>respondeu ${esc(fmtData(npsDia(x.criado_em)))}</span><span>${esc(NPS_GRUPO[g] || 'Avulso')}${x.clube ? ' · ' + esc(npsFam(x)) : ''}</span>${npsAlerta(x).map(t => `<span class="nps-sair">${t}</span>`).join('')}${x.barbeiro ? `<span>com ${esc(x.barbeiro)}</span>` : ''}${x.telefone ? `<span class="tel">${esc(fmtTel(tel55(x.telefone)))}</span>` : ''}</div>
+    ${(x.motivos || []).length ? `<p class="pq-o">${esc(x.motivos.join(', '))}</p>` : ''}${x.clube ? `<p class="pq-o">Plano: <b>${esc(x.clube.acha)}</b> · Dificuldade para agendar: <b>${esc(x.clube.agenda)}</b> · Barbeiro atinge: <b>${esc(x.clube.barbeiro)}</b>${x.clube.problema === 'Sim' ? `<br>Problema: <b>${esc(x.clube.qual || 'não contou qual')}</b>` : ''}${(x.clube.falta || []).length ? `<br>Falta: <b>${esc(x.clube.falta.join(', '))}</b>` : ''}${(x.clube.gosta || []).length ? `<br>Gosta: ${esc(x.clube.gosta.join(', '))}` : ''}</p>` : ''}${x.comentario ? `<p class="nps-com">“${esc(x.comentario)}”</p>` : ''}</div>
     ${acoes ? `<div class="cli-acts">${x.telefone ? `<a class="btn wa" href="${esc(waTxt({ telefone: tel55(x.telefone) }, npsFalarMsg(x)))}" target="_blank" rel="noopener" ${lg('Pesquisa NPS', 'Retorno', x.nome, tel55(x.telefone))}>WhatsApp</a><a class="btn g" href="tel:+${esc(tel55(x.telefone))}">Ligar</a>` : ''}<button type="button" class="btn g" data-npsfeito="${esc(x.id)}">${x.feito ? 'Desfazer' : 'Já falei'}</button></div>` : ''}</div>`;
 }
 function npsViewFalar(){
-  const det = npsResp.filter(x => VM_NPS.faixa(x.nota) === 'detrator'), ab = det.filter(x => !x.feito), fe = det.filter(x => x.feito), l = npsVer === 'falar' ? ab : fe;
-  return `<p class="lead">Quem deu nota de 0 a 6. Fale logo, de preferência no mesmo dia, e toque em <b>Já falei</b>.</p>
+  const det = npsResp.filter(npsFalar), ab = npsBaixas(), fe = det.filter(x => x.feito), l = npsVer === 'falar' ? ab : fe;
+  return `<p class="lead">Quem deu nota de 0 a 6 e assinante com problema no plano, dificuldade para agendar ou que não está satisfeito com o barbeiro. Fale logo, de preferência no mesmo dia, e toque em <b>Já falei</b>.</p>
     <div class="filt"><button type="button" data-npsver="falar" aria-pressed="${npsVer === 'falar'}">Falta falar (${ab.length})</button><button type="button" data-npsver="feitos" aria-pressed="${npsVer === 'feitos'}">Já falei (${fe.length})</button></div>
-    <div class="list">${l.slice(0, 300).map(x => npsCard(x, true)).join('') || `<div class="empty">${npsVer === 'falar' ? 'Nenhuma nota baixa esperando retorno.' : 'Ninguém aqui ainda.'}</div>`}</div>`;
+    <div class="list">${l.slice(0, 300).map(x => npsCard(x, true)).join('') || `<div class="empty">${npsVer === 'falar' ? 'Ninguém esperando retorno.' : 'Ninguém aqui ainda.'}</div>`}</div>`;
 }
 function npsViewEnviar(){
   const { l, F, ate } = npsFila(), h = hoje(), meus = npsConv.filter(c => c.canal !== 'geral'), hj = meus.filter(c => npsDia(c.criado_em) === h).length, falta = Math.max(0, NPS_DIA - hj);
   const enviadas = meus.filter(c => npsDia(c.criado_em) >= addDias(h, -90)), cont = g => l.filter(x => x.grupo === g).length, velho = ate ? diasEntre(ate, h) : 999;
   const mostra = npsTodos ? l.slice(0, 300) : l.slice(0, falta), link = npsLink('');
-  const botao = (p, tk, t) => `<a class="btn wa" href="${esc(waTxt({ telefone: p.tel }, npsMsg(p.nome, tk)))}" target="_blank" rel="noopener" data-npsenv="${esc(tk)}" ${lg('Pesquisa NPS', 'Convite', p.nome, p.tel)}>${t}</a>`;
+  const botao = (p, tk, t) => `<a class="btn wa" href="${esc(waTxt({ telefone: p.tel }, npsMsg(p.nome, tk, p.grupo)))}" target="_blank" rel="noopener" data-npsenv="${esc(tk)}" ${lg('Pesquisa NPS', 'Convite', p.nome, p.tel)}>${t}</a>`;
   const sub = `<div class="filt"><button type="button" data-npsenvaba="fila" aria-pressed="${npsEnvAba === 'fila'}">Para enviar (${l.length})</button><button type="button" data-npsenvaba="enviadas" aria-pressed="${npsEnvAba === 'enviadas'}">Enviadas (${enviadas.length})</button></div>`;
   const topo = `${h < NPS_COMECO ? `<p class="nps-av">Os envios começam em <b>${esc(fmtData(NPS_COMECO))}</b>, na volta do recesso.</p>` : ''}
     <p class="lead">Toque em <b>Enviar</b> em cada pessoa: o WhatsApp abre com a mensagem pronta e o link pessoal, e o app marca como enviada.</p>
     <p class="nps-av${velho > 3 ? ' velho' : ''}">Visitas no app até <b>${ate ? esc(fmtData(ate)) : 'nenhuma data'}</b>. ${velho > 3 ? 'Para mandar perto do dia do corte, importe as planilhas <b>Agendamentos (Rel. 03)</b> e <b>Clientes</b>.' : 'Quem veio por último em cada grupo aparece primeiro.'}</p>
     <div class="flow nps-flow4"><div><strong class="${falta ? 't-mid' : 't-up'}">${hj} de ${NPS_DIA}</strong><span>enviadas hoje</span></div><div><strong>${cont('assinante')}</strong><span>1º assinantes</span></div><div><strong>${cont('frequente')}</strong><span>2º avulsos que vêm sempre</span></div><div><strong>${cont('eventual')}</strong><span>3º vieram 1 ou 2 vezes</span></div></div>`;
   const lista = npsEnvAba === 'enviadas'
-    ? enviadas.slice(0, 300).map(c => `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(c.nome)}</h3><div class="meta"><span>enviada ${esc(fmtData(npsDia(c.criado_em)))}</span><span class="tel">${esc(fmtTel(c.telefone))}</span></div></div><div class="cli-acts">${c.respondido_em ? '<span class="chip s-ok">Respondeu</span>' : `<span class="chip s-and">Sem resposta</span>${botao({ nome: c.nome, tel: c.telefone }, c.token, 'Enviar de novo')}`}</div></div>`).join('') || '<div class="empty">Nada enviado nos últimos 90 dias.</div>'
+    ? enviadas.slice(0, 300).map(c => `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(c.nome)}</h3><div class="meta"><span>enviada ${esc(fmtData(npsDia(c.criado_em)))}</span><span class="tel">${esc(fmtTel(c.telefone))}</span></div></div><div class="cli-acts">${c.respondido_em ? '<span class="chip s-ok">Respondeu</span>' : `<span class="chip s-and">Sem resposta</span>${botao({ nome: c.nome, tel: c.telefone, grupo: c.grupo }, c.token, 'Enviar de novo')}`}</div></div>`).join('') || '<div class="empty">Nada enviado nos últimos 90 dias.</div>'
     : mostra.map(p => { const tk = npsTok[p.id] = npsTok[p.id] || pesqNovoToken(); return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(p.nome)}</h3><div class="meta"><span class="nps-g ${p.grupo}">${esc(NPS_GRUPO[p.grupo])}</span><span>veio ${esc(fmtData(p.ult))}${p.barb ? ' com ' + esc(p.barb) : ''}</span><span class="tel">${esc(fmtTel(p.tel))}</span></div></div><div class="cli-acts">${botao(p, tk, 'Enviar')}</div></div>`; }).join('')
       || `<div class="empty">${l.length ? 'Meta de hoje feita. 👏 Amanhã tem mais.' : 'Ninguém para enviar agora. A lista vem das planilhas importadas.'}</div>`;
   return topo + sub + `<div class="list">${lista}</div>
     ${npsEnvAba === 'fila' && l.length > falta ? `<button type="button" class="btn g" id="npsTodos" style="margin:10px 0 0">${npsTodos ? 'Mostrar só os de hoje' : `Ver a fila inteira (${l.length})`}</button>` : ''}
-    <p class="count" style="margin:14px 0">Fora da lista: ${F.recentes} que receberam ou responderam nos últimos 90 dias, ${F.novos} clientes novos (têm a pesquisa deles), ${F.semTel} sem telefone, quem veio hoje (entra amanhã) e quem não vem há mais de 60 dias.</p>
-    <div class="chart ds-box"><h3>Mensagem</h3>${admin() ? `<label>Texto <small style="color:#737373">({nome} e {link} o app troca sozinho; deixe o {link} no fim)</small><textarea id="npsTxt" rows="8" maxlength="1000">${esc(npsModelo())}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-npssalva="1">Salvar este texto</button>${npsModelo() !== NPS_TXT0 ? '<button type="button" class="btn g" data-npssalva="0">Voltar ao texto padrão</button>' : ''}</div>` : ''}<div style="margin-top:12px">${npsPreviaMsg()}</div></div>
+    <p class="count" style="margin:14px 0">Fora da lista: ${F.recentes} que receberam ou responderam nos últimos 90 dias, ${F.novos} clientes novos (têm a pesquisa deles), ${F.jovens} assinantes com menos de 60 dias de plano, ${F.semTel} sem telefone, quem veio hoje (entra amanhã) e quem não vem há mais de 60 dias.</p>
+    ${npsClubOk ? `<div class="chart ds-box"><h3>Mensagem para assinantes</h3>${admin() ? `<label>Texto <small style="color:#737373">({nome} e {link} o app troca sozinho; deixe o {link} no fim)</small><textarea id="npsTxtC" rows="7" maxlength="1000">${esc(npsModeloC())}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-npssalvac="1">Salvar este texto</button>${npsModeloC() !== NPS_TXTC0 ? '<button type="button" class="btn g" data-npssalvac="0">Voltar ao texto padrão</button>' : ''}</div>` : `<p>${esc(npsMsg('João', 'exemplo', 'assinante')).replace(/\n/g, '<br>')}</p>`}<p class="count" style="margin:10px 0 0">O link pessoal do assinante abre as perguntas sobre o plano. Link geral dos assinantes, que pede nome e WhatsApp: <code>${esc(npsLinkClub())}</code> <button type="button" class="btn g" data-fmcopiar="npsclub">Copiar link</button> <a class="btn g" href="${esc((window.VM_DEMO ? location.origin + '/nps/assinante.html' : NPS_URL + '/assinante') + '?previa=1&nome=Carlos')}" target="_blank" rel="noopener">Ver como o assinante vê</a></p></div>` : admin() ? npsClubeAviso() : ''}
+    <div class="chart ds-box"><h3>Mensagem${npsClubOk ? ' para avulsos' : ''}</h3>${admin() ? `<label>Texto <small style="color:#737373">({nome} e {link} o app troca sozinho; deixe o {link} no fim)</small><textarea id="npsTxt" rows="8" maxlength="1000">${esc(npsModelo())}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-npssalva="1">Salvar este texto</button>${npsModelo() !== NPS_TXT0 ? '<button type="button" class="btn g" data-npssalva="0">Voltar ao texto padrão</button>' : ''}</div>` : ''}<div style="margin-top:12px">${npsPreviaMsg()}</div></div>
     <div class="pq-link"><div><b>Link geral</b><code>${esc(link)}</code><small>Para quem não recebeu o link pessoal. Pede nome e WhatsApp antes de enviar.</small></div><div class="pq-bts"><button type="button" class="btn t" data-fmcopiar="nps">Copiar link</button><a class="btn g" href="${esc((window.VM_DEMO ? location.origin + '/nps/index.html' : NPS_URL) + '?previa=1&nome=Carlos')}" target="_blank" rel="noopener">Ver como o cliente vê</a></div></div>`;
 }
-document.addEventListener('input', e => { if(e.target.id === 'npsTxt') npsTxt = e.target.value; });
+document.addEventListener('input', e => { if(e.target.id === 'npsTxt') npsTxt = e.target.value; if(e.target.id === 'npsTxtC') npsTxtC = e.target.value; });
 document.addEventListener('change', e => { if(e.target.id === 'npsTxt') render(); });
 document.addEventListener('click', async e => {
   const env = e.target.closest('a[data-npsenv]');
@@ -2203,12 +2852,17 @@ document.addEventListener('click', async e => {
   if(D.sitenps){ tab = 'nps'; npsAba = D.sitenps; try{ history.replaceState(null, '', '#nps'); }catch(x){} render(); scrollTo(0, 0); return; }
   if(D.npsir){ npsAba = 'enviar'; if(tab === 'nps') render(); return; }
   if(D.npsaba){ npsAba = D.npsaba; render(); return; }
+  if(D.npsquem){ npsQuem = D.npsquem; render(); return; }
+  if(D.npsplano !== undefined){ npsPlano = D.npsplano; render(); return; }
   if(D.npsper){ npsPer = D.npsper; render(); return; }
   if(D.npsver){ npsVer = D.npsver; render(); return; }
   if(D.npsenvaba){ npsEnvAba = D.npsenvaba; render(); return; }
   if(b.id === 'npsTodos'){ npsTodos = !npsTodos; render(); return; }
   if(D.npsfeito){ const x = npsResp.find(y => y.id === D.npsfeito); if(!x) return; b.disabled = true; const up = { feito: !x.feito, feito_em: x.feito ? null : new Date().toISOString() };
     const r = await sb.from('nps_respostas').update(up).eq('id', x.id).select(); if(r.error){ toast('Não salvou: ' + r.error.message); b.disabled = false; return; } Object.assign(x, up); toast(up.feito ? 'Marcado: já falei' : 'Voltou para Falta falar'); render(); return; }
+  if(D.npssalvac && admin()){ let o = {}; try{ o = JSON.parse(cfg.msg_disparo || '{}'); }catch(x){} const v = $('#npsTxtC').value.trim().slice(0, 1000);
+    if(D.npssalvac === '0' || !v || v === NPS_TXTC0) delete o.npsclub; else o.npsclub = v; const val = JSON.stringify(o);
+    const r = await sb.from('config').upsert({ chave: 'msg_disparo', valor: val }, { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_disparo = val; npsTxtC = null; toast('Texto salvo para todos.'); render(); return; }
   if(D.npssalva && admin()){ let o = {}; try{ o = JSON.parse(cfg.msg_disparo || '{}'); }catch(x){} const v = $('#npsTxt').value.trim().slice(0, 1000);
     if(D.npssalva === '0' || !v || v === NPS_TXT0) delete o.nps; else o.nps = v; const val = JSON.stringify(o);
     const r = await sb.from('config').upsert({ chave: 'msg_disparo', valor: val }, { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_disparo = val; npsTxt = null; toast('Texto salvo para todos.'); render(); }
@@ -2220,7 +2874,7 @@ function formLista(){
   const l = [];
   if(pode('pesquisa') && gestao()) l.push({ k: 'pesquisa', nome: 'Pesquisa do cliente novo', para: 'Clientes que vieram pela 1ª vez', d: 'Nota do corte, se pretende voltar, frequência, extras e como conheceu a VM. Cada resposta já diz o que fazer (atenção do dono, oferecer plano, chamar de novo).',
     link: pesqLink(''), quem: 'Dono, admin e recepção', ok: pesqOk, carr: pesqCarr, total: pesqResp.length, pend: pesqResp.filter(x => !x.feito).length, pendNome: 'a fazer', ult: pesqResp[0] && pesqResp[0].criado_em, nPerg: pesqPergDe('pesq').filter(q => q.ativa !== false).length, sql: 'schema-pesquisa-clientes-novos.sql' });
-  if(pode('nps')) l.push({ k: 'nps', nome: 'Pesquisa NPS', para: 'Assinantes e avulsos que já são clientes', d: 'De 0 a 10, quanto indicaria a VM, com o motivo da nota. Mostra o NPS da barbearia e quem deu nota baixa, para o dono falar.',
+  if(pode('nps')) l.push({ k: 'nps', nome: 'Pesquisa NPS', para: 'Assinantes e avulsos que já são clientes', d: 'De 0 a 10, quanto indicaria a VM, com o motivo da nota. O assinante responde sobre o plano. Mostra o NPS da barbearia e quem precisa de um retorno do dono.',
     link: npsLink(''), quem: 'Notas: dono e admin · Envio: recepção', ok: npsOk, carr: npsCarr, total: npsConv.filter(c => c.respondido_em).length, pend: admin() ? npsBaixas().length : 0, pendNome: 'para falar', ult: npsConv.map(c => c.respondido_em || '').sort().pop(), nPerg: 2, semPerg: true, sql: 'schema-nps.sql' });
   if(admin()) l.push({ k: 'entrevista', nome: 'Pré Entrevista VM Barbearia', para: 'Barbeiros que querem a vaga', d: 'Ficha do candidato: experiência, especialidades, clientes por dia, clientela própria, dias e horários, quando pode começar e Instagram com os cortes.',
     link: entLink(), quem: 'Só dono e admin', ok: entOk, carr: entCarr, total: entL.length, pend: entL.filter(x => (x.status || 'novo') === 'novo').length, pendNome: entL.filter(x => (x.status || 'novo') === 'novo').length === 1 ? 'nova' : 'novas', ult: entL[0] && entL[0].criado_em, nPerg: pesqPergDe('ent').filter(q => q.ativa !== false).length + 3, sql: 'schema-entrevista-barbeiros.sql' });
@@ -2240,7 +2894,7 @@ function viewFormularios(){
 }
 document.addEventListener('click', async e => {
   const c = e.target.closest('[data-fmcopiar]');
-  if(c){ e.stopPropagation(); const t = c.dataset.fmcopiar === 'entrevista' ? entLink() : c.dataset.fmcopiar === 'nps' ? npsLink('') : pesqLink(''); try{ await navigator.clipboard.writeText(t); toast('Link copiado! É só colar no WhatsApp.'); }catch(x){ toast(t); } return; }
+  if(c){ e.stopPropagation(); const t = c.dataset.fmcopiar === 'entrevista' ? entLink() : c.dataset.fmcopiar === 'npsclub' ? npsLinkClub() : c.dataset.fmcopiar === 'nps' ? npsLink('') : pesqLink(''); try{ await navigator.clipboard.writeText(t); toast('Link copiado! É só colar no WhatsApp.'); }catch(x){ toast(t); } return; }
   const a = e.target.closest('[data-fmabrir]'); if(!a) return;
   const b = e.target.closest('button'); const perg = b && b.dataset.fmperg;
   if(a.dataset.fmabrir === 'entrevista') entAba = perg ? 'perguntas' : 'fichas'; else if(a.dataset.fmabrir === 'nps') npsAba = 'resultado'; else pesqAba = perg ? 'perguntas' : 'respostas';
@@ -2252,7 +2906,7 @@ document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.mat
 const PAPEIS = { dono:'Dono', admin:'Admin', recepcao:'Recepção', equipe:'Barbeiro' };
 const SECOES = [['painel','Dashboard'],['gestaodono','Gestão do dono'],['metas','Metas do mês'], ...ORDER.map(k => [k, SEC[k].nome]),
   ['espera','Aguardando horário'],['clientes','Clientes'],['novos','Clientes novos'],['pesquisa','Pesquisa do cliente novo'],['disparos','Mensagens'],['ausentes','Clientes ausentes'],['possiveis','Possíveis assinantes'],['caixa','Lançar entradas e saídas'],['servicos','Serviços e preços'],['agenda','Agenda'],['rotina','Rotina da recepção'],['comprar','Comprar e consertar'],
-  ['vmclub','Assinantes VM Club'],['indicacoes','Indicações VM Club'],['cashbarber','Cash Barber'],['bold','Robô Bold'],['financeiro','Financeiro'],['importar','Importar planilhas']];
+  ['vmclub','Gestão de assinantes'],['indicacoes','Indicações VM Club'],['cashbarber','Cash Barber'],['bold','Robô Bold'],['financeiro','Financeiro'],['importar','Importar planilhas']];
 const PADRAO_ACESSO = {
   recepcao: ['painel','metas',...ORDER,'espera','clientes','novos','pesquisa','disparos','ausentes','possiveis','caixa','servicos','agenda','rotina','comprar','vmclub','indicacoes','cashbarber','importar'],
   equipe: ['painel',...ORDER,'espera','clientes','comprar']
@@ -2260,10 +2914,11 @@ const PADRAO_ACESSO = {
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
 function pode(k){
   if(!eu) return false; if(admin()) return true;
-  if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
+  if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista' || k === 'emails' || k === 'whats') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
   if(k === 'nps') return pode('pesquisa') && gestao();
   if(k === 'boasvindas') return pode('novos') && gestao();
   if(k === 'todoslinks') return gestao();
+  if(k === 'feedback') return pode('rotina') && gestao();
   if(k === 'meudesempenho') return !!meuBarb();
   return acessosDe(eu).includes(k);
 }
@@ -2535,7 +3190,7 @@ async function carregarMetas(){
 const metaDe = (m, alvo = 'geral') => metas.find(x => x.mes === m && x.alvo === alvo)?.dados || null;
 function realMeta(k, m){
   const doMes = t => (t || '').slice(0, 7) === m;
-  if(k === 'assinantes') return hist.filter(h => doMes(h.dia)).reduce((s, h) => s + h.entraram, 0);
+  if(k === 'assinantes') return clubMes(m).entraram;
   if(k === 'clientes') return novosDoMes(m).length;
   if(k === 'indicacoes') return indic.filter(i => i.status === 'Fechou plano' && doMes(i.fechou_em || i.dia)).length;
   if(k === 'recuperados') return canc.filter(c => doMes(c.voltou_em)).length;
@@ -2597,8 +3252,8 @@ async function salvarMetas(btn){
 /* ================= GESTÃO DO DONO ================= */
 function viewDono(){
   const m = anoMes(), ma = addMes(m, -1), doMes = (t, x) => (t || '').slice(0, 7) === x;
-  const hm = x => hist.filter(h => doMes(h.dia, x)), soma = (l, k) => l.reduce((s, h) => s + h[k], 0);
-  const entr = soma(hm(m), 'entraram'), entrA = soma(hm(ma), 'entraram'), sai = soma(hm(m), 'sairam'), saiA = soma(hm(ma), 'sairam');
+  const hm = x => hist.filter(h => doMes(h.dia, x)), mv = clubMes(m), mvA = hm(ma).length ? clubMes(ma) : { entraram: null, sairam: null };
+  const entr = mv.entraram, entrA = mvA.entraram, sai = mv.sairam, saiA = mvA.sairam;
   const nov = novosDoMes(m).length, novA = novosDoMes(ma).length, conv = novosDoMes(m).filter(assinDeNovo).length;
   const fec = realMeta('indicacoes', m), fecA = realMeta('indicacoes', ma), rec = realMeta('recuperados', m), recA = realMeta('recuperados', ma);
   const atr = assin.filter(a => /atras/i.test(a.status)).length, cancA = canc.filter(c => c.status === 'A contatar').length;
@@ -2613,7 +3268,7 @@ function viewDono(){
   if(nota !== null) partes.push(['Feedback do dia', (nota - 1) / 4, 20]);
   if(assin.length) partes.push(['Inadimplência', Math.max(0, 1 - atr / assin.length * 5), 20]);
   if(rm && rm.n) partes.push(['Metas no ritmo', rm.ok / rm.n, 20]);
-  if(entr || sai) partes.push(['Entradas x saídas do VM Club', entr + sai ? entr / (entr + sai) : 0.5, 15]);
+  if(entr || sai) partes.push(['Novos x cancelamentos do VM Club', entr + sai ? entr / (entr + sai) : 0.5, 15]);
   const pesoT = partes.reduce((s, p) => s + p[2], 0), score = pesoT ? Math.round(partes.reduce((s, p) => s + p[1] * p[2], 0) / pesoT * 100) : null;
   const cor = score === null ? '' : score >= 75 ? 'up' : score >= 55 ? 'mid' : 'down';
   const comp = (v, a, inv, dec) => { if(v === null || a === null || v === undefined || a === undefined) return ''; const d = Math.round((v - a) * (dec ? 10 : 1)) / (dec ? 10 : 1); if(!d) return 'igual ao mês passado'; const bom = (d > 0) !== !!inv; return `<span class="${bom ? 't-up' : 't-down'}">${d > 0 ? '+' : ''}${String(d).replace('.', ',')} vs mês passado</span>`; };
@@ -2622,12 +3277,12 @@ function viewDono(){
   const dicas = [];
   if(atr) dicas.push(['down', `${atr} assinante${atr > 1 ? 's' : ''} inadimplente${atr > 1 ? 's' : ''}. Cobre hoje pelo WhatsApp antes que vire cancelamento.`, 'vmclub']);
   if(cancA) dicas.push(['mid', `${cancA} cancelado${cancA > 1 ? 's' : ''} ainda sem contato. Uma mensagem de reconquista recupera parte deles.`, 'vmclub']);
-  if(sai > entr) dicas.push(['down', `Saíram mais assinantes (${sai}) do que entraram (${entr}) este mês. Reforce a oferta do VM Club para os clientes novos.`, 'novos']);
+  if(sai > entr) dicas.push(['down', `Mais assinantes cancelaram (${sai}) do que entraram (${entr}) este mês. Reforce a oferta do VM Club para os clientes novos.`, 'novos']);
   if(nov >= 5 && conv / nov < 0.1) dicas.push(['mid', `Só ${conv} de ${nov} clientes novos viraram assinante. Combine com os barbeiros de oferecer o plano no fim do corte.`, 'novos']);
   if(tar !== null && tar < 0.8) dicas.push(['mid', `A recepção fez ${Math.round(tar * 100)}% das tarefas nos últimos 7 dias. Vale conversar na reunião de quinta.`, 'rotina']);
-  if(nota !== null && nota < 3.5) dicas.push(['down', `A nota média do feedback está em ${nota.toFixed(1).replace('.', ',')}. Leia o que deu errado nos últimos dias.`, 'rotina']);
-  const caixa = feedbacks.filter(f => f.dia >= addDias(hoje(), -29) && /n[aã]o/i.test(f.caixa)).length; if(caixa) dicas.push(['down', `O caixa não bateu em ${caixa} dia${caixa > 1 ? 's' : ''} no último mês.`, 'rotina']);
-  const precisa = feedbacks.filter(f => f.dia >= addDias(hoje(), -6) && (f.precisa_dono || '').trim()); if(precisa.length) dicas.push(['mid', `A recepção pediu sua ajuda em ${precisa.length} dia${precisa.length > 1 ? 's' : ''} desta semana.`, 'rotina']);
+  if(nota !== null && nota < 3.5) dicas.push(['down', `A nota média do feedback está em ${nota.toFixed(1).replace('.', ',')}. Leia o que deu errado nos últimos dias.`, 'feedback']);
+  const caixa = feedbacks.filter(f => f.dia >= addDias(hoje(), -29) && /n[aã]o/i.test(f.caixa)).length; if(caixa) dicas.push(['down', `O caixa não bateu em ${caixa} dia${caixa > 1 ? 's' : ''} no último mês.`, 'feedback']);
+  const precisa = feedbacks.filter(f => f.dia >= addDias(hoje(), -6) && (f.precisa_dono || '').trim()); if(precisa.length) dicas.push(['mid', `A recepção pediu sua ajuda em ${precisa.length} dia${precisa.length > 1 ? 's' : ''} desta semana.`, 'feedback']);
   if(metasOk && metaDe(m)) for(const x of METAS){ const d = metaDe(m); if(d[x.k] === undefined) continue; const a = avalia(x, Number(d[x.k]), realMeta(x.k, m), m); if(a.c === 'down') dicas.push(['down', `Meta "${x.nome}": ${a.txt}.`, 'metas']); }
   else if(metasOk && admin()) dicas.push(['mid', 'Defina as metas do mês para acompanhar o ritmo da equipe.', 'metas']);
   const sum = clientes.filter(sumido).length; if(sum) dicas.push(['mid', `${sum.toLocaleString('pt-BR')} clientes sumidos há mais de 60 dias. Uma campanha de volta pode encher a agenda dos dias fracos.`, 'clientes']);
@@ -2673,12 +3328,12 @@ function viewDono(){
 }
 
 /* ================= ADMINISTRAÇÃO ================= */
-const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes','barbeiros','bold_comandos'];
+const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes','barbeiros','bold_comandos','assin_eventos','email_campanhas','email_saidas','email_extras','zap_campanhas','zap_envios','zap_saidas'];
 const SQLS = [
   ['schema-supabase.sql','Base do app (equipe e 6 seções)','perfis'], ['schema-clientes.sql','Clientes e lista de espera','clientes'], ['schema-vmclub.sql','Assinantes VM Club','assinaturas'],
   ['schema-cancelados.sql','Cancelados do VM Club','cancelados'], ['schema-rotina.sql','Rotina da recepção e feedback','feedbacks'], ['schema-comprar-consertar.sql','Comprar e consertar','compras'],
   ['schema-indicacoes-painel.sql','Indicações e gráficos','indicacoes'], ['schema-relatorios.sql','Relatórios em PDF e histórico de mensagens','relatorios'],
-  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros'], ['schema-bold.sql','Diário do robô Bold','bold_execucoes'], ['schema-bold-atualizar.sql','Botão Atualizar planilhas agora','bold_comandos'], ['schema-nps.sql','Pesquisa NPS dos clientes','nps_convites']
+  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros'], ['schema-bold.sql','Diário do robô Bold','bold_execucoes'], ['schema-bold-atualizar.sql','Botão Atualizar planilhas agora','bold_comandos'], ['schema-nps.sql','Pesquisa NPS dos clientes','nps_convites'], ['schema-gestao-assinantes.sql','Gestão de assinantes (fila e histórico)','assin_eventos'], ['schema-emails.sql','E-mails aos clientes','email_campanhas']
 ];
 let adm = null, admCarregando = false, restaura = null;
 async function carregarAdmin(){
@@ -2904,10 +3559,10 @@ async function carregarCB(){
   const desde = addDias(hoje(), -120); let out = [];
   for(let i = 0; ; i += 1000){
     const r = await sb.from('cb_registros').select('tipo,chave,dia,dados,importado_em').neq('tipo', 'hist_v2').or(`dia.gte.${desde},dia.is.null,tipo.in.(ausentes,precancel,aniversariantes,frequencia,recompras)`).order('chave').range(i, i + 999);
-    if(r.error){ cbOk = !/does not exist|relation|schema cache/i.test(r.error.message); if(!cbOk) cb = []; return; }
+    if(r.error){ cbOk = !/does not exist|relation|schema cache/i.test(r.error.message); if(!cbOk) cb = []; cbEmMem = true; return; }
     out = out.concat(r.data); if(r.data.length < 1000) break;
   }
-  cbOk = true; cb = out; cbEm = Date.now();
+  cbOk = true; cb = out; cbEm = Date.now(); cbEmMem = true;
 }
 const cbDe = t => cb.filter(x => x.tipo === t);
 const telPorNome = nome => { const k = normCab(nome); return (assin.find(a => normCab(a.nome) === k) || clientes.find(c => normCab(c.nome) === k) || {}).telefone || ''; };
@@ -3022,12 +3677,13 @@ function viewBold(){
 /* ================= VM CLUB: ASSINANTES QUE MAIS USAM (ranking + upgrade) ================= */
 // Regras de upgrade (fácil de mudar): plano atual, mínimo de usos no mês, plano sugerido
 const UPGRADE = [
-  { de: /\(antigo\)|\bvip\b/i, min: 5, para: 'Prime ou Black', porque: 'plano antigo e usa muito (prioridade 1)' },
+  { de: /\bone\b/i, min: 5, para: 'Prime ou Black', porque: 'plano antigo e usa muito (prioridade 1)' },
+  { de: /^(?!.*\bvip\b).*\(antigo\)/i, min: 5, para: 'Black', porque: 'plano antigo e usa muito (prioridade 1)' },
   { de: /start/i, min: 4, para: 'Prime', porque: 'chegou ao limite de 4 serviços do Start' },
   { de: /prime/i, min: 5, para: 'Black', porque: 'usa muito o Prime' }
 ];
 let usoMes = '';
-const nivelPlano = p => /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outro';
+const nivelPlano = p => ehAntigo(p) ? 'do VM Club' : /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outro';
 const regraUp = (plano, n) => UPGRADE.find(r => r.de.test(plano || '') && n >= r.min);
 function usosClub(){
   // atendimentos finalizados com "Acesso ao clube = Sim", por mês e por nome
@@ -3060,7 +3716,7 @@ function listaUso(){
   const msgUp = l => `Olá, ${primeiro(l.a.nome)}! Aqui é da VM Barbearia. Vimos que você está aproveitando muito o seu plano ${nivelPlano(l.a.plano)}, que bom! Tenho uma condição especial para você passar para o ${l.up.para}, com mais vantagens. Posso te explicar?`;
   const msgZero = l => `Olá, ${primeiro(l.a.nome)}! Aqui é da VM Barbearia. Sentimos sua falta este mês! Seu plano VM Club está ativo, quer que eu já reserve um horário para você?`;
   const item = (l, i) => `<div class="cli uso"><div class="cli-main" style="cursor:default"><h3>${sub === 'ranking' ? `<span class="uso-pos">${i + 1}º</span>` : ''}<span class="fc-link" data-ficha="${esc(l.a.nome || '')}" data-fichatel="${esc(l.a.telefone || '')}">${esc(l.a.nome || 'Sem nome')}</span></h3>
-    <div class="meta"><span>${esc(l.a.plano)}</span>${l.prof ? `<span>mais com ${esc(l.prof)}</span>` : ''}${l.up ? `<span class="selo-up">Oferecer upgrade: ${esc(l.up.para)}</span>${l.seg > 1 ? `<span>${l.seg} meses seguidos</span>` : ''}` : ''}</div>
+    <div class="meta"><span>${esc(plTela(l.a.plano))}</span>${l.prof ? `<span>mais com ${esc(l.prof)}</span>` : ''}${l.up ? `<span class="selo-up">Oferecer upgrade: ${esc(l.up.para)}</span>${l.seg > 1 ? `<span>${l.seg} meses seguidos</span>` : ''}` : ''}</div>
     ${l.up ? `<small class="uso-pq">${esc(l.up.porque)}</small>` : ''}</div>
     <div class="cli-acts"><span class="uso-n"><b>${l.n}</b> uso${l.n === 1 ? '' : 's'}</span>${l.a.telefone && (l.up || !l.n) ? `<a class="btn wa" href="${esc(waTxt(l.a, l.up ? msgUp(l) : msgZero(l)))}" target="_blank" rel="noopener" ${lg('VM Club uso', l.up ? 'Upgrade' : 'Não usou', l.a.nome, l.a.telefone)}>WhatsApp</a>` : ''}</div></div>`;
   return `<p class="count">Atendimentos finalizados com acesso ao clube (Relatório 03 do Cash Barber), comparados com a lista de contratos. Quem usa muito é sinal para oferecer um plano maior.</p>
@@ -3117,7 +3773,7 @@ function dispLista(k){
   }
   if(k === 'bvclub'){
     for(const v of cbDe('vendas').filter(v => noR(v.dia)).sort((a, b) => b.dia.localeCompare(a.dia))){ const f = familia(v.dados.plano);
-      add({ nome: v.dados.nome, tel: v.dados.tel, info: 'fechou ' + fmtData(v.dia) + ' · ' + (v.dados.plano || ''), plano: f !== 'Outros' && f !== 'Planos antigos' ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano, inclui: PLANO_INCLUI[f], planoOrig: v.dados.plano || '' }); }
+      add({ nome: v.dados.nome, tel: v.dados.tel, info: 'fechou ' + fmtData(v.dia) + ' · ' + (v.dados.plano || ''), plano: BV_PLANOS.includes(f) && !ehAntigo(v.dados.plano) ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano, inclui: ehAntigo(v.dados.plano) ? '' : PLANO_INCLUI[f], planoOrig: v.dados.plano || '' }); }
     return L;
   }
   if(k === 'upgrade' || k === 'naousou'){
@@ -3126,8 +3782,8 @@ function dispLista(k){
     const doP = {}; for(const x of cbDe('agendamentos')){ if(!x.dia || x.dia < ini || x.dia > fim || !/finaliz/i.test(x.dados.status || '') || !/^s/i.test(x.dados.clube || '')) continue; const kk = normCab(nomeAg(x.dados.cliente)); if(kk) doP[kk] = (doP[kk] || 0) + 1; }
     const esc30 = Math.max(1, Math.round((diasEntre(ini, fim > h ? h : fim) + 1) / 30));
     for(const a of assin){ const n = doP[normCab(a.nome)] || 0;
-      if(k === 'upgrade'){ const r = UPGRADE.find(u => u.de.test(a.plano || '') && n >= u.min * esc30); if(r) add({ nome: a.nome, tel: a.telefone, info: `${a.plano} · usou ${n} vezes ${rot}`, plano: nivelPlano(a.plano), novo: r.para, ord: -n }); }
-      else if(!n && !/atras/i.test(a.status)) add({ nome: a.nome, tel: a.telefone, info: `${a.plano} · não veio ${rot}` }); }
+      if(k === 'upgrade'){ const r = UPGRADE.find(u => u.de.test(a.plano || '') && n >= u.min * esc30); if(r) add({ nome: a.nome, tel: a.telefone, info: `${plTela(a.plano)} · usou ${n} vezes ${rot}`, plano: nivelPlano(a.plano), novo: r.para, ord: -n }); }
+      else if(!n && !/atras/i.test(a.status)) add({ nome: a.nome, tel: a.telefone, info: `${plTela(a.plano)} · não veio ${rot}` }); }
     return L.sort((a, b) => (a.ord || 0) - (b.ord || 0));
   }
   if(k === 'inadimplentes'){
@@ -3285,6 +3941,436 @@ document.addEventListener('click', e => {
     const c = DISP.find(x => x.k === dispCat), v = ($('#dsTxt') ? $('#dsTxt').value : c.txt).trim().slice(0, 1000); if(b.dataset.dpadrao || v === c.txt) delete o[dispCat]; else o[dispCat] = v;
     const val = JSON.stringify(o); sb.from('config').upsert({ chave: 'msg_disparo', valor: val }, { onConflict: 'chave' }).then(r => { if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_disparo = val; delete dispTxt[dispCat]; toast(b.dataset.dpadrao ? 'Voltou ao texto padrão.' : 'Texto salvo para todos.'); render(); }); }
 });
+/* ================= E-MAILS AOS CLIENTES (pedido 29/12): escolher quem recebe, escrever, testar e enviar ================= */
+// Quem recebe = base de clientes + assinantes + ex-assinantes + planilha da Cel Cash, uma vez por pessoa.
+// O envio é no servidor (api/email.js). Limite por dia e quem saiu da lista são conferidos no banco.
+let emCarr = false, emIndo = false, emOk = true, emR = null, emSai = [], emExt = [], emLigado = null, emAba = 'escrever', emGrupo = 'todos', emBusca = '', emSel = new Set(), emMenores = false, emEnv = null, emRepete = false, emSit = '';
+let emC = { assunto: '', titulo: '', texto: '', botao: '', link: '' }, emMod = '', emMemo = null, zpMemo = null;
+// Tipos de mensagem (pedido 29/12): escolher o tipo preenche tudo. pra = quem combina com ela; {pagina} no link = página do plano de cada um.
+// O que está entre [colchetes] precisa ser completado: o app não deixa enviar enquanto houver.
+const EM_PAG = 'https://barbeariavm.com.br/bem-vindo/{pagina}', EM_CLUB = 'https://barbeariavm.com.br/p', EM_ZAP = 'https://wa.me/5516988139242';
+const emDv = p => p.uv ? diasAte(p.uv) : null, EM_AG = 'Marcar meu horário';
+const EM_MODELOS = [
+  { g: 'Boas-vindas', k: 'bvstart', n: 'Boas-vindas ao plano Start', pra: ['Novos assinantes do Start', p => p.club && !p.ant && p.plano === 'Start', 'nc'], assunto: 'Aí sim, {nome}! Bem-vindo ao VM Club', titulo: 'Agora você faz parte do VM Club', texto: 'Aí sim, {nome}!\n\nSeu plano {plano} já está valendo. Agora é manter o visual sempre alinhado, pronto para qualquer ocasião.\n\nO que o seu plano tem:\n• 4 usos por mês, de segunda a quarta\n• 8% de desconto em produtos e serviços extras\n• Descontos nas empresas parceiras\n\nPreparamos uma página com tudo sobre ele. É só abrir.', botao: 'Ver tudo do meu plano', link: EM_PAG },
+  { g: 'Boas-vindas', k: 'bvprime', n: 'Boas-vindas ao plano Prime', pra: ['Novos assinantes do Prime', p => p.club && !p.ant && p.plano === 'Prime', 'nc'], assunto: 'Aí sim, {nome}! Bem-vindo ao VM Club', titulo: 'Agora você faz parte do VM Club', texto: 'Aí sim, {nome}!\n\nSeu plano {plano} já está valendo. Agora é manter o visual sempre alinhado, pronto para qualquer ocasião.\n\nO que o seu plano tem:\n• Serviço do plano ilimitado\n• Qualquer dia, de segunda a sábado\n• 10% de desconto em produtos e serviços extras\n• Descontos nas empresas parceiras\n\nPreparamos uma página com tudo sobre ele. É só abrir.', botao: 'Ver tudo do meu plano', link: EM_PAG },
+  { g: 'Boas-vindas', k: 'bvblack', n: 'Boas-vindas ao plano Black', pra: ['Novos assinantes do Black', p => p.club && !p.ant && p.plano === 'Black', 'nc'], assunto: 'Aí sim, {nome}! Bem-vindo ao VM Club Black', titulo: 'Você agora é Black', texto: 'Aí sim, {nome}!\n\nSeu plano {plano} já está valendo. Agora é manter o visual sempre alinhado, pronto para qualquer ocasião.\n\nO que o seu plano tem:\n• Serviço do plano ilimitado, de segunda a sábado\n• Até 4 horários agendados de uma vez\n• Descontos exclusivos Black todo mês\n• 10% de desconto em produtos e serviços extras\n• Descontos nas empresas parceiras\n\nPreparamos uma página com tudo sobre ele. É só abrir.', botao: 'Ver tudo do meu plano', link: EM_PAG },
+  { g: 'Boas-vindas', k: 'novo', n: 'Cliente novo: obrigado pela visita', pra: ['Vieram pela primeira vez', p => p.pri1 && p.uv && !p.club, 'novos'], assunto: '{nome}, obrigado pela visita!', titulo: 'Foi um prazer te receber', texto: 'Olá, {nome}!\n\nMuito obrigado por escolher a VM BARBEARIA. Foi um prazer te receber.\n\nQuando quiser voltar, é só escolher o dia e o horário pelo link abaixo. Esperamos te ver de novo em breve.', botao: EM_AG },
+  { g: 'Boas-vindas', k: 'cadastro', n: 'Fez cadastro e ainda não veio', pra: ['Fizeram cadastro e não vieram', p => !p.uv && !p.club && p.cad, 'cadn'], assunto: '{nome}, que tal marcar seu primeiro horário?', titulo: 'Falta só escolher o horário', texto: 'Olá, {nome}!\n\nVimos que você fez seu cadastro com a gente, obrigado! Que tal marcar seu primeiro horário?\n\nVai ser um prazer te receber.', botao: EM_AG },
+  { g: 'VM Club', k: 'club', n: 'Convite para conhecer o VM Club', pra: ['Vieram e não são do Club', p => !p.club && !p.ex && p.uv, 'v90'], assunto: 'Já conhece o VM Club?', titulo: 'Seu visual em dia o mês inteiro', texto: 'Olá, {nome}!\n\nO VM Club é a assinatura da VM BARBEARIA: você paga um valor fixo por mês e mantém o visual em dia, com desconto em produtos e serviços extras.\n\nSem fidelidade: você cancela quando quiser, avisando antes da cobrança do mês.', botao: 'Ver os planos', link: EM_CLUB },
+  { g: 'VM Club', k: 'volta', n: 'Ex-assinante: volte para o Club', pra: ['Ex-assinantes', p => p.ex, 'ex'], assunto: '{nome}, quer voltar para o VM Club?', titulo: 'Quer voltar para o Club?', texto: 'Olá, {nome}!\n\nVocê já fez parte do VM Club e a gente gostaria de ter você de volta. Dá para escolher o plano que combina com a sua rotina de agora e trocar quando quiser.', botao: 'Ver os planos', link: EM_CLUB },
+  { g: 'VM Club', k: 'parado', n: 'Assinante que não está vindo', pra: ['Assinantes sem vir há mais de 30 dias', p => p.par], assunto: '{nome}, seu plano está esperando por você', titulo: 'Sentimos sua falta', texto: 'Olá, {nome}!\n\nSeu plano {plano} está ativo e faz um tempo que você não aparece. Vamos marcar um horário esta semana?\n\nSe estiver difícil encontrar horário, responda este e-mail ou chame no WhatsApp que a gente ajuda.', botao: EM_AG },
+  { g: 'VM Club', k: 'benef', n: 'Lembrar os benefícios do plano', pra: ['Assinantes, sem os planos antigos', p => p.club && p.pc], assunto: '{nome}, você está usando tudo do seu plano?', titulo: 'Aproveite tudo do seu plano', texto: 'Olá, {nome}!\n\nAlém do serviço do seu plano {plano}, você tem desconto em produtos, em serviços extras e nas empresas parceiras.\n\nNa página do seu plano está tudo explicado. Na hora de usar, é só dizer na recepção que você é do VM Club.', botao: 'Ver meus benefícios', link: EM_PAG },
+  { g: 'VM Club', k: 'upprime', n: 'Convite: passar do Start para o Prime', pra: ['Assinantes do Start', p => p.plano === 'Start' && !p.ant], assunto: '{nome}, que tal vir em qualquer dia da semana?', titulo: 'Mais liberdade com o Prime', texto: 'Olá, {nome}!\n\nNo plano Prime, o serviço do seu plano é ilimitado e você escolhe qualquer dia, de segunda a sábado. O desconto em produtos e serviços extras sobe para 10%.\n\nA troca é simples: fale com a gente no WhatsApp ou na recepção.', botao: 'Falar no WhatsApp', link: EM_ZAP },
+  { g: 'VM Club', k: 'upblack', n: 'Convite: passar do Prime para o Black', pra: ['Assinantes do Prime, sem os planos antigos', p => p.plano === 'Prime' && !p.ant], assunto: '{nome}, conheça o plano Black', titulo: 'Para quem gosta de acesso', texto: 'Olá, {nome}!\n\nNo plano Black você deixa até 4 horários agendados de uma vez e organiza o mês com antecedência. Também tem descontos exclusivos todo mês, em serviços e produtos.\n\nA troca é simples: fale com a gente no WhatsApp ou na recepção.', botao: 'Falar no WhatsApp', link: EM_ZAP },
+  { g: 'VM Club', k: 'aberto', n: 'Mensalidade em aberto', pra: ['Assinantes com mensalidade em aberto', p => p.atr], assunto: '{nome}, sobre a mensalidade do VM Club', titulo: 'Vamos resolver juntos?', texto: 'Olá, {nome}!\n\nA mensalidade do seu plano {plano} ainda não aparece como paga. Pode ter sido só um problema no cartão.\n\nSe precisar de ajuda para regularizar, é só chamar no WhatsApp. Se você já pagou, pode desconsiderar este e-mail. Obrigado!', botao: 'Falar no WhatsApp', link: EM_ZAP },
+  { g: 'Clientes ausentes', k: 'aus1', n: 'Está na hora de renovar (1 a 3 meses)', pra: ['Sem vir de 30 a 90 dias, fora do Club', p => !p.club && p.uv && emDv(p) >= 30 && emDv(p) <= 90], assunto: '{nome}, está na hora de renovar o visual', titulo: 'Bora renovar o visual?', texto: 'Olá, {nome}! Tudo bem?\n\nJá faz algumas semanas desde a sua última visita. Que tal deixar o próximo horário marcado?\n\nEscolha o melhor dia pelo link abaixo.', botao: EM_AG },
+  { g: 'Clientes ausentes', k: 'falta', n: 'Sentimos sua falta (3 meses a 1 ano)', pra: ['Sem vir de 3 meses a 1 ano, fora do Club', p => !p.club && p.uv && emDv(p) > 90 && emDv(p) <= 365], assunto: '{nome}, faz tempo que você não aparece', titulo: 'Sentimos sua falta', texto: 'Olá, {nome}! Tudo bem?\n\nFaz um tempo que você não vem na VM. Que tal marcar um horário esta semana e deixar o visual em dia?\n\nSe algo não ficou como você esperava, responda este e-mail. A sua opinião ajuda a gente a melhorar.', botao: EM_AG },
+  { g: 'Clientes ausentes', k: 'aus3', n: 'Faz mais de 1 ano', pra: ['Sem vir há mais de 1 ano, fora do Club', p => !p.club && p.uv && emDv(p) > 365], assunto: '{nome}, a VM continua de portas abertas para você', titulo: 'Quanto tempo!', texto: 'Olá, {nome}!\n\nFaz mais de um ano desde a sua última visita. A gente gostaria muito de te receber de novo.\n\nEstamos na Av. Adhemar Pereira de Barros, 2051, na Brasilândia. Escolha um horário pelo link e venha conferir.', botao: EM_AG },
+  { g: 'Datas', k: 'niver', n: 'Feliz aniversário (no dia)', pra: ['Fazem aniversário hoje', p => p.nasc && p.nasc.slice(5) === hoje().slice(5)], assunto: 'Feliz aniversário, {nome}!', titulo: 'Feliz aniversário!', texto: 'Olá, {nome}!\n\nA VM BARBEARIA te deseja um feliz aniversário. Que seu novo ano seja incrível.\n\nVem comemorar com o visual em dia, a casa é sua.', botao: EM_AG },
+  { g: 'Datas', k: 'nivermes', n: 'Mês do aniversário', pra: ['Aniversariantes', p => p.nasc, 'niver'], assunto: '{nome}, este mês é seu!', titulo: 'Seu mês chegou', texto: 'Olá, {nome}!\n\nEste é o mês do seu aniversário, e a VM BARBEARIA já deseja tudo de bom para você.\n\nQue tal deixar um horário marcado e comemorar com o visual em dia?', botao: EM_AG },
+  { g: 'Datas', k: 'anonovo', n: 'Feliz ano novo', pra: ['Vieram na VM', p => p.uv, 'v90'], assunto: 'Feliz ano novo, {nome}!', titulo: 'Feliz ano novo!', texto: 'Olá, {nome}!\n\nObrigado por fazer parte da história da VM BARBEARIA neste ano. Que o próximo venha com saúde, paz e muitas conquistas.\n\nContamos com você para começar o ano com o visual em dia.', botao: EM_AG },
+  { g: 'Datas', k: 'natal', n: 'Feliz Natal', pra: ['Vieram na VM', p => p.uv, 'v90'], assunto: 'Feliz Natal, {nome}!', titulo: 'Feliz Natal!', texto: 'Olá, {nome}!\n\nA equipe da VM BARBEARIA deseja um Natal de paz e alegria para você e sua família.\n\nObrigado pela confiança durante o ano.', botao: '' },
+  { g: 'Datas', k: 'pais', n: 'Dia dos Pais', pra: ['Vieram na VM', p => p.uv, 'v90'], assunto: 'Dia dos Pais na VM BARBEARIA', titulo: 'Pai e filho com o visual em dia', texto: 'Olá, {nome}!\n\nA VM nasceu do sonho de um pai, então esta data é especial para a gente.\n\nQue tal trazer seu pai ou seu filho para cortar o cabelo com você? Marque os horários pelo link.', botao: EM_AG },
+  { g: 'Relacionamento', k: 'opiniao', n: 'Pedir a opinião (pesquisa)', pra: ['Vieram na VM', p => p.uv, 'v90'], assunto: '{nome}, o que você acha da VM?', titulo: 'Sua opinião nos ajuda a evoluir', texto: 'Olá, {nome}!\n\nQueremos melhorar cada vez mais, e a sua opinião ajuda muito. A pesquisa é rápida.\n\nPode ser sincero: a gente lê todas as respostas.', botao: 'Responder a pesquisa', link: 'https://barbeariavm.com.br/nps' },
+  { g: 'Relacionamento', k: 'google', n: 'Pedir avaliação no Google', pra: ['Vieram na VM', p => p.uv, 'v90'], assunto: '{nome}, conta no Google como foi?', titulo: 'Sua avaliação ajuda muita gente', texto: 'Olá, {nome}!\n\nMuita gente escolhe a barbearia lendo as avaliações no Google. Você pode contar lá como foi a sua experiência na VM?\n\nLeva menos de um minuto. Obrigado!', botao: 'Avaliar no Google', link: 'https://share.google/UqwLh4tT4ehIcESh0' },
+  { g: 'Relacionamento', k: 'historia', n: 'Conhecer a história da VM', pra: ['Clientes novos', p => p.pri1, 'novos'], assunto: 'Um sonho de pai que se tornou realidade', titulo: 'A história da VM', texto: 'Olá, {nome}!\n\nA VM BARBEARIA começou com o sonho de um pai e a primeira maquininha que ele deu para o filho.\n\nPreparamos uma página contando essa história. Esperamos que você goste.', botao: 'Conhecer a história', link: 'https://barbeariavm.com.br/historia' },
+  { g: 'Avisos e novidades', k: 'extras', n: 'Conhecer os serviços extras', pra: ['Vieram na VM', p => p.uv, 'v90'], assunto: '{nome}, já conhece nossos serviços extras?', titulo: 'Um cuidado a mais', texto: 'Olá, {nome}!\n\nAlém do corte e da barba, a VM tem limpeza facial, hidratação de cabelo e de barba, selagem e outros cuidados.\n\nNa próxima visita, pergunte ao seu barbeiro qual combina com você. Quem é do VM Club tem desconto.', botao: EM_AG },
+  { g: 'Avisos e novidades', k: 'promo', n: 'Promoção (complete os colchetes)', pra: null, assunto: '{nome}, [nome da promoção] na VM', titulo: '[Nome da promoção]', texto: 'Olá, {nome}!\n\n[Conte aqui a promoção: o que é e para quem vale.]\n\nVale até [data].', botao: EM_AG },
+  { g: 'Avisos e novidades', k: 'feriado', n: 'Horário de feriado (complete os colchetes)', pra: null, assunto: 'Horário da VM no feriado', titulo: 'Horário de feriado', texto: 'Olá, {nome}!\n\nNo feriado de [data], a VM vai funcionar assim: [horário, ou "não vamos abrir"].\n\nPara não ficar sem horário, marque com antecedência pelo link.', botao: EM_AG },
+  { g: 'Avisos e novidades', k: 'aviso', n: 'Outro aviso (complete os colchetes)', pra: null, assunto: 'Um aviso da VM BARBEARIA', titulo: 'Aviso aos clientes', texto: 'Olá, {nome}!\n\n[Escreva aqui o aviso.]', botao: '' }
+];
+const emFalta = c => [c.assunto, c.titulo, c.texto, c.botao, c.link].map(x => /\[[^\]]*\]/.exec(x || '')).filter(Boolean).map(x => x[0])[0] || '';
+// marca a lista l; quem recebeu e-mail há menos de 7 dias fica de fora, a não ser que ele peça
+function emMarca(l){ const rec = emRec(), fila = emNaFila(); let pulou = 0; for(const p of l){ if(fila.has(p.e)) pulou++; else if(rec.has(p.e) && !emRepete) pulou++; else emSel.add(p.e); } return pulou; }
+function emTipo(B){
+  const m = EM_MODELOS.find(x => x.k === emMod), n = emPraL(B, m).length;
+  return `<h2 class="s">1. Tipo de mensagem</h2><div class="chart ds-box"><label>Escolha o tipo e o app preenche tudo<select id="emModelo"><option value="">Escolha…</option>${[...new Set(EM_MODELOS.map(x => x.g))].map(g => `<optgroup label="${esc(g)}">${EM_MODELOS.filter(x => x.g === g).map(x => `<option value="${x.k}" ${emMod === x.k ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    ${!m ? '<p class="count">Depois você pode mudar o texto como quiser.</p>' : m.pra ? `<div class="em-pra"><span><small>Combina com</small><b>${esc(m.pra[0])}${m.pra[2] && emRot(m.pra[2]) ? ' ' + emRot(m.pra[2]) : ''}</b><small>${emAvulso(n)}</small></span><button type="button" class="btn t" data-em="pra" ${n ? '' : 'disabled'}>Marcar só estes clientes</button></div>${m.pra[2] ? emPerBar(m.pra[2], B, m.pra[1]) : ''}` : '<p class="count">Complete o que está entre [colchetes] no texto e escolha os clientes abaixo.</p>'}</div>`;
+}
+const EM_DOM = { 'gmail.con': 'gmail.com', 'gmail.comm': 'gmail.com', 'gmail.comh': 'gmail.com', 'gmail.vom': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.com.br': 'gmail.com', 'gmal.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gamail.com': 'gmail.com', 'gmaio.com': 'gmail.com', 'gmial.com': 'gmail.com', 'hotmaill.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmail.ciom': 'hotmail.com', 'hotamil.com': 'hotmail.com', 'hormail.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'outlook.con': 'outlook.com', 'outlok.com': 'outlook.com', 'iclud.com': 'icloud.com', 'incloud.com': 'icloud.com', 'icloud.com.br': 'icloud.com', 'yahoo.com.vr': 'yahoo.com.br', 'iahool.com': 'yahoo.com', 'yaho.com': 'yahoo.com' };
+function emProblema(e){ // '' = pode receber
+  if(!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e) || /\.\.|^\.|\.@/.test(e)) return 'endereço incompleto';
+  const [u, d] = e.split('@'); if(EM_DOM[d]) return `escrito errado, deve ser ${u}@${EM_DOM[d]}`;
+  if(/^(sem|nao|n)[._-]?(tem|possui|tenho)?[._-]?e?-?mail\d*$|^naotem|^teste?\d*$|^(asdf|qwer|xxx)/.test(u)) return 'e-mail inventado no cadastro';
+  return '';
+}
+const emIdade = n => { if(!n) return null; const h = hoje(); return +h.slice(0, 4) - +n.slice(0, 4) - (h.slice(5) < n.slice(5) ? 1 : 0); };
+function emBase(z){ // z: base do WhatsApp, em que a chave da pessoa é o telefone
+  const meno = z ? zpMenores : emMenores, chave = [clientes, assin, canc, novos, z ? 0 : emExt, z ? zpSai : emSai, meno, cb, evs, gaPronto()], memo = z ? zpMemo : emMemo;
+  if(memo && memo.chave.every((x, i) => x === chave[i])) return memo;
+  const P = new Map(), porTel = new Map(), porNome = new Map(), ruins = [], sairam = new Set(z ? zpSai.map(x => x.tel) : emSai.map(x => x.email)), nN = s => normCab(s || '').replace(/\s+/g, ' '), t9 = t => { const d = soDig(t || '').slice(-8); return d.length === 8 ? d : ''; };
+  const novo = (e, nome, tel, o) => { const p = { e, nome: String(nome || '').trim(), tel: tel || '', plano: '', ...o }; P.set(e, p); if(t9(tel) && !porTel.has(t9(tel))) porTel.set(t9(tel), p); const k = nN(nome); if(k) porNome.set(k, porNome.has(k) ? null : p); return p; };
+  const mail = z ? x => zpTel(x.telefone) : x => String(x.email || '').trim().toLowerCase();
+  const pri = new Map(novos.filter(n => n.codigo && n.primeiro_atendimento).map(n => [n.codigo, n.primeiro_atendimento]));
+  let semMail = 0, menores = 0;
+  for(const c of clientes){ const e = mail(c); if(!e){ semMail++; continue; } if(P.has(e)) continue;
+    const id = emIdade(c.nascimento); novo(e, c.nome, c.telefone, { uv: c.ultima_visita || '', nasc: c.nascimento || '', cad: c.cadastro || '', pri1: pri.get(c.codigo) || '', priD: pri.get(c.codigo) || c.cadastro || '', menor: id !== null && id >= 0 && id < 18 }); }
+  // assinante e ex-assinante: acha a pessoa pelo e-mail, telefone ou nome (se o nome não se repete); só cria outra se não achar
+  const acha1 = x => P.get(mail(x)) || (t9(x.telefone) && porTel.get(t9(x.telefone))) || porNome.get(nN(x.nome));
+  // plano pela mesma conta da Gestão de assinantes (familia: VIP antigo = Black, demais antigos = Prime). pls: todos os planos da pessoa; ant: só tem plano antigo
+  // (os textos de boas-vindas e de troca de plano falam de benefícios que o plano antigo não tem, então ele não entra neles)
+  const dono = assin.map(a => { const p = acha1(a) || (mail(a) ? novo(mail(a), a.nome, a.telefone) : null), f = familia(a.plano), ant = ehAntigo(a.plano); if(p){ p.club = true; (p.pls = p.pls || new Set()).add(f); if(!p.plano || (p.ant && !ant)){ p.plano = f; p.ant = ant; } } return { f, p }; });
+  for(const a of canc){ if(a.status === 'Voltou') continue; const p = acha1(a) || (mail(a) ? novo(mail(a), a.nome, a.telefone) : null); if(p && !p.club) p.ex = true; }
+  if(!z) for(const x of emExt) if(!P.has(x.email) && !porNome.get(nN(x.nome))) novo(x.email, x.nome, '', {});
+  // plano com o serviço (Prime Corte e Barba), para o texto e para o link da página do plano; planos antigos não têm página
+  for(const a of assin){ const f = familia(a.plano || ''), p = !/antigo|\bvip\b|\bone\b/i.test(a.plano || '') && BV_PLANOS.includes(f) ? acha1(a) : null; if(p && !p.pc) p.pc = f + ' ' + tipoPlano(a.plano); }
+  // assinante novo, parado ou em aberto: as mesmas contas da página Gestão de assinantes
+  if(gaPronto()) for(const x of gaDados().pess){ const p = acha1({ email: x.a.email, telefone: x.tel, nome: x.nome }); if(!p) continue; p.iniD = [p.iniD || '', gaIni(x)].sort().pop(); p.atr = x.atras; p.par = !x.atras && !x.futuro && x.dVis !== null && x.dVis > 30 && x.dIni > 30; }
+  // ex-assinantes: a lista de cancelados do app e também o histórico de cancelamentos importado (pelo nome, se ele não se repete), com a data em que saiu
+  if(gaPronto()){ const D = gaDados(), ho = hoje(); for(const x of D.sai){ const p = x.fim && x.c.status === 'Voltou' ? null : acha1({ email: x.a.email, telefone: x.tel, nome: x.nome }); if(p && !p.club){ p.ex = true; if(x.emSai > (p.saiD || '')) p.saiD = x.emSai; } }
+    for(const [k, L] of D.saiu){ const p = porNome.get(k.replace(/\s+/g, ' ')); if(!p || p.club) continue; const d = L.map(x => x.dia || '').filter(x => x <= ho).sort().pop() || ''; p.ex = true; if(d > (p.saiD || '')) p.saiD = d; } }
+  const l = [];
+  for(const p of P.values()){ const pr = z ? '' : emProblema(p.e); if(pr){ ruins.push({ ...p, pr }); continue; } if(sairam.has(p.e)) continue; if(p.menor){ menores++; if(!meno) continue; } l.push(p); }
+  l.sort((a, b) => a.nome.localeCompare(b.nome));
+  // confere com a Gestão de assinantes: para onde foi cada contrato
+  const naL = new Set(l), conta = {}, jaC = new Set();
+  for(const { f, p } of dono){ const por = !p ? 'sem' : naL.has(p) ? '' : sairam.has(p.e) ? 'saiu' : !z && emProblema(p.e) ? 'ruim' : 'menor';
+    for(const g of ['club', f]){ const c = conta[g] = conta[g] || { tot: 0, sem: 0, ruim: 0, saiu: 0, menor: 0, rep: 0 }; c.tot++; if(por) c[por]++; else if(jaC.has(g + p.e)) c.rep++; else jaC.add(g + p.e); } }
+  const r = { chave, l, conta, ruins, semMail, menores, porE: new Map(l.map(p => [p.e, p])) }; return z ? zpMemo = r : emMemo = r;
+}
+const EM_G = [
+  ['todos', 'Toda a base', () => true], ['fora', 'Não são do Club', p => !p.club], ['club', 'Assinantes', p => p.club], ['Start', 'Plano Start', p => p.pls && p.pls.has('Start')], ['Prime', 'Plano Prime', p => p.pls && p.pls.has('Prime')], ['Black', 'Plano Black', p => p.pls && p.pls.has('Black')], ['ONE', 'Plano ONE', p => p.pls && p.pls.has('ONE')],
+  ['nc', 'Novos assinantes', p => p.club], ['par', 'Assinantes sem vir há 30 dias', p => p.par], ['ex', 'Ex-assinantes', p => p.ex], ['novos', 'Clientes novos', p => p.priD], ['v90', 'Vieram na VM', p => p.uv], ['a90', 'Sem vir de 3 meses a 1 ano', p => p.uv && diasAte(p.uv) > 90 && diasAte(p.uv) <= 365], ['a365', 'Sem vir há mais de 1 ano', p => p.uv && diasAte(p.uv) > 365],
+  ['nunca', 'Sem visita registrada', p => !p.uv && !p.club], ['niver', 'Aniversariantes', p => p.nasc], ['sel', 'Selecionados', p => emSel.has(p.e)]
+];
+// período (29/12, pedido dele): cada grupo tem o seu, com a data que vale para ele. As páginas E-mails e WhatsApp dividem a mesma escolha.
+const EM_ASS = ['Data da assinatura', 'iniD', 'tudo'], EM_CAD = ['Data do cadastro', 'cad', 'tudo'], EM_ULT = ['Data da última visita', 'uv', 'tudo'];
+const EM_PER = { todos: EM_CAD, fora: EM_CAD, nunca: EM_CAD, cadn: ['Data do cadastro', 'cad', '90d'], club: EM_ASS, Start: EM_ASS, Prime: EM_ASS, Black: EM_ASS, ONE: EM_ASS, nc: ['Data da assinatura', 'iniD', '30d'], par: EM_ULT, a90: EM_ULT, a365: EM_ULT, v90: ['Data da última visita', 'uv', '90d'], ex: ['Data do cancelamento', 'saiD', 'tudo'], novos: ['Data da primeira visita ou do cadastro', 'priD', '30d'], niver: ['Dia do aniversário', 'nasc', 'mes'] };
+for(const k in EM_PER) gaPerC['em-' + k] = EM_PER[k][2];
+const emRot = k => EM_PER[k] ? gaRange('em-' + k).rot : '';
+function emFiltra(l, f, k){ // f: quem é do grupo; k: grupo que dá a data e o período
+  const E = EM_PER[k], P = E && gaRange('em-' + k); if(!P || P.tudo) return l.filter(f);
+  if(k === 'niver'){ const a = P.ini.slice(5), b = P.fim.slice(5), ano = diasEntre(P.ini, P.fim) >= 365; return l.filter(p => { if(!f(p)) return false; const d = p.nasc.slice(5, 10); return ano || (a <= b ? d >= a && d <= b : d >= a || d <= b); }); }
+  return l.filter(p => f(p) && p[E[1]] && p[E[1]].slice(0, 10) >= P.ini && p[E[1]].slice(0, 10) <= P.fim);
+}
+const emGr = (B, g) => emFiltra(B.l, g[2], g[0]), emPraL = (B, m) => m && m.pra ? emFiltra(B.l, m.pra[1], m.pra[2]) : [];
+function emPerBar(k, B, f){
+  const E = EM_PER[k]; if(!E) return ''; const v = gaPerDe('em-' + k), P = gaRange('em-' + k), sem = P.tudo ? 0 : B.l.filter(p => f(p) && !p[E[1]]).length;
+  const O = k === 'niver' ? [['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Esta semana'], ['mes', 'Este mês'], ['mesprox', 'Mês que vem']] : [['tudo', 'Tudo'], ['hoje', 'Hoje'], ['ontem', 'Ontem'], ['semana', 'Esta semana'], ['semant', 'Semana passada'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['30d', 'Últimos 30 dias'], ['90d', 'Últimos 90 dias']];
+  return `<div class="ds-per ga-per em-per"><span>${E[0]}</span><div class="filt" role="group" aria-label="Período">${[...O, ['datas', 'Escolher período']].map(([x, n]) => `<button type="button" data-emper="${k}|${x}" aria-pressed="${v === x}">${n}</button>`).join('')}</div>${v === 'datas' ? `<div class="two nv-datas"><label>De<input type="date" data-emde="${k}" value="${esc(P.ini)}"></label><label>Até<input type="date" data-emate="${k}" value="${esc(P.fim)}"></label></div>` : ''}${sem ? `<p class="count">${emAvulso(sem)} sem essa data registrada ${sem === 1 ? 'ficou' : 'ficaram'} de fora.</p>` : ''}</div>`;
+}
+document.addEventListener('change', e => { const d = e.target.dataset || {}, k = d.emde || d.emate; if(!k || !e.target.value) return; const P = gaRange('em-' + k), v = e.target.value; gaDatas['em-' + k] = d.emde ? [v, P.fim < v ? v : P.fim] : [P.ini > v ? v : P.ini, v]; render(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-emper]'); if(!b) return; const [k, v] = b.dataset.emper.split('|'); if(v === 'datas' && !gaDatas['em-' + k]){ const P = gaRange('em-' + k); gaDatas['em-' + k] = P.tudo ? [addDias(hoje(), -30), hoje()] : [P.ini, P.fim]; } gaPerC['em-' + k] = v; render(); });
+const emRec = () => new Set((emR && emR.recentes) || []);
+// quem já recebeu algum e-mail (com a data) e quem está na fila; antes do SQL novo, só dá para saber dos últimos 7 dias
+const emJa = () => new Map(emR && emR.recebeu ? Object.entries(emR.recebeu) : [...emRec()].map(e => [e, ''])), emNaFila = () => new Set((emR && emR.na_fila) || []);
+const emCabe = () => Math.max(0, emR.limite - emR.usados), emPend = () => emR.campanhas.reduce((t, c) => t + (c.n.pendente || 0), 0);
+// o saldo do dia vira às 21h (meia-noite UTC, regra do serviço de envio) e a fila continua sozinha na manhã seguinte
+const emProx = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(12, 0, 0, 0); return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }) + ', entre 9h e 10h'; };
+function emSaldo(){
+  const c = emCabe(), u = emR.usados, f = emPend(), pc = Math.min(100, Math.round(u / Math.max(1, emR.limite) * 100));
+  return `<div class="em-saldo"><div class="em-sn"><strong>${c.toLocaleString('pt-BR')}</strong><span>${c === 1 ? 'e-mail que você ainda pode' : 'e-mails que você ainda pode'} enviar hoje</span></div>
+  <div class="em-sb"><div class="em-trilho" role="img" aria-label="${u} de ${emR.limite} usados hoje"><i style="width:${pc}%"></i></div><p><b>${u.toLocaleString('pt-BR')}</b> de ${emR.limite.toLocaleString('pt-BR')} já ${u === 1 ? 'enviado' : 'enviados'}. O saldo volta ao total às 21h. <button class="lnk" type="button" data-em="ajustes">Mudar limite</button></p>
+  ${f ? `<p><b>${f.toLocaleString('pt-BR')}</b> na fila. ${emR.auto ? `Continua sozinho ${emProx()}.` : 'Para continuar, toque em "Continuar envio" na aba Enviados.'}</p>` : ''}</div></div>`;
+}
+// cartões dos planos: mesmo total da Gestão de assinantes, e quantos dá para alcançar por aqui
+const emCartao = (B, k, n) => { const c = B.conta[k], r = emRot(k); if(r) return `${emAvulso(n)} ${r}`; return c && c.tot !== n ? `${n.toLocaleString('pt-BR')} de ${c.tot.toLocaleString('pt-BR')} assinantes` : emAvulso(n); };
+const emConfere = (B, k, z) => { const c = B.conta[k]; if(!c || emRot(k) || !(c.sem || c.ruim || c.saiu || c.menor || c.rep)) return ''; const t = [[c.sem, z ? 'sem celular válido no cadastro' : 'sem e-mail no cadastro'], [c.ruim, 'com e-mail escrito errado'], [c.menor, 'com menos de 18 anos'], [c.saiu, z ? 'não querem receber' : 'saíram da lista'], [c.rep, `com o mesmo ${z ? 'celular' : 'e-mail'} de outro contrato`]].filter(x => x[0]).map(x => `${x[0]} ${x[1]}`);
+  return `<p class="count">Na Gestão de assinantes ${c.tot === 1 ? 'é 1' : 'são ' + c.tot.toLocaleString('pt-BR')}. Fora desta lista: ${t.join(', ')}.</p>`; };
+const EM_SIT = [['', 'Todos', () => true], ['nao', 'Ainda não receberam', (p, ja, fila) => !ja.has(p.e) && !fila.has(p.e)], ['sim', 'Já receberam', (p, ja) => ja.has(p.e)], ['fila', 'Na fila', (p, ja, fila) => fila.has(p.e)]];
+const emDoGrupo = () => { const g = EM_G.find(x => x[0] === emGrupo) || EM_G[0]; return emGr(emBase(), g); };
+const emSitHTML = () => { const l = emDoGrupo(), ja = emJa(), fila = emNaFila(); return `<div class="filt em-sit" aria-label="Separar por quem já recebeu">${EM_SIT.map(([k, n, f]) => `<button type="button" data-emsit="${k}" aria-pressed="${emSit === k}">${n} (${l.filter(p => f(p, ja, fila)).length.toLocaleString('pt-BR')})</button>`).join('')}</div>`; };
+function emListaAtual(){ const s = (EM_SIT.find(x => x[0] === emSit) || EM_SIT[0])[2], ja = emJa(), fila = emNaFila(), q = normCab(emBusca); return emDoGrupo().filter(p => s(p, ja, fila) && (!q || normCab(p.nome).includes(q) || p.e.includes(q))); }
+const emSelL = () => { const B = emBase(); return [...emSel].map(e => B.porE.get(e)).filter(Boolean); };
+const emAvulso = n => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'cliente' : 'clientes'}`;
+
+async function emCarrega(){
+  const r = await sb.rpc('email_resumo'); emOk = !r.error || !/email_|schema cache|does not exist/i.test(r.error.message); if(r.error){ if(emOk) toast('Erro nos e-mails: ' + r.error.message); emR = null; return; }
+  emR = r.data; const [s, x] = await Promise.all([tudo('email_saidas'), tudo('email_extras')]); if(!s.error) emSai = s.data; if(!x.error) emExt = x.data;
+  if(s.error){ emOk = false; toast('Não consegui ler quem saiu da lista. Recarregue antes de enviar.'); return; }
+  try{ emLigado = (await emApi({ acao: 'status' })).ligado; }catch(e){ emLigado = false; }
+}
+async function emApi(b){
+  if(window.VM_DEMO) return (await sb.rpc('email_demo_api', b)).data; // demonstração: não chama o servidor e não envia nada
+  const s = (await sb.auth.getSession()).data.session, r = await fetch('/api/email', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: window.VM_CONFIG.key, Authorization: 'Bearer ' + (s ? s.access_token : '') }, body: JSON.stringify(b) });
+  const j = await r.json().catch(() => ({})); if(!r.ok || !j.ok) throw new Error(j.erro || 'erro ' + r.status); return j;
+}
+function emItens(){
+  const l = emListaAtual(), ja = emJa(), fila = emNaFila();
+  return `<p class="count">${emAvulso(l.length)} nesta lista${l.length > 200 ? '. Mostrando os 200 primeiros, use a busca para achar os outros' : ''}.</p><div class="list em-list">${l.slice(0, 200).map(p => `<label class="em-p"><input type="checkbox" data-emp="${esc(p.e)}" ${emSel.has(p.e) ? 'checked' : ''}><span><b>${esc(p.nome || p.e)}</b><small>${esc(p.e)}</small></span><em>${fila.has(p.e) ? '<i class="em-rec">na fila para receber</i>' : ja.has(p.e) ? `<i class="em-rec">${ja.get(p.e) ? 'recebeu em ' + esc(fmtData(ja.get(p.e))) : 'recebeu há menos de 7 dias'}</i>` : ''}${p.club ? esc(p.plano === 'Outros' ? 'VM Club' : p.plano + (p.ant ? ' (plano antigo)' : '')) : p.ex ? 'ex-assinante' : p.uv ? 'veio ' + esc(fmtData(p.uv)) : ''}</em></label>`).join('') || '<div class="empty">Ninguém nesta lista.</div>'}</div>`;
+}
+const emBarra = () => { const n = emSelL().length; return `<span><b>${n.toLocaleString('pt-BR')}</b> ${n === 1 ? 'selecionado' : 'selecionados'}${n > emCabe() ? `<small class="em-div">${emCabe()} ${emCabe() === 1 ? 'vai' : 'vão'} hoje, ${(n - emCabe()).toLocaleString('pt-BR')} nos próximos dias</small>` : ''}</span><span class="em-bb">${n ? '<button type="button" class="btn g" data-em="limpa">Desmarcar todos</button>' : ''}<button type="button" class="btn pr" data-em="revisar" ${n && emC.assunto.trim() && emC.texto.trim() && !emEnv ? '' : 'disabled'}>Revisar e enviar</button></span>`; };
+const emExemplo = () => emSelL()[0] || { nome: 'Carlos', pc: (/Start|Prime|Black/.exec((EM_MODELOS.find(x => x.k === emMod) || { n: '' }).n) || ['Prime'])[0] + ' Corte' };
+const emPrevia = () => { const p = emExemplo(); return window.VM_EMAIL.montar(emC, { nome: p.nome, plano: p.pc || (p.ant || p.plano === 'Outros' ? '' : p.plano), sair: 'https://barbeariavm.com.br/sair?t=teste' }); };
+function emPoePrevia(){ const f = $('#emPrev'); if(!f) return; const m = emPrevia(); f.srcdoc = m.html.replace('https://barbeariavm.com.br/logo-preto.png', location.origin + '/logo-preto.png'); // na prévia, a logo vem do próprio app: há navegador que barra imagem de outro endereço
+  $('#emPrevA').textContent = m.assunto || '(sem assunto)'; }
+function viewEmails(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Envio por e-mail</p><h1><em>E-mails</em></h1></div></div>${brush}`;
+  if(!emCarr) return cab + carregandoHTML('Juntando os clientes');
+  if(!emOk) return cab + `<div class="empty">Falta preparar o banco para os e-mails.<br>Rode o arquivo <b>schema-emails-e-whatsapp.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(!emR) return cab + '<div class="empty">Não consegui carregar os e-mails. Recarregue a página.</div>';
+  const B = emBase(), abas = `<div class="filt">${[['escrever', 'Escrever'], ['historico', `Enviados (${emR.campanhas.length})`], ['fora', `Fora da lista (${B.ruins.length + emSai.length})`]].map(([k, t]) => `<button data-emaba="${k}" aria-pressed="${emAba === k}">${t}</button>`).join('')}</div>`;
+  const aviso = emLigado ? '' : '<div class="aviso">O serviço de envio ainda não foi ligado. Você já pode escolher os clientes e escrever, mas o app ainda não envia.</div>';
+  setTimeout(emPoePrevia, 0);
+  return cab + emSaldo() + abas + aviso + (emAba === 'historico' ? emHist() : emAba === 'fora' ? emFora() : emEscrever(B));
+}
+function emEscrever(B){
+  return emTipo(B) + `<h2 class="s">2. Para quem</h2>
+  <div class="ds-cats">${EM_G.map(([k, n, f]) => `<button type="button" class="ds-cat" data-emg="${k}" aria-pressed="${emGrupo === k}"><b>${n}</b><small>${emCartao(B, k, emFiltra(B.l, f, k).length)}</small></button>`).join('')}</div>${emPerBar(emGrupo, B, (EM_G.find(x => x[0] === emGrupo) || EM_G[0])[2])}${emConfere(B, emGrupo)}
+  <div class="chart ds-box">${emSitHTML()}<div class="em-top"><input id="emBusca" type="search" placeholder="Buscar por nome ou e-mail" value="${esc(emBusca)}" aria-label="Buscar cliente"><button type="button" class="btn t" data-em="marca">Marcar todos desta lista</button><button type="button" class="btn g" data-em="desmarca">Desmarcar esta lista</button></div>
+    ${emR.recentes.length ? `<label class="em-ck"><input type="checkbox" id="emRepete" ${emRepete ? 'checked' : ''}> Ao marcar todos, incluir quem já recebeu e-mail nos últimos 7 dias</label>` : ''}
+    ${B.menores ? `<label class="em-ck"><input type="checkbox" id="emMenores" ${emMenores ? 'checked' : ''}> Incluir ${emAvulso(B.menores)} com menos de 18 anos no cadastro</label>` : ''}
+    <div id="emLista">${emItens()}</div></div>
+  <h2 class="s">3. O que vai escrito</h2>
+  <div class="em-duas"><div class="chart ds-box"><label>Assunto<input data-emc="assunto" maxlength="120" value="${esc(emC.assunto)}" placeholder="O que aparece na caixa de entrada"></label>
+    <label>Título dentro do e-mail<input data-emc="titulo" maxlength="120" value="${esc(emC.titulo)}"></label>
+    <label>Texto<textarea data-emc="texto" rows="9" maxlength="5000">${esc(emC.texto)}</textarea></label><p class="count">O app troca {nome} pelo primeiro nome e {plano} pelo plano do cliente.</p>
+    <div class="two"><label>Botão (opcional)<input data-emc="botao" maxlength="40" value="${esc(emC.botao)}" placeholder="Ex.: Marcar meu horário"></label><label>Link do botão<input data-emc="link" type="url" maxlength="400" value="${esc(emC.link)}" placeholder="https://"></label></div>
+    <div class="ds-acts"><button type="button" class="btn g" data-em="teste">Enviar um teste para mim</button></div></div>
+  <div class="chart em-prev"><h3>Como chega para o cliente</h3><p class="em-ass"><small>Assunto</small><b id="emPrevA"></b></p><iframe id="emPrev" title="Prévia do e-mail" sandbox=""></iframe></div></div>
+  <div class="em-barra" id="emBarra">${emBarra()}</div>`;
+}
+function emHist(){
+  const n = (c, k) => c.n[k] || 0;
+  const auto = emR.auto ? (emR.fila_em ? `<p class="count">Última continuação automática: ${new Date(emR.fila_em).toLocaleDateString('pt-BR')} às ${new Date(emR.fila_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}, ${esc(emR.fila_msg || '')}.</p>` : '') : `<div class="aviso">Para a fila continuar sozinha no dia seguinte, rode o arquivo <b>schema-emails-e-whatsapp.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a> e recarregue esta página.</div>`;
+  return auto + `<div class="list">${emR.campanhas.map(c => { const falta = n(c, 'pendente'), foi = n(c, 'enviado') + n(c, 'enviando') + n(c, 'conferir'), dia = new Date(c.criado_em);
+    return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(window.VM_EMAIL.troca(c.assunto, {}))}</h3><div class="meta"><span>${dia.toLocaleDateString('pt-BR')} às ${dia.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>${c.por_nome ? `<span>por ${esc(c.por_nome)}</span>` : ''}<span><b>${n(c, 'enviado') + n(c, 'enviando')}</b> já receberam</span>${falta ? `<span class="t-mid"><b>${falta}</b> faltam receber</span>` : ''}${n(c, 'conferir') ? `<span class="t-down"><b>${n(c, 'conferir')}</b> para conferir no serviço de envio</span>` : ''}${n(c, 'saiu') ? `<span>${n(c, 'saiu')} saíram da lista antes</span>` : ''}${n(c, 'cancelado') ? `<span>${n(c, 'cancelado')} cancelados</span>` : ''}</div>${falta ? `<div class="em-trilho" role="img" aria-label="${foi} de ${foi + falta}"><i style="width:${Math.round(foi / (foi + falta) * 100)}%"></i></div>` : ''}</div>
+    <div class="cli-acts"><button type="button" class="btn g" data-emver="${esc(c.id)}">Quem recebeu e quem falta</button>${falta ? `<button type="button" class="btn g" data-emcanc="${esc(c.id)}">Cancelar a fila</button><button type="button" class="btn t" data-emcont="${esc(c.id)}" ${emEnv || !emCabe() ? 'disabled' : ''}>${emCabe() ? 'Continuar envio' : 'Sem saldo hoje'}</button>` : ''}</div></div>`; }).join('') || '<div class="empty">Nenhum e-mail enviado ainda.</div>'}</div>`;
+}
+function emFora(){
+  const B = emBase();
+  return `<div class="chart ds-box"><h3>Tirar alguém da lista</h3><p class="count">Quando o cliente pedir por WhatsApp ou no balcão. Quem sai pelo link do e-mail entra aqui sozinho.</p><div class="em-top"><input id="emTira" type="email" placeholder="e-mail do cliente" aria-label="E-mail do cliente"><button type="button" class="btn t" data-em="tira">Tirar da lista</button></div></div>
+  <h2 class="s">Não querem receber (${emSai.length})</h2><div class="list">${emSai.map(x => `<div class="pessoa"><span><b>${esc(x.email)}</b> <small class="count">${x.origem === 'link' ? 'pediu pelo link do e-mail' : 'tirado pelo app'}</small></span>${x.origem === 'app' ? `<button type="button" class="btn g" data-emvolta="${esc(x.email)}">Voltar para a lista</button>` : ''}</div>`).join('') || '<div class="empty">Ninguém saiu da lista.</div>'}</div>
+  <h2 class="s">E-mail com problema (${B.ruins.length})</h2><p class="count">Não recebem até o e-mail ser corrigido no cadastro do Cash Barber e a planilha de clientes ser importada de novo.${B.semMail ? ` Outros ${B.semMail} clientes não têm e-mail no cadastro.` : ''}</p>
+  <div class="list">${B.ruins.slice(0, 200).map(p => `<div class="pessoa"><span><b>${esc(p.nome || 'Sem nome')}</b> <small class="count">${esc(p.e)}: ${esc(p.pr)}</small></span></div>`).join('') || '<div class="empty">Nenhum e-mail com problema.</div>'}</div>
+  <div class="chart ds-box" style="margin-top:16px"><h3>Juntar a planilha "todos os clientes" da Cel Cash</h3><p class="count">Entra só quem ainda não está na base. ${emExt.length ? `${emAvulso(emExt.length)} já juntados.` : ''} O CPF não é guardado.</p><div class="ds-acts"><label class="btn g" style="margin:0">Escolher a planilha<input type="file" id="emArq" accept=".csv,.xlsx,.xls" hidden></label></div></div>`;
+}
+async function emJunta(arq){
+  await carregaSheetJS(); const wb = await abrePlanilha(arq), L = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false }), cabs = Object.keys(L[0] || {});
+  const cE = acha(cabs, h => h.includes('mail')), cN = acha(cabs, h => h.includes('nome') || h.includes('cliente')), cT = acha(cabs, h => h.includes('telefone') || h.includes('celular')); if(!cE || !cN) throw new Error('não achei as colunas de nome e e-mail nessa planilha');
+  const k = s => normCab(s || '').replace(/\s+/g, ' '), t8 = t => { const d = soDig(t || '').slice(-8); return d.length === 8 ? d : ''; }, todos = [...clientes, ...assin, ...canc];
+  const ES = new Set([...todos.map(c => String(c.email || '').trim().toLowerCase()), ...emExt.map(x => x.email)]), NS = new Set(todos.map(c => k(c.nome))), TS = new Set(todos.map(c => t8(c.telefone)).filter(Boolean)), reg = [];
+  for(const l of L){ const email = String(l[cE]).trim().toLowerCase(), nome = String(l[cN]).trim().slice(0, 120); if(!email || ES.has(email) || NS.has(k(nome)) || (cT && TS.has(t8(l[cT]))) || emProblema(email)) continue; ES.add(email); reg.push({ email, nome }); }
+  if(reg.length){ const r = await sb.from('email_extras').insert(reg); if(r.error) throw r.error; }
+  await emCarrega(); render(); toast(reg.length ? `${emAvulso(reg.length)} a mais na base.` : 'Todos dessa planilha já estão na base.');
+}
+function emRevisar(){
+  const L = emSelL(), n = L.length, cabe = emCabe(), m = emPrevia(), jaF = L.filter(p => emNaFila().has(p.e)).length; if(!n) return;
+  if(emC.botao.trim() && !window.VM_EMAIL.linkOk(emC.link.trim())) return toast('O link do botão precisa começar com https://');
+  if(emFalta(emC)) return toast('Complete antes de enviar: ' + emFalta(emC));
+  const rec = emRec(), rep = L.filter(p => rec.has(p.e)).length, dias = cabe >= n ? 1 : 1 + Math.ceil((n - cabe) / Math.max(1, emR.limite));
+  cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>Enviar para ${emAvulso(n)}?</h2><p style="margin:0"><small class="count">Assunto</small><br><b>${esc(m.assunto)}</b></p>
+  <p style="margin:0">${L.slice(0, 5).map(p => esc(p.nome || p.e)).join(', ')}${n > 5 ? ` e mais ${(n - 5).toLocaleString('pt-BR')}` : ''}.</p>
+  ${n > cabe ? `<div class="aviso">Hoje cabem ${cabe}. Os outros ${(n - cabe).toLocaleString('pt-BR')} ficam na fila e ${emR.auto ? `o app continua sozinho de onde parou, a partir de ${emProx()}` : 'seguem quando você abrir "Enviados" e tocar em "Continuar envio"'}. No limite atual de ${emR.limite} por dia, leva ${dias} dias.</div>` : ''}${rep ? `<div class="aviso">${emAvulso(rep)} já ${rep === 1 ? 'recebeu' : 'receberam'} e-mail nos últimos 7 dias.</div>` : ''}${jaF ? `<div class="aviso">${emAvulso(jaF)} já ${jaF === 1 ? 'está' : 'estão'} na fila de outro e-mail e ${jaF === 1 ? 'vai' : 'vão'} receber os dois.</div>` : ''}${emLigado ? '' : '<div class="aviso">O serviço de envio ainda não foi ligado. Ainda não dá para enviar.</div>'}
+  <label class="em-ck"><input type="checkbox" id="emLi"> Conferi o texto e a lista. Depois de enviado não dá para desfazer.</label>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Voltar</button><button type="button" class="btn t" id="emVai" disabled>Enviar agora</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function emDispara(btn){
+  if(emEnv) return; btn.disabled = true; btn.textContent = 'Preparando…'; emEnv = 'novo';
+  try{
+    const r0 = await tudo('email_saidas'); if(r0.error) throw r0.error; emSai = r0.data; // confere de novo quem saiu
+    const L = emSelL().map(p => p.pc ? { ...p, plano: p.pc } : p); if(!L.length) throw new Error('ninguém selecionado');
+    const c = await sb.from('email_campanhas').insert({ assunto: emC.assunto.trim(), titulo: emC.titulo.trim(), texto: emC.texto.trim(), botao: emC.botao.trim(), link: emC.botao.trim() ? emC.link.trim() : '', por: eu.id, por_nome: eu.nome || '' }).select().single(); if(c.error) throw c.error;
+    for(let i = 0; i < L.length; i += 500){ const r = await sb.from('email_envios').insert(L.slice(i, i + 500).map(p => ({ campanha: c.data.id, email: p.e, nome: p.nome.slice(0, 120), plano: p.ant || p.plano === 'Outros' ? '' : p.plano || '' }))); if(r.error){ await sb.rpc('email_cancelar', { c: c.data.id }); throw r.error; } }
+    emSel = new Set(); emC = { assunto: '', titulo: '', texto: '', botao: '', link: '' }; emMod = ''; emEnv = null; $('#dlg').close(); emAba = 'historico'; await emContinua(c.data.id);
+  }catch(x){ emEnv = null; toast('Não enviou: ' + x.message); btn.disabled = false; btn.textContent = 'Enviar agora'; }
+}
+async function emContinua(id){
+  if(emEnv) return; emEnv = id; let tot = 0, msg = ''; render();
+  try{ while(true){ const r = await emApi({ acao: 'enviar', campanha: id }); tot += r.enviados; if(r.enviados) toast(`${tot} enviados…`); if(!r.enviados || !r.faltam){ msg = r.faltam ? `${tot} enviados. ${r.faltam} ficaram na fila, por causa do limite do dia.${emR.auto ? ` Continua sozinho ${emProx()}.` : ''}` : `Pronto: ${tot} enviados.`; break; } } }
+  catch(x){ msg = x.message; }
+  emEnv = null; await emCarrega(); if(tab === 'emails') render(); toast(msg);
+}
+async function emVerQuem(id){
+  const st = { enviado: 'enviado', enviando: 'enviando', pendente: 'na fila', conferir: 'conferir', saiu: 'saiu da lista', cancelado: 'cancelado' }, l = []; 
+  for(let i = 0; ; i += 1000){ const r = await sb.from('email_envios').select('nome,email,status,enviado_em').eq('campanha', id).order('nome').range(i, i + 999); if(r.error) return toast('Erro: ' + r.error.message); l.push(...r.data); if(r.data.length < 1000) break; }
+  const foi = ['enviado', 'enviando', 'conferir'], G = [['Já receberam', p => foi.includes(p.status)], ['Faltam receber', p => (p.status || 'pendente') === 'pendente'], ['Não vão receber', p => !foi.includes(p.status) && (p.status || 'pendente') !== 'pendente']];
+  const linha = p => `<div class="em-p"><span><b>${esc(p.nome || p.email)}</b><small>${esc(p.email)}</small></span><em>${st[p.status] || esc(p.status)}${p.enviado_em ? ' ' + new Date(p.enviado_em).toLocaleDateString('pt-BR') : ''}</em></div>`;
+  const c = emR.campanhas.find(x => x.id === id) || {}; cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>${esc(c.assunto || 'E-mail')}</h2><p style="margin:0;white-space:pre-line">${esc(c.texto || '')}</p>${G.map(([n, f]) => { const x = l.filter(f); return x.length ? `<h3 class="em-gh">${n} (${x.length.toLocaleString('pt-BR')})</h3><div class="list em-list">${x.slice(0, 500).map(linha).join('')}</div>${x.length > 500 ? `<p class="count">Mostrando 500 de ${x.length}.</p>` : ''}` : ''; }).join('')}<div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  $('#dlg').showModal();
+}
+function emAjustes(){
+  cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>Ajustes do envio</h2><label>Limite de e-mails por dia<input id="emLim" type="number" min="1" max="5000" value="${emR.limite}"></label><p class="count">No plano grátis do serviço de envio, deixe 90. Só aumente depois de contratar o plano pago, e suba aos poucos.</p>
+  <label>E-mail que recebe as respostas dos clientes<input id="emResp" type="email" maxlength="120" value="${esc(cfg.email_resposta || '')}"></label><div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="emAjOk">Salvar</button></div></div>`;
+  $('#dlg').showModal();
+}
+document.addEventListener('input', e => {
+  if(e.target.id === 'emBusca'){ emBusca = e.target.value; $('#emLista').innerHTML = emItens(); return; }
+  const k = e.target.dataset && e.target.dataset.emc; if(k){ emC[k] = e.target.value; $('#emBarra').innerHTML = emBarra(); clearTimeout(emPoePrevia.t); emPoePrevia.t = setTimeout(emPoePrevia, 250); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(t.dataset && t.dataset.emp){ if(t.checked) emSel.add(t.dataset.emp); else emSel.delete(t.dataset.emp); $('#emBarra').innerHTML = emBarra(); const s = $('[data-emg=sel] small'); if(s) s.textContent = emAvulso(emSelL().length); emPoePrevia(); }
+  else if(t.id === 'emRepete') emRepete = t.checked;
+  else if(t.id === 'emMenores'){ emMenores = t.checked; render(); }
+  else if(t.id === 'emLi') $('#emVai').disabled = !t.checked || !emLigado;
+  else if(t.id === 'emModelo'){ const m = EM_MODELOS.find(x => x.k === t.value); if(m){ emMod = m.k; emC = { assunto: m.assunto, titulo: m.titulo, texto: m.texto, botao: m.botao, link: m.botao ? m.link || linkAg() || 'https://barbeariavm.com.br/links' : '' }; render(); } }
+  else if(t.id === 'emArq' && t.files[0]) emJunta(t.files[0]).catch(x => toast('Não deu certo: ' + x.message));
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-em],[data-emg],[data-emsit],[data-emaba],[data-emver],[data-emcanc],[data-emcont],[data-emvolta],#emVai,#emAjOk'); if(!b || !admin()) return; const d = b.dataset;
+  if(b.id === 'emVai') return emDispara(b);
+  if(b.id === 'emAjOk'){ const lim = Math.round(Number($('#emLim').value)), resp = $('#emResp').value.trim(); if(!(lim >= 1 && lim <= 5000)) return toast('O limite vai de 1 a 5.000.'); if(resp && emProblema(resp.toLowerCase())) return toast('Confira o e-mail das respostas.');
+    const r = await sb.from('config').upsert([{ chave: 'email_limite_dia', valor: String(lim) }, { chave: 'email_resposta', valor: resp }], { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.email_limite_dia = String(lim); cfg.email_resposta = resp; $('#dlg').close(); await emCarrega(); render(); return toast('Ajustes salvos.'); }
+  if(d.emaba){ emAba = d.emaba; return render(); }
+  if(d.emg){ emGrupo = d.emg; emBusca = ''; return render(); }
+  if(d.emsit !== undefined){ emSit = d.emsit; return render(); }
+  if(d.emver) return emVerQuem(d.emver);
+  if(d.emcont) return emContinua(d.emcont);
+  if(d.emcanc){ const r = await sb.rpc('email_cancelar', { c: d.emcanc }); if(r.error) return toast('Não consegui: ' + r.error.message); await emCarrega(); render(); return toast('Fila cancelada. Quem já recebeu continua no histórico.'); }
+  if(d.emvolta){ const r = await sb.from('email_saidas').delete().eq('email', d.emvolta); if(r.error) return toast('Não consegui: ' + r.error.message); await emCarrega(); return render(); }
+  if(d.em === 'pra'){ const m = EM_MODELOS.find(x => x.k === emMod); if(!m || !m.pra) return; emSel = new Set(); const pulou = emMarca(emPraL(emBase(), m)); emGrupo = 'sel'; emSit = ''; emBusca = ''; render(); return toast(`${emAvulso(emSelL().length)} na lista.${pulou ? ` ${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias ou já estão na fila.` : ''}`); }
+  if(d.em === 'marca' || d.em === 'desmarca'){ let pulou = 0; if(d.em === 'marca') pulou = emMarca(emListaAtual()); else for(const p of emListaAtual()) emSel.delete(p.e); render(); if(pulou) toast(`${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias ou já estão na fila.`); return; }
+  if(d.em === 'limpa'){ emSel = new Set(); return render(); }
+  if(d.em === 'revisar') return emRevisar();
+  if(d.em === 'ajustes') return emAjustes();
+  if(d.em === 'tira'){ const v = $('#emTira').value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(v)) return toast('Digite o e-mail do cliente.'); if(emSai.some(x => x.email === v)) return toast('Esse e-mail já está fora da lista.'); const r = await sb.from('email_saidas').insert({ email: v, origem: 'app' }); if(r.error) return toast('Não consegui: ' + r.error.message); emSel.delete(v); await emCarrega(); render(); return toast('Tirado da lista.'); }
+  if(d.em === 'teste'){ if(!emC.assunto.trim() || !emC.texto.trim()) return toast('Escreva o assunto e o texto antes.'); if(!emLigado) return toast('O serviço de envio ainda não foi ligado.'); b.disabled = true; try{ const r = await emApi({ acao: 'teste', campanha: emC, nome: eu.nome, plano: emExemplo().pc || '' }); toast(window.VM_DEMO ? 'Demonstração: nenhum e-mail foi enviado.' : 'Teste enviado para ' + r.para); }catch(x){ toast('Não enviou: ' + x.message); } b.disabled = false; }
+});
+/* ================= DISPARO PELO WHATSAPP (pedido 29/12): igual à página E-mails, com fila e limite por dia ================= */
+// O WhatsApp comum não deixa um programa enviar sozinho (bloqueia o número). Aqui o app monta a fila e abre cada conversa com o texto pronto: a pessoa só toca em enviar.
+// Usa os mesmos tipos de mensagem e a mesma base dos e-mails; aqui a chave de cada pessoa (p.e) é o telefone.
+let zpCarr = false, zpIndo = false, zpOk = true, zpC = [], zpE = [], zpSai = [], zpAba = 'escrever', zpGrupo = 'todos', zpSit = '', zpBusca = '', zpSel = new Set(), zpMenores = false, zpRepete = false, zpMod = '', zpM = { texto: '', link: '' }, zpCamp = '', zpUlt = null, zpOcup = false;
+const zpTel = t => { const d = numWa(t); return /^55[1-9]\d(9\d{8}|[2-5]\d{7})$/.test(d) ? d : ''; }, zp8 = t => soDig(t || '').slice(-8);
+const ZP_G = [...EM_G.filter(g => g[0] !== 'sel'), ['sel', 'Selecionados', p => zpSel.has(p.e)]];
+const zpLim = () => { const n = Math.round(Number(cfg.zap_limite_dia)); return n >= 1 && n <= 300 ? n : 40; };
+const zpDia = t => t ? new Date(t).toLocaleDateString('sv-SE') : '', zpUsados = () => zpE.filter(x => x.status === 'enviado' && zpDia(x.enviado_em) === hoje()).length, zpCabe = () => Math.max(0, zpLim() - zpUsados());
+const zpPend = () => { const o = new Map(zpC.map(c => [c.id, c.criado_em])); return zpE.filter(x => x.status === 'pendente' && o.has(x.campanha)).sort((a, b) => o.get(a.campanha).localeCompare(o.get(b.campanha)) || a.nome.localeCompare(b.nome) || a.tel.localeCompare(b.tel)); };
+const zpNaFila = () => new Set(zpE.filter(x => x.status === 'pendente').map(x => x.tel));
+const zpJa = () => { const m = new Map(); for(const x of zpE) if(x.status === 'enviado'){ const d = zpDia(x.enviado_em); if(d > (m.get(x.tel) || '')) m.set(x.tel, d); } return m; };
+// recebeu há menos de 7 dias por esta página ou por qualquer outra do app
+const zpRec = () => { const lim = addDias(hoje(), -7), s = new Set(); for(const [t, d] of zpJa()) if(d > lim) s.add(zp8(t)); for(const c of contatosRec) if(c.alvo_tel && c.dia > lim && c.origem !== 'Lista de espera') s.add(zp8(c.alvo_tel)); return s; };
+const zpBase = () => emBase(true), zpSelL = () => { const B = zpBase(); return [...zpSel].map(e => B.porE.get(e)).filter(Boolean); };
+const zpPl = p => p.pc || (p.ant || p.plano === 'Outros' ? '' : p.plano || '');
+const zpTxt = (m, p) => window.VM_EMAIL.troca(m.texto, p).trim() + (m.link ? '\n\n' + window.VM_EMAIL.linkDe(m.link, p) : '');
+// adapta o texto do tipo de e-mail para uma conversa no WhatsApp
+function zpAdapta(m){
+  let t = m.texto.replace(/responda este e-mail ou chame no WhatsApp que/g, 'responda por aqui que').replace(/responda este e-mail/g, 'responda por aqui').replace(/desconsiderar este e-mail/g, 'desconsiderar esta mensagem').replace(/é só chamar no WhatsApp/g, 'é só responder por aqui').replace(/fale com a gente no WhatsApp ou na recepção/g, 'responda por aqui ou fale na recepção');
+  if(!/^Olá, \{nome\}![^\n]*\n\n[^\n]*VM BARBEARIA/.test(t)) t = t.replace(/^(Olá|Aí sim), \{nome\}!( Tudo bem\?)?/, '$& Aqui é da VM BARBEARIA.');
+  if(m.g !== 'Boas-vindas' && m.k !== 'aberto') t += '\n\nSe preferir não receber mensagens, é só avisar.';
+  return { texto: t, link: !m.botao || m.link === EM_ZAP ? '' : m.link || linkAg() || 'https://barbeariavm.com.br/links' };
+}
+async function zpCarrega(){
+  const [c, e, s] = await Promise.all([tudo('zap_campanhas', '*', 'criado_em'), tudo('zap_envios', '*', 'id'), tudo('zap_saidas', '*', 'id')]), er = c.error || e.error || s.error;
+  if(er){ zpOk = false; if(!/zap_|schema cache|does not exist/i.test(er.message)) toast('Erro no WhatsApp: ' + er.message); return; }
+  zpOk = true; zpC = c.data; zpE = e.data.map(x => ({ ...x, status: x.status || 'pendente' })); zpSai = s.data;
+}
+const zpDoGrupo = () => emGr(zpBase(), ZP_G.find(x => x[0] === zpGrupo) || ZP_G[0]);
+function zpLista(){ const s = (EM_SIT.find(x => x[0] === zpSit) || EM_SIT[0])[2], ja = zpJa(), fila = zpNaFila(), q = normCab(zpBusca), qd = soDig(zpBusca); return zpDoGrupo().filter(p => s(p, ja, fila) && (!q || normCab(p.nome).includes(q) || (qd.length >= 3 && p.e.includes(qd)))); }
+function zpMarca(l){ const rec = zpRec(), fila = zpNaFila(); let pulou = 0; for(const p of l){ if(fila.has(p.e) || (rec.has(zp8(p.e)) && !zpRepete)) pulou++; else zpSel.add(p.e); } return pulou; }
+function zpItens(){
+  const l = zpLista(), ja = zpJa(), fila = zpNaFila(), rec = zpRec();
+  return `<p class="count">${emAvulso(l.length)} nesta lista${l.length > 200 ? '. Mostrando os 200 primeiros, use a busca para achar os outros' : ''}.</p><div class="list em-list">${l.slice(0, 200).map(p => `<label class="em-p"><input type="checkbox" data-zpp="${esc(p.e)}" ${zpSel.has(p.e) ? 'checked' : ''}><span><b>${esc(p.nome || fmtTel(p.e))}</b><small>${esc(fmtTel(p.e))}</small></span><em>${fila.has(p.e) ? '<i class="em-rec">na fila para receber</i>' : ja.has(p.e) ? `<i class="em-rec">recebeu em ${esc(fmtData(ja.get(p.e)))}</i>` : rec.has(zp8(p.e)) ? '<i class="em-rec">recebeu outra mensagem há menos de 7 dias</i>' : ''}${p.club ? esc(p.plano === 'Outros' ? 'VM Club' : p.plano + (p.ant ? ' (plano antigo)' : '')) : p.ex ? 'ex-assinante' : p.uv ? 'veio ' + esc(fmtData(p.uv)) : ''}</em></label>`).join('') || '<div class="empty">Ninguém nesta lista.</div>'}</div>`;
+}
+const zpBarra = () => { const n = zpSelL().length, c = Math.max(0, zpCabe() - zpPend().length); return `<span><b>${n.toLocaleString('pt-BR')}</b> ${n === 1 ? 'selecionado' : 'selecionados'}${n > c ? `<small class="em-div">${c} ${c === 1 ? 'cabe' : 'cabem'} hoje, ${(n - c).toLocaleString('pt-BR')} nos próximos dias</small>` : ''}</span><span class="em-bb">${n ? '<button type="button" class="btn g" data-zp="limpa">Desmarcar todos</button>' : ''}<button type="button" class="btn pr" data-zp="revisar" ${n && zpM.texto.trim() ? '' : 'disabled'}>Revisar e montar a fila</button></span>`; };
+const zpExemplo = () => zpSelL()[0] || { nome: 'Carlos', pc: (/Start|Prime|Black/.exec((EM_MODELOS.find(x => x.k === zpMod) || { n: '' }).n) || ['Prime'])[0] + ' Corte' };
+const zpPrevia = () => { const p = zpExemplo(); return zpTxt(zpM, { nome: p.nome, plano: zpPl(p) }); };
+function zpSaldo(){
+  const c = zpCabe(), u = zpUsados(), f = zpPend().length;
+  return `<div class="em-saldo"><div class="em-sn"><strong>${c.toLocaleString('pt-BR')}</strong><span>${c === 1 ? 'mensagem que você ainda pode' : 'mensagens que você ainda pode'} enviar hoje</span></div>
+  <div class="em-sb"><div class="em-trilho" role="img" aria-label="${u} de ${zpLim()} usadas hoje"><i style="width:${Math.min(100, Math.round(u / zpLim() * 100))}%"></i></div><p><b>${u}</b> de ${zpLim()} já ${u === 1 ? 'enviada' : 'enviadas'}. O saldo volta ao total à meia-noite. <button class="lnk" type="button" data-zp="ajustes">Mudar limite</button></p>${f ? `<p><b>${f.toLocaleString('pt-BR')}</b> na fila. O app guarda onde você parou.</p>` : ''}</div></div>`;
+}
+function viewWhats(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Disparo pelo WhatsApp</p><h1><em>WhatsApp</em></h1></div></div>${brush}`;
+  if(!zpCarr) return cab + carregandoHTML('Juntando os clientes');
+  if(!zpOk) return cab + `<div class="empty">Falta preparar o banco para o WhatsApp.<br>Rode o arquivo <b>schema-emails-e-whatsapp.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  const abas = `<div class="filt">${[['escrever', 'Escrever'], ['fila', `Fila (${zpPend().length})`], ['historico', `Enviados (${zpC.length})`], ['fora', `Fora da lista (${zpSai.length})`]].map(([k, t]) => `<button data-zpaba="${k}" aria-pressed="${zpAba === k}">${t}</button>`).join('')}</div>`;
+  return cab + zpSaldo() + abas + (zpAba === 'fila' ? zpFila() : zpAba === 'historico' ? zpHist() : zpAba === 'fora' ? zpFora() : zpEscrever());
+}
+function zpEscrever(){
+  const B = zpBase(), m = EM_MODELOS.find(x => x.k === zpMod), n = emPraL(B, m).length, G = zpDoGrupo(), ja = zpJa(), fila = zpNaFila();
+  return `<h2 class="s">1. Tipo de mensagem</h2><div class="chart ds-box"><label>Escolha o tipo e o app preenche tudo<select id="zpModelo"><option value="">Escolha…</option>${[...new Set(EM_MODELOS.map(x => x.g))].map(g => `<optgroup label="${esc(g)}">${EM_MODELOS.filter(x => x.g === g).map(x => `<option value="${x.k}" ${zpMod === x.k ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    ${!m ? '<p class="count">Depois você pode mudar o texto como quiser.</p>' : m.pra ? `<div class="em-pra"><span><small>Combina com</small><b>${esc(m.pra[0])}${m.pra[2] && emRot(m.pra[2]) ? ' ' + emRot(m.pra[2]) : ''}</b><small>${emAvulso(n)}</small></span><button type="button" class="btn t" data-zp="pra" ${n ? '' : 'disabled'}>Marcar só estes clientes</button></div>${m.pra[2] ? emPerBar(m.pra[2], B, m.pra[1]) : ''}` : '<p class="count">Complete o que está entre [colchetes] no texto e escolha os clientes abaixo.</p>'}</div>
+  <h2 class="s">2. Para quem</h2>
+  <div class="ds-cats">${ZP_G.map(([k, t, f]) => `<button type="button" class="ds-cat" data-zpg="${k}" aria-pressed="${zpGrupo === k}"><b>${t}</b><small>${emCartao(B, k, emFiltra(B.l, f, k).length)}</small></button>`).join('')}</div>${emPerBar(zpGrupo, B, (ZP_G.find(x => x[0] === zpGrupo) || ZP_G[0])[2])}${emConfere(B, zpGrupo, true)}
+  <div class="chart ds-box"><div class="filt em-sit" aria-label="Separar por quem já recebeu">${EM_SIT.map(([k, t, f]) => `<button type="button" data-zpsit="${k}" aria-pressed="${zpSit === k}">${t} (${G.filter(p => f(p, ja, fila)).length.toLocaleString('pt-BR')})</button>`).join('')}</div>
+    <div class="em-top"><input id="zpBusca" type="search" placeholder="Buscar por nome ou telefone" value="${esc(zpBusca)}" aria-label="Buscar cliente"><button type="button" class="btn t" data-zp="marca">Marcar todos desta lista</button><button type="button" class="btn g" data-zp="desmarca">Desmarcar esta lista</button></div>
+    <label class="em-ck"><input type="checkbox" id="zpRepete" ${zpRepete ? 'checked' : ''}> Ao marcar todos, incluir quem já recebeu WhatsApp nosso nos últimos 7 dias</label>
+    ${B.menores ? `<label class="em-ck"><input type="checkbox" id="zpMenores" ${zpMenores ? 'checked' : ''}> Incluir ${emAvulso(B.menores)} com menos de 18 anos no cadastro</label>` : ''}
+    <div id="zpLista">${zpItens()}</div>${B.semMail ? `<p class="count">${emAvulso(B.semMail)} sem celular válido no cadastro ficaram de fora.</p>` : ''}</div>
+  <h2 class="s">3. O que vai escrito</h2>
+  <div class="em-duas"><div class="chart ds-box"><label>Texto<textarea data-zpm="texto" rows="11" maxlength="2000">${esc(zpM.texto)}</textarea></label><p class="count">O app troca {nome} pelo primeiro nome e {plano} pelo plano do cliente.</p>
+    <label>Link no fim da mensagem (opcional)<input data-zpm="link" type="url" maxlength="400" value="${esc(zpM.link)}" placeholder="https://"></label></div>
+  <div class="chart"><h3>Como chega para o cliente</h3><div class="zp-tela"><p class="zp-balao" id="zpPrev">${esc(zpPrevia())}</p></div></div></div>
+  <div class="em-barra" id="zpBarra">${zpBarra()}</div>`;
+}
+function zpFila(){
+  const P = zpPend(), camps = zpC.filter(c => P.some(x => x.campanha === c.id)), id = camps.some(c => c.id === zpCamp) ? zpCamp : (camps[0] || {}).id, l = P.filter(x => x.campanha === id), x = l[0], c = zpC.find(k => k.id === id);
+  const desf = zpUlt ? `<p class="count">Última: ${esc(zpUlt.nome || fmtTel(zpUlt.tel))}. <button type="button" class="lnk" data-zp="desfaz">Não enviei, voltar para a fila</button></p>` : '';
+  if(!x) return `<div class="empty">A fila está vazia.<br>Escolha a mensagem e os clientes na aba Escrever.</div>${desf}`;
+  const esc1 = camps.length > 1 ? `<div class="filt">${camps.map(k => `<button type="button" data-zpcamp="${esc(k.id)}" aria-pressed="${k.id === id}">${esc(k.nome || 'Mensagem')} (${P.filter(y => y.campanha === k.id).length})</button>`).join('')}</div>` : '';
+  if(!zpCabe()) return esc1 + `<div class="chart ds-box"><h3>Por hoje chega</h3><p style="margin:0">As ${zpLim()} mensagens de hoje já foram. ${l.length === 1 ? 'Falta 1 cliente' : `Faltam ${l.length.toLocaleString('pt-BR')} clientes`}. Amanhã é só abrir esta página que ela continua de onde parou, começando por <b>${esc(x.nome || fmtTel(x.tel))}</b>.</p></div>${desf}`;
+  const t = zpE.filter(y => y.campanha === id && y.status !== 'cancelado' && y.status !== 'saiu').length, txt = zpTxt(c, x);
+  return esc1 + `<div class="chart ds-box zp-vez"><p class="eyebrow">${(t - l.length + 1).toLocaleString('pt-BR')} de ${t.toLocaleString('pt-BR')}</p><h3>${esc(x.nome || 'Sem nome')}</h3><p class="count">${esc(fmtTel(x.tel))}${x.plano ? ' · ' + esc(x.plano) : ''}</p><div class="zp-tela"><p class="zp-balao">${esc(txt)}</p></div>
+    <div class="ds-acts"><a class="btn pr" id="zpVai" href="${esc(waTxt({ telefone: x.tel }, txt))}" target="_blank" rel="noopener" data-zpenv="${esc(x.id)}" ${lg('WhatsApp', c.nome || 'Disparo', x.nome, x.tel)}>Abrir no WhatsApp e ir para o próximo</a><button type="button" class="btn g" data-zppula="${esc(x.id)}">Pular</button><button type="button" class="btn g" data-zpsai="${esc(x.id)}">Não quer receber</button></div>
+    <p class="count">O WhatsApp abre com o texto pronto. Toque em enviar lá e volte para cá: o próximo já estará na tela.</p>${desf}</div>
+  ${l.length > 1 ? `<h2 class="s">Próximos</h2><div class="list em-list">${l.slice(1, 11).map(y => `<div class="em-p"><span><b>${esc(y.nome || fmtTel(y.tel))}</b><small>${esc(fmtTel(y.tel))}</small></span></div>`).join('')}</div>${l.length > 11 ? `<p class="count">e mais ${(l.length - 11).toLocaleString('pt-BR')}.</p>` : ''}` : ''}`;
+}
+function zpHist(){
+  return `<div class="list">${[...zpC].reverse().map(c => { const l = zpE.filter(x => x.campanha === c.id), n = s => l.filter(x => x.status === s).length, foi = n('enviado'), falta = n('pendente'), dia = new Date(c.criado_em);
+    return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(c.nome || 'Mensagem')}</h3><div class="meta"><span>${dia.toLocaleDateString('pt-BR')} às ${dia.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>${c.por_nome ? `<span>por ${esc(c.por_nome)}</span>` : ''}<span><b>${foi}</b> já receberam</span>${falta ? `<span class="t-mid"><b>${falta}</b> faltam receber</span>` : ''}${n('pulado') ? `<span>${n('pulado')} pulados</span>` : ''}${n('saiu') ? `<span>${n('saiu')} não querem receber</span>` : ''}${n('cancelado') ? `<span>${n('cancelado')} cancelados</span>` : ''}</div>${falta ? `<div class="em-trilho" role="img" aria-label="${foi} de ${foi + falta}"><i style="width:${Math.round(foi / (foi + falta) * 100)}%"></i></div>` : ''}</div>
+    <div class="cli-acts"><button type="button" class="btn g" data-zpver="${esc(c.id)}">Quem recebeu e quem falta</button>${falta ? `<button type="button" class="btn g" data-zpcanc="${esc(c.id)}">Cancelar a fila</button><button type="button" class="btn t" data-zpcamp="${esc(c.id)}">Continuar envio</button>` : ''}</div></div>`; }).join('') || '<div class="empty">Nenhuma mensagem enviada ainda.</div>'}</div>`;
+}
+function zpFora(){
+  return `<div class="chart ds-box"><h3>Tirar alguém da lista</h3><p class="count">Quando o cliente pedir para não receber mais mensagens. Vale só para os disparos desta página.</p><div class="em-top"><input id="zpTira" type="tel" placeholder="Celular do cliente, com DDD" aria-label="Celular do cliente"><button type="button" class="btn t" data-zp="tira">Tirar da lista</button></div></div>
+  <h2 class="s">Não querem receber (${zpSai.length})</h2><div class="list">${zpSai.map(x => `<div class="pessoa"><span><b>${esc(x.nome || fmtTel(x.tel))}</b> <small class="count">${esc(fmtTel(x.tel))}</small></span><button type="button" class="btn g" data-zpvolta="${esc(x.tel)}">Voltar para a lista</button></div>`).join('') || '<div class="empty">Ninguém saiu da lista.</div>'}</div>`;
+}
+function zpVer(id){
+  const c = zpC.find(x => x.id === id) || {}, l = zpE.filter(x => x.campanha === id).sort((a, b) => a.nome.localeCompare(b.nome)), st = { pulado: 'pulado', saiu: 'não quer receber', cancelado: 'cancelado' }; cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>${esc(c.nome || 'Mensagem')}</h2><p style="margin:0;white-space:pre-line">${esc(c.texto || '')}</p>${[['Já receberam', x => x.status === 'enviado'], ['Faltam receber', x => x.status === 'pendente'], ['Não vão receber', x => st[x.status]]].map(([n, f]) => { const x = l.filter(f); return x.length ? `<h3 class="em-gh">${n} (${x.length.toLocaleString('pt-BR')})</h3><div class="list em-list">${x.slice(0, 500).map(p => `<div class="em-p"><span><b>${esc(p.nome || fmtTel(p.tel))}</b><small>${esc(fmtTel(p.tel))}</small></span><em>${st[p.status] || ''}${p.status === 'enviado' ? new Date(p.enviado_em).toLocaleDateString('pt-BR') : ''}</em></div>`).join('')}</div>${x.length > 500 ? `<p class="count">Mostrando 500 de ${x.length}.</p>` : ''}` : ''; }).join('')}<div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  $('#dlg').showModal();
+}
+function zpRevisar(){
+  const L = zpSelL(), n = L.length, cabe = Math.max(0, zpCabe() - zpPend().length), falta = emFalta({ texto: zpM.texto, link: zpM.link }), rec = zpRec(), rep = L.filter(p => rec.has(zp8(p.e))).length; if(!n) return;
+  if(falta) return toast('Complete antes de enviar: ' + falta); if(zpM.link.trim() && !window.VM_EMAIL.linkOk(zpM.link.trim())) return toast('O link precisa começar com https://');
+  cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>Montar a fila para ${emAvulso(n)}?</h2><div class="zp-tela"><p class="zp-balao">${esc(zpPrevia())}</p></div><p style="margin:0">${L.slice(0, 5).map(p => esc(p.nome || fmtTel(p.e))).join(', ')}${n > 5 ? ` e mais ${(n - 5).toLocaleString('pt-BR')}` : ''}.</p>
+  ${n > cabe ? `<div class="aviso">No limite de ${zpLim()} por dia, leva ${(cabe ? 1 : 0) + Math.ceil((n - cabe) / zpLim())} dias. O app guarda onde você parou e continua no dia seguinte.</div>` : ''}${rep ? `<div class="aviso">${emAvulso(rep)} já ${rep === 1 ? 'recebeu' : 'receberam'} WhatsApp nosso nos últimos 7 dias.</div>` : ''}
+  <p class="count">Nada é enviado agora. Na aba Fila, você abre uma conversa por vez, com o texto pronto.</p>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Voltar</button><button type="button" class="btn t" id="zpMonta">Montar a fila</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function zpMonta(btn){
+  if(zpOcup) return; zpOcup = true; btn.disabled = true; btn.textContent = 'Montando…';
+  try{
+    const s = await tudo('zap_saidas', '*', 'id'); if(s.error) throw s.error; zpSai = s.data; const L = zpSelL(); if(!L.length) throw new Error('ninguém selecionado'); // confere de novo quem saiu
+    const m = EM_MODELOS.find(x => x.k === zpMod), c = await sb.from('zap_campanhas').insert({ nome: m ? m.n.replace(/ \(complete os colchetes\)/, '') : zpM.texto.trim().split('\n')[0].slice(0, 60), texto: zpM.texto.trim(), link: zpM.link.trim(), por: eu.id, por_nome: eu.nome || '' }).select().single(); if(c.error) throw c.error;
+    for(let i = 0; i < L.length; i += 500){ const r = await sb.from('zap_envios').insert(L.slice(i, i + 500).map(p => ({ campanha: c.data.id, tel: p.e, nome: p.nome.slice(0, 120), plano: zpPl(p) }))); if(r.error){ await sb.from('zap_envios').update({ status: 'cancelado' }).eq('campanha', c.data.id); throw r.error; } }
+    zpSel = new Set(); zpMod = ''; zpM = { texto: '', link: '' }; zpCamp = c.data.id; zpAba = 'fila'; $('#dlg').close(); await zpCarrega(); render(); toast(`Fila pronta: ${emAvulso(L.length)}.`);
+  }catch(x){ toast('Não montou a fila: ' + x.message); btn.disabled = false; btn.textContent = 'Montar a fila'; }
+  zpOcup = false;
+}
+async function zpMuda(id, o){ // grava e só então conta; se falhar, a pessoa continua na fila
+  const x = zpE.find(y => y.id === id); if(!x) return false; const r = await sb.from('zap_envios').update(o).eq('id', id);
+  if(r.error){ toast('Não consegui gravar: ' + r.error.message); return false; } Object.assign(x, o); return x;
+}
+document.addEventListener('input', e => {
+  if(e.target.id === 'zpBusca'){ zpBusca = e.target.value; $('#zpLista').innerHTML = zpItens(); return; }
+  const k = e.target.dataset && e.target.dataset.zpm; if(k){ zpM[k] = e.target.value; $('#zpBarra').innerHTML = zpBarra(); $('#zpPrev').textContent = zpPrevia(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(t.dataset && t.dataset.zpp){ if(t.checked) zpSel.add(t.dataset.zpp); else zpSel.delete(t.dataset.zpp); $('#zpBarra').innerHTML = zpBarra(); const s = $('[data-zpg=sel] small'); if(s) s.textContent = emAvulso(zpSelL().length); $('#zpPrev').textContent = zpPrevia(); }
+  else if(t.id === 'zpRepete') zpRepete = t.checked;
+  else if(t.id === 'zpMenores'){ zpMenores = t.checked; render(); }
+  else if(t.id === 'zpModelo'){ const m = EM_MODELOS.find(x => x.k === t.value); if(m){ zpMod = m.k; zpM = zpAdapta(m); render(); } }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-zp],[data-zpg],[data-zpsit],[data-zpaba],[data-zpver],[data-zpcanc],[data-zpcamp],[data-zpvolta],[data-zpenv],[data-zppula],[data-zpsai],#zpMonta,#zpAjOk'); if(!b || !admin()) return; const d = b.dataset;
+  if(d.zpenv){ if(b.classList.contains('zp-off')){ e.preventDefault(); return; } setTimeout(() => b.classList.add('zp-off'), 0); const x = await zpMuda(d.zpenv, { status: 'enviado', enviado_em: new Date().toISOString() }); if(x) zpUlt = x; setTimeout(render, 600); return; }
+  if(d.zppula){ b.disabled = true; const x = await zpMuda(d.zppula, { status: 'pulado' }); if(x) zpUlt = x; return render(); }
+  if(b.id === 'zpMonta') return zpMonta(b);
+  if(b.id === 'zpAjOk'){ const n = Math.round(Number($('#zpLim').value)); if(!(n >= 1 && n <= 300)) return toast('O limite vai de 1 a 300.'); const r = await sb.from('config').upsert({ chave: 'zap_limite_dia', valor: String(n) }, { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.zap_limite_dia = String(n); $('#dlg').close(); render(); return toast('Limite salvo.'); }
+  if(d.zpaba){ zpAba = d.zpaba; return render(); }
+  if(d.zpg){ zpGrupo = d.zpg; zpBusca = ''; return render(); }
+  if(d.zpsit !== undefined){ zpSit = d.zpsit; return render(); }
+  if(d.zpver) return zpVer(d.zpver);
+  if(d.zpcamp){ zpCamp = d.zpcamp; zpAba = 'fila'; return render(); }
+  if(d.zpcanc){ const r = await sb.from('zap_envios').update({ status: 'cancelado' }).eq('campanha', d.zpcanc).eq('status', 'pendente'); if(r.error) return toast('Não consegui: ' + r.error.message); for(const x of zpE) if(x.campanha === d.zpcanc && x.status === 'pendente') x.status = 'cancelado'; render(); return toast('Fila cancelada. Quem já recebeu continua no histórico.'); }
+  if(d.zpvolta){ const r = await sb.from('zap_saidas').delete().eq('tel', d.zpvolta); if(r.error) return toast('Não consegui: ' + r.error.message); zpSai = zpSai.filter(x => x.tel !== d.zpvolta); return render(); }
+  if(d.zpsai || d.zp === 'tira'){ const x = d.zpsai ? zpE.find(y => y.id === d.zpsai) : null, tel = x ? x.tel : zpTel($('#zpTira').value); if(!tel) return toast('Digite o celular com DDD.'); if(!zpSai.some(y => y.tel === tel)){ const nome = x ? x.nome : (zpBase().porE.get(tel) || {}).nome || '', r = await sb.from('zap_saidas').insert({ tel, nome }).select().single(); if(r.error) return toast('Não consegui: ' + r.error.message); zpSai = [...zpSai, r.data]; }
+    const r2 = await sb.from('zap_envios').update({ status: 'saiu' }).eq('tel', tel).eq('status', 'pendente'); if(r2.error) return toast('Não consegui tirar da fila: ' + r2.error.message); for(const y of zpE) if(y.tel === tel && y.status === 'pendente') y.status = 'saiu'; zpSel.delete(tel); render(); return toast('Tirado da lista.'); }
+  if(d.zp === 'desfaz'){ const u = zpUlt; if(!u) return; zpUlt = null; await zpMuda(u.id, { status: 'pendente', enviado_em: null }); return render(); }
+  if(d.zp === 'pra'){ const m = EM_MODELOS.find(x => x.k === zpMod); if(!m || !m.pra) return; zpSel = new Set(); const pulou = zpMarca(emPraL(zpBase(), m)); zpGrupo = 'sel'; zpSit = ''; zpBusca = ''; render(); return toast(`${emAvulso(zpSelL().length)} na lista.${pulou ? ` ${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias ou já estão na fila.` : ''}`); }
+  if(d.zp === 'marca' || d.zp === 'desmarca'){ let pulou = 0; if(d.zp === 'marca') pulou = zpMarca(zpLista()); else for(const p of zpLista()) zpSel.delete(p.e); render(); if(pulou) toast(`${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias ou já estão na fila.`); return; }
+  if(d.zp === 'limpa'){ zpSel = new Set(); return render(); }
+  if(d.zp === 'revisar') return zpRevisar();
+  if(d.zp === 'ajustes'){ cliAtual = null; atual = null; $('#frm').innerHTML = `<h2>Limite por dia</h2><label>Mensagens de WhatsApp por dia<input id="zpLim" type="number" min="1" max="300" value="${zpLim()}"></label><p class="count">Muitas mensagens iguais no mesmo dia, para quem não tem o seu número salvo, podem fazer o WhatsApp bloquear a barbearia. Comece com 40 e suba aos poucos.</p><div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="zpAjOk">Salvar</button></div></div>`; $('#dlg').showModal(); }
+});
 /* ================= IMPORTAÇÃO MANUAL DO BOLD PERFORMANCE (11/12: robô desligado; mesmas contas do robô) ================= */
 // O que baixar no Cash Barber (checklist com link e situação)
 const CB_URL = 'https://painel.cashbarber.com.br';
@@ -3332,11 +4418,12 @@ function blocoBaixar(){
 }
 // ---- leitura e reconhecimento dos arquivos ----
 let bm = { mes: '', modo: 'mes', dia: '', arqs: {}, rank: '', r13: '', prev: null, erro: '', salvando: false };
-const BM_NOME = { rel20: 'Faturamento (Rel. 20)', rel02: 'Serviços (Rel. 02)', rel13: 'Comissão de produtos (Rel. 13)', rel24: 'Ticket médio (Rel. 24)', rel03: 'Agendamentos (Rel. 03)', rel06: 'Avaliações (Rel. 06)', rel30: 'Vendas por origem (Rel. 30)', rel17: 'Novos clientes (Rel. 17)', clientes: 'Clientes', pump: 'Taxa de retorno (PUMP)', hist: 'Histórico de agenda do robô' };
+const BM_NOME = { rel20: 'Faturamento (Rel. 20)', rel02: 'Serviços (Rel. 02)', rel13: 'Comissão de produtos (Rel. 13)', rel24: 'Ticket médio (Rel. 24)', pote: 'Pote das assinaturas', rel03: 'Agendamentos (Rel. 03)', rel06: 'Avaliações (Rel. 06)', rel30: 'Vendas por origem (Rel. 30)', rel17: 'Novos clientes (Rel. 17)', clientes: 'Clientes', pump: 'Taxa de retorno (PUMP)', hist: 'Histórico de agenda do robô' };
 function tipoBM(cabs){
   const t = h => cabs.includes(h), tem = f => cabs.some(f);
   if(tem(h => h.includes('taxa de retorno'))) return 'pump';
   if(tem(h => h.includes('ticket medio assinatura'))) return 'rel24';
+  if(tem(h => h.includes('base do pote'))) return 'pote';
   if(t('status do cliente') && t('origem agendamento')) return 'rel03';
   if(tem(h => h.startsWith('quem indicou'))) return 'rel30';
   if(tem(h => h.includes('comanda')) && t('tipo') && tem(h => h.includes('valor'))) return 'rel20';
@@ -3347,7 +4434,7 @@ function tipoBM(cabs){
   if(t('nome') && tem(h => h.includes('telefone')) && t('data')) return 'rel17';
   return null;
 }
-const ehContratos = cabs => cabs.some(h => h.includes('plano')) && cabs.some(h => h.includes('venc') || h.includes('cobranca')) && !cabs.some(h => h.startsWith('quem indicou'));
+const ehContratos = cabs => !tipoCel(cabs) && cabs.some(h => h.includes('plano')) && cabs.some(h => h.includes('venc') || h.includes('cobranca')) && !cabs.some(h => h.startsWith('quem indicou'));
 let bmFila = [];
 function bmProxFila(){ const x = bmFila.shift(); if(!x) return; setTimeout(() => (x.t === 'contratos' ? lerContratos(x.f) : lerPlanilha(x.f)).catch(e => { toast(e.message || 'Não consegui ler ' + x.f.name); bmProxFila(); }), 500); }
 async function bmArquivos(files){
@@ -3374,6 +4461,7 @@ async function bmArquivos(files){
   const u = impUlt(), velhas = [];
   for(const k of Object.keys(bm.arqs)){ const a = bm.arqs[k], mk = bmMarcaK(k), sf = u[mk + '@f']; if(!sf || !a.lm) continue;
     if(PERF_K.includes(k) && u[mk + '@m'] && u[mk + '@m'] !== bm.mes) continue;
+    if(a.lm === sf && PERF_K.includes(k)) continue; // a mesma planilha de novo só refaz a conta do Bold Performance
     if(a.lm <= sf){ velhas.push({ n: a.nome, k, rep: a.lm === sf }); delete bm.arqs[k]; } }
   // período errado: confere as datas dos relatórios que têm data
   const per = [], A2 = bm.arqs, hj = hoje();
@@ -3500,13 +4588,27 @@ async function bmCalcular(){
   else if(bm.r13.trim()) Object.assign(r13, bmLerR13(bm.r13));
   if(!A.rel13 && bm.r13.trim() && !Object.keys(r13).length) avisos.push('Não consegui ler o texto do Rel. 13. Copie a tabela inteira de Resultados (do ID até a última comissão) e cole de novo.');
   // Rel.24
-  const r24 = {};
-  if(A.rel24){ const l0 = A.rel24.linhas[0], cP = Object.keys(l0)[0], cTA = bmCol(l0, h => h.includes('ticket medio assinatura')), cVA = bmCol(l0, h => h.includes('valor em assinatura'));
-    for(const l of A.rel24.linhas){ const b = bmBarb(l[cP]); if(!b || /^total/i.test(String(l[cP]))) continue; r24[b] = { tma: bmN(l[cTA]), va: bmN(l[cVA]) }; } }
+  const r24 = {}, r13Ruim = new Set();
+  if(A.rel24){ const l0 = A.rel24.linhas[0], cP = Object.keys(l0)[0], cTA = bmCol(l0, h => h.includes('ticket medio assinatura')), cVA = bmCol(l0, h => h.includes('valor em assinatura')), cPr = bmCol(l0, h => h === 'faturamento produto');
+    for(const l of A.rel24.linhas){ const b = bmBarb(l[cP]); if(!b || /^total/i.test(String(l[cP]))) continue; r24[b] = { tma: bmN(l[cTA]), va: bmN(l[cVA]), prod: cPr ? bmN(l[cPr]) : null }; } }
+  // receita das assinaturas do mês: Rel. 20; sem ele, a base do relatório do pote; sem os dois, o próprio Rel. 24 (o pote é 37% da receita, conferido mês a mês em 2026).
+  // Sem isso o pote ia a zero e o faturamento do barbeiro caía pela metade (28/12)
+  const POTE_PCT = 0.37;
+  if(!assinRS && A.pote){ const l0 = A.pote.linhas[0], cU = bmCol(l0, h => h === 'unidade'), cB = bmCol(l0, h => h.includes('base do pote')); for(const l of A.pote.linhas) if(!/^total/i.test(String(l[cU] || '').trim())) assinRS += bmN(l[cB]); }
+  if(!assinRS) assinRS = Math.max(0, ...Object.values(r24).map(x => x.va || 0)) / POTE_PCT;
+  // produtos: o texto colado do Rel. 13 só vale se fizer sentido (preço médio) e bater com o Rel. 24; senão fica o Rel. 24
+  const perto = (a, b) => Math.abs(a - b) <= Math.max(30, b * 0.2), rs13 = v => 'R$ ' + fmtNum(v, 2);
+  for(const b of Object.keys(r13)){ const x = r13[b], t = r24[b], temT = t && t.prod != null;
+    if((temT && !perto(x.fat, t.prod)) || (x.qtd > 3 && x.fat / x.qtd < 15)){ avisos.push(`O texto do Rel. 13 não bate para ${b}: deu ${rs13(x.fat)} em produtos${temT ? ` e o Rel. 24 diz ${rs13(t.prod)}. Usei o Rel. 24` : '. Não usei'}. Se colar de novo, copie só a tabela de Resultados.`); delete r13[b]; r13Ruim.add(b); } }
+
   // Rel.03 + histórico (v2)
   const cod = bmCodigos(), visM = bmLinhasAg(cod);
   let hist = []; try{ hist = await bmHistorico(); }catch(x){ avisos.push('Não consegui ler o histórico de agenda: ' + (x.message || x)); }
-  if(A.hist) hist = hist.concat(A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })));
+  // cliente que entrou sem código (telefone ou nome) e hoje já tem cadastro: usa o código, para não contar como outra pessoa
+  hist = hist.map(v => { const m = /^(tel|nome)-(.+)$/.exec(v.c || ''), c = m && (m[1] === 'tel' ? cod('', m[2]) : cod(m[2], '')); return c ? { ...v, c } : v; });
+  // o arquivo do robô só preenche os dias que o app ainda não tem: a agenda importada é mais nova que ele
+  const diasApp = new Set(hist.map(v => v.d)), histNovas = A.hist ? A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })).filter(v => !diasApp.has(v.d)) : [];
+  hist = hist.concat(histNovas);
   const hk = v => v.c + '|' + v.b + '|' + v.d + '|' + v.h;
   const fx = bmFaixa(visM), H = new Map();
   for(const v of hist) if(!fx || !fx.tem(v.d)) H.set(hk(v), v); for(const v of visM) H.set(hk(v), v);
@@ -3540,10 +4642,16 @@ async function bmCalcular(){
   }
   // ---- bold_perf_mes ----
   const tem13 = !!A.rel13 || Object.keys(r13).length > 0; // texto do Rel. 13 que não deu para ler não pode zerar os produtos já gravados
+  let jaMes = []; if(Object.keys(r24).length){ const g = await sb.from('bold_perf_mes').select('barbeiro,fat_produtos,produtos_qtd').eq('mes', M); jaMes = g.data || []; }
+  if((A.rel24 || A.rel02) && !A.rel20) avisos.push('Não veio o Faturamento (Rel. 20). Os números dos barbeiros foram calculados, mas o faturamento da casa e os dias trabalhados continuam com a última planilha importada. Baixe o Faturamento em "Mês atual".');
   const nomes = new Set([...Object.keys(r02), ...Object.keys(ag), ...Object.keys(r24), ...Object.keys(r13)]);
   for(const b of nomes){ const x = row(b), a = r02[b], p = r13[b], t = r24[b], g = ag[b], v = r06[b];
     if(a){ x.fat_avulso = Math.round(a.fat * 100) / 100; x.com_servicos = Math.round(a.com * 100) / 100; x.extras = a.ext; }
-    if(tem13){ x.fat_produtos = p ? Math.round(p.fat * 100) / 100 : 0; x.produtos_qtd = p ? p.qtd : 0; x.com_produtos = p ? Math.round(p.com * 100) / 100 : 0; }
+    const v24 = t && t.prod != null ? t.prod : null;
+    if(!p && v24 != null){ // sem Rel. 13 que sirva: valor do Rel. 24 e comissão pela faixa; a quantidade gravada só fica se era desse mesmo valor
+      x.fat_produtos = v24; x.com_produtos = Math.round((ehDonoNome(b) ? v24 * 0.1 : comProd(v24)) * 100) / 100; const g0 = jaMes.find(y => y.barbeiro === b);
+      x.produtos_qtd = !v24 ? 0 : g0 && g0.produtos_qtd != null && perto(Number(g0.fat_produtos || 0), v24) && !(g0.produtos_qtd > 3 && v24 / g0.produtos_qtd < 15) ? g0.produtos_qtd : null; }
+    else if(tem13 && !r13Ruim.has(b)){ x.fat_produtos = p ? Math.round(p.fat * 100) / 100 : 0; x.produtos_qtd = p ? p.qtd : 0; x.com_produtos = p ? Math.round(p.com * 100) / 100 : 0; }
     if(t){ x.com_pote = t.tma; x.pote = t.va ? Math.round(t.tma / t.va * assinRS * 100) / 100 : 0; }
     if(g){ x.atendimentos = g.ok; x.faltas_pct = g.n ? Math.round(g.f / g.n * 10000) / 100 : null; x.app_pct = g.n ? Math.round(g.app / g.n * 10000) / 100 : null; }
     if(A.rel06){ x.aval_qtd = v ? v.q : 0; x.aval_media = v && v.q ? Math.round(v.s / v.q * 100) / 100 : null; }
@@ -3551,6 +4659,8 @@ async function bmCalcular(){
     if(A.pump && b in ret) x.retorno_pct = ret[b];
   }
   for(const b of Object.keys(R)){ const x = R[b]; if(!(x.fat_avulso || x.atendimentos || x.pote || x.fat_produtos)) delete R[b]; }
+  // só o histórico, sem outra planilha: refaz as contas de clientes do mês com a agenda que já está no app
+  if(A.hist && !A.rel03) for(const v of todas) if(v.s === 'OK' && dentro(v.d)) row(v.b);
   // v2 (histórico do ano)
   const anoIni = M.slice(0, 4) + '-01-01', okAno = todas.filter(v => v.s === 'OK' && v.d >= anoIni && v.d <= fim);
   if(todas.some(v => dentro(v.d))){
@@ -3584,7 +4694,7 @@ async function bmCalcular(){
     if(v.s === 'OK' && v.c && !/^nome-$/.test(v.c)){ const a = aus[v.c] || (aus[v.c] = { codigo: v.c, ultima_visita: v.d, ultimo_barbeiro: v.b, dias: new Set() }); a.dias.add(v.d); if(v.d >= a.ultima_visita){ a.ultima_visita = v.d; a.ultimo_barbeiro = v.b; } } }
   const clubL = Object.entries(clubT).map(([k, q]) => { const [vendedor, plano] = k.split('|'); return { mes: M, vendedor, plano, qtd: q }; });
   return { M, mes: Object.values(R), dias: Object.values(diaR).filter(x => dentro(x.dia)), dest, sem: Object.values(sem), hora: Object.values(hora), club: A.rel30 ? clubL : null,
-    aus: Object.values(aus).map(a => ({ codigo: /^\d+$/.test(a.codigo) ? 'id-' + a.codigo : a.codigo, ultima_visita: a.ultima_visita, ultimo_barbeiro: a.ultimo_barbeiro, visitas: a.dias.size })), visM, histNovo: A.hist ? A.hist.linhas.length : 0, avisos };
+    aus: Object.values(aus).map(a => ({ codigo: /^\d+$/.test(a.codigo) ? 'id-' + a.codigo : a.codigo, ultima_visita: a.ultima_visita, ultimo_barbeiro: a.ultimo_barbeiro, visitas: a.dias.size })), visM, histNovas, avisos };
 }
 function bmRanking(txt, M){ // texto colado do Ranking (sub-aba Total)
   const L = txt.split(/\r?\n/).map(s => s.trim()).filter(Boolean), err = [], out = [];
@@ -3607,7 +4717,7 @@ async function bmPrevia(){
   try{ const p = await bmCalcular(); if(bm.rank.trim() && bm.modo === 'mes') p.rank = bmRanking(bm.rank, p.M); bm.prev = p; }catch(x){ bm.erro = 'Erro nas contas: ' + (x.message || x); }
   render();
 }
-const PERF_K = ['rel20', 'rel02', 'rel13', 'rel24', 'rel03', 'rel06', 'rel30', 'rel17', 'pump', 'hist'];
+const PERF_K = ['rel20', 'rel02', 'rel13', 'rel24', 'rel03', 'rel06', 'rel30', 'rel17', 'pump', 'hist', 'pote'];
 const podePerf = () => soDono() || admin();
 // Num envio só, o Supabase põe null nas colunas que uma linha não tem e outra tem (dá erro ou apaga o que já estava gravado).
 // Por isso cada envio leva só linhas com as mesmas colunas: o que a planilha não trouxe fica como está no banco.
@@ -3628,7 +4738,7 @@ async function bmGravar(btn){
         const hv = v => ({ tipo: 'hist_v2', chave: ('hv|' + v.c + '|' + v.b + '|' + v.d + '|' + v.h).slice(0, 300), dia: v.d, dados: { b: v.b, h: v.h, s: v.s, c: v.c }, importado_em: agora });
         const fx = bmFaixa(p.visM);
         if(fx){ const r = await sb.from('cb_registros').delete().eq('tipo', 'hist_v2').gte('dia', fx.de).lte('dia', fx.ate); if(r.error) throw new Error('histórico: ' + r.error.message); }
-        const nv = [...(A.hist ? A.hist.linhas.map(v => ({ b: bmBarb(v.b), d: v.d, h: v.h || '', s: v.s, c: String(v.c || '') })).filter(v => !fx || !fx.tem(v.d)) : []), ...p.visM].map(hv);
+        const nv = [...p.histNovas.filter(v => !fx || !fx.tem(v.d)), ...p.visM].map(hv);
         const u = new Map(); for(const x of nv) u.set(x.chave, x); const hl = [...u.values()];
         for(let i = 0; i < hl.length; i += 500){ const r = await sb.from('cb_registros').upsert(hl.slice(i, i + 500), { onConflict: 'chave' }); if(r.error) throw new Error('histórico: ' + r.error.message); }
         if(p.sem.length) await up('bold_perf_semana', p.sem, 'semana,barbeiro');
@@ -3655,10 +4765,10 @@ async function bmGravar(btn){
       await marcaImp(fm.filter(k => !PERF_K.includes(k)), lm); await marcaImp(fm.filter(k => PERF_K.includes(k)), lm, bm.modo === 'mes' ? (p && p.M) || bm.mes : null); }
     bmFila = []; if(A.contratos && A.contratos.f) bmFila.push({ t: 'contratos', f: A.contratos.f }); if(A.clientes && A.clientes.f) bmFila.push({ t: 'clientes', f: A.clientes.f });
     const falta = BAIXAR.filter(it => it.g !== 'opc' && !emDia(it) && !(it.k === 'contratos' && A.contratos) && !(it.k === 'clientes' && A.clientes));
-    const okN = [...new Set(feito)].map(k => (BAIXAR.find(x => x.k === k) || {}).n || bmNomeK(k)).concat(bmFila.map(x => x.t === 'contratos' ? 'Contratos VM Club (confira na janela)' : 'Clientes (confira na janela)'));
+    const okN = [...new Set(feito)].map(k => (BAIXAR.find(x => x.k === k) || {}).n || bmNomeK(k)).concat(bmFila.map(x => x.t === 'contratos' ? 'Contratos VM Club (confira na janela)' : 'Clientes (confira na janela)')).concat(A.hist ? [bmNomeK('hist')] : []);
     const ext = temPerf && p ? p.avisos.slice() : [], keep = { velhas: bm.velhas, per: bm.per, nao: bm.nao, arqs: {}, jaArq: { contratos: !!A.contratos, clientes: !!A.clientes } };
     bm = { mes: bm.mes, modo: bm.modo, dia: bm.dia, arqs: {}, rank: '', r13: '', prev: null, erro: '', nao: [], mesManual: bm.mesManual,
-      xres: `Gravado: ${[...new Set(feito)].length + bmFila.length} relatório${[...new Set(feito)].length + bmFila.length === 1 ? '' : 's'}${temPerf && p && p.mes.length ? ` · Bold Performance de ${nomeMes(p.M, true)} atualizado` : ''}.${bmFila.length ? ' Agora confira os ' + bmFila.map(x => x.t).join(' e os ') + ' na janela que vai abrir.' : ''} ${falta.length ? 'Ainda falta: ' + falta.map(x => x.n).join(', ') + '.' : 'Tudo em dia!'}` };
+      xres: `Gravado: ${okN.length} relatório${okN.length === 1 ? '' : 's'}${temPerf && p && p.mes.length ? ` · Bold Performance de ${nomeMes(p.M, true)} atualizado` : ''}.${bmFila.length ? ' Agora confira os ' + bmFila.map(x => x.t).join(' e os ') + ' na janela que vai abrir.' : ''} ${falta.length ? 'Ainda falta: ' + falta.map(x => x.n).join(', ') + '.' : 'Tudo em dia!'}` };
     Object.assign(bm, keep); bmResumo(okN, ext); bm.arqs = {}; bm.velhas = []; bm.per = []; bm.nao = []; toast('Planilhas gravadas.'); render(); bmProxFila();
   }catch(x){ toast('Não gravou: ' + (x.message || x)); btn.disabled = false; btn.textContent = 'Tentar de novo'; bm.erro = 'Não gravou: ' + (x.message || x) + ' Toque em Gravar tudo para tentar de novo.'; render(); }
 }
@@ -3842,9 +4952,10 @@ let hojeCarr = false, hojeVerFeitos = false, hojeTudo = false, perguntaZap = nul
 const ontem = () => addDias(hoje(), -1);
 async function carregarHoje(){
   const tarefasL = [];
+  if(gestao() && !evCarr) tarefasL.push((async () => { const r = await sb.from('assin_eventos').select('id,chave,nome,dia,tipo,passo,motivo,detalhe,criado_em').in('tipo', ['pediu_cancelar', 'ficou', 'vai_cancelar']).gte('dia', addDias(hoje(), -60)).order('criado_em', { ascending: false }).range(0, 499); if(!r.error) pedHoje = r.data; })());
   if(gestao() && !cbCarr){ // leve: só o que a tela Hoje usa (pré-cancelados, aniversariantes e agendamentos do mês)
     const desde = [anoMes() + '-01', ontem()].sort()[0];
-    tarefasL.push((async () => { const r = await sb.from('cb_registros').select('tipo,chave,dia,dados,importado_em').or(`tipo.in.(precancel,aniversariantes),and(tipo.eq.agendamentos,dia.gte.${desde})`).range(0, 4999);
+    tarefasL.push((async () => { const r = await sb.from('cb_registros').select('tipo,chave,dia,dados,importado_em').or(`tipo.in.(precancel,aniversariantes,celdesde),and(tipo.eq.agendamentos,dia.gte.${desde})`).range(0, 4999);
       if(!r.error && !cbCarr) cb = r.data; })());
   }
   if(pode('bold') && !boldCarr) tarefasL.push((async () => { const r = await sb.from('bold_execucoes').select('*').order('inicio', { ascending: false }).range(0, 0); if(!r.error && !boldCarr) boldL = r.data; })());
@@ -3853,13 +4964,15 @@ async function carregarHoje(){
 const feitoKey = () => 'vm-feito-' + hoje();
 function feitosHoje(){ try{ return JSON.parse(localStorage.getItem(feitoKey()) || '{}'); }catch(e){ return {}; } }
 function marcaFeito(k, como){ const f = feitosHoje(); f[k] = como || 'feito'; try{ localStorage.setItem(feitoKey(), JSON.stringify(f)); }catch(e){} }
+let pedHoje = [];
+// pedidos de cancelamento ainda sem desfecho
+function pedAbertos(){ const v = new Set(), o = []; for(const e of evCarr ? evs : pedHoje){ if(!['pediu_cancelar', 'ficou', 'vai_cancelar'].includes(e.tipo) || v.has(e.chave)) continue; v.add(e.chave); if(e.tipo === 'pediu_cancelar' && diasEntre(e.dia, hoje()) <= 60 && (!assin.length || assin.some(a => chaveAssin(a) === e.chave || nomeK(a.nome) === nomeK(e.nome))) && pedVale(e.nome, e.dia)) o.push(e); } return o; }
 function acoesHoje(){
-  const A = [], add = o => A.push(o);
+  const A = [], add = o => A.push(o), ped = gestao() ? pedAbertos() : [], pedN = new Set(ped.map(e => nomeK(e.nome)));
   const telDe = nome => { const n = normCab(nome || ''); const a = assin.find(x => normCab(x.nome) === n); if(a?.telefone) return a.telefone; const c = clientes.find(x => normCab(x.nome || '') === n); return c?.telefone || ''; };
   if(gestao()){
-    for(const x of cbDe('precancel').filter(x => /aguard/i.test(x.dados.status || '')).slice(0, 5)){ const tel = telDe(x.dados.nome);
-      add({ k: 'pc|' + x.chave, cor: 'down', t: `${primeiro(x.dados.nome)} quer cancelar o VM Club`, s: `${x.dados.nome} · pediu o cancelamento${x.dia ? ' em ' + fmtData(x.dia) : ''}`, nome: x.dados.nome, tel, msg: `Olá, ${primeiro(x.dados.nome)}! Aqui é da VM Barbearia. Vi que você pediu para cancelar o VM Club. Aconteceu alguma coisa? Quero entender e, se der, resolver para você continuar com a gente.`, ver: ['vmclub', 'Ver'] }); }
-    if(admin() && npsCarr) for(const x of npsBaixas().slice(0, 3)) add({ k: 'nps|' + x.id, cor: 'down', t: `${primeiro(x.nome)} deu nota ${x.nota} para a VM`, s: `Pesquisa NPS${(x.motivos || []).length ? ' · ' + x.motivos.join(', ') : ''}`, nome: x.nome, tel: tel55(x.telefone), msg: npsFalarMsg(x), ver: ['nps', 'Ver'] });
+    for(const e of ped) add({ k: 'ped|' + e.id, cor: 'down', t: `${primeiro(e.nome)} pediu para cancelar`, s: [e.nome, e.motivo && `Motivo: ${e.motivo}${e.detalhe ? ` (${e.detalhe})` : ''}`, gaPrazoTxt(gaPrazo(e)).replace(/\.$/, '')].filter(Boolean).join(' · '), ver: ['vmclub', 'Falar com a pessoa'], filtro: 'cancelados' });
+    if(admin() && npsCarr) for(const x of npsBaixas().slice(0, 3)) add({ k: 'nps|' + x.id, cor: 'down', t: npsAlerta(x).length ? `${primeiro(x.nome)} (assinante): ${npsAlerta(x)[0].toLowerCase()}` : `${primeiro(x.nome)} deu nota ${x.nota} para a VM`, s: `Pesquisa NPS${x.clube ? ' · ' + npsFam(x) + ' · nota ' + x.nota : ''}${x.clube && x.clube.qual ? ' · ' + x.clube.qual : ''}${(x.motivos || []).length ? ' · ' + x.motivos.join(', ') : ''}`, nome: x.nome, tel: tel55(x.telefone), msg: npsFalarMsg(x), ver: ['nps', 'Ver'] });
     const falt = cbDe('agendamentos').filter(x => x.dia === ontem() && /faltou/i.test(x.dados.scli || ''));
     if(falt.length) add({ k: 'faltas|' + ontem(), cor: 'down', t: `${falt.length} cliente${falt.length > 1 ? 's' : ''} faltaram ontem`, s: 'Remarcar: ' + falt.slice(0, 4).map(x => primeiro(nomeAg(x.dados.cliente))).join(', ') + (falt.length > 4 ? '…' : ''), ver: ['cashbarber', 'Ver'] });
     if(compOk && admin()){ const urg = comprasAbertas().filter(c => /urgente/i.test(c.urgencia || '')); for(const c of urg.slice(0, 3)) add({ k: 'cp|' + c.id, cor: 'down', t: c.descricao, s: `${c.tipo} · urgente${c.criado_nome ? ' · ' + c.criado_nome : ''}`, ver: ['comprar', 'Resolver'] }); }
@@ -3867,7 +4980,7 @@ function acoesHoje(){
     if(atr) add({ k: 'inad|' + atr, cor: 'mid', t: `${atr} assinante${atr > 1 ? 's' : ''} com pagamento atrasado`, s: 'Mensagem de cobrança pronta no VM Club', ver: ['vmclub', 'Ver'], filtro: 'atrasados' });
     if(assin.length){ const U = usosClub()[anoMes()] || {};
       const up = assin.map(a => { const u = U[normCab(a.nome)]; const r = u && regraUp(a.plano, u.n); return r ? { a, n: u.n, r } : null; }).filter(Boolean).sort((x, y) => y.n - x.n);
-      for(const x of up.slice(0, 3)) add({ k: 'up|' + anoMes() + '|' + normCab(x.a.nome), cor: 'mid', t: `${primeiro(x.a.nome)}: oferecer upgrade para ${x.r.para}`, s: `${nivelPlano(x.a.plano)} · usou ${x.n} vez${x.n > 1 ? 'es' : ''} este mês`, selo: 'Oferecer upgrade', nome: x.a.nome, tel: x.a.telefone, msg: `Olá, ${primeiro(x.a.nome)}! Aqui é da VM Barbearia. Vimos que você está aproveitando muito o seu plano ${nivelPlano(x.a.plano)}, que bom! Tenho uma condição especial para você passar para o ${x.r.para}, com mais vantagens. Posso te explicar?` });
+      for(const x of up.slice(0, 3)) add({ k: 'up|' + anoMes() + '|' + normCab(x.a.nome), cor: 'mid', t: `${primeiro(x.a.nome)}: oferecer upgrade para ${x.r.para}`, s: `${plTela(x.a.plano)} · usou ${x.n} vez${x.n > 1 ? 'es' : ''} este mês`, selo: 'Oferecer upgrade', nome: x.a.nome, tel: x.a.telefone, msg: `Olá, ${primeiro(x.a.nome)}! Aqui é da VM Barbearia. Vimos que você está aproveitando muito o seu plano ${nivelPlano(x.a.plano)}, que bom! Tenho uma condição especial para você passar para o ${x.r.para}, com mais vantagens. Posso te explicar?` });
       if(up.length > 3) add({ k: 'upmais|' + anoMes() + up.length, cor: 'mid', t: `Mais ${up.length - 3} para oferecer upgrade`, s: 'Lista completa no VM Club', ver: ['vmclub', 'Ver todos'], filtro: 'uso' });
     }
     const esp = clientes.filter(c => c.aguardando).length;
@@ -3896,7 +5009,7 @@ function viewHoje(){
   const A = acoesHoje(), F = feitosHoje(), abertas = A.filter(a => !F[a.k]), feitas = A.filter(a => F[a.k]);
   const kpis = [];
   if(gestao()){
-    const falt = cbDe('agendamentos').filter(x => x.dia === ontem() && /faltou/i.test(x.dados.scli || '')).length, pc = cbDe('precancel').filter(x => /aguard/i.test(x.dados.status || '')).length, agH = cbDe('agendamentos').filter(x => x.dia === hoje() && !/cancel/i.test(x.dados.status || '')).length;
+    const falt = cbDe('agendamentos').filter(x => x.dia === ontem() && /faltou/i.test(x.dados.scli || '')).length, pc = new Set(pedAbertos().map(e => nomeK(e.nome))).size, agH = cbDe('agendamentos').filter(x => x.dia === hoje() && !/cancel/i.test(x.dados.status || '')).length;
     kpis.push(['down', falt, 'faltaram ontem', 'cashbarber'], ['mid', pc, 'querem cancelar o Club', 'vmclub'], ['up', agH || '–', 'agendados hoje', 'agenda']);
     if(rotinaOk && tarefas.length){ const r = resumoDia(hoje()); kpis.push(['', `${r.feitas}/${r.total}`, 'tarefas da rotina', 'rotina']); }
   }
@@ -3918,7 +5031,7 @@ function resultadosBusca(){
   const tem = (n, t) => normCab(n || '').includes(q) || (qd.length >= 4 && soDig(t).includes(qd));
   const grupos = [];
   if(pode('clientes')){ const l = clientes.filter(c => tem(c.nome, c.telefone)).slice(0, 6); if(l.length) grupos.push(['Clientes', l.map(c => [`${c.nome}`, [c.ultima_visita ? 'última visita ' + fmtData(c.ultima_visita) : '', c.aguardando ? 'aguardando horário' : ''].filter(Boolean).join(' · '), `data-ficha="${esc(c.nome)}" data-fichatel="${esc(c.telefone || '')}"`])]); }
-  if(pode('vmclub')){ const l = assin.filter(a => tem(a.nome, a.telefone)).slice(0, 5); if(l.length) grupos.push(['VM Club', l.map(a => [a.nome, `${a.plano}${/atras/i.test(a.status) ? ' · atrasado' : ''}`, `data-ficha="${esc(a.nome)}" data-fichatel="${esc(a.telefone || '')}"`])]); }
+  if(pode('vmclub')){ const l = assin.filter(a => tem(a.nome, a.telefone)).slice(0, 5); if(l.length) grupos.push(['VM Club', l.map(a => [a.nome, `${plTela(a.plano)}${/atras/i.test(a.status) ? ' · atrasado' : ''}`, `data-ficha="${esc(a.nome)}" data-fichatel="${esc(a.telefone || '')}"`])]); }
   const it = items.filter(i => pode(i.secao) && normCab(i.titulo || '').includes(q)).slice(0, 5); if(it.length) grupos.push(['Anotações', it.map(i => [i.titulo, SEC[i.secao]?.nome || '', `data-tab="${i.secao}"`])]);
   if(!grupos.length) return '<div class="bg-res"><div class="bg-v">Nada encontrado.</div></div>';
   return `<div class="bg-res">${grupos.map(([g, l]) => `<div class="bg-g">${esc(g)}</div>${l.map(([n, s, at]) => `<button type="button" class="bg-i" ${at}><b>${esc(n)}</b>${s ? `<small>${esc(s)}</small>` : ''}</button>`).join('')}`).join('')}</div>`;
@@ -3936,12 +5049,12 @@ document.addEventListener('input', e => { if(e.target.id === 'buscaG'){ buscaG =
 const GRUPOS_SUB = [
   ['clientes', 'espera', 'novos'],
   ['formularios', 'pesquisa', 'nps', 'entrevista'],
-  ['vmclub', 'indicacoes'],
+  ['boasvindas', 'indicacoes'],
   ['painel', 'gestaodono', 'metas'],
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', boasvindas: 'Boas-vindas VM Club', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', emails: 'E-mails', whats: 'WhatsApp', boasvindas: 'Boas-vindas', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Gestão de assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
@@ -3952,7 +5065,7 @@ function barraCel(){
   const l = [['hoje', 'Hoje']];
   if(pode('clientes')) l.push(['clientes', 'Clientes']);
   if(pode('rotina')) l.push(['rotina', 'Rotina']); else if(pode('comprar')) l.push(['comprar', 'Compras']);
-  if(admin()) l.push(['painel', 'Números']); else if(pode('vmclub')) l.push(['vmclub', 'VM Club']); else l.push(['ideias', 'Anotações']);
+  if(admin()) l.push(['painel', 'Números']); else if(pode('vmclub')) l.push(['vmclub', 'Assinantes']); else l.push(['ideias', 'Anotações']);
   const grupoDe = k => (GRUPOS_SUB.find(g => g.includes(k)) || [k])[0];
   return l.map(([k, n]) => `<button type="button" data-tab="${k}" ${grupoDe(tab) === grupoDe(k) || tab === k ? 'aria-current="page"' : ''}>${IC(ICONES[k] || ICONES.painel || '')}<span>${n}</span></button>`).join('') + `<button type="button" id="barraMais">${IC('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')}<span>Mais</span></button>`;
 }
@@ -4155,6 +5268,7 @@ async function abrirFicha(nome, tel){
   $('#frm').innerHTML = `<h2>${esc(nome || 'Cliente')}</h2><p class="count">Carregando a ficha…</p>`; if(!$('#dlg').open) $('#dlg').showModal();
   if(gestao() && !cbCarr){ cbCarr = true; await carregarCB(); }
   if(gestao() && contOk && !contatosRec.length) await carregarContatos();
+  if(gestao() && !evCarr && pode('vmclub')) await carregarEv();
   if(fichaAtual && fichaAtual.nome === nome) $('#frm').innerHTML = fichaHTML(nome, fichaAtual.tel);
 }
 function fichaHTML(nome, tel){
@@ -4168,7 +5282,6 @@ function fichaHTML(nome, tel){
   const prof = {}; for(const x of fin_) prof[x.dados.prof] = (prof[x.dados.prof] || 0) + 1;
   const profTop = Object.entries(prof).sort((x, y) => y[1] - x[1])[0];
   const ultAg = ag.slice().sort((x, y) => (y.dados.dh || '').localeCompare(x.dados.dh || ''))[0];
-  const pc = cbDe('precancel').find(x => normCab(x.dados.nome || '') === n);
   const cm = cbDe('cancmotivo').filter(x => mesmo(x.dados.nome, x.dados.tel)).sort((x, y) => (y.dia || '').localeCompare(x.dia || ''))[0];
   const cc = canc.find(x => mesmo(x.nome, x.telefone));
   const rec = cbDe('recompras').filter(x => mesmo(x.dados.nome, x.dados.tel));
@@ -4176,7 +5289,7 @@ function fichaHTML(nome, tel){
   const cont = contatosRec.filter(x => mesmo(x.alvo_nome, x.alvo_tel)).slice(0, 8);
   const meses = []; for(let k = 5; k >= 0; k--) meses.push(addMes(anoMes(), -k));
   const maxM = Math.max(1, ...meses.map(m => porMes[m] || 0));
-  const statusClub = a ? (pc && /aguard/i.test(pc.dados.status || '') ? ['down', 'Quer cancelar'] : /atras/i.test(a.status) ? ['mid', 'Pagamento atrasado'] : ['up', 'Em dia']) : cc ? ['down', 'Cancelou'] : null;
+  const statusClub = a ? (pedAbertos().some(e => nomeK(e.nome) === nomeK(a.nome)) ? ['down', 'Quer cancelar'] : /atras/i.test(a.status) ? ['mid', 'Pagamento atrasado'] : ['up', 'Em dia']) : cc ? ['down', 'Cancelou'] : null;
   const usoMes = a ? (porMes[anoMes()] || 0) : 0, up = a ? regraUp(a.plano, usoMes) : null;
   const pessoal = [c?.nascimento, c?.corte, c?.preferencia, c?.aguardando, c?.obs].some(Boolean) || rec.length;
   const linha = (k, v) => v ? `<div class="fc-pi"><span>${k}</span><span>${v}</span></div>` : '';
@@ -4187,10 +5300,11 @@ function fichaHTML(nome, tel){
     <div class="fc-b"><h3>Visitas</h3><div class="fc-meses">${meses.map(m => `<div><i style="height:${Math.round((porMes[m] || 0) / maxM * 100)}%"></i><b>${porMes[m] || 0}</b><span>${esc(nomeMes(m))}</span></div>`).join('')}</div>
       <div class="fc-p">${linha('Última visita', esc(fmtData(c?.ultima_visita || ultAg?.dia || '')))}${linha('Barbeiro que mais atende', profTop ? esc(profTop[0]) + ` (${profTop[1]}x)` : (c?.barbeiro ? esc(c.barbeiro) : ''))}${linha('Faltas', falt.length ? `<b class="t-down">${falt.length}</b>` : '0')}${linha('Cancelou agendamento', canc_.length || '0')}</div>
       ${!ag.length ? '<p class="count">Sem agendamentos nos relatórios dos últimos meses.</p>' : ''}</div>
-    <div class="fc-b"><h3>VM Club</h3><div class="fc-p">${a ? linha('Plano', esc(a.plano)) + linha('Vencimento', esc(fmtData(a.vencimento))) + linha('Usou este mês', usoMes + (/start/i.test(a.plano) ? ' de 4' : '')) : linha('Plano', cc ? esc(cc.plano) + ' (cancelado)' : 'Não é assinante')}
+    <div class="fc-b"><h3>VM Club</h3><div class="fc-p">${a ? linha('Plano', esc(plTela(a.plano))) + (ehAntigo(a.plano) ? linha('Nome no contrato', esc(a.plano.replace(/\s*\(ANTIGO\)/i, ''))) : '') + linha('Vencimento', esc(fmtData(a.vencimento))) + linha('Usou este mês', usoMes + (/start/i.test(a.plano) ? ' de 4' : '')) : linha('Plano', cc ? esc(cc.plano) + ' (cancelado)' : 'Não é assinante')}
       ${cm ? linha('Motivo do cancelamento', esc(cm.dados.motivo)) : cc?.obs ? linha('Anotação', esc(cc.obs)) : ''}${ind.length ? linha('Indicou', ind.map(i => esc(primeiro(i.convidado_nome)) + (/fechou/i.test(i.status) ? ' ✓' : '')).join(', ')) : ''}${indPor ? linha('Veio indicado por', esc(indPor.assinante_nome)) : ''}</div></div>
     ${pessoal ? `<div class="fc-b"><h3>Pessoal</h3><div class="fc-p">${linha('Aniversário', c?.nascimento ? esc(fmtData(c.nascimento).slice(0, 5)) : '')}${linha('Corte preferido', esc(c?.corte || ''))}${linha('Horário preferido', esc(c?.preferencia || ''))}${linha('Recompra', rec.map(r => esc(r.dados.item)).join(', '))}${linha('Aguardando horário', c?.aguardando ? 'Sim' : '')}</div>
       ${c?.obs ? `<p class="fc-obs">${esc(c.obs)}</p>` : ''}</div>` : ''}
+    ${gaFicha(nome, tel)}
     <div class="fc-b"><h3>Últimos contatos</h3>${cont.length ? `<div class="fc-p">${cont.map(x => linha(esc(fmtData(x.dia)) + ' · ' + esc(x.por_nome || ''), esc(x.tipo || x.origem || ''))).join('')}</div>` : '<p class="count">Nenhuma mensagem registrada nos últimos 45 dias.</p>'}</div>
   </div>
   <div class="acts"><div>${c ? `<button type="button" class="btn g" data-fichaedita="${esc(c.id)}">Editar cadastro</button>` : ''}</div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
@@ -4371,15 +5485,17 @@ async function salvaNiveis(padrao){
   cfg.perf_niveis = v; aplicaNiveis(v); toast(padrao ? 'Níveis voltaram ao padrão.' : 'Níveis salvos. Já vale para todos os barbeiros.'); render();
 }
 const DIAS_TRAB_MES = 26;
+// vendas do VM Club fora da avaliação dos barbeiros (pedido 28/12): ele vai criar uma dinâmica e aí volta. Para religar, trocar por true
+const CLUB_BARB = false, ACAO_CLUB = /^Oferecer o VM Club/, semClub = l => CLUB_BARB ? l : l.filter(a => !ACAO_CLUB.test(a.t || a));
 const INDIC = [
   { k: 'retorno', nome: 'Taxa de retorno', meta: 70, peso: 25, suf: '%' },
   { k: 'extras', nome: 'Serviços extras a cada 100 atendimentos', meta: 30, peso: 20 },
   { k: 'prod', nome: 'Produtos a cada 100 atendimentos', meta: 5, peso: 15, dec: 1 },
   { k: 'club', nome: 'Vendas do VM Club', meta: 3, peso: 15, ritmo: true },
   // faltas e cancelamentos de clientes saíram do barbeiro (pedido 07/12): são da barbearia, ver casaMesa()
-  { k: 'aval', nome: 'Avaliações (5 no mês, média 4,9)', meta: 5, peso: 10, ritmo: true },
+  { k: 'aval', nome: 'Nota média das avaliações', meta: 4.9, peso: 10, dec: 1 },
   { k: 'atend', nome: 'Atendimentos finalizados', meta: 250, peso: 5, ritmo: true }
-];
+].filter(x => CLUB_BARB || x.k !== 'club');
 const PRECOS_EXTRAS = [['sobrancelha', 20], ['hidratação', 35], ['limpeza facial', 48], ['pigmentação da barba', 30]];
 const PRODUTO_DICA = ['pomada All Ways', 75];
 let perfPronto = false, perf = [], perfDest = [], perfDia = [], perfOk = true, perfCarr = false, perfSub = 'geral', perfMes = '', perfBarb = '', perfVerComo = '', recordeCasa = null;
@@ -4463,14 +5579,15 @@ const retMesTxt = r => r && r.mes === anoMes() && r.barbeiro && (rowMes(r.barbei
 function valorInd(r, k){
   if(!r) return null; const at = Number(r.atendimentos || 0);
   return k === 'retorno' ? retFech(r) : k === 'extras' ? (at && r.extras !== null && r.extras !== undefined ? r.extras / at * 100 : null) : k === 'prod' ? (at && r.produtos_qtd !== null && r.produtos_qtd !== undefined ? r.produtos_qtd / at * 100 : null)
-    : k === 'club' ? r.club_vendas : k === 'faltas' ? (r.faltas_pct ?? null) : k === 'aval' ? r.aval_qtd : k === 'atend' ? at : null;
+    : k === 'club' ? r.club_vendas : k === 'faltas' ? (r.faltas_pct ?? null) : k === 'aval' ? (Number(r.aval_qtd) && r.aval_media ? Math.round(r.aval_media * 10) / 10 : null) : k === 'atend' ? at : null;
 }
 function avaliaInd(x, r){
   const v = valorInd(r, x.k), meta = x.ritmo ? x.meta * (r._frac ?? fracMes(r.mes)) : x.meta;
   if(v === null) return { v, meta, pts: 0, c: '', ratio: 0 };
   let ratio, c;
   if(x.inv){ ratio = v <= x.meta ? 1 : v >= 6 ? 0 : (6 - v) / (6 - x.meta); c = v <= x.meta ? 'up' : v <= 5 ? 'mid' : 'down'; }
-  else if(x.k === 'aval'){ const q = Math.min(1, v / meta), m = r.aval_media ? Math.min(1, r.aval_media / 4.9) : (v ? 1 : 0); ratio = q * m; c = ratio >= 1 ? 'up' : ratio >= 0.8 ? 'mid' : 'down'; }
+  // avaliações: vale a nota média, não a quantidade (pedido 28/12): 4,9 ou mais ótimo, 4,7 bom, 4,5 regular, abaixo ruim; sem avaliação no mês, não conta
+  else if(x.k === 'aval'){ ratio = v >= 4.9 ? 1 : v >= 4.7 ? .75 + (v - 4.7) / .2 * .14 : v >= 4.5 ? .6 + (v - 4.5) / .2 * .14 : Math.max(0, v / 4.5 * .59); c = v >= 4.7 ? 'up' : v >= 4.5 ? 'mid' : 'down'; }
   else { ratio = Math.min(1, v / meta); c = x.k === 'retorno' ? faixaRet(v)[1] : ratio >= 1 ? 'up' : ratio >= 0.8 ? 'mid' : 'down'; }
   return { v, meta, pts: ratio * x.peso, c, ratio };
 }
@@ -4590,26 +5707,84 @@ function quedaDe(I){
 }
 
 // ---- Relógios (velocímetro com ponteiro animado), nota de 0 a 10 ----
-// relógio de tracinhos: acende do vermelho ao verde até a nota (modelo pedido 03/12)
+// modelo painel de carro, 240 graus, com ponteiro inteiro (escolhido por ele 28/12)
 const G_STOPS = [[0, [229, 83, 75]], [0.35, [240, 138, 60]], [0.6, [235, 201, 74]], [0.8, [139, 195, 74]], [1, [17, 167, 101]]];
 function corPos(t){ t = Math.max(0, Math.min(1, t)); let k = 1; while(k < G_STOPS.length - 1 && t > G_STOPS[k][0]) k++; const [t0, c0] = G_STOPS[k - 1], [t1, c1] = G_STOPS[k], f = (t - t0) / (t1 - t0 || 1); return 'rgb(' + c0.map((v, i) => Math.round(v + (c1[i] - v) * f)).join(',') + ')'; }
-const faixaNota = n => n < 6 ? ['RUIM', '#D9473F'] : n < 7.5 ? ['MÉDIO', '#E07B24'] : n < 9 ? ['BOM', '#5E9E2F'] : ['ÓTIMO', '#0E8A53'];
+// cada faixa: [nome, cor do texto, cor da barra]
+const faixaNota = n => n < 6 ? ['RUIM', '#CF3B33', '#E5534B'] : n < 7.5 ? ['MÉDIO', '#B26A00', '#F0B429'] : n < 9 ? ['BOM', '#4F8A25', '#7DB83F'] : ['ÓTIMO', '#0E8A53', '#11A765'];
 // relógio de META (pedido 07/12): ÓTIMO só batendo a meta; 95-99% BOM; 80-94% REGULAR; abaixo de 80% RUIM. Nota e cor concordam com "batemos a meta?"
-const faixaMeta = n => n >= 10 ? ['ÓTIMO', '#0E8A53'] : n >= 9.5 ? ['BOM', '#5E9E2F'] : n >= 8 ? ['REGULAR', '#E07B24'] : ['RUIM', '#D9473F'];
+const faixaMeta = n => n >= 10 ? ['ÓTIMO', '#0E8A53', '#11A765'] : n >= 9.5 ? ['BOM', '#4F8A25', '#7DB83F'] : n >= 8 ? ['REGULAR', '#B26A00', '#F0B429'] : ['RUIM', '#CF3B33', '#E5534B'];
+const notaVis = n => n >= 10 ? 10 : Math.min(9.9, n); // 9,97 não vira "10,0" sem ser ÓTIMO
+const RL_GRAU = v => -120 + v * 24, rlPt = (r, v) => { const a = (RL_GRAU(v) - 90) * Math.PI / 180; return (60 + r * Math.cos(a)).toFixed(2) + ' ' + (60 + r * Math.sin(a)).toFixed(2); };
+const rlArco = (r, a, b) => `M${rlPt(r, a)}A${r} ${r} 0 ${b - a > 7.5 ? 1 : 0} 1 ${rlPt(r, b)}`;
+const RL_TRILHO = rlArco(50, 0, 10), RL_PONT = 'M59.2 22.5 Q60 21.3 60.8 22.5 L63 61 L57 61Z', rlPonta = (v, c) => { const [x, y] = rlPt(50, v).split(' '); return `<circle cx="${x}" cy="${y}" r="4.5" fill="${c}"/>`; };
+const RL_CORES = rlPonta(0, corPos(0)) + rlPonta(10, corPos(1)) + Array.from({ length: 80 }, (_, k) => `<path d="${rlArco(50, k / 8, Math.min(10, (k + 1.3) / 8))}" stroke="${corPos((k + .5) / 80)}"/>`).join('');
+const RL_RISCOS = Array.from({ length: 11 }, (_, k) => `<path d="M${rlPt(43.5, k)}L${rlPt(k % 5 ? 41.6 : 39.8, k)}"/>`).join('');
+let rlId = 0;
 function relogio(v, rot, tam, sub, meta){
-  const n = Math.max(0, Math.min(10, Number(v) || 0)), N = 60, D = 0.3 + 1.3 * n / 10, cls = 'pf-g' + (tam ? ' pf-g-' + tam : ''), [fx, fc] = meta ? faixaMeta(Number(v) || 0) : faixaNota(n);
-  let tk = '', acc = '';
-  for(let i = 0; i < N; i++){
-    const t = i / (N - 1), r = (180 + t * 180) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
-    const d = `x1="${(60 + 37 * c).toFixed(2)}" y1="${(56 + 37 * s).toFixed(2)}" x2="${(60 + 50 * c).toFixed(2)}" y2="${(56 + 50 * s).toFixed(2)}"`;
-    tk += `<line ${d}/>`;
-    if(t * 10 <= n + 0.001) acc += `<line ${d} stroke="${corPos(t)}" style="--d:${(n ? D * t * 10 / n : 0).toFixed(3)}s"/>`;
-  }
-  const ang = -90 + n * 18, cp = meta ? fc : corPos(n / 10);
-  return `<div class="${cls}" role="img" aria-label="${esc(rot)}: ${fmtNota(n)} de 10, ${fx.toLowerCase()}"><svg viewBox="0 0 120 64"><g class="pf-tk0">${tk}</g><g class="pf-tk">${acc}</g>`
-    + `<text x="29" y="59" class="pf-gn">0</text><text x="60" y="26" class="pf-gn">5</text><text x="91" y="59" class="pf-gn">10</text>`
-    + `<g class="pf-ag" style="--a:${ang}deg;--t:${D.toFixed(2)}s"><path d="M57.6 56 L60 9 L62.4 56 Z" fill="${cp}"/></g><circle cx="60" cy="56" r="4.6" fill="${cp}"/></svg>`
-    + `<b class="pf-g-v" style="color:${fc}">${fmtNota(n)}</b><em class="pf-g-f" style="color:${fc}">${fx}</em><span>${esc(rot)}</span>${sub ? `<small class="pf-g-s">${sub}</small>` : ''}</div>`;
+  const n = Math.max(0, Math.min(10, Number(v) || 0)), id = 'rl' + (++rlId), [fx, fc, fb] = Array.isArray(meta) ? meta : meta ? faixaMeta(Number(v) || 0) : faixaNota(n), pont = c => `<path class="${c}" d="${RL_PONT}" transform="rotate(${RL_GRAU(n).toFixed(1)} 60 60)"${c === 'pf-ag' ? '' : ' opacity="0"'}/>`;
+  return `<div class="pf-g${tam ? ' pf-g-' + tam : ''}" data-rl="${n}" data-rlk="${esc(rot)}|${tam || ''}|${n.toFixed(2)}" role="img" aria-label="${esc(rot)}: ${fmtNota(notaVis(n))} de 10, ${fx.toLowerCase()}"><svg viewBox="0 2 120 104" aria-hidden="true"><defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-5" y="-5" width="130" height="130"><path class="pf-rl-m" d="${RL_TRILHO}" pathLength="100" stroke-dasharray="${n * 10} 300"/></mask></defs>`
+    + `<path class="pf-rl-t" d="${RL_TRILHO}"/><path class="pf-rl-p" d="${RL_TRILHO}" stroke="${fb}" opacity="0"/><g mask="url(#${id})" fill="none" stroke-width="9">${RL_CORES}</g><g class="pf-rl-r">${RL_RISCOS}</g><text x="16.7" y="97" class="pf-gn">0</text><text x="103.3" y="97" class="pf-gn">10</text>`
+    + `${pont('pf-r2')}${pont('pf-r1')}${pont('pf-ag')}<circle cx="60" cy="60" r="6.4"/><circle cx="60" cy="60" r="2.6" fill="${fb}"/><text x="60" y="97" class="pf-g-v" fill="${fc}">${fmtNota(notaVis(n))}</text></svg>`
+    + `<em class="pf-g-f" style="color:${fc}">${fx}</em><span>${esc(rot)}</span>${sub ? `<small class="pf-g-s">${sub}</small>` : ''}</div>`;
+}
+// ---- Movimento dos relógios e das barras: um alvo arranca e freia suave, e o ponteiro segue com peso e mola (curva calculada uma vez) ----
+// o HTML já sai no valor final; se o movimento não rodar (ou a pessoa pediu menos movimento), a tela fica certa do mesmo jeito
+const RL_T = 2300, RL_CURVA = (() => { const L = [0], h = 1 / 240; let x = 0, v = 0; for(let i = 1; i <= RL_T / 1000 / h; i++){ const u = Math.min(1, i * h / 1.15), alvo = u * u * u * (u * (u * 6 - 15) + 10); v += (150 * (alvo - x) - 15 * v) * h; x += v * h; L.push(x); } return L; })();
+const RL_PICO = (() => { let m = 0; return RL_CURVA.map(x => m = Math.max(m, Math.min(1, x))); })();
+const rlEm = (L, ms) => { if(ms <= 0) return 0; if(ms >= RL_T) return 1; const k = ms * .24, i = Math.floor(k), b = L[i + 1] ?? 1; return L[i] + (b - L[i]) * (k - i); };
+const rlRuns = new Map(), rlQuando = new Map();
+function rlQuadro(el, ms){
+  const p = rlEm(RL_PICO, ms), q = c => el.querySelector(c);
+  if(el.dataset.bm !== undefined){ q('.pf-bm-f').style.transform = `scaleX(${p})`; q('.pf-bm-n').textContent = Math.round(Number(el.dataset.bm) * p) + '%'; return; }
+  const n = Number(el.dataset.rl), v = n * rlEm(RL_CURVA, ms), a = n * rlEm(RL_CURVA, ms - 28), b = n * rlEm(RL_CURVA, ms - 56), vel = ms >= RL_T ? 0 : Math.min(1, Math.abs(v - b) / 1.1), gira = (c, k) => { const e = q(c); e.setAttribute('transform', `rotate(${RL_GRAU(k)} 60 60)`); return e; };
+  gira('.pf-ag', v); gira('.pf-r1', a).setAttribute('opacity', .28 * vel); gira('.pf-r2', b).setAttribute('opacity', .13 * vel); // rastro só quando está rápido
+  q('.pf-rl-m').setAttribute('stroke-dasharray', `${Math.min(100, v * 10)} 300`); q('.pf-g-v').textContent = fmtNota(notaVis(n * p)); q('.pf-g-f').style.opacity = Math.max(0, Math.min(1, (ms - 900) / 400));
+  const u = (ms - 1150) / 900, pu = q('.pf-rl-p'); pu.setAttribute('opacity', n >= 10 && u > 0 && u < 1 ? .4 * (1 - u) ** 2 : 0); pu.setAttribute('stroke-width', 8 + 11 * Math.max(0, Math.min(1, 1 - (1 - u) ** 3))); // bateu: pulso de luz
+}
+const RL_SEL = '.pf-g[data-rl],[data-bm]', rlCalmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+function rlToca(el, atraso){
+  cancelAnimationFrame(rlRuns.get(el)); const k = el.dataset.rlk, t0 = performance.now() + (atraso || 0); if(k) rlQuando.set(k, t0);
+  rlSegue(el, t0);
+}
+function rlSegue(el, t0){ const f = t => { if(!el.isConnected) return rlRuns.delete(el); rlQuadro(el, t - t0); if(t - t0 < RL_T) rlRuns.set(el, requestAnimationFrame(f)); else rlRuns.delete(el); }; rlRuns.set(el, requestAnimationFrame(f)); }
+const rlAtraso = el => { const c = el.closest('.pf-tres > *'); return c ? [140, 0, 260][[...c.parentNode.children].indexOf(c)] || 0 : 0; };
+if(window.IntersectionObserver && window.MutationObserver){
+  const vis = new IntersectionObserver(l => { for(const e of l) if(e.isIntersecting){ vis.unobserve(e.target); const col = e.target.matches(RL_SEL) ? [e.target] : e.target.querySelectorAll(RL_SEL); col.forEach(x => rlToca(x, rlAtraso(x))); } });
+  new MutationObserver(ms => { if(rlCalmo()) return; const novos = new Set();
+    for(const m of ms) for(const x of m.addedNodes) if(x.nodeType === 1 && x.isConnected){ if(x.matches(RL_SEL)) novos.add(x); x.querySelectorAll(RL_SEL).forEach(e => novos.add(e)); }
+    // a tela redesenhou no meio do movimento: continua de onde estava
+    for(const el of novos){ const t0 = rlQuando.get(el.dataset.rlk), t = performance.now() - t0; if(t0 !== undefined && t < RL_T){ rlQuadro(el, t); rlSegue(el, t0); } else { rlQuadro(el, 0); vis.observe(el.closest('.pf-tres > *') || el); } }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('click', e => { const c = e.target.closest('.pf-tres > *'); if(c && !rlCalmo()) c.querySelectorAll(RL_SEL).forEach(x => rlToca(x, 0)); });
+}
+// barra "quanto da meta já foi": g = { v, m, fe (fração esperada até hoje) }; o risco marca o esperado para hoje
+const pctMeta = (v, m) => v >= m ? Math.floor(v / m * 100 + 1e-9) : Math.min(99, Math.round(v / m * 100));
+function barraMeta(v, m, fe, fm, un, chave){
+  if(v === null || v === undefined || !m) return '<div class="pf-bm"><p class="pf-bm-l">sem dados</p></div>';
+  v = Number(v); const pc = pctMeta(v, m), e = fe && fe < 1 ? fe : 0, [, fc, fb] = faixaMeta(v / m / (fe || 1) * 10);
+  return `<div class="pf-bm" data-bm="${pc}" data-rlk="bm|${esc(chave || '')}|${pc}"><div class="pf-bm-c"><b class="pf-bm-n" style="color:${fc}">${pc}%</b><span>${e ? `esperado hoje: ${Math.round(e * 100)}%` : 'da meta'}</span></div><div class="pf-bm-b"><i style="width:${Math.min(100, v / m * 100).toFixed(2)}%"><s class="pf-bm-f" style="background:${fb}"></s></i>${e ? `<u style="left:${(e * 100).toFixed(2)}%"></u>` : ''}</div><p class="pf-bm-l"><span><b>${fm(v)}</b> de ${fm(un ? Math.round(m) : m)}${un ? ' ' + un : ''}</span><span>${v >= m ? 'meta batida' : 'faltam ' + fm(un ? Math.max(1, Math.round(m) - v) : m - v)}</span></p></div>`;
+}
+// meta geral em cima dos relógios (pedido 28/12): quanto já foi e se ele vai bater no ritmo de hoje (mesma conta da projeção do mês)
+// casa: a projeção vem pronta (assinaturas entram mais no começo do mês), então o esperado de hoje é o que levaria a projeção até a meta
+function metaGeralHTML(rot, v, m, fe, resta, fechado, pjCasa){
+  if(!m) return ''; if(pjCasa && fe < 1) fe = v ? Math.min(.999, v / pjCasa) : fe; const R = x => brl(x, 0), e = fe && fe < 1, nota = v / m / (fe || 1), bateu = v >= m, vai = nota >= 1, quase = !vai && nota >= .95, [, fc, fb] = faixaMeta(nota * 10), pj = pctMeta(v / (fe || 1), m);
+  const st = bateu ? 'Meta batida' : e ? (vai ? 'Vai bater' : quase ? 'Quase lá, falta pouco' : 'Não vai bater nesse ritmo') : fechado ? 'Não bateu' : 'Ainda não bateu';
+  const tx = e ? `No ritmo de hoje fecha em <b>${pj}%</b> da meta (${R(v / fe)})${!vai && resta ? (pjCasa ? `. Para bater: <b>${R((m - pjCasa) / resta)} a mais</b> por dia` : `. Para bater: <b>${R((m - v) / resta)}</b> por dia`) : ''}` : bateu ? `Passou ${R(v - m)} da meta` : `Faltou ${R(m - v)}`;
+  return `<div class="pf-mg"><div class="pf-mg-t"><h3>${esc(rot)}</h3><strong style="background:${bateu || vai ? '#0E8A53' : quase ? '#B26A00' : fc}">${st}</strong><p>${tx}</p></div>${barraMeta(v, m, fe, R, '', rot)}</div>`;
+}
+// meta geral do barbeiro (pedido 28/12): faturamento da cadeira contra a meta combinada com ele (sem meta combinada, a do próximo nível)
+// com = visão do barbeiro, painel da reunião e PDF: a mesma conta só em %, porque o faturamento em R$ não aparece para ele
+function metaGeralBarb(I, T){
+  const g = T.meta; if(!g.m) return null; const fe = g.fe || 1, r = g.v / g.m / fe, pc = g.v / g.m * 100, bateu = g.v >= g.m, aberto = fe < 1, comb = !!I.metaB;
+  return { pc, esp: aberto ? fe * 100 : null, pj: pc / fe, bateu, aberto, comb, ref: comb ? 'meta combinada' : 'meta do próximo nível', st: bateu ? 'Meta batida' : r >= 1 ? 'Vai bater' : r >= .95 ? 'Quase lá, falta pouco' : aberto ? 'Não vai bater nesse ritmo' : 'Não bateu', fx: faixaMeta(r * 10) };
+}
+function metaGeralBarbHTML(rot, I, T, com, fechado){
+  const G = metaGeralBarb(I, T); if(!G) return ''; const nota = `<p class="pf-mg-n">Faturamento da cadeira contra a ${G.ref}.</p>`;
+  if(!com) return metaGeralHTML(rot, T.meta.v, T.meta.m, T.meta.fe, I.resta, fechado).replace(/<\/div>$/, nota + '</div>');
+  const [, fc, fb] = G.fx, n = pctMeta(G.pc, 100);
+  return `<div class="pf-mg"><div class="pf-mg-t"><h3>${esc(rot)}</h3><strong style="background:${G.bateu || G.pj >= 100 ? '#0E8A53' : G.pj >= 95 ? '#B26A00' : fc}">${G.st}</strong><p>${G.aberto && !G.bateu ? `No ritmo de hoje fecha em <b>${pctMeta(G.pj, 100)}%</b> da meta` : ''}</p></div>
+    <div class="pf-bm" data-bm="${n}" data-rlk="bm|geral|${n}"><div class="pf-bm-c"><b class="pf-bm-n" style="color:${fc}">${n}%</b><span>${G.esp ? `esperado hoje: ${Math.round(G.esp)}%` : 'da meta'}</span></div><div class="pf-bm-b"><i style="width:${Math.min(100, G.pc).toFixed(2)}%"><s class="pf-bm-f" style="background:${fb}"></s></i>${G.esp ? `<u style="left:${G.esp.toFixed(2)}%"></u>` : ''}</div></div>${nota}</div>`;
 }
 const AREA_NOME = { retorno: 'Taxa de retorno', extras: 'Extras', prod: 'Produtos', club: 'VM Club', faltas: 'Faltas', aval: 'Avaliações', atend: 'Atendimentos' };
 const notaArea = (x, r) => Math.round(avaliaInd(x, r).ratio * 100) / 10;
@@ -4699,38 +5874,37 @@ function tresNums(I){
   const q = (v, m) => { if(v === null || v === undefined || !m) return null; const mt = m * mult, p = Number(v) / mt * 100; return { q: Number(v), mq: mt, pct: p, esp: frQ < 1 ? frQ * 100 : null, nota: p / frQ }; };
   const qe = PM && q(exQ, PM.ex), qp = PM && q(pq, PM.pq);
   const puE = exQ ? (exR || 0) / exQ : PRECO_EXTRA, puP = pq ? pR / pq : (PM && PM.rB.produtos_qtd ? Number(PM.rB.fat_produtos || 0) / PM.rB.produtos_qtd : PRODUTO_DICA[1]);
+  const semQ = (v, mHoje) => { const ok = v !== null && mHoje; return { v, m: mHoje / frQ, fe: frQ, pct: ok ? v / (mHoje / frQ) * 100 : null, nota: ok ? v / mHoje * 100 : null, nq: ok ? v / mHoje * 100 : null }; };
   const rv = (v, m) => { const pc = v === null || !m ? null : v / m * 100; return { pct: pc, nota: pc === null ? null : pc / frQ }; };
   // uma linha igual para os 3 relógios (pedido 07/12): "feito de meta · esperado hoje X"; m = meta em R$, fe = fração esperada até hoje
   return { meta: { v: I.fat, pct: pm, alvo, esp: fr < 1 ? fr * 100 : null, nota: pm / fr, m: alvo, fe: fr },
-    ex: qe ? { v: exR, est: !temFx, ...qe, nq: qe.nota, m: qe.mq * puE, fe: frQ, ...rv(exR, qe.mq * puE) } : { v: exR, pct: exR === null || !exMeta ? null : exR / exMeta * 100, est: !temFx, m: exMeta, fe: 1 },
-    pr: qp ? { v: pR, ...qp, nq: qp.nota, m: qp.mq * puP, fe: frQ, ...rv(pR, qp.mq * puP) } : { v: pR, pct: pMeta ? pR / pMeta * 100 : null, m: pMeta, fe: 1 }, PM };
+    ex: qe ? { v: exR, est: !temFx, ...qe, nq: qe.nota, m: qe.mq * puE, fe: frQ, ...rv(exR, qe.mq * puE) } : { est: !temFx, ...semQ(exR, exMeta) },
+    pr: qp ? { v: pR, ...qp, nq: qp.nota, m: qp.mq * puP, fe: frQ, ...rv(pR, qp.mq * puP) } : semQ(pR, pMeta), PM };
 }
 const notaPct = p => p === null ? 0 : Math.max(0, Math.min(10, p / 10));
 const pctTxt = p => p === null ? 'sem dados' : Math.round(p) + '% da meta';
 // relógio de meta do mês: compara com o esperado até hoje (pedido dele 07/12), não com o mês inteiro
 const espDe = mes => mes === anoMes() ? Math.min(1, Math.max(1, diasPassados(mes)) / DIAS_TRAB_MES) : 1;
 const espTxt = (p, e) => e && e < 100 ? `${Math.round(p)}% da meta · esperado até hoje ${Math.round(e)}% ${seta(p >= e)}` : pctTxt(p);
-// linha única embaixo de cada relógio: "R$ 145 de R$ 600 · esperado hoje R$ 140 ▲"
-function linhaMeta(f, m, fe, fm, un){
-  if(f === null || f === undefined || !m) return 'sem dados'; const e = m * (fe || 1), ok = Number(f) >= e - 1e-9;
-  return `${fm(f)} de ${fm(m)}${un ? ' ' + un : ''}${fe && fe < 1 ? ` · esperado hoje ${fm(e)}` : ''} ${seta(ok)}`;
-}
 function tresHTML(I, rotMeta, com){
   const T = tresNums(I), nt = g => notaPct(g.nota ?? g.pct), R = v => brl(v, 0), N = v => fmtNum(v, Math.abs(v) < 10 && v % 1 ? 1 : 0);
   if(com){ const mC = I.r && I.r.mes || anoMes(), MC = metaCom(I, mC), pc = I.comissao / (MC.meta || 1) * 100, fC = espDe(mC);
-    const q = (g, t) => g.mq ? linhaMeta(g.q, g.mq, g.fe, N, t) : `${fmtNum((I.r || {})[t === 'extras' ? 'extras' : 'produtos_qtd'] ?? 0)} ${t}`;
-    return `<div class="pf-tres">${relogio(notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 'p', q(T.ex, 'extras'))}${relogio(pc / fC / 10, rotMeta, 'g', linhaMeta(I.comissao, MC.meta, fC, R), true)}${relogio(notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 'p', q(T.pr, 'produtos'))}</div>`; }
-  return `<div class="pf-tres">${relogio(nt(T.ex), 'Extras', 'p', linhaMeta(T.ex.v, T.ex.m, T.ex.fe, R))}${relogio(T.meta.nota / 10, rotMeta || 'Meta do mês', 'g', linhaMeta(T.meta.v, T.meta.m, T.meta.fe, R), true)}${relogio(nt(T.pr), 'Produtos', 'p', linhaMeta(T.pr.v, T.pr.m, T.pr.fe, R))}</div>`;
+    const q = (g, t) => g.mq ? barraMeta(g.q, g.mq, g.fe, N, t, t) : t === 'produtos' && I.r && I.r.produtos_qtd == null && g.v > 0 && g.m ? barraMeta(g.v, g.m, g.fe, R, '', t) : `<div class="pf-bm"><p class="pf-bm-l">${fmtNum((I.r || {})[t === 'extras' ? 'extras' : 'produtos_qtd'] ?? 0)} ${t}</p></div>`;
+    return metaGeralBarbHTML('Meta geral', I, T, true) + tresGrade([relogio(notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 'p', '', true), q(T.ex, 'extras')], relogio(pc / fC / 10, rotMeta, 'g', '', true) + barraMeta(I.comissao, MC.meta, fC, R, '', 'com'), [relogio(notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 'p', '', true), q(T.pr, 'produtos')]); }
+  const mens = !I.P || I.P.mensal, b = (g, k) => barraMeta(g.v, g.m, g.fe, R, '', k);
+  return metaGeralBarbHTML(mens ? 'Meta geral do mês' : 'Meta geral do período', I, T, false, mens && ((I.P && I.P.mes) || (I.r && I.r.mes) || anoMes()) < anoMes()) + tresGrade([relogio(nt(T.ex), 'Extras', 'p', '', true), b(T.ex, 'ex')], relogio(T.meta.nota / 10, rotMeta || 'Meta do mês', 'g', '', true) + b(T.meta, 'mes'), [relogio(nt(T.pr), 'Produtos', 'p', '', true), b(T.pr, 'pr')]);
 }
+const tresGrade = (ex, meta, pr) => `<div class="pf-tres"><div>${ex.join('')}</div><div class="pf-tres-m">${meta}</div><div>${pr.join('')}</div></div>`;
 // todos os outros indicadores, com nota 0 a 10, do pior para o melhor (para a reunião)
 function todosInd(I, nome, P){
   const r = I.r || {}, L = [], n1 = (v, d) => fmtNum(v, d ?? 0);
   const ind = k => { const x = INDIC.find(z => z.k === k), a = avaliaInd(x, r); return { x, a }; };
-  { const { a } = ind('retorno'); if(a.v !== null) L.push({ k: 'retorno', t: 'Taxa de retorno', nota: a.v >= 80 ? 10 : a.v >= 70 ? 7.5 + (a.v - 70) / 10 * 2.4 : a.v >= 60 ? 6 + (a.v - 60) / 10 * 1.4 : Math.max(0, a.v / 60 * 5.9), atual: n1(a.v, 1) + '% · ' + faixaRet(a.v)[0], meta: '70% (excelente 80%)', falta: a.v >= 70 ? 'meta batida' : `faltam ${n1(70 - a.v, 1)} pontos` }); }
+  { const { a } = ind('retorno'); if(a.v !== null) L.push({ k: 'retorno', t: 'Taxa de retorno', nota: a.v >= 80 ? 10 : a.v >= 70 ? 7.5 + (a.v - 70) / 10 * 2.4 : a.v >= 60 ? 6 + (a.v - 60) / 10 * 1.4 : Math.max(0, a.v / 60 * 5.9), atual: n1(a.v, 1) + '% · ' + faixaRet(a.v)[0], meta: '70% (excelente 80%)', falta: a.v >= 70 ? 'meta batida' : `faltam ${n1(70 - a.v, 1)} pontos`, pm: a.v / RET_META * 100, fixo: true }); }
   { const pv = null; if(pv) L.push({ k: 'pv', t: 'Retorno de clientes novos', nota: pv.v >= PV_META ? 10 : Math.min(5.9, pv.v / PV_META * 6), atual: `${n1(pv.v)}%${pv.PV ? ` (${pv.PV.volta} de ${pv.PV.n})` : ''}`, meta: PV_META + '%', falta: pv.v >= PV_META ? 'meta batida' : pv.PV ? `faltam ${Math.ceil(PV_META / 100 * pv.PV.n - pv.PV.volta)} clientes novos voltando` : `faltam ${n1(PV_META - pv.v)} pontos` }); }
-  { const u = P ? umaVez(nome, P) : null; if(u) L.push({ k: 'uma', t: 'Clientes que só vieram 1 vez', nota: u.pct <= 30 ? 10 : Math.max(0, (70 - u.pct) / 40 * 10), atual: `${n1(u.pct)}% (${u.um} de ${u.u})`, meta: 'até 30%', falta: u.pct <= 30 ? 'meta batida' : `${Math.ceil(u.um - 0.3 * u.u)} clientes a mais precisam voltar` }); }
-  for(const [k, t] of [['club', 'VM Club (vendas com vendedor)'], ['aval', 'Avaliações'], ['atend', 'Atendimentos']]){ const { x, a } = ind(k); if(a.v === null) continue; const m = a.meta < 10 ? n1(a.meta, 1) : n1(a.meta), fl = Math.ceil(a.meta - a.v);
-    L.push({ k, t, nota: a.ratio * 10, atual: n1(a.v) + (k === 'aval' && r.aval_media ? ` · média ${n1(r.aval_media, 1)}` : ''), meta: m + (x.ritmo && (r._frac || r.mes === anoMes()) ? ' até agora' : ''), falta: fl <= 0 ? (k === 'aval' && a.ratio < 1 ? 'subir a média para 4,9' : 'meta batida') : `faltam ${fl}` }); }
+  { const { x, a } = ind('aval'), q = Number(r.aval_qtd || 0); if(a.v !== null) L.push({ k: 'aval', t: 'Avaliações', nota: a.ratio * 10, atual: `nota média ${n1(a.v, 1)} · ${n1(q)} ${q === 1 ? 'avaliação' : 'avaliações'}`, meta: n1(x.meta, 1), falta: a.v >= x.meta ? 'meta batida' : `falta ${n1(x.meta - a.v, 1)}`, pm: a.v / x.meta * 100, fixo: true }); }
+  for(const [k, t] of [['club', 'VM Club (vendas com vendedor)'], ['atend', 'Atendimentos']]){ if(k === 'club' && !CLUB_BARB) continue; const { x, a } = ind(k); if(a.v === null) continue; // texto sempre contra a meta do mês inteiro (pedido 28/12: "4,4 até agora" confundia); a nota continua no ritmo de hoje
+    const mt = r._frac ? a.meta : x.meta, fl = Math.ceil(mt - a.v), un = { club: ['venda', 'vendas'], atend: ['atendimento', 'atendimentos'] }[k];
+    L.push({ k, t, nota: a.ratio * 10, atual: `${n1(a.v)} ${un[a.v === 1 ? 0 : 1]}`, meta: `${n1(Math.ceil(mt))} ${r._frac ? 'no período' : 'no mês'}`, falta: fl <= 0 ? 'meta batida' : `falta${fl > 1 ? 'm' : ''} ${fl}`, pm: r._frac ? null : a.v / x.meta * 100 }); }
   L.push({ k: 'nota', t: 'Nota Bold geral', nota: I.nota, atual: fmtNota(I.nota), meta: '8,0', falta: I.nota >= 8 ? 'meta batida' : `faltam ${fmtNota(8 - I.nota)}` });
   for(const x of L) x.nota = Math.round(x.nota * 10) / 10;
   return L.sort((a, b) => a.nota - b.nota);
@@ -4742,15 +5916,6 @@ function todosHTML(I, nome, P){
 const relogiosArea = r => `<div class="pf-gs">${AREAS_G.map(x => relogio(notaArea(x, r), AREA_NOME[x.k], 'p')).join('')}</div>`;
 // ---- Indicadores v2 ----
 const mesesDoPeriodo = P => { const l = []; for(let m = P.ini.slice(0, 7); m <= P.fim.slice(0, 7); m = addMes(m, 1)) l.push(m); return l; };
-// clientes que só vieram 1 vez: da linha do mês (robô) ou dos agendamentos importados
-function umaVez(nome, P){
-  const ls = mesesDoPeriodo(P).map(m => perf.find(r => r.barbeiro === nome && r.mes === m)).filter(r => r && r.clientes_unicos);
-  if(ls.some(r => r.clientes_1visita === null || r.clientes_1visita === undefined)) return null;
-  if(ls.length){ const u = ls.reduce((t, r) => t + r.clientes_unicos, 0), um = ls.reduce((t, r) => t + (r.clientes_1visita || 0), 0); return { u, um, pct: um / u * 100, fonte: 'Cash Barber' }; }
-  const A = agsFin(); if(!A.length) return null; const ano = P.fim.slice(0, 4), cont = {}, meus = new Set();
-  for(const a of A){ if(a.dia.slice(0, 4) !== ano || a.dia > P.fim) continue; cont[a.cli] = (cont[a.cli] || 0) + 1; if(a.prof === nome && a.dia >= P.ini) meus.add(a.cli); }
-  if(!meus.size) return null; const um = [...meus].filter(c => cont[c] === 1).length; return { u: meus.size, um, pct: um / meus.size * 100, fonte: 'agendamentos' };
-}
 // faltas e cancelamentos separados
 function faltasCanc(nome, P){
   const ls = P.mensal ? [perf.find(r => r.barbeiro === nome && r.mes === P.mes)].filter(r => r && r.agendados) : [];
@@ -4835,7 +6000,7 @@ function dicasPerf(I){
   if(av.retorno.c !== 'up' && av.retorno.v !== null) out.push(['down', `Clientes não estão voltando (${fmtNum(av.retorno.v, 1)}%)`, 'Atendimento caprichado para o cliente querer voltar. No 20º dia sem vir, mandar mensagem no WhatsApp.']);
   if(av.extras.c !== 'up' && av.extras.v !== null){ const falta = Math.max(1, Math.ceil(r.atendimentos / Math.max(1, I.dp) * 0.3 - r.extras / Math.max(1, I.dp))); out.push(['mid', `Poucos serviços extras (${fmtNum(av.extras.v)} a cada 100)`, `Oferecer ${sugExtras()} a ${falta} cliente${falta > 1 ? 's' : ''} por dia. Quanto mais caro o extra, mais comissão.`]); }
   if(av.prod.c !== 'up' && av.prod.v !== null) out.push(['mid', `Vende poucos produtos (${fmtNum(av.prod.v, 1)} a cada 100)`, `Finalizar o cabelo com a ${PRODUTO_DICA[0]} (R$ ${PRODUTO_DICA[1]}) e dizer como usar em casa. 1 produto por dia já bate a meta.`]);
-  if(av.club.c !== 'up') out.push(['mid', `Vendas do VM Club abaixo da meta (${r.club_vendas})`, 'Oferecer o Prime para quem vem toda semana ou a cada 15 dias. A recepção pode lembrar na hora do pagamento.']);
+  if(av.club && av.club.c !== 'up') out.push(['mid', `Vendas do VM Club abaixo da meta (${r.club_vendas})`, 'Oferecer o Prime para quem vem toda semana ou a cada 15 dias. A recepção pode lembrar na hora do pagamento.']);
   const forte = INDIC.map(x => [x, av[x.k]]).filter(([, a]) => a.v !== null).sort((a, b) => b[1].ratio - a[1].ratio)[0];
   if(forte && forte[1].c === 'up') out.push(['up', `Ponto forte: ${forte[0].nome.toLowerCase()}`, 'Continue assim e ensine a técnica na reunião de equipe.']);
   return out.slice(0, 4);
@@ -4848,8 +6013,8 @@ function barraNivel(I){
 }
 function indicadoresHTML(r){
   return `<div class="pf-ind">${INDIC.map(x => { const a = avaliaInd(x, r), w = a.v === null ? 0 : x.inv ? Math.min(100, a.v / 6 * 100) : Math.min(100, a.v / (a.meta * 1.25) * 100), mk = x.inv ? x.meta / 6 * 100 : 80;
-    return `<div class="pf-i"><span>${esc(x.nome)}</span><div class="pf-ib"><i class="${a.c}" style="width:${w.toFixed(1)}%"></i><s style="left:${mk}%"></s></div><b>${a.v === null ? '–' : fmtNum(a.v, x.dec) + (x.suf || '')} <small>/ ${x.inv ? 'até ' : ''}${r && r._frac && x.ritmo ? fmtNum(a.meta, a.meta < 10 ? 1 : 0) + ' no período' : fmtNum(x.meta) + (x.suf || '') + (x.ritmo ? ' no mês' : '')}</small></b></div>`; }).join('')}
-    <p class="pf-nota-leg">Traço preto = meta${r && r._frac ? ' do período (vendas, avaliações e atendimentos proporcionais aos dias)' : r && r.mes === anoMes() ? ' até hoje (vendas, avaliações e atendimentos contam pelo ritmo do mês)' : ''}.${r && r._retMensal ? ' A taxa de retorno é do mês.' : ''}</p></div>`;
+    return `<div class="pf-i"><span>${esc(x.nome)}</span><div class="pf-ib"><i class="${a.c}" style="width:${w.toFixed(1)}%"></i><s style="left:${mk}%"></s></div><b>${a.v === null ? '–' : fmtNum(a.v, x.dec) + (x.suf || '')} <small>/ ${x.inv ? 'até ' : ''}${r && r._frac && x.ritmo ? fmtNum(a.meta, a.meta < 10 ? 1 : 0) + ' no período' : fmtNum(x.meta, x.meta % 1 ? 1 : 0) + (x.suf || '') + (x.ritmo ? ' no mês' : '')}</small></b></div>`; }).join('')}
+    <p class="pf-nota-leg">Traço preto = meta${r && r._frac ? ' do período (vendas e atendimentos proporcionais aos dias)' : r && r.mes === anoMes() ? ' até hoje (vendas e atendimentos contam pelo ritmo do mês)' : ''}.${r && r._retMensal ? ' A taxa de retorno é do mês.' : ''}</p></div>`;
 }
 const dtDest = (d, ano) => d.detalhe === 'sem data' ? 'em ' + esc(nomeMes(d.dia.slice(0, 7))) : esc(ano ? fmtData(d.dia) : fmtData(d.dia).slice(0, 5));
 function destaquesDe(nome, mes){
@@ -4877,21 +6042,37 @@ function projCasa(mes){
 }
 const projFatCasa = (D, mes) => fin.some(f => (f.dia || '').slice(0, 7) === mes) ? projCasa(mes).proj : D.proj(D.real.fat);
 
-// "se continuar assim, batemos a meta?" (pedido dele 05/12): projeção do mês da casa x meta de faturamento da aba Barbearia
-function ritmoCasaHTML(mes){
-  const D = dadosCasa(mes), meta = Number((metaDe(mes, 'casa') || {}).fat || 0), real = D.real.fat;
-  const pj = projFatCasa(D, mes);
-  if(!meta) return `<div class="pf-rc"><small>${D.agora ? 'Se continuar assim, o mês fecha em' : 'O mês fechou em'}</small><b>${brl(pj, 0)}</b>${admin() ? '<span>Defina a meta de faturamento na aba Barbearia para saber se bate.</span>' : ''}</div>`;
-  const ok = pj >= meta, pr = Math.round(pj / meta * 100), PC = projCasa(mes), resta = Math.max(1, PC.resta || D.resta), aMais = Math.max(0, meta - pj) / resta;
-  if(!D.agora) return `<div class="pf-rc ${real >= meta ? 'ok' : 'nao'}"><small>Meta de ${brl(meta, 0)}</small><b>${seta(real >= meta)} ${real >= meta ? 'Batemos a meta' : 'Não batemos'}</b><span>Fechou em ${brl(real, 0)} (${Math.round(real / meta * 100)}%)</span></div>`;
-  return `<div class="pf-rc ${ok ? 'ok' : 'nao'}"><small>Se continuar assim, batemos a meta?</small><b>${seta(ok)} ${ok ? 'Sim, batemos' : 'Ainda não'}</b><span>Até agora ${brl(real, 0)} (dia ${PC.dp || D.dp} de ${DIAS_TRAB_MES}). No ritmo, fecha em ${brl(pj, 0)}, que é ${pr}% da meta de ${brl(meta, 0)}.${ok ? '' : ` Faltariam ${brl(meta - pj, 0)}, ou seja, ${brl(aMais, 0)} a mais por dia nos ${resta} dias que faltam.`}</span></div>`;
+// linha de uma área: nome e situação, barra com o esperado de hoje e onde fecha no ritmo. a = { rot, v, m, fe, un, ref } ou { rot, txt } sem dado/meta
+function areaLinha(a){
+  if(!a.m || a.v === null || a.v === undefined) return `<div class="ar ar-sem"><div class="ar-n"><b>${esc(a.rot)}</b></div><p class="ar-t">${esc(a.txt || 'sem dados')}</p></div>`;
+  const N = v => fmtNum(Math.round(v)), e = a.fe < 1, [fx, fc, fb] = a.faixa || faixaMeta(areaRitmo(a) * 10), pc = pctMeta(a.v, a.m), fecha = a.v / a.fe;
+  const det = a.det || `<span><b>${N(a.v)}</b> de ${N(a.m)} ${esc(a.un)}${a.ref ? ` <em>(${esc(a.ref)})</em>` : ''}</span><span>${a.v >= a.m ? 'meta batida' : e ? `no ritmo fecha em ${N(fecha)} · faltam ${N(Math.max(1, Math.round(a.m) - a.v))}` : `faltaram ${N(Math.max(1, Math.round(a.m) - a.v))}`}</span>`;
+  const mk = a.marca ?? (e ? a.fe * 100 : null);
+  return `<div class="ar" data-bm="${a.pc ?? pc}" data-rlk="ar|${esc(a.rot)}|${a.pc ?? pc}"><div class="ar-n"><b>${esc(a.rot)}</b><em style="color:${fc}">${fx}</em></div><strong class="pf-bm-n" style="color:${fc}">${a.pc ?? pc}%</strong><div class="ar-b"><div class="pf-bm-b"><i style="width:${Math.min(100, a.pc ?? a.v / a.m * 100).toFixed(2)}%"><s class="pf-bm-f" style="background:${fb}"></s></i>${mk === null ? '' : `<u style="left:${mk.toFixed(2)}%"></u>`}</div><p class="pf-bm-l">${det}</p></div></div>`;
+}
+const areaRitmo = a => a.m && a.v !== null && a.v !== undefined ? a.v / (a.m * a.fe) : 99; // sem dado vai para o fim
+// painel da casa toda na Visão geral (pedido 28/12): meta geral em cima e só barras de porcentagem, da área mais atrasada para a mais adiantada
+// meta: a da aba Barbearia; sem ela, extras e produtos usam a soma das metas dos barbeiros, e assinaturas e clientes novos usam o mês passado (escrito na tela)
+function casaPainelHTML(mes){
+  const D = dadosCasa(mes), M = metaDe(mes, 'casa') || {}, pj = projFatCasa(D, mes), mt = Number(M.fat || 0), PC = projCasa(mes), fe = espDe(mes), ant = nomeMes(addMes(mes, -1)), DA = dadosCasa(addMes(mes, -1)).real;
+  const T = D.Ms.map(I => tresNums(I)), soma = f => T.reduce((t, x) => t + (f(x) || 0), 0), tem = k => D.Ms.some(I => I.r[k] !== null && I.r[k] !== undefined), med = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
+  const ret = med(D.Ms.map(I => retFech(I.r)).filter(v => v !== null && v !== undefined).map(Number)), comAv = D.Ms.filter(I => Number(I.r.aval_qtd) && I.r.aval_media), avQ = comAv.reduce((t, I) => t + Number(I.r.aval_qtd), 0), avM = avQ ? Math.round(comAv.reduce((t, I) => t + I.r.aval_media * I.r.aval_qtd, 0) / avQ * 10) / 10 : null, avX = INDIC.find(x => x.k === 'aval'), somaB = 'soma dos barbeiros';
+  const ar = (rot, un, v, meta, reserva, ref) => { const m = Number(meta || 0) || Math.round(reserva || 0); return { rot, un, v, m, fe, ref: Number(meta || 0) ? '' : ref, txt: v === null ? 'sem dados importados' : `${fmtNum(v)} até agora, sem meta definida` }; };
+  const L = [ar('Extras', 'extras', tem('extras') ? D.real.extras : null, M.extras, soma(x => x.ex.mq), somaB), ar('Produtos', 'produtos', tem('produtos_qtd') ? D.real.produtos : null, M.produtos, soma(x => x.pr.mq), somaB),
+    ar('Novas assinaturas', 'assinaturas', D.real.assinantes, M.assinantes, DA.assinantes, 'igualar ' + ant), ar('Clientes novos', 'clientes', D.real.clientes, M.clientes, DA.clientes, 'igualar ' + ant),
+    ar('Atendimentos', 'atendimentos', D.at || null, 0, soma(x => x.PM && x.PM.at), somaB), 
+    avM === null ? { rot: 'Avaliações', txt: 'nenhuma avaliação no mês' } : { rot: 'Avaliações', v: avM, m: avX.meta, fe: 1, faixa: (f => f[0] === 'MÉDIO' ? ['REGULAR', ...f.slice(1)] : f)(faixaNota(avaliaInd(avX, { aval_qtd: avQ, aval_media: avM }).ratio * 10)), det: `<span><b>nota média ${fmtNum(avM, 1)}</b> em ${fmtNum(avQ)} ${avQ === 1 ? 'avaliação' : 'avaliações'} · meta ${fmtNum(avX.meta, 1)}</span><span>${avM >= avX.meta ? 'meta batida' : `falta ${fmtNum(avX.meta - avM, 1)}`}</span>` },
+    ret === null ? { rot: 'Taxa de retorno', txt: 'sem dados importados' } : { rot: 'Taxa de retorno', v: ret, m: RET_META, fe: 1, pc: Math.round(ret), marca: RET_META, faixa: faixaMeta(ret >= 80 ? 10 : ret >= RET_META ? 9.5 : ret >= 60 ? 8 : 0), det: `<span>clientes que voltam · meta ${RET_META}%</span><span>${ret >= RET_META ? 'meta batida' : `faltam ${fmtNum(RET_META - ret, 1)} pontos`}</span>` }].sort((a, b) => areaRitmo(a) - areaRitmo(b));
+  const geral = mt ? metaGeralHTML('Meta geral da barbearia', D.real.fat, mt, fe, Math.max(1, PC.resta || D.resta), !D.agora, D.agora ? pj : 0) : `<div class="pf-mg"><div class="pf-mg-t"><h3>Meta geral da barbearia</h3><p>${D.agora ? 'No ritmo, o mês fecha em' : 'O mês fechou em'} <b>${brl(pj, 0)}</b>. Defina a meta para saber se vai bater.</p></div></div>`;
+  return `<div class="chart cp">${geral}<div class="ar-cab"><h3>Áreas da barbearia</h3><p>Da mais atrasada para a mais adiantada.${D.agora ? ' O risco preto é onde deveria estar hoje.' : ''}</p></div>${L.map(areaLinha).join('')}
+    <div class="cp-bt"><button type="button" class="btn g" data-pfsub="barbearia">Ver o plano da barbearia</button>${admin() ? `<button type="button" class="btn g" data-csmeta="1">${METAS_CASA.some(x => M[x.k]) ? 'Editar metas da barbearia' : 'Definir metas da barbearia'}</button>` : ''}</div></div>`;
 }
 function dadosCasa(mes){
   const nomes = barbsPerf(), Ms = nomes.map(n => ({ n, ...infoBarb(n, mes) })).filter(I => I.r);
   const S = k => Ms.reduce((t, I) => t + Number(I.r[k] || 0), 0), dp = Math.max(1, diasPassados(mes)), agora = mes === anoMes(), resta = agora ? Math.max(0, DIAS_TRAB_MES - dp) : 0;
   const finMes = fin.filter(f => (f.dia || '').slice(0, 7) === mes), barbFat = Ms.reduce((t, I) => t + I.fat, 0);
   const fatCasa = finMes.length ? finMes.reduce((t, f) => t + f.valor, 0) : barbFat;
-  const cl = perfClub.filter(x => x.mes === mes), assin = Math.max(cl.reduce((t, x) => t + Number(x.qtd || 0), 0), cbDe('vendas').filter(v => (v.dia || '').slice(0, 7) === mes).length, hist.filter(h => (h.dia || '').slice(0, 7) === mes).reduce((t, h) => t + (h.entraram || 0), 0));
+  const cl = perfClub.filter(x => x.mes === mes), assin = Math.max(cl.reduce((t, x) => t + Number(x.qtd || 0), 0), cbDe('vendas').filter(v => (v.dia || '').slice(0, 7) === mes).length, clubMes(mes).entraram);
   const real = { fat: fatCasa, assinantes: assin, clientes: (l => l.filter(n => veioNovo(n)).length || l.length)(novosDoMes(mes)), produtos: S('produtos_qtd'), extras: S('extras') };
   const at = S('atendimentos'), avulso = S('fat_avulso'), prodR = S('fat_produtos'), pote = S('pote');
   return { mes, Ms, dp, resta, agora, real, at, avulso, prodR, pote, barbFat, outros: Math.max(0, fatCasa - barbFat), temFin: !!finMes.length,
@@ -4959,7 +6140,7 @@ function casaMesa(mes){
   { const cs = canceladosAbertos().filter(c => c.status === 'A contatar'), v = cs.reduce((t, c) => t + Number(c.valor || 0), 0);
     if(cs.length) it.push({ k: 'cancClub', t: 'Assinantes que cancelaram (para chamar de volta)', q: `${cs.length} cancelado${cs.length > 1 ? 's' : ''}`, rs: v * 0.3, acao: 'Ligar ou mandar mensagem perguntando o motivo e oferecer 1 mês com desconto para voltar. Conta 30% voltando (por mês).', tab: 'vmclub', x: 'data-dfclub="cancelados"' }); }
   // 7) upgrade de plano (quem usa muito o plano mais barato)
-  { const U = usosClub(), m = U[mes] || U[addMes(mes, -1)] || {}, med = f => { const l = assin.filter(a => familia(a.plano) === f); return l.length ? l.reduce((t, a) => t + Number(a.valor || 0), 0) / l.length : 0; };
+  { const U = usosClub(), m = U[mes] || U[addMes(mes, -1)] || {}, med = f => { const l = assin.filter(a => !ehAntigo(a.plano) && familia(a.plano) === f); return l.length ? l.reduce((t, a) => t + Number(a.valor || 0), 0) / l.length : 0; };
     let n = 0, v = 0; for(const a of assin){ const u = m[normCab(a.nome)]; const r = u && regraUp(a.plano, u.n); if(!r) continue; n++; const alvo = /black/i.test(r.para) ? med('Black') : med('Prime'); v += Math.max(0, alvo - Number(a.valor || 0)); }
     if(n) it.push({ k: 'upgrade', t: 'Assinantes para subir de plano', q: `${n} assinante${n > 1 ? 's' : ''} usando muito`, rs: v * 0.5, acao: 'Oferecer o upgrade na cadeira: "você já usa como Prime, pagando menos por serviço". Conta metade aceitando.', tab: 'vmclub', x: 'data-dfclub="uso"' }); }
   // 8) produtos e extras abaixo do potencial (soma da equipe)
@@ -5194,7 +6375,10 @@ function viewPerf(){
     }
     const ord = { down: 0, mid: 1, up: 2 }; alertas.sort((a, b) => ord[a[0]] - ord[b[0]]);
     const cv = clubVendedor(P); if(cv && cv.sem) alertas.push([cv.pctSem > 30 ? 'down' : 'mid', `VM Club: ${cv.sem} de ${cv.tot} vendas sem vendedor (${Math.round(cv.pctSem)}%)`, 'Peça à recepção para marcar o barbeiro em toda venda do Club. Sem vendedor, a venda não conta para ninguém.']);
-    corpo = `${fatGeralHTML(P, tot)}<div class="pf-casa"><div class="pf-casa-g">${(() => { const mt = P.mensal ? Number((metaDe(P.mes, 'casa') || {}).fat || 0) : 0, pj = mt ? projFatCasa(dadosCasa(P.mes), P.mes) : 0; return `<button type="button" class="pf-gb pf-casa-btn" data-pfsub="barbearia" aria-label="Abrir a performance da barbearia">${mt ? relogio(pj / mt * 10, 'Meta da barbearia', 'g', `no ritmo: ${brl(pj, 0)} de ${brl(mt, 0)}`, true) : relogio(notaM, 'Nota de qualidade da equipe', 'g')}<span class="pf-casa-ver">Ver o plano da barbearia →</span></button>`; })()}${P.mensal ? ritmoCasaHTML(P.mes) : ''}<p class="pf-sub pf-qual"><b>Nota de qualidade da equipe: ${fmtNota(notaM)}</b> (${faixaNota(notaM)[0].toLowerCase()}). Ela mede como os barbeiros trabalham (taxa de retorno, extras, produtos, VM Club, avaliações e atendimentos), não o dinheiro. O dinheiro está no relógio e na projeção acima.</p></div><div class="pf-gs">${(() => { const pcM = I => { const e = metaFatDe(I) * espDe(P.mes); return e ? I.fat / e * 100 : 0; }; return P.mensal ? Is.slice().sort((a, b) => pcM(b) - pcM(a)).map(I => `<button type="button" class="pf-gb" data-pfver="${esc(I.n)}">${relogio(pcM(I) / 10, nomeTela(I.n), 'p', `${Math.round(pcM(I))}% do ritmo da meta`, true)}</button>`).join('') : Is.slice().sort((a, b) => b.nota - a.nota).map(I => `<button type="button" class="pf-gb" data-pfver="${esc(I.n)}">${relogio(I.nota, I.n, 'p')}</button>`).join(''); })()}</div></div>
+    const qual = `<p class="pf-sub pf-qual"><b>Nota de qualidade da equipe: ${fmtNota(notaM)}</b> (${faixaNota(notaM)[0].toLowerCase()}). Ela mede como os barbeiros trabalham (taxa de retorno, extras, produtos, VM Club, avaliações e atendimentos), não o dinheiro.</p>`;
+    const pcM = I => { const e = metaFatDe(I) * espDe(P.mes); return e ? I.fat / e * 100 : 0; };
+    corpo = (P.mensal ? `${casaPainelHTML(P.mes)}<div class="chart cp-bs"><div class="ar-cab"><h3>Barbeiros</h3><p>Quanto cada um já fez da meta dele. Toque para abrir.</p></div>${Is.slice().sort((a, b) => pcM(a) - pcM(b)).map(I => { const m = metaFatDe(I), f = espDe(P.mes); return `<button type="button" class="pf-gb ar-bt" data-pfver="${esc(I.n)}">${areaLinha({ rot: nomeTela(I.n), v: I.fat, m, fe: f, txt: 'sem meta definida', det: `<span><b>${brl(I.fat, 0)}</b> de ${brl(m, 0)}</span><span>${I.fat >= m ? 'meta batida' : f < 1 ? `no ritmo fecha em ${pctMeta(I.fat / f, m)}% da meta` : `faltaram ${brl(m - I.fat, 0)}`}</span>` })}</button>`; }).join('')}${qual}</div>${fatGeralHTML(P, tot)}`
+      : `${fatGeralHTML(P, tot)}<div class="pf-casa"><div class="pf-casa-g">${relogio(notaM, 'Nota de qualidade da equipe', 'g')}${qual}</div><div class="pf-gs">${Is.slice().sort((a, b) => b.nota - a.nota).map(I => `<button type="button" class="pf-gb" data-pfver="${esc(I.n)}">${relogio(I.nota, I.n, 'p')}</button>`).join('')}</div></div>`) + `
     <div class="kpis">${[[brl(tot, 0), 'faturamento dos barbeiros (com você)', agoraM || !P.mensal ? `${Is[0] ? Is[0].dp : 0} ${agoraM ? 'de ' + DIAS_TRAB_MES + ' ' : ''}dias de trabalho` : ''], (agoraM ? (fin.some(f => (f.dia || '').slice(0, 7) === P.mes) ? [brl(projCasa(P.mes).proj, 0), 'projeção da barbearia (tudo)', 'mesma conta em todo o app'] : [brl(proj, 0), 'projeção dos barbeiros', varP === null ? '' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}% sobre ${nomeMes(ant)}`]) : [varP === null ? '–' : `${varP >= 0 ? '↑' : '↓'} ${Math.abs(varP)}%`, `sobre ${nomeAnt}`, totAnt ? `antes: ${brl(totAnt, 0)}` : '']), [fmtNota(notaM), 'nota de qualidade da equipe', 'de 0 a 10, não é dinheiro'], [Is.reduce((s, I) => s + I.comissao, 0) ? brl(Is.reduce((s, I) => s + I.comissao, 0), 0) : '–', P.mensal ? 'comissões do mês' : 'comissões do período', Is.some(I => !I.comReal) ? 'estimada' : '']].map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>
     ${porNivel.length ? `<p class="pf-niveis"><span>Barbeiros por nível:</span> ${porNivel.map(([nv, q]) => `${chipNivel(nv)} <b>${q}</b>`).join(' ')}</p>` : ''}
     <h2 class="s">Metas e clientes por barbeiro</h2><div class="pf-res">${Is.slice().sort((a, b) => a.n.localeCompare(b.n)).map(I => { const rt = retorno40(I.n, P.fim), oc = ocupacao(I), vc = (viraClub || {})[I.n] || 0, mf = P.mensal ? metaFatDe(I) : I.metaFat, pr = mf ? Math.round(I.fat / mf * 100) : 0;
@@ -5213,7 +6397,7 @@ function viewPerf(){
   }
   if(perfSub === 'ranking'){
     corpo = `<div class="pf-rank">${Is.sort((a, b) => b.nota - a.nota).map((I, i) => `<button type="button" class="pf-rk" data-pfver="${esc(I.n)}"><span class="pf-pos">${i + 1}º</span><span class="pf-rk-n"><b>${esc(I.n)}</b>${chipNivel(I.nivel, I.pct)}<small>${brl(I.fat, 0)}${P.mensal && I.r.mes === anoMes() ? ' · projeção ' + brl(I.proj, 0) : ''}</small>${P.mensal ? barraNivel(I) : barraPeriodo(I)}</span>${relogio(I.nota, 'Nota', 'r')}</button>`).join('')}</div>
-    <p class="count">Nota Bold de 0 a 10. Pesos: taxa de retorno 25, serviços extras 20, produtos 15, VM Club 15, faltas 10, avaliações 10, atendimentos 5. Toque num barbeiro para ver tudo dele.</p>`;
+    <p class="count">Nota Bold de 0 a 10. Pesos: taxa de retorno 25, serviços extras 20, produtos 15, ${CLUB_BARB ? 'VM Club 15, ' : ''}avaliações 10, atendimentos 5. Toque num barbeiro para ver tudo dele.</p>`;
   }
   if(perfSub === 'barbeiro'){
     const I = infoP(perfBarb, P), d = destaquesDe(perfBarb, perfMes), dc = dicasPerf(I);
@@ -5233,7 +6417,7 @@ function viewPerf(){
       <div class="chart"><h3>${P.mensal ? 'Evolução por mês (cor = nível)' : 'Faturamento por dia'}</h3>${barras(serie, P.mensal ? 'Faturamento por mês' : 'Faturamento por dia')}</div></div>
     <div><div class="chart"><h3>Dicas do Bold para o ${esc(primeiro(perfBarb))}</h3>${dc.map(([c, t, s]) => `<div class="pf-dica pf-d-${c}"><b>${esc(t)}</b><span>${esc(s)}</span></div>`).join('') || '<p class="vazio">Tudo dentro da meta.</p>'}</div>
       <div class="chart"><h3>Clientes e agenda</h3><div class="fc-p">${(() => { const rt = retorno40(perfBarb, P.fim), oc = ocupacao({ ...I, n: perfBarb }), vc = viraramClub(P.ini, P.fim), q = quedaDe({ ...I, n: perfBarb });
-        return [['Voltaram em até 40 dias', rt ? `${Math.round(rt.pct)}% (${rt.volta} de ${rt.base})` : 'sem agendamentos importados'], ['Voltaram com ele', rt ? `${Math.round(rt.pctMesmo)}%` : '–'], [`Taxa de retorno${I.r.mes === anoMes() ? ` parcial (clientes de ${nomeMes(addMes(I.r.mes, -1))}, até agora)` : ' do mês (Cash Barber)'}`, I.r.retorno_pct !== null && I.r.retorno_pct !== undefined ? fmtNum(I.r.retorno_pct, 1) + '%' : '–'], ['Avulsos que viraram VM Club', vc ? String(vc[perfBarb] || 0) : '–'], ['Agenda ocupada', oc ? `${Math.round(oc.pct)}% (${oc.at} de ${oc.cap} vagas)` : 'defina as vagas por dia'], ['Ritmo × média dele', q ? `${q.pf >= 0 ? '↑' : '↓'} ${Math.abs(Math.round(q.pf))}%` : '–'], ...(() => { const u = umaVez(perfBarb, P), fc = faltasCanc(perfBarb, P); return [['Clientes que só vieram 1 vez', u ? `${Math.round(u.pct)}% (${u.um} de ${u.u})` : '–'], ['Faltas', fc ? `${fmtNum(fc.f / fc.ag * 100, 1)}% (${fc.f})` : '–'], ['Cancelamentos', fc ? `${fmtNum(fc.c / fc.ag * 100, 1)}% (${fc.c})` : '–']]; })()].map(([k, v]) => `<div class="fc-pi"><span>${k}</span><span>${esc(v)}</span></div>`).join(''); })()}</div></div>
+        return [['Voltaram em até 40 dias', rt ? `${Math.round(rt.pct)}% (${rt.volta} de ${rt.base})` : 'sem agendamentos importados'], ['Voltaram com ele', rt ? `${Math.round(rt.pctMesmo)}%` : '–'], [`Taxa de retorno${I.r.mes === anoMes() ? ` parcial (clientes de ${nomeMes(addMes(I.r.mes, -1))}, até agora)` : ' do mês (Cash Barber)'}`, I.r.retorno_pct !== null && I.r.retorno_pct !== undefined ? fmtNum(I.r.retorno_pct, 1) + '%' : '–'], ['Avulsos que viraram VM Club', vc ? String(vc[perfBarb] || 0) : '–'], ['Agenda ocupada', oc ? `${Math.round(oc.pct)}% (${oc.at} de ${oc.cap} vagas)` : 'defina as vagas por dia'], ['Ritmo × média dele', q ? `${q.pf >= 0 ? '↑' : '↓'} ${Math.abs(Math.round(q.pf))}%` : '–'], ...(() => { const fc = faltasCanc(perfBarb, P); return [['Faltas', fc ? `${fmtNum(fc.f / fc.ag * 100, 1)}% (${fc.f})` : '–'], ['Cancelamentos', fc ? `${fmtNum(fc.c / fc.ag * 100, 1)}% (${fc.c})` : '–']]; })()].map(([k, v]) => `<div class="fc-pi"><span>${k}</span><span>${esc(v)}</span></div>`).join(''); })()}</div></div>
       <div class="chart"><h3>Semana a semana</h3>${semanasHTML(perfBarb, P.fim)}</div>
       <div class="chart"><h3>Agenda: dia × hora</h3>${(mapaCalor(perfBarb, P) || { html: '<p class="vazio">Sem horários importados neste período.</p>' }).html}<p class="pf-nota-leg">Quanto mais verde, mais atendimentos. Os claros são buracos na agenda.</p></div>
       <div class="chart"><h3>Recordes</h3><div class="fc-p">${[['Melhor dia do mês', d.diaMes], ['Melhor dia do ano', d.diaAno], ['Maior comanda do mês', d.comMes], ['Maior comanda do ano', d.comAno]].map(([k, x]) => `<div class="fc-pi"><span>${k}</span><span>${x ? brl(x.valor, 0) + ' · ' + dtDest(x) : '–'}</span></div>`).join('')}</div></div>
@@ -5863,7 +7047,7 @@ function dashEquipe(){
   if(pode('rotina') && rotinaOk && tarefas.length){ const r = resumoDia(hoje()); card('rotina', 'Rotina de hoje', `${r.feitas} de ${r.total}`, r.total - r.feitas ? `${r.total - r.feitas} tarefa${r.total - r.feitas > 1 ? 's' : ''} para fazer` : 'tudo feito!', r.total - r.feitas ? 'mid' : 'up'); }
   if(pode('espera')){ const n = clientes.filter(c => c.aguardando).length; card('espera', 'Aguardando horário', String(n), n ? 'clientes esperando encaixe' : 'ninguém na espera', n ? 'mid' : ''); }
   if(pode('novos') && novosOk){ const sb2 = novos.filter(n => !n.barbeiro).length; card('novos', 'Clientes novos no mês', String(novosDoMes(m).length), sb2 ? `${sb2} sem barbeiro marcado` : 'todos com barbeiro', sb2 ? 'mid' : ''); }
-  if(pode('vmclub') && assinOk){ const inad = assin.filter(a => /atras/i.test(a.status)).length, ent = hist.filter(x => x.dia.slice(0, 7) === m).reduce((t, x) => t + x.entraram, 0); card('vmclub', 'VM Club', `${assin.length} assinantes`, `${ent} novos no mês · ${inad} atrasado${inad === 1 ? '' : 's'}`, inad ? 'mid' : ''); }
+  if(pode('vmclub') && assinOk){ const inad = assin.filter(a => /atras/i.test(a.status)).length, ent = clubMes(m).entraram; card('vmclub', 'VM Club', `${assin.length} assinantes`, `${ent} novos no mês · ${inad} atrasado${inad === 1 ? '' : 's'}`, inad ? 'mid' : ''); }
   if(pode('indicacoes') && indOk){ const v = indic.filter(i => i.status === 'Veio').length; if(v) card('indicacoes', 'Indicações', String(v), 'vieram e ainda não fecharam plano', 'mid'); }
   if(pode('comprar') && compOk){ const a = comprasAbertas(), u = a.filter(c => /urgente/i.test(c.urgencia || '')).length; card('comprar', 'Comprar e consertar', `${a.length} em aberto`, u ? `${u} urgente${u > 1 ? 's' : ''}` : 'nada urgente', u ? 'down' : ''); }
   if(pode('clientes')){ const s = clientes.filter(sumido).length; card('clientes', 'Clientes sumidos', String(s), `mais de ${SUMIDO_DIAS} dias sem vir`, '', 'data-dfc="sumidos"'); }
@@ -5879,7 +7063,7 @@ function dashDono(){
   if(perfCarr && perf.length){ const ant = addMes(m, -1), l = nomesPag(ant).map(n => pagDe(n, ant)).filter(Boolean), d10 = l.reduce((t, x) => t + x.d10, 0), d25 = l.reduce((t, x) => t + x.d25, 0);
     if(l.length) cards.push(`<button type="button" class="db-c" data-pffolha="1"><small>Folha de ${esc(nomeMes(ant))}</small><b>${brl(d10 + d25, 0)}</b><span>Dia 10: ${brl(d10, 0)} · dia 25: ${brl(d25, 0)}</span></button>`); }
   // VM Club
-  if(assinOk){ const ativos = assin.length, inad = assin.filter(a => /atras/i.test(a.status)).length, hm = hist.filter(x => x.dia.slice(0, 7) === m), ent = hm.reduce((t, x) => t + x.entraram, 0), sai = hm.reduce((t, x) => t + x.sairam, 0);
+  if(assinOk){ const ativos = assin.length, inad = assin.filter(a => /atras/i.test(a.status)).length, { entraram: ent, sairam: sai } = clubMes(m);
     cards.push(`<button type="button" class="db-c${inad ? ' db-mid' : ''}" data-tab="vmclub" data-dfclub="atrasados"><small>VM Club</small><b>${ativos} assinantes</b><span>${ent} novos · ${sai} cancelados no mês · ${inad} inadimplente${inad === 1 ? '' : 's'}</span></button>`); }
   const sum = clientes.filter(sumido).length; cards.push(`<button type="button" class="db-c" data-tab="clientes" data-dfc="sumidos"><small>Clientes sumidos</small><b>${sum}</b><span>mais de ${SUMIDO_DIAS} dias sem vir · ver a lista</span></button>`);
   // nota da equipe + alertas
@@ -5935,8 +7119,8 @@ function mesaDe(nome, mes){
   { const o = L.find(x => x.k === 'pordia'); if(o){ if(o.best === null || o.best === undefined) L.splice(L.indexOf(o), 1); else { const d = Number(r.dias_trabalhados) || diasPassados(mes); o.top = null; o.cheio = o.best; o.ref = o.best > o.v ? o.v + (o.best - o.v) / 2 : o.best; o.gap = Math.max(0, o.ref - o.v); o.qtd = o.gap * d; o.rs = o.gap * d * ticket; o.acao = `+${fmtNum(Math.max(0.5, Math.round(o.gap * 2) / 2), 1)} atendimento por dia, como no melhor mês: aceite encaixes, comece na hora e mantenha o tempo do corte.`; } } }
   if(!agora) add('dias', 'Dias trabalhados (faltas e folgas extras)', DIAS_TRAB_MES, false, o => ({ rs: o.gap * (I.fat / Math.max(1, o.v)), un: ' dias', acao: `+${Math.round(o.gap)} dia${Math.round(o.gap) > 1 ? 's' : ''} de agenda no mês: evite folgas fora da escala e faltas.` }));
   const semRS = [], alvoU = k => { const c = [melhor(k), p75(k)].filter(x => x !== null && x !== undefined); return c.length ? Math.max(...c) : null; };
-  const club = valorIndX(r, 'club'), cR = alvoU('club'); if(club !== null && club !== undefined && cR !== null && cR > club) semRS.push(['Vendas do VM Club', `${fmtNum(club)} no mês, alvo ${fmtNum(Math.round(cR))}. Ofereça o plano a todo avulso que veio 2 vezes no mês.`]);
-  const av = Number(r.aval_qtd || 0), aR = alvoU('aval'); if(aR !== null && aR > av) semRS.push(['Avaliações', `${fmtNum(av)} no mês, alvo ${fmtNum(Math.round(aR))}. Peça a avaliação no app logo depois do corte.`]);
+  const club = CLUB_BARB ? valorIndX(r, 'club') : null, cR = alvoU('club'); if(club !== null && club !== undefined && cR !== null && cR > club) semRS.push(['Vendas do VM Club', `${fmtNum(club)} no mês, alvo ${fmtNum(Math.round(cR))}. Ofereça o plano a todo avulso que veio 2 vezes no mês.`]);
+  const av = valorInd(r, 'aval'); if(av !== null && av < 4.9) semRS.push(['Avaliações', `nota média ${fmtNum(av, 1)}, alvo 4,9. Capriche no acabamento e peça a avaliação ao cliente satisfeito.`]);
   // ênfase em vendas (pedido 07/12): extras e produtos SEMPRE aparecem e vêm primeiro; se ele já está no alvo, mostra quanto rende vender 20% a mais (não entra no "deixa de ganhar")
   for(const [k, preco, nm] of [['extras', PRECO_EXTRA, 'extras'], ['prod', precoP, 'produtos']]){ const o = L.find(x => x.k === k); if(!o) continue;
     const un = Math.max(o.v / 100 * at * 0.2, at * 0.02), s2 = Math.max(1, Math.round(un / sem)); if(o.rs >= un * preco) continue;
@@ -6014,7 +7198,7 @@ function numerosBarb(nome, mes){
     return { atDia: at / d, ex: r.extras != null ? r.extras / at * 100 : null, pr: r.produtos_qtd != null ? r.produtos_qtd / at * 100 : null, ret: retFech(r) ?? (rt ? rt.pct : null), mesmo: rt ? rt.pctMesmo : null, pv: pv ? pv.pct : null, pvMesmo: pv ? pv.pctMesmo : null, PV: pv, club: r.club_vendas ?? null }; };
   const eu = um(nome); if(!eu) return null; const eq = barbsPerf().filter(n => n !== nome).map(um).filter(Boolean);
   const med = k => { const v = eq.map(x => x[k]).filter(v => v !== null && v !== undefined && !isNaN(v)); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
-  const L = [['pv', 'Retorno de clientes novos', '%', 'Dos clientes que cortaram pela 1ª vez com ele, quantos voltaram.'], ['pvMesmo', 'Novos que voltaram com ele', '%', 'Voltaram e escolheram ele de novo.'], ['ret', 'Taxa de retorno', '%', 'Dos clientes que cortaram com ele, quantos voltaram (mesma conta do Cash Barber). Meta 70%.'], ['mesmo', 'Voltam com ele', '%', 'Dos clientes dele, quantos voltaram com ele mesmo (40 dias).'], ['atDia', 'Atendimentos por dia', '', 'Quanto ele atende.'], ['ex', 'Extras a cada 100 atendimentos', '', 'É bom em extras?'], ['pr', 'Produtos a cada 100 atendimentos', '', 'Vende produtos?'], ['club', 'Vendas do VM Club', '', 'Planos vendidos no mês.']];
+  const L = [['pv', 'Retorno de clientes novos', '%', 'Dos clientes que cortaram pela 1ª vez com ele, quantos voltaram.'], ['pvMesmo', 'Novos que voltaram com ele', '%', 'Voltaram e escolheram ele de novo.'], ['ret', 'Taxa de retorno', '%', 'Dos clientes que cortaram com ele, quantos voltaram (mesma conta do Cash Barber). Meta 70%.'], ['mesmo', 'Voltam com ele', '%', 'Dos clientes dele, quantos voltaram com ele mesmo (40 dias).'], ['atDia', 'Atendimentos por dia', '', 'Quanto ele atende.'], ['ex', 'Extras a cada 100 atendimentos', '', 'É bom em extras?'], ['pr', 'Produtos a cada 100 atendimentos', '', 'Vende produtos?'], ...(CLUB_BARB ? [['club', 'Vendas do VM Club', '', 'Planos vendidos no mês.']] : [])];
   return { eu, L: L.map(([k, t, u, d]) => ({ k, t, u, d, v: eu[k], e: med(k) })).filter(x => x.v !== null && x.v !== undefined && !isNaN(x.v)) };
 }
 function numerosHTML(nome, mes, eu){
@@ -6094,8 +7278,8 @@ function viewMeu(nomeForcado, mesF){
   const porDiaAt = r.atendimentos / Math.max(1, I.dp), ticket = r.atendimentos ? (Number(r.fat_avulso) + Number(r.pote)) / r.atendimentos : 0;
   const extrasDia = Math.max(1, Math.round(porDiaAt * 0.3 - r.extras / Math.max(1, I.dp))), feitoK = 'vm-meu-' + hoje();
   let F = {}; try{ F = JSON.parse(localStorage.getItem(feitoK) || '{}'); }catch(x){}
-  const tarefas = [['ag', `${Math.round(porDiaAt)} atendimentos na agenda`, brl(porDiaAt * ticket * I.pct / 100, 0) + ' pra você'], ['ex', `Oferecer ${sugExtras()} a ${extrasDia} cliente${extrasDia > 1 ? 's' : ''}`, '+ ' + brl(extrasDia * 20 * I.pct / 100, 0) + ' pra você'], ['pr', `Vender 1 ${PRODUTO_DICA[0]}`, '+ ' + brl(PRODUTO_DICA[1] * pctProd(Number(r.fat_produtos || 0) + PRODUTO_DICA[1]) / 100, 0) + ' pra você'], ['cl', 'Oferecer o VM Club a 2 clientes avulsos', '+ Club']];
-  const selos = []; if((retFech(r) || 0) >= 75) selos.push(['up', 'Rei do retorno']); if(r.club_vendas >= 3) selos.push(['mid', `${r.club_vendas} vendas do Club`]); if(I.nota >= 8) selos.push(['up', `Nota Bold ${fmtNota(I.nota)}`]);
+  const tarefas = [['ag', `${Math.round(porDiaAt)} atendimentos na agenda`, brl(porDiaAt * ticket * I.pct / 100, 0) + ' pra você'], ['ex', `Oferecer ${sugExtras()} a ${extrasDia} cliente${extrasDia > 1 ? 's' : ''}`, '+ ' + brl(extrasDia * 20 * I.pct / 100, 0) + ' pra você'], ['pr', `Vender 1 ${PRODUTO_DICA[0]}`, '+ ' + brl(PRODUTO_DICA[1] * pctProd(Number(r.fat_produtos || 0) + PRODUTO_DICA[1]) / 100, 0) + ' pra você'], ...(CLUB_BARB ? [['cl', 'Oferecer o VM Club a 2 clientes avulsos', '+ Club']] : [])];
+  const selos = []; if((retFech(r) || 0) >= 75) selos.push(['up', 'Rei do retorno']); if(CLUB_BARB && r.club_vendas >= 3) selos.push(['mid', `${r.club_vendas} vendas do Club`]); if(I.nota >= 8) selos.push(['up', `Nota Bold ${fmtNota(I.nota)}`]);
   return `<div class="hd"><div><p class="eyebrow">${esc(nomeMes(mes, 1))}${agora ? ` · dia ${I.dp} de ${DIAS_TRAB_MES}` : ' · mês fechado'}</p><h1>Olá, <em>${esc(nomeTela(nome))}</em></h1></div></div>
   <div class="pf-meuabas">${[['mes', 'Meu mês'], ['plano', 'Plano da comissão'], ['ff', 'Fortes e fracos']].map(([k, t]) => `<button type="button" class="btn ${meuAba === k ? 'pr' : 'g'}" data-meuaba="${k}" aria-pressed="${meuAba === k}">${t}</button>`).join('')}</div>
   <div class="pf-meu">${chipNivel(I.nivel, I.pct)}</div>
@@ -6124,21 +7308,23 @@ const NIVEL_COR = { base: [163, 163, 163], n1: [17, 167, 101], n2: [37, 99, 235]
 // o que levar para a reunião: ponto forte, ponto a melhorar e 3 ações
 function pautaReuniao(I){
   const r = I.r || {}, av = INDIC.map(x => [x, avaliaInd(x, r)]).filter(([, a]) => a.v !== null);
-  const fmtA = (x, a) => `${fmtNum(a.v, x.dec)}${x.suf || ''} (meta ${x.inv ? 'até ' : ''}${fmtNum(a.meta, a.meta < 10 && x.ritmo ? 1 : 0)}${x.suf || ''})`;
+  const fmtA = (x, a) => `${fmtNum(a.v, x.dec)}${x.suf || ''} (meta ${x.inv ? 'até ' : ''}${fmtNum(a.meta, a.meta % 1 && (a.meta < 10 || !x.ritmo) ? 1 : 0)}${x.suf || ''})`;
   const bons = av.filter(([, a]) => a.c === 'up').sort((a, b) => b[0].peso - a[0].peso), ruins = av.filter(([, a]) => a.c !== 'up').sort((a, b) => (a[1].ratio - b[1].ratio) || (b[0].peso - a[0].peso));
   const forte = bons[0] ? `${bons[0][0].nome}: ${fmtA(...bons[0])}` : `Faturamento de ${brl(I.fat, 0)}`;
   const melhorar = ruins[0] ? `${ruins[0][0].nome}: ${fmtA(...ruins[0])}` : 'Tudo dentro da meta. Manter o ritmo.';
-  const PAD = { retorno: 'Mandar mensagem no WhatsApp para o cliente no 20º dia sem vir e chamar os ausentes de 35 dias.', get extras(){ return `Oferecer ${sugExtras()} a pelo menos 2 clientes por dia.`; }, prod: `Finalizar com a ${PRODUTO_DICA[0]} e mostrar como usar em casa: 1 venda por dia.`, club: 'Oferecer o VM Club a quem vem toda semana ou a cada 15 dias.', faltas: 'Confirmar os horários do dia seguinte pelo WhatsApp até as 18h.', aval: 'Pedir a avaliação no fim do atendimento, com o celular na mão do cliente.', atend: 'Abrir horários no app e avisar os clientes antigos que sumiram.' };
+  const PAD = { retorno: 'Mandar mensagem no WhatsApp para o cliente no 20º dia sem vir e chamar os ausentes de 35 dias.', get extras(){ return `Oferecer ${sugExtras()} a pelo menos 2 clientes por dia.`; }, prod: `Finalizar com a ${PRODUTO_DICA[0]} e mostrar como usar em casa: 1 venda por dia.`, club: 'Oferecer o VM Club a quem vem toda semana ou a cada 15 dias.', faltas: 'Confirmar os horários do dia seguinte pelo WhatsApp até as 18h.', aval: 'Perguntar no fim do corte se ficou do jeito que o cliente queria e acertar na hora, para a nota subir.', atend: 'Abrir horários no app e avisar os clientes antigos que sumiram.' };
   const acoes = [...ruins.map(([x]) => PAD[x.k]), PAD.extras, PAD.prod, PAD.retorno].filter((v, i, l) => v && l.indexOf(v) === i).slice(0, 3);
   return { forte, melhorar, acoes };
 }
 function relogioPNG(v, rot, meta){
-  const c = document.createElement('canvas'); c.width = 360; c.height = 300; const g = c.getContext('2d'), n = Math.max(0, Math.min(10, Number(v) || 0)), cx = 180, cy = 150, N = 60, [fx, fc] = meta ? faixaMeta(Number(v) || 0) : faixaNota(n);
-  g.lineWidth = 5; g.lineCap = 'round';
-  for(let i = 0; i < N; i++){ const t = i / (N - 1), r = Math.PI + t * Math.PI; g.strokeStyle = t * 10 <= n + 0.001 ? corPos(t) : '#E5E5E5'; g.beginPath(); g.moveTo(cx + 105 * Math.cos(r), cy + 105 * Math.sin(r)); g.lineTo(cx + 142 * Math.cos(r), cy + 142 * Math.sin(r)); g.stroke(); }
-  const a = Math.PI + n / 10 * Math.PI, cp = meta ? fc : corPos(n / 10), px = -Math.sin(a), py = Math.cos(a);
-  g.fillStyle = cp; g.beginPath(); g.moveTo(cx + px * 7, cy + py * 7); g.lineTo(cx + Math.cos(a) * 128, cy + Math.sin(a) * 128); g.lineTo(cx - px * 7, cy - py * 7); g.fill(); g.beginPath(); g.arc(cx, cy, 13, 0, 7); g.fill();
-  g.textAlign = 'center'; g.fillStyle = fc; g.font = 'bold 50px sans-serif'; g.fillText(fmtNota(n), cx, 218); g.font = 'bold 22px sans-serif'; g.fillText(fx, cx, 248);
+  const c = document.createElement('canvas'); c.width = 360; c.height = 300; const g = c.getContext('2d'), n = Math.max(0, Math.min(10, Number(v) || 0)), cx = 180, cy = 124, R = 110, N = 80, [fx, fc, fb] = meta ? faixaMeta(Number(v) || 0) : faixaNota(n);
+  const ang = v => (RL_GRAU(v) - 90) * Math.PI / 180, arco = (a, b, cor, cap) => { g.strokeStyle = cor; g.lineCap = cap; g.beginPath(); g.arc(cx, cy, R, ang(a), ang(b)); g.stroke(); };
+  g.lineWidth = 18; arco(0, 10, '#E9E9E9', 'round');
+  if(n > 0){ arco(0, .01, corPos(0), 'round'); arco(n - .01, n, corPos(n / 10), 'round'); for(let i = 0; i < N * n / 10; i++) arco(i * 10 / N, Math.min(n, (i + 1.3) * 10 / N), corPos((i + .5) / N), 'butt'); }
+  g.strokeStyle = '#B5B5B5'; g.lineWidth = 2; for(let k = 0; k <= 10; k++){ const a = ang(k), r = k % 5 ? 89 : 84; g.beginPath(); g.moveTo(cx + 95 * Math.cos(a), cy + 95 * Math.sin(a)); g.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); g.stroke(); }
+  const a = ang(n), px = -Math.sin(a), py = Math.cos(a);
+  g.fillStyle = '#0A0A0A'; g.beginPath(); g.moveTo(cx + px * 7, cy + py * 7); g.lineTo(cx + Math.cos(a) * 82, cy + Math.sin(a) * 82); g.lineTo(cx - px * 7, cy - py * 7); g.fill(); g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill(); g.fillStyle = fb; g.beginPath(); g.arc(cx, cy, 5.5, 0, 7); g.fill();
+  g.textAlign = 'center'; g.fillStyle = fc; g.font = 'bold 44px sans-serif'; g.fillText(fmtNota(notaVis(n)), cx, 212); g.font = 'bold 22px sans-serif'; g.fillText(fx, cx, 246);
   if(rot){ g.font = '600 26px sans-serif'; g.fillStyle = '#404040'; g.fillText(rot, cx, 287); }
   return c.toDataURL('image/png');
 }
@@ -6174,7 +7360,7 @@ async function pdfReuniao(nomes){
     doc.setFillColor(...nc); doc.rect(M, 44, nw, 6, 'F'); doc.setTextColor(255, 255, 255); doc.text(nt, M + 3, 48.2);
     doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${quando} · Nota Bold ${fmtNota(I.nota)} de 10`, M + nw + 4, 48.4);
     const T = tresNums(I), gs = [[T.ex, 'Extras', 34], [T.meta, P.mensal ? 'Meta do mês' : 'Meta do período', 46], [T.pr, 'Produtos', 34]];
-    gs.forEach(([g, rot, gw], k) => { const w = (W - 2 * M) / 3, cx = M + k * w + w / 2, top = 54 + (46 - gw) * 0.83; doc.addImage(relogioPNG(k === 1 ? (g.nota ?? g.pct) / 10 : notaPct(g.nota ?? g.pct), rot, k === 1), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
+    gs.forEach(([g, rot, gw], k) => { const w = (W - 2 * M) / 3, cx = M + k * w + w / 2, top = 54 + (46 - gw) * 0.83; doc.addImage(relogioPNG(k === 1 ? (g.nota ?? g.pct) / 10 : notaPct(g.nota ?? g.pct), rot, true), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
       doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 90, 90); doc.text(g.v === null || !g.m ? ['sem dados'] : [`${brl(g.v, 0)} de ${brl(g.m, 0)}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${brl(g.m * g.fe, 0)}`] : [])], cx, 54 + 46 * 300 / 360 + 4, { align: 'center' }); });
     let y = 54 + 46 * 300 / 360 + 10; const linha = (k, v, cor) => { doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(k, M, y); doc.setFont('X', 'bold'); doc.setTextColor(...(cor || COR[''])); doc.text(v, W - M, y, { align: 'right' }); doc.setDrawColor(235, 235, 235); doc.line(M, y + 2.5, W - M, y + 2.5); y += 7.5; };
     const tit = t => { y += 3; doc.setFont('X', 'bold'); doc.setFontSize(11); doc.setTextColor(10, 10, 10); doc.text(t, M, y); y += 7; };
@@ -6194,9 +7380,9 @@ async function pdfReuniao(nomes){
     // página 2: clientes, semanas e agenda
     doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST');
     doc.setFont('X', 'bold'); doc.setFontSize(16); doc.setTextColor(10, 10, 10); doc.text(nome + ' · clientes e agenda', M, 22); y = 34;
-    const u = umaVez(nome, P), fc = faltasCanc(nome, P), rt = retorno40(nome, P.fim), oc = ocupacao({ ...I, n: nome }), vcl = viraramClub(P.ini, P.fim), nAus = clientes.length ? (() => { const g = [ausDe, ausAte, ausBarb]; ausDe = 45; ausAte = 90; ausBarb = nome; const n = listaAusentes().length; [ausDe, ausAte, ausBarb] = g; return n; })() : null;
+    const fc = faltasCanc(nome, P), rt = retorno40(nome, P.fim), oc = ocupacao({ ...I, n: nome }), vcl = viraramClub(P.ini, P.fim), nAus = clientes.length ? (() => { const g = [ausDe, ausAte, ausBarb]; ausDe = 45; ausAte = 90; ausBarb = nome; const n = listaAusentes().length; [ausDe, ausAte, ausBarb] = g; return n; })() : null;
     tit('CLIENTES');
-    linha('Voltaram em até 40 dias', rt ? `${Math.round(rt.pct)}% (${rt.volta} de ${rt.base})` : '–'); linha('Só vieram 1 vez', u ? `${Math.round(u.pct)}% (${u.um} de ${u.u})` : '–');
+    linha('Voltaram em até 40 dias', rt ? `${Math.round(rt.pct)}% (${rt.volta} de ${rt.base})` : '–');
     linha('Avulsos que viraram VM Club', vcl ? String(vcl[nome] || 0) : '–'); linha('Ausentes de 45 a 90 dias', nAus === null ? '–' : String(nAus));
     tit('AGENDA'); linha('Faltas', fc ? `${fmtNum(fc.f / fc.ag * 100, 1)}% (${fc.f})` : '–'); linha('Cancelamentos', fc ? `${fmtNum(fc.c / fc.ag * 100, 1)}% (${fc.c})` : '–'); linha('Agenda ocupada', oc ? `${Math.round(oc.pct)}% (${oc.at} de ${oc.cap} vagas)` : 'defina as vagas por dia');
     const sm = semanas(nome, P.fim, 8);
@@ -6299,7 +7485,7 @@ async function pdfReuniaoEtapas(nome){
   // 3
   etapa(3, 'Números do mês', 5, 'Mostrar os relógios e os números juntos. Ele precisa ver onde está e onde deveria estar hoje.', 85);
   { const T = tresNums(I), gs = [[T.ex, 'Extras', 34], [T.meta, 'Meta do mês', 46], [T.pr, 'Produtos', 34]]; cabe(52);
-    gs.forEach(([g, rot, gw], k) => { const w = CW / 3, cx = M + k * w + w / 2, top = y + (46 - gw) * 0.83; doc.addImage(relogioPNG(k === 1 ? (g.nota ?? g.pct) / 10 : notaPct(g.nq ?? g.nota ?? g.pct), rot, k === 1), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
+    gs.forEach(([g, rot, gw], k) => { const w = CW / 3, cx = M + k * w + w / 2, top = y + (46 - gw) * 0.83; doc.addImage(relogioPNG(k === 1 ? (g.nota ?? g.pct) / 10 : notaPct(g.nq ?? g.nota ?? g.pct), rot, true), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
       doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(g.v === null || !g.m ? ['sem dados'] : k === 1 ? [`${brl(g.v, 0)} de ${brl(g.m, 0)}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${brl(g.m * g.fe, 0)}`] : [])] : g.mq ? [`${fmtNum(g.q)} de ${fmtNum(Math.round(g.mq))}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${fmtNum(Math.round(g.mq * g.fe))}`] : [])] : [brl(g.v, 0)], cx, y + 46 * 300 / 360 + 4, { align: 'center' }); });
     y += 46 * 300 / 360 + 16; }
   const fe = MC.agora ? MC.esp / (MC.meta || 1) : 1, cr = v => v >= 100 ? COR.up : v >= 80 ? COR.mid : COR.down, pcC = I.comissao / (MC.esp || 1) * 100, pcF = I.metaFat ? I.fat / (I.metaFat * fe) * 100 : 0;
@@ -6338,7 +7524,7 @@ async function pdfResumoBarb(nome, C = {}){
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
   doc.addFileToVFS('B.ttf', A.ls); doc.addFont('B.ttf', 'X', 'bold'); doc.addFileToVFS('R.ttf', A.p4); doc.addFont('R.ttf', 'X', 'normal');
   const W = 210, M = 16, CW = W - 2 * M, COR = { up: [17, 167, 101], mid: [161, 118, 0], down: [229, 72, 77], '': [10, 10, 10] };
-  const I = infoP(nome, P), pt = pautaReuniao(I), F = fortesFracos(nome, mes), PM = planoMeta(I, mes), PX = proxDaMeta(I, PM), MC = metaCom(I, mes), pv = pvDe(nome, mes), T = tresNums(I), pn = primeiro(nome);
+  const I = infoP(nome, P), pt = pautaReuniao(I), F = fortesFracos(nome, mes), PM = planoMeta(I, mes), PX = proxDaMeta(I, PM), MC = metaCom(I, mes), pv = pvDe(nome, mes), T = tresNums(I), pn = primeiro(nome), Li = C.bons ? null : reuIndic(I, nome, { ...P, mes }), bons = C.bons || Li.filter(indBom).reverse(), ruins = C.ruins || Li.filter(x => !indBom(x)), fe = espDe(mes);
   let y = 0, pg = 0;
   const rod = () => { doc.setFont('X', 'normal'); doc.setFontSize(8); doc.setTextColor(115, 115, 115); doc.text('VM BARBEARIA · CNPJ 46.867.713/0001-58', M, 290); doc.text(`${nome} · página ${pg}`, W - M, 290, { align: 'right' }); };
   const pagina = () => { if(pg) { rod(); doc.addPage(); } pg++; doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST'); y = 20; };
@@ -6348,6 +7534,8 @@ async function pdfResumoBarb(nome, C = {}){
   const caixa = (tag, cor, corpo) => { doc.setFontSize(10.5); const ls = doc.splitTextToSize(corpo, CW - 8), h = ls.length * 5 + 9; cabe(h); doc.setFillColor(...cor); doc.rect(M, y - 4, 1.6, h, 'F'); doc.setFont('X', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...cor); doc.text(tag, M + 5, y); y += 5; doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(ls, M + 5, y); y += ls.length * 5 + 5; };
   const semMsg = t => (t || '').split(/(?<=\.)\s+/).filter(f => !/mensag|whats|ausentes|avis[ae]r|chamar/i.test(f)).join(' ');
   const vx = x => x.un === '/100' ? fmtNum(x.v, x.dec || 0) + ' a cada 100 atendimentos' : fmtNum(x.v, x.dec || 0) + (x.un === '%' ? '%' : '');
+  // barra de porcentagem com o risco do esperado para hoje
+  const barra = (yy, h, pc, cor, marca) => { doc.setFillColor(232, 232, 232); doc.rect(M, yy, CW, h, 'F'); doc.setFillColor(...cor); if(pc > 0) doc.rect(M, yy, CW * Math.min(100, pc) / 100, h, 'F'); if(marca !== null){ doc.setFillColor(10, 10, 10); doc.rect(M + CW * marca - 0.4, yy - 1, 0.8, h + 2, 'F'); } };
   pagina();
   doc.addImage(A.logoP, 'PNG', M, 12, 34, 34 * 258 / 533, 'logoVMp', 'FAST'); y = 38;
   doc.setFont('X', 'bold'); doc.setFontSize(20); doc.setTextColor(10, 10, 10); doc.text(`${pn}, o resumo da nossa conversa`, M, y); y += 7;
@@ -6355,36 +7543,45 @@ async function pdfResumoBarb(nome, C = {}){
     doc.setFont('X', 'normal'); doc.setFontSize(10); doc.setTextColor(115, 115, 115); doc.text(`${nomeMes(mes, 1)}${C.data ? ' · conversa de ' + fmtData(C.data) : ''}`, M + nw + 4, y + 0.4); y += 10; }
   // 1. onde você está
   tit('ONDE VOCÊ ESTÁ');
-  { const fC = espDe(mes), pcC = I.comissao / (MC.meta || 1) * 100, gs = [[notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 34, false, T.ex], [pcC / fC / 10, 'Sua comissão', 46, true, null], [notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 34, false, T.pr]];
+  if(T.meta.m){ const G = metaGeralBarb(I, T), cf = f => f[0] === 'RUIM' ? COR.down : f[0] === 'REGULAR' ? COR.mid : COR.up, cor = cf(G.fx), pc = pctMeta(G.pc, 100); y += 3;
+    doc.setFont('X', 'bold'); doc.setFontSize(24); doc.setTextColor(...cor); doc.text(`${pc}%`, M, y + 2); const lw = doc.getTextWidth(`${pc}%`) + 4; doc.setFontSize(11.5); doc.setTextColor(10, 10, 10); doc.text(G.bateu ? 'Meta geral batida' : 'da sua meta geral', M + lw, y - 2.4);
+    doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(90, 90, 90); doc.text(`resultado da sua cadeira contra a ${G.ref}`, M + lw, y + 2);
+    if(G.aberto && !G.bateu){ doc.setFont('X', 'bold'); doc.setTextColor(...cor); doc.text(G.pj >= 100 ? 'No ritmo, vai bater' : G.pj >= 95 ? 'Quase lá, falta pouco' : 'Precisa acelerar', W - M, y - 2.4, { align: 'right' }); doc.setFont('X', 'normal'); doc.setTextColor(90, 90, 90); doc.text(`no ritmo de hoje fecha em ${pctMeta(G.pj, 100)}%`, W - M, y + 2, { align: 'right' }); }
+    barra(y + 5, 4, G.pc, cor, G.esp ? G.esp / 100 : null); y += 15; }
+  { const fC = espDe(mes), pcC = I.comissao / (MC.meta || 1) * 100, gs = [[notaPct(T.ex.nq ?? T.ex.pct), 'Extras', 34, true, T.ex], [pcC / fC / 10, 'Sua comissão', 46, true, null], [notaPct(T.pr.nq ?? T.pr.pct), 'Produtos', 34, true, T.pr]];
     gs.forEach(([v, rot, gw, mt, g], k) => { const w = CW / 3, cx = M + k * w + w / 2, top = y + (46 - gw) * 0.83; doc.addImage(relogioPNG(v, rot, mt), 'PNG', cx - gw / 2, top, gw, gw * 300 / 360);
-      doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(g ? (g.mq ? [`${fmtNum(g.q)} de ${fmtNum(Math.round(g.mq))}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${fmtNum(Math.round(g.mq * g.fe))}`] : [])] : ['sem meta']) : [`${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}`, ...(MC.agora ? [`esperado hoje ${brl(MC.esp, 0)}`] : [])], cx, y + 46 * 300 / 360 + 4, { align: 'center' }); });
+      doc.setFont('X', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 90); doc.text(g ? (g.mq ? [`${fmtNum(g.q)} de ${fmtNum(Math.round(g.mq))}`, ...(g.fe && g.fe < 1 ? [`esperado hoje ${fmtNum(Math.round(g.mq * g.fe))}`] : [])] : g.v && g.m ? [`${brl(g.v, 0)} de ${brl(g.m, 0)}`, ...(g.fe < 1 ? [`esperado hoje ${brl(g.m * g.fe, 0)}`] : [])] : ['sem dados']) : [`${brl(I.comissao, 0)} de ${brl(MC.meta, 0)}`, ...(MC.agora ? [`esperado hoje ${brl(MC.esp, 0)}`] : [])], cx, y + 46 * 300 / 360 + 4, { align: 'center' }); });
     y += 46 * 300 / 360 + 16; }
   { const rv = retFech(I.r); if(rv !== null) linha('Taxa de retorno' + retMesTxt(I.r), `${fmtNum(rv, 0)}% · ${faixaRet(rv)[0]} · meta ${RET_META}%`, COR[faixaRet(rv)[1]]); }
   linha('Nível no plano de carreira', `${I.nivel.nome} · ${I.pct}%`);
   // 2. forte e melhorar
   // vindo do painel da reunião: todos os indicadores, separados em bom e a melhorar
-  const lista = l => { for(const x of l){ const cor = x.nota >= 7.5 ? COR.up : x.nota >= 6 ? COR.mid : COR.down; cabe(15); doc.setFont('X', 'bold'); doc.setFontSize(10.5); doc.setTextColor(10, 10, 10); doc.text(x.t, M, y); doc.setTextColor(...cor); doc.text(`${fmtNota(x.nota)} · ${faixaNota(x.nota)[0]}`, W - M, y, { align: 'right' });
+  const lista = l => { for(const x of l){ const [fx] = indFx(x), cor = indBom(x) ? COR.up : ['MÉDIO', 'REGULAR'].includes(fx) ? COR.mid : COR.down, tem = x.pm !== null && x.pm !== undefined; cabe(16); doc.setFont('X', 'bold'); doc.setFontSize(10.5); doc.setTextColor(10, 10, 10); doc.text(x.t, M, y); doc.setTextColor(...cor); doc.text(`${fmtNota(notaVis(x.nota))} · ${fx}`, W - M, y, { align: 'right' });
     doc.setFont('X', 'normal'); doc.setFontSize(9.5); doc.setTextColor(90, 90, 90); doc.text(`${x.atual} · meta ${x.meta} · ${x.falta}`, M, y + 4.8);
-    doc.setFillColor(237, 237, 237); doc.rect(M, y + 7, CW, 1.4, 'F'); doc.setFillColor(...cor); doc.rect(M, y + 7, CW * x.nota / 10, 1.4, 'F'); y += 14; } };
-  if(C.bons){
-    tit('O QUE ESTÁ BOM'); if(C.bons.length) lista(C.bons); else caixa('VAMOS CONSTRUIR', COR.up, 'Neste mês nenhum indicador chegou em BOM. Com as ações combinadas, o primeiro vem rápido.');
-    tit('O QUE PRECISA MELHORAR'); if(C.ruins.length) lista(C.ruins); else caixa('PARABÉNS', COR.up, 'Todos os seus indicadores estão bons. O próximo passo é subir de nível.');
-    if(C.conversa){ tit('NOSSA CONVERSA'); doc.setFontSize(10.5); for(const l of C.conversa.split('\n').flatMap(p => doc.splitTextToSize(p || ' ', CW))){ cabe(6); doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(l, M, y); y += 5; } y += 3; }
-  } else {
-  tit('SEU PONTO FORTE');
-  if(F && F.forte) caixa('PARABÉNS', COR.up, `${F.forte.nome}: ${vx(F.forte)}, ${Math.round(Math.abs(F.rel(F.forte)) * 100)}% acima da média da equipe. Continue assim e mostre o seu jeito para a equipe.`); else caixa('VAMOS CONSTRUIR', COR.up, 'Este mês ainda nenhum ponto está acima da equipe e da sua meta ao mesmo tempo. Com as ações abaixo, o primeiro vem rápido.');
-  tit('O QUE VAMOS MELHORAR');
-  if(F && F.fraco){ const x = F.fraco; caixa(x.nome.toUpperCase(), COR.down, `Hoje: ${vx(x)}${x.k === 'retorno' ? ` (meta ${x.meta}%)` : ''}.${x.com > 1 ? ` Chegando no alvo você ganha +${brl(x.com, 0)} de comissão.` : ''}`); caixa('COMO FAZER', [232, 185, 0], semMsg(x.acao) || `Ofereça ${sugExtras()} a quem está na cadeira.`); }
-  }
-  // 3. meta
-  tit('SUA META');
-  if(PM){ const D = DIAS_TRAB_MES; linha('Comissão se bater a meta', brl(PM.com, 0), COR.up); linha('Isso dá por dia', brl(PM.com / D, 0), COR.up);
+    if(tem){ doc.setFont('X', 'bold'); doc.setTextColor(10, 10, 10); doc.text(pmTxt(x), W - M, y + 4.8, { align: 'right' }); }
+    barra(y + 7, 2, tem ? x.pm : x.nota * 10, cor, tem && !x.fixo && fe < 1 ? fe : null); y += 15; } };
+  cabe(34); tit('O QUE ESTÁ BOM'); if(bons.length) lista(bons); else caixa('VAMOS CONSTRUIR', COR.up, 'Neste mês nenhum indicador chegou em BOM. Com as ações combinadas, o primeiro vem rápido.');
+  cabe(34); tit('O QUE PRECISA MELHORAR'); if(ruins.length) lista(ruins); else caixa('PARABÉNS', COR.up, 'Todos os seus indicadores estão bons. O próximo passo é subir de nível.');
+  if(!C.bons && F && F.fraco) caixa('COMO MELHORAR', [232, 185, 0], semMsg(F.fraco.acao) || `Ofereça ${sugExtras()} a quem está na cadeira.`);
+  if(C.conversa){ tit('NOSSA CONVERSA'); doc.setFontSize(10.5); for(const l of C.conversa.split('\n').flatMap(p => doc.splitTextToSize(p || ' ', CW))){ cabe(6); doc.setFont('X', 'normal'); doc.setFontSize(10.5); doc.setTextColor(38, 38, 38); doc.text(l, M, y); y += 5; } y += 3; }
+  // 3. meta combinada: meta, quanto já fez e quanto por cento já bateu (pedido 28/12)
+  { const N0 = v => fmtNum(Math.round(v)), un = (v, s, p) => `${N0(v)} ${Math.round(v) === 1 ? s : p}`, L3 = [['Comissão', brl(MC.meta, 0), brl(I.comissao, 0), I.comissao / (MC.meta || 1) * 100, I.comissao / ((MC.meta || 1) * fe)]];
+    if(T.ex.mq) L3.push(['Serviços extras', un(T.ex.mq, 'extra', 'extras'), N0(T.ex.q), T.ex.q / T.ex.mq * 100, T.ex.nq / 100]);
+    if(T.pr.mq) L3.push(['Produtos', un(T.pr.mq, 'produto', 'produtos'), N0(T.pr.q), T.pr.q / T.pr.mq * 100, T.pr.nq / 100]);
+    else if(T.pr.v && T.pr.m) L3.push([MC.pr ? `Produtos (combinado: ${N0(MC.pr)})` : 'Produtos', brl(T.pr.m, 0), brl(T.pr.v, 0), T.pr.pct, T.pr.nq / 100]);
+    cabe(28 + L3.length * 8); tit(PM && PM.combinada ? 'A META QUE COMBINAMOS' : 'SUA META DO MÊS'); const cx = [M + 92, M + 134, W - M];
+    doc.setFont('X', 'normal'); doc.setFontSize(9); doc.setTextColor(115, 115, 115); ['Meta do mês', mes === anoMes() ? 'Já fez' : 'Fez', 'Já bateu'].forEach((t, i) => doc.text(t, cx[i], y, { align: 'right' })); y += 6;
+    for(const [t, m, f, pc, rt] of L3){ doc.setFontSize(10.5); doc.setFont('X', 'normal'); doc.setTextColor(38, 38, 38); doc.text(t, M, y); doc.text(m, cx[0], y, { align: 'right' }); doc.text(f, cx[1], y, { align: 'right' }); doc.setFont('X', 'bold'); doc.setTextColor(...(rt >= .95 ? COR.up : rt >= .8 ? COR.mid : COR.down)); doc.text(pctMeta(pc, 100) + '%', cx[2], y, { align: 'right' }); doc.setDrawColor(235, 235, 235); doc.line(M, y + 2.5, W - M, y + 2.5); y += 7.5; }
+    if(MC.falta && MC.agora) linha('Falta de comissão para bater', `${brl(MC.falta, 0)} · ${brl(MC.porDia, 0)} por dia`);
+    if(MC.obs){ y += 3; caixa('COMBINADO', COR.up, MC.obs); } }
+  if(PM) tit('PARA BATER A META, POR DIA');
+  if(PM){ const D = DIAS_TRAB_MES; linha('Comissão por dia', brl(PM.com / D, 0), COR.up);
     if(PM.at) linha('Atendimentos por dia', fmtNum(PM.at / D, 1)); if(PM.ex != null) linha('Extras por dia', fmtNum(PM.ex / D, 1)); if(PM.pq) linha('Produtos por dia', fmtNum(PM.pq / D, 1));
     if(PX && PX.prox) caixa('PRÓXIMO NÍVEL', NIVEL_COR[PX.prox.n.k] || COR.up, `No ${PX.prox.n.nome} sua comissão vai para ${PX.prox.pct}%, cerca de ${brl(PX.prox.com, 0)} por mês, a partir do mês seguinte ao que você bater.${PX.prox.atDia ? ` Dá para chegar com uns ${fmtNum(PX.prox.atDia, 1)} atendimento a mais por dia, além da meta.` : ''}`); }
   // 4. combinados
   tit(C.bons ? 'O QUE VOCÊ VAI FAZER PARA MELHORAR' : 'O QUE COMBINAMOS');
-  const base = (C.acoes && C.acoes.length ? C.acoes : pt.acoes).map(semMsg).filter(Boolean), extra = [`Oferecer ${sugExtras()} a pelo menos 2 clientes por dia.`, `Finalizar com a ${PRODUTO_DICA[0]} e mostrar como usar em casa: 1 venda por dia.`, 'Oferecer o VM Club a quem vem toda semana ou a cada 15 dias.'];
-  const acs = C.bons ? C.acoes : [...base, ...extra].filter((v, i, l) => l.indexOf(v) === i).slice(0, 3).concat(C.acaoDele ? [C.acaoDele] : []);
+  const base = (C.acoes && C.acoes.length ? C.acoes : pt.acoes).map(semMsg).filter(Boolean), extra = [`Oferecer ${sugExtras()} a pelo menos 2 clientes por dia.`, `Finalizar com a ${PRODUTO_DICA[0]} e mostrar como usar em casa: 1 venda por dia.`, CLUB_BARB ? 'Oferecer o VM Club a quem vem toda semana ou a cada 15 dias.' : 'Perguntar no começo como o cliente gosta e caprichar no acabamento.'];
+  const acs = C.bons ? semClub(C.acoes) : [...semClub(base), ...extra].filter((v, i, l) => l.indexOf(v) === i).slice(0, 3).concat(C.acaoDele ? [C.acaoDele] : []);
   acs.forEach((a, i) => { doc.setFontSize(10.5); const ls = doc.splitTextToSize(a, CW - 8); cabe(ls.length * 5 + 3); doc.setDrawColor(...COR.up); doc.setLineWidth(0.4); doc.rect(M, y - 3.6, 4, 4); doc.setLineWidth(0.2); doc.setFont('X', 'normal'); doc.setTextColor(38, 38, 38); doc.text(ls, M + 7, y); y += ls.length * 5 + 2.5; });
   if(C.prox) { y += 2; linha('Próxima conversa', fmtData(C.prox) + (C.hora ? ' às ' + C.hora : '')); }
   y += 4; caixa('', [10, 10, 10], 'Acompanhe tudo no app, em Meu desempenho. Qualquer dúvida, me chama.');
@@ -6401,6 +7598,9 @@ const reuLinha = (nome, mes) => ((metas || []).find(x => x.mes === mes && x.alvo
 const reuTodas = nome => (metas || []).filter(x => x.alvo === reuAlvo(nome)).flatMap(x => x.dados?.lista || []).sort((a, b) => a.data.localeCompare(b.data));
 const periodoMes = mes => ({ k: 'm:' + mes, ini: mes + '-01', fim: mes === anoMes() ? hoje() : ultDia(mes), rot: nomeMes(mes, true), txt: mes === anoMes() ? 'parcial' : 'mês fechado', mes, mensal: true, antIni: addMes(mes, -1) + '-01', antFim: ultDia(addMes(mes, -1)) });
 // todos os indicadores numa lista só, com a nota que o app já mostra nos relógios e em "Todos os indicadores"
+// extras e produtos usam as faixas de meta, iguais às do velocímetro; o resto, as da nota
+const indFx = x => { if(x.demeta) return faixaMeta(x.nota); const f = faixaNota(x.nota); return ['retorno', 'aval'].includes(x.k) && f[0] === 'MÉDIO' ? ['REGULAR', ...f.slice(1)] : f; }, indBom = x => ['BOM', 'ÓTIMO'].includes(indFx(x)[0]);
+const pmTxt = x => x.pm === null || x.pm === undefined ? '' : `${pctMeta(x.pm, 100)}% da meta${x.fixo ? '' : ' do mês'}`;
 function reuIndic(I, nome, P){
   const T = tresNums(I), N = numerosBarb(nome, P.mes), ant = addMes(P.mes, -1), rA = rowMes(nome, ant), un = k => k === 'retorno' ? '%' : '', d = k => k === 'prod' || k === 'pordia' ? 1 : 0;
   const eq = k => { const x = N && N.L.find(z => z.k === ({ retorno: 'ret', extras: 'ex', prod: 'pr', club: 'club' })[k]); return x ? x.e : null; };
@@ -6408,11 +7608,14 @@ function reuIndic(I, nome, P){
     return [taxa ? `${f(v)} a cada 100 atendimentos` : '', e === null || e === undefined ? '' : 'equipe ' + f(e), a === null || a === undefined ? '' : `${nomeMes(ant)} ${f(a)}`, k === 'retorno' ? retMesTxt(I.r).replace(/^ \(|\)$/g, '') : ''].filter(Boolean).join(' · '); };
   const L = [];
   for(const [k, t, g, un1] of [['extras', 'Serviços extras', T.ex, 'extras'], ['prod', 'Produtos vendidos', T.pr, 'produtos']]){
-    const v = valorInd(I.r, k); if(v === null || g.pct === null) continue;
-    const nota = notaPct(g.nq ?? g.pct), esp = g.mq ? g.mq * (g.fe || 1) : null, fl = esp === null ? 0 : Math.ceil(esp - g.q - 1e-9);
-    L.push({ k, t, nota: Math.round(nota * 10) / 10, atual: g.mq ? `${fmtNum(g.q)} ${un1}` : `${fmtNum(v, d(k))} a cada 100`, meta: esp === null ? (k === 'prod' ? '5 a cada 100' : '30 a cada 100') : fmtNum(Math.round(esp)) + (g.fe < 1 ? ' até hoje' : ' no mês'), falta: fl > 0 ? `faltam ${fl}` : 'meta batida', cmp: cmp(k, v) });
+    const v = valorInd(I.r, k), soValor = k === 'prod' && v === null && Number(I.r.fat_produtos) > 0; if((v === null && !soValor) || g.pct === null) continue;
+    const pm = g.mq ? g.q / g.mq * 100 : g.pct; // quanto da meta do mês inteiro já foi
+    // quantidade não importada (Rel. 13): usa o valor vendido, como o velocímetro, em vez de sumir com o indicador (28/12)
+    if(soValor){ L.push({ k, t, nota: Math.round(notaPct(g.nq) * 10) / 10, atual: brl(g.v, 0), meta: brl(g.m, 0) + ' no mês', falta: g.v >= g.m ? 'meta batida' : `faltam ${brl(g.m - g.v, 0)}`, cmp: '', pm, demeta: true }); continue; }
+    const nota = notaPct(g.nq ?? g.pct), esp = g.mq ? Math.round(g.mq) : null, fl = esp === null ? 0 : Math.max(0, esp - g.q);
+    L.push({ k, t, nota: Math.round(nota * 10) / 10, atual: g.mq ? `${fmtNum(g.q)} ${un1}` : `${fmtNum(v, d(k))} a cada 100`, meta: esp === null ? (k === 'prod' ? '5 a cada 100' : '30 a cada 100') : fmtNum(esp) + ' no mês', falta: fl <= 0 ? 'meta batida' : `falta${fl > 1 ? 'm' : ''} ${fmtNum(fl)}`, cmp: cmp(k, v), pm, demeta: true });
   }
-  for(const x of todosInd(I, nome, P)) if(x.k !== 'nota') L.push({ ...x, cmp: ['uma', 'pv'].includes(x.k) ? '' : cmp(x.k, valorInd(I.r, x.k)) });
+  for(const x of todosInd(I, nome, P)) if(x.k !== 'nota') L.push({ ...x, cmp: x.k === 'pv' ? '' : cmp(x.k, valorInd(I.r, x.k)) });
   return L.sort((a, b) => a.nota - b.nota);
 }
 // o que ele faz para melhorar cada indicador (só o que depende dele; mensagem para cliente é da recepção)
@@ -6422,22 +7625,22 @@ function reuAcoes(I, mes, L){
   const T = {
     retorno: 'Perguntar no começo como o cliente gosta, caprichar no acabamento e se despedir com "te espero daqui a 20 dias".',
     extras: `${exD > exH ? `Fazer ${fmtNum(exD, 1)} extras por dia (hoje faz ${fmtNum(exH, 1)}): oferecer` : 'Oferecer'} ${sugExtras()} em todo corte, com o cliente na cadeira.`,
-    prod: `${prS > prH ? `Vender ${fmtNum(prS, 1)} produtos por semana (hoje vende ${fmtNum(prH, 1)}): finalizar` : 'Finalizar'} com a ${PRODUTO_DICA[0]}, colocar na mão do cliente e mostrar como usar em casa.`,
+    prod: `${prS > prH && r.produtos_qtd != null ? `Vender ${fmtNum(prS, 1)} produtos por semana (hoje vende ${fmtNum(prH, 1)}): finalizar` : 'Finalizar'} com a ${PRODUTO_DICA[0]}, colocar na mão do cliente e mostrar como usar em casa.`,
     club: 'Oferecer o VM Club a todo cliente avulso que vem toda semana ou a cada 15 dias.',
-    aval: 'Pedir a avaliação no app logo depois do corte, com o cliente satisfeito.',
-    atend: 'Aceitar encaixes, começar na hora marcada e manter o tempo do corte.',
-    uma: 'Cliente novo: se apresentar, explicar o corte e convidar para voltar em 20 dias.' };
-  return L.filter(x => T[x.k]).map(x => ({ k: x.k, t: T[x.k], ruim: x.nota < 7.5 }));
+    aval: 'Subir a nota das avaliações: perguntar no fim do corte se ficou do jeito que o cliente queria e acertar na hora.',
+    atend: 'Aceitar encaixes, começar na hora marcada e manter o tempo do corte.' };
+  return L.filter(x => T[x.k]).map(x => ({ k: x.k, t: T[x.k], ruim: !indBom(x) }));
 }
 function reuDados(){
   const P = periodoMes(reu.mes), I = infoP(reu.nome, P); if(!I.r) return { P, I, L: [], sug: [] };
-  const L = reuIndic(I, reu.nome, P); return { P, I, L, bons: L.filter(x => x.nota >= 7.5).reverse(), ruins: L.filter(x => x.nota < 7.5), sug: reuAcoes(I, reu.mes, L) };
+  const L = reuIndic(I, reu.nome, P); return { P, I, L, bons: L.filter(indBom).reverse(), ruins: L.filter(x => !indBom(x)), sug: reuAcoes(I, reu.mes, L) };
 }
 function abreReuniao(nome, mes = periodoPerf().mes){
   if(!admin()) return;
   const salva = reuLinha(nome, anoMes()).find(x => x.data === hoje());
   reu = { nome, mes, r: salva ? JSON.parse(JSON.stringify(salva)) : null, est: '' };
   if(!reu.r){ const s = reuDados().sug, prox = addDias(hoje(), 14); reu.r = { data: hoje(), ref: mes, conversa: '', priv: '', acoes: s.filter(x => x.ruim).concat(s.filter(x => !x.ruim)).slice(0, 3).map(x => ({ t: x.t })), prox: new Date(prox + 'T12:00').getDay() === 0 ? addDias(prox, 1) : prox, hora: '09:00', agenda: true }; }
+  if(reu.r.acoes) reu.r.acoes = semClub(reu.r.acoes);
   let el = $('#reuBox'); if(!el){ el = document.createElement('div'); el.id = 'reuBox'; el.className = 'reu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Painel da reunião'); document.body.appendChild(el); document.documentElement.classList.add('reu-on');
     try{ if(!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }catch(x){} }
   desenhaReu(true);
@@ -6472,7 +7675,7 @@ function desenhaReu(topo){
   const cor = pc >= 100 ? 'up' : pc >= 80 ? 'mid' : 'down';
   const frase = agora ? (pc >= 100 ? `No ritmo da meta. Continuando assim, fecha o mês com ${brl(proj, 0)} de comissão.` : `Está em ${Math.round(pc)}% do esperado até hoje. Neste ritmo fecha com ${brl(proj, 0)}, e a meta é ${brl(MC.meta, 0)}.`) : pc >= 100 ? `Bateu a meta de comissão de ${nomeMes(mes, 1)}.` : `Fechou ${nomeMes(mes, 1)} em ${Math.round(pc)}% da meta de comissão. Faltaram ${brl(MC.falta, 0)}.`;
   const kp = [[brl(I.comissao, 0), agora ? 'comissão até hoje' : 'comissão do mês', cAnt ? `${nomeMes(addMes(mes, -1))}: ${brl(cAnt, 0)}` : ''], agora ? [brl(proj, 0), 'projeção do mês', `meta ${brl(MC.meta, 0)}`] : [brl(MC.meta, 0), 'meta do mês', ''], agora ? (MC.falta ? [brl(MC.porDia, 0), 'por dia para bater a meta', `${I.resta} ${I.resta === 1 ? 'dia' : 'dias'} de trabalho`] : ['Batida', 'meta de comissão', '']) : [brl(MC.falta, 0), 'faltou para a meta', ''], [fmtNota(I.nota), 'Nota Bold', faixaNota(I.nota)[0].toLowerCase()]];
-  const li = x => { const [fx, fc] = faixaNota(x.nota); return `<div class="reu-i"><div class="reu-i-t"><b>${esc(x.t)}</b><strong style="color:${fc}">${fmtNota(x.nota)} <small>${fx}</small></strong></div><i class="reu-b"><s style="width:${x.nota * 10}%;background:${corPos(x.nota / 10)}"></s></i><p><b>${esc(x.atual)}</b> · meta ${esc(x.meta)} · ${esc(x.falta)}</p>${x.cmp ? `<p class="reu-m">${esc(x.cmp)}</p>` : ''}</div>`; };
+  const li = x => { const [fx, fc, fb] = indFx(x), tem = x.pm !== null && x.pm !== undefined, eH = espDe(mes); return `<div class="reu-i"><div class="reu-i-t"><b>${esc(x.t)}</b><strong style="color:${fc}">${fmtNota(x.nota)} <small>${fx}</small></strong></div><i class="reu-b"><s style="width:${Math.min(100, tem ? x.pm : x.nota * 10)}%;background:${fb}"></s>${tem && !x.fixo && eH < 1 ? `<u style="left:${eH * 100}%" title="esperado para hoje"></u>` : ''}</i><p><b>${esc(x.atual)}</b> · meta ${esc(x.meta)} · ${esc(x.falta)}${pmTxt(x) ? ` · <b>${pmTxt(x)}</b>` : ''}</p>${x.cmp ? `<p class="reu-m">${esc(x.cmp)}</p>` : ''}</div>`; };
   const ms = meses.slice().reverse().filter(m => m <= mes && rowMes(nome, m)).slice(-6), serie = ms.map(m => { const J = infoBarb(nome, m); return { rotulo: nomeMes(m), v: Math.round(J.comissao), t: (J.comissao / 1000).toFixed(1).replace('.', ',') + 'k', c: 'lv-' + J.nivel.k, dica: `${nomeMes(m, 1)}: ${brl(J.comissao, 0)} de comissão · ${J.nivel.nome}` }; });
   const lev = Z ? Z.lev.filter(x => !x.stretch && x.com >= 1).sort((a, b) => b.com - a.com) : [], mais = Z ? Z.lev.filter(x => x.stretch && x.com >= 1) : [], ult = reuTodas(nome).filter(x => x.data < reu.r.data).pop();
   const dia = PM ? [['Comissão', brl(PM.com / D, 0)], PM.at ? ['Atendimentos', fmtNum(PM.at / D, 1)] : null, PM.ex != null ? ['Extras', fmtNum(PM.ex / D, 1)] : null, PM.pq ? ['Produtos', fmtNum(PM.pq / D, 1)] : null].filter(Boolean) : [];
@@ -6542,7 +7745,7 @@ function showHTML(){
       ${top ? `<div class="pf-sh-box pf-sh-up"><small>Destaque</small><b>${esc(top.n)}</b><span>${Math.round(top.fat / (top.metaFat || 1) * 100)}% da meta</span></div>` : ''}`;
   } else {
     const I = Is[i - 1], pt = pautaReuniao(I), pr = I.metaFat ? Math.round(I.fat / I.metaFat * 100) : 0;
-    const mini = ['extras', 'prod', 'club', 'retorno'].map(k => { const x = INDIC.find(z => z.k === k), a = avaliaInd(x, I.r); return `<div class="pf-sh-mi pf-sh-${a.c || 'x'}"><b>${a.v === null ? '–' : fmtNum(a.v, x.dec) + (x.suf || '')}</b><span>${esc({ extras: 'extras a cada 100', prod: 'produtos a cada 100', club: 'vendas VM Club', faltas: 'faltas', retorno: 'taxa de retorno' + (I.r._retMensal ? ' (mês)' : '') }[k])}</span><small>meta ${x.inv ? 'até ' : ''}${fmtNum(a.meta, a.meta < 10 && x.ritmo ? 1 : 0)}${x.suf || ''}</small></div>`; }).join('');
+    const mini = ['extras', 'prod', ...(CLUB_BARB ? ['club'] : []), 'retorno'].map(k => { const x = INDIC.find(z => z.k === k), a = avaliaInd(x, I.r); return `<div class="pf-sh-mi pf-sh-${a.c || 'x'}"><b>${a.v === null ? '–' : fmtNum(a.v, x.dec) + (x.suf || '')}</b><span>${esc({ extras: 'extras a cada 100', prod: 'produtos a cada 100', club: 'vendas VM Club', faltas: 'faltas', retorno: 'taxa de retorno' + (I.r._retMensal ? ' (mês)' : '') }[k])}</span><small>meta ${x.inv ? 'até ' : ''}${fmtNum(a.meta, a.meta < 10 && x.ritmo ? 1 : 0)}${x.suf || ''}</small></div>`; }).join('');
     body = `<div class="pf-sh-nome"><h2 class="pf-sh-h">${esc(I.n)}</h2>${chipNivel(I.nivel, I.pct)}</div>
       <p class="pf-sh-big"><b>${brl(I.fat, 0)}</b> de ${brl(I.metaFat, 0)} · <b>${pr}%</b></p><div class="pf-barra pf-sh-bar"><i class="${pr >= 100 ? '' : pr >= 80 ? 'mid' : 'down'}" style="width:${Math.min(100, pr)}%"></i></div>
       <p class="pf-sh-sub">${varTxt(I.fat, I.fatAnt)} sobre ${P.mensal ? 'o mês anterior' : 'a semana anterior'} · ${I.r.atendimentos} atendimentos</p>
@@ -6617,7 +7820,7 @@ document.addEventListener('click', async e => {
   if(b.id==='encolher'){ mini(!document.body.classList.contains('mini')); return; }
   if(b.id==='burger'){ menu(true); return; }
   if(b.id==='fechar'){ menu(false); return; }
-  if(b.dataset.dfclub) filtroClub = b.dataset.dfclub;
+  if(b.dataset.dfclub) gaIr(b.dataset.dfclub);
   if(b.dataset.dfnovos) filtroNovos = b.dataset.dfnovos;
   if(b.dataset.dfc) filtroCli = b.dataset.dfc;
   if(b.dataset.hojefeito){ marcaFeito(b.dataset.hojefeito); toast('Feito!'); render(); return; }
@@ -6631,7 +7834,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.hojeresp){ if(b.dataset.hojeresp !== 'nao') marcaFeito(b.dataset.k, b.dataset.hojeresp); $('#dlg').close(); render(); return; }
   if(b.id === 'barraMais'){ menu(true); return; }
   if(b.dataset.bgcli !== undefined){ busca = b.dataset.bgcli; filtroCli = 'todos'; buscaG = ''; tab = 'clientes'; try{ history.replaceState(null,'','#clientes'); }catch(x){} render(); scrollTo(0,0); return; }
-  if(b.dataset.bgclub !== undefined){ buscaClub = b.dataset.bgclub; filtroClub = 'todos'; buscaG = ''; tab = 'vmclub'; try{ history.replaceState(null,'','#vmclub'); }catch(x){} render(); scrollTo(0,0); return; }
+  if(b.dataset.bgclub !== undefined){ buscaClub = b.dataset.bgclub; gaIr('todos'); buscaG = ''; tab = 'vmclub'; try{ history.replaceState(null,'','#vmclub'); }catch(x){} render(); scrollTo(0,0); return; }
   if(b.dataset.tab){ buscaG = ''; menu(false); tab = b.dataset.tab; filtro = 'abertos'; try{ history.replaceState(null,'','#'+tab); }catch(x){} render(); scrollTo(0,0); return; }
   if(b.dataset.f){ filtro = b.dataset.f; render(); return; }
   if(b.dataset.fc){ filtroCli = b.dataset.fc; render(); return; }
@@ -6649,9 +7852,9 @@ document.addEventListener('click', async e => {
   if(b.dataset.barbativo){ const x = barbs.find(y => y.nome === b.dataset.barbativo); if(x) mudaBarb(x.nome, { ativo: !x.ativo }); return; }
   if(b.dataset.dica){ escolheDica(b.dataset.dica, b.dataset.esc); return; }
   if(b.dataset.msgassin){ abrirMsgAssin(b.dataset.msgassin, b.dataset.sug); return; }
-  if(b.id==='importarClub'){ modoArquivo = 'club'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
-  if(b.id==='importarAuto'){ modoArquivo = 'auto'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
-  if(b.dataset.imptipo){ modoArquivo = b.dataset.imptipo; $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.id==='importarClub'){ modoArquivo = 'club'; $('#arquivo').value = ''; $('#arquivo').multiple = true; $('#arquivo').click(); return; }
+  if(b.id==='importarAuto'){ modoArquivo = 'auto'; $('#arquivo').multiple = false; $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.dataset.imptipo){ modoArquivo = b.dataset.imptipo; $('#arquivo').multiple = modoArquivo === 'club'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.dataset.msgcanc){ abrirMsgCanc(b.dataset.msgcanc); return; }
   if(b.dataset.fnovos){ filtroNovos = b.dataset.fnovos; render(); return; }
   if(b.dataset.novper){ novPer = b.dataset.novper; if(novPer === 'datas' && !novDe){ novAte = hoje(); novDe = addDias(hoje(), -30); } render(); return; }
@@ -6673,7 +7876,9 @@ document.addEventListener('click', async e => {
   if(b.dataset.taredit){ abrirTarefa(b.dataset.taredit); return; }
   if(b.id==='tarOk'){ await salvarTarefa(b); return; }
   if(b.id==='tarDel' && tarAtual){ if(!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Toque de novo para apagar'; return; } const r = await sb.from('tarefas').delete().eq('id', tarAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } tarefas = tarefas.filter(x => x.id !== tarAtual.id); tarAtual = null; $('#dlg').close(); toast('Tarefa apagada'); render(); return; }
-  if(b.dataset.fbnovo || b.dataset.fbver){ abrirFeedback(b.dataset.fbnovo || b.dataset.fbver); return; }
+  if(b.dataset.fbver){ verFeedback(b.dataset.fbver); return; }
+  if(b.dataset.fbnovo){ abrirFeedback(b.dataset.fbnovo); return; }
+  if(b.dataset.fbedita){ $('#dlg').close(); abrirFeedback(b.dataset.fbedita); return; }
   if(b.dataset.nota){ $('#frm').querySelectorAll('.nota').forEach(x => x.classList.toggle('on', x === b)); return; }
   if(b.id==='fbOk'){ await enviarFeedback(b); return; }
   if(b.dataset.find){ filtroInd = b.dataset.find; render(); return; }
@@ -6704,7 +7909,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.cli){ abrirCliente(b.dataset.cli); return; }
   if(b.dataset.espera){ try{ await salvarCliente(b.dataset.espera, {aguardando:true, aguardando_desde:new Date().toISOString()}); toast('Colocado na lista de espera'); const c = clientes.find(x => x.id === b.dataset.espera); registraContato('Lista de espera', 'Entrou na espera', c?.nome, c?.telefone); }catch(x){} return; }
   if(b.dataset.agendado){ try{ await salvarCliente(b.dataset.agendado, {aguardando:false, aguardando_desde:null}); toast('Saiu da lista de espera'); const c = clientes.find(x => x.id === b.dataset.agendado); registraContato('Lista de espera', 'Agendado', c?.nome, c?.telefone); }catch(x){} return; }
-  if(b.id==='importar'){ modoArquivo = 'clientes'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.id==='importar'){ modoArquivo = 'clientes'; $('#arquivo').multiple = false; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.id==='i-ok'){ await confirmaImportacao(b); return; }
   if(b.id==='cdel'){ if(!cliDel){ cliDel = true; b.textContent = 'Toque de novo para apagar'; return; } $('#dlg').close();
     const r = await sb.from('clientes').delete().eq('id', cliAtual.id).select(); if(r.error || !r.data?.length){ toast('Não foi possível apagar.'); return; } clientes = clientes.filter(x => x.id !== cliAtual.id); guardaCacheCli(null);
@@ -6769,8 +7974,9 @@ document.addEventListener('click', e => { const a = e.target.closest('a[data-wa]
   sb.from('clientes').update(up).eq('id', id).then(r => { if(!r.error && c){ Object.assign(c, up); } });
   if($('#dlg').open && cliMsg) setTimeout(() => { $('#dlg').close(); cliMsg = null; render(); }, 300); });
 document.addEventListener('input', e => { if(e.target.id === 'busca'){ busca = e.target.value; $('#clist').innerHTML = listaClientes(); }
-  if(e.target.id === 'buscaClub'){ buscaClub = e.target.value; $('#clublist').innerHTML = filtroClub==='cancelados' ? listaCanc() : listaClub(); } });
-$('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; if(f) lerArquivo(f); });
+  if(e.target.id === 'buscaClub'){ buscaClub = e.target.value; $('#clublist').innerHTML = gaAba === 'saidas' ? gaListaSai(gaDados()) : listaClub(); } });
+$('#arquivo').addEventListener('change', e => { const fs = [...e.target.files]; if(fs.length > 1 && modoArquivo === 'club') lerCel(fs).catch(x => toast(x.message || 'Não consegui ler as planilhas.')); else if(fs[0]) lerArquivo(fs[0]); });
+document.addEventListener('change', e => { if(e.target.dataset?.celfora === undefined || !impClub?.refaz) return; impClub.refaz(impClub.fora.filter((a, i) => $(`[data-celfora="${i}"]`)?.checked)); });
 document.addEventListener('dragover', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.add('on'); });
 document.addEventListener('dragleave', e => { if(!e.relatedTarget && $('.drop')) $('.drop').classList.remove('on'); });
 document.addEventListener('drop', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.remove('on'); const f = e.dataTransfer?.files?.[0]; if(f){ modoArquivo = 'auto'; lerArquivo(f); } });
@@ -6914,7 +8120,7 @@ function siteNpsHTML(){
   const kp = [[env.length, 'enviadas', 'com o link pessoal'], ...(conta ? [[ab, 'aberturas', `${siteRes.visitantes || 0} aparelhos diferentes`]] : []), [resp.length, 'responderam', ''], [falta.length, 'não responderam', env.length ? Math.round(falta.length / env.length * 100) + '% das enviadas' : ''], [npsSinal(N.nps), 'NPS', N.n ? `${N.promotor} promotores, ${N.neutro} neutros, ${N.detrator} detratores` : '']];
   return `<div class="kpis">${kp.map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s}</small></div>`).join('')}</div>
     <h3 class="site-h">Quem respondeu</h3><div class="list">${resp.length ? resp.slice(0, 100).map(x => `<div class="pessoa site-ap"><span><b>${esc(x.nome || 'Sem nome')}</b><br><small class="count">${esc(hr(x.criado_em))}${x.barbeiro ? ' · com ' + esc(x.barbeiro) : ''} · ${geral.has(x.token) ? 'link geral' : 'link pessoal'}</small>${(x.motivos || []).length ? `<br><small class="count">${esc(x.motivos.join(', '))}</small>` : ''}</span><b>nota ${x.nota}</b></div>`).join('') : '<div class="empty">Ninguém respondeu nesse período.</div>'}</div>
-    <h3 class="site-h">Receberam e ainda não responderam</h3><div class="list">${falta.length ? falta.slice(0, 100).map(c => `<div class="pessoa site-ap"><span><b>${esc(c.nome || 'Sem nome')}</b><br><small class="count">enviada ${esc(hr(c.criado_em))}${c.barbeiro ? ' · com ' + esc(c.barbeiro) : ''}</small></span><a class="btn wa" href="${esc(waTxt(c, npsMsg(c.nome, c.token)))}" target="_blank" rel="noopener" ${lg('Pesquisa NPS', 'Convite', c.nome, c.telefone)}>Enviar de novo</a></div>`).join('') : `<div class="empty">${env.length ? 'Todos os que receberam já responderam.' : 'Nenhuma pesquisa enviada nesse período.'}</div>`}</div>
+    <h3 class="site-h">Receberam e ainda não responderam</h3><div class="list">${falta.length ? falta.slice(0, 100).map(c => `<div class="pessoa site-ap"><span><b>${esc(c.nome || 'Sem nome')}</b><br><small class="count">enviada ${esc(hr(c.criado_em))}${c.barbeiro ? ' · com ' + esc(c.barbeiro) : ''}</small></span><a class="btn wa" href="${esc(waTxt(c, npsMsg(c.nome, c.token, c.grupo)))}" target="_blank" rel="noopener" ${lg('Pesquisa NPS', 'Convite', c.nome, c.telefone)}>Enviar de novo</a></div>`).join('') : `<div class="empty">${env.length ? 'Todos os que receberam já responderam.' : 'Nenhuma pesquisa enviada nesse período.'}</div>`}</div>
     ${resp.length > 100 || falta.length > 100 ? '<p class="count">Mostrando até 100 em cada lista. O resto está em Ver resultado completo.</p>' : ''}
     ${conta ? siteApHTML() : `<p class="count">Para contar também quantas pessoas abriram o link, rode o arquivo <b>schema-nps.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</p>`}
     <p class="count">"Enviada" quer dizer que o WhatsApp foi aberto com a mensagem pelo app. Quem abre o link e não responde aparece só como aparelho, sem nome.</p>`;
@@ -6967,6 +8173,7 @@ const tlGrupos = () => [
   ['Pesquisas e formulários', [
     ['Pesquisa do cliente novo', 'Para quem cortou pela primeira vez', pesqLink(''), n => pesqMsg(n, pesqLink(''))],
     ['Pesquisa NPS', 'Nota de 0 a 10, para todos os clientes', npsLink(''), n => npsMsg(n, '')],
+    ['Pesquisa dos assinantes', 'Perguntas sobre o plano, para quem é do VM Club', npsLinkClub(), n => pesqMsg(n, npsLinkClub(), npsModeloC())],
     ['Trabalhe conosco', 'Pré Entrevista para barbeiros', entLink(), () => entMsgConvite(entLink())]
   ]],
   ['Contato e localização', [
