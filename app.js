@@ -4115,10 +4115,10 @@ function viewEmails(){
   if(!emCarr) return cab + carregandoHTML('Juntando os clientes');
   if(!emOk) return cab + `<div class="empty">Falta preparar o banco para os e-mails.<br>Rode o arquivo <b>schema-emails-e-whatsapp.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
   if(!emR) return cab + '<div class="empty">Não consegui carregar os e-mails. Recarregue a página.</div>';
-  const B = emBase(), abas = `<div class="filt">${[['escrever', 'Escrever'], ['historico', `Enviados (${emR.campanhas.length})`], ['fora', `Fora da lista (${B.ruins.length + emSai.length})`]].map(([k, t]) => `<button data-emaba="${k}" aria-pressed="${emAba === k}">${t}</button>`).join('')}</div>`;
+  const B = emBase(), abas = `<div class="filt">${[['escrever', 'Escrever'], ['historico', `Enviados (${emR.campanhas.length})`], ['painel', 'Quem abriu'], ['fora', `Fora da lista (${B.ruins.length + emSai.length})`]].map(([k, t]) => `<button data-emaba="${k}" aria-pressed="${emAba === k}">${t}</button>`).join('')}</div>`;
   const aviso = emLigado ? '' : '<div class="aviso">O serviço de envio ainda não foi ligado. Você já pode escolher os clientes e escrever, mas o app ainda não envia.</div>';
   setTimeout(emPoePrevia, 0);
-  return cab + emSaldo() + abas + aviso + (emAba === 'historico' ? emHist() : emAba === 'fora' ? emFora() : emEscrever(B));
+  return cab + emSaldo() + abas + aviso + (emAba === 'historico' ? emHist() : emAba === 'painel' ? emPainel() : emAba === 'fora' ? emFora() : emEscrever(B));
 }
 function emEscrever(B){
   return emTipo(B) + `<h2 class="s">2. Para quem</h2>
@@ -4142,7 +4142,33 @@ function emHist(){
   const auto = emR.auto ? (emR.fila_em ? `<p class="count">Última continuação automática: ${new Date(emR.fila_em).toLocaleDateString('pt-BR')} às ${new Date(emR.fila_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}, ${esc(emR.fila_msg || '')}.</p>` : '') : `<div class="aviso">Para a fila continuar sozinha no dia seguinte, rode o arquivo <b>schema-emails-e-whatsapp.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a> e recarregue esta página.</div>`;
   return auto + `<div class="list">${emR.campanhas.map(c => { const falta = n(c, 'pendente'), foi = n(c, 'enviado') + n(c, 'enviando') + n(c, 'conferir'), dia = new Date(c.criado_em);
     return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(window.VM_EMAIL.troca(c.assunto, {}))}</h3><div class="meta"><span>${dia.toLocaleDateString('pt-BR')} às ${dia.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>${c.por_nome ? `<span>por ${esc(c.por_nome)}</span>` : ''}<span><b>${n(c, 'enviado') + n(c, 'enviando')}</b> já receberam</span>${falta ? `<span class="t-mid"><b>${falta}</b> faltam receber</span>` : ''}${n(c, 'conferir') ? `<span class="t-down"><b>${n(c, 'conferir')}</b> para conferir no serviço de envio</span>` : ''}${n(c, 'saiu') ? `<span>${n(c, 'saiu')} saíram da lista antes</span>` : ''}${n(c, 'cancelado') ? `<span>${n(c, 'cancelado')} cancelados</span>` : ''}</div>${falta ? `<div class="em-trilho" role="img" aria-label="${foi} de ${foi + falta}"><i style="width:${Math.round(foi / (foi + falta) * 100)}%"></i></div>` : ''}</div>
-    <div class="cli-acts"><button type="button" class="btn g" data-emver="${esc(c.id)}">Quem recebeu e quem falta</button>${falta ? `<button type="button" class="btn g" data-emcanc="${esc(c.id)}">Cancelar a fila</button><button type="button" class="btn t" data-emcont="${esc(c.id)}" ${emEnv || !emCabe() ? 'disabled' : ''}>${emCabe() ? 'Continuar envio' : 'Sem saldo hoje'}</button>` : ''}</div></div>`; }).join('') || '<div class="empty">Nenhum e-mail enviado ainda.</div>'}</div>`;
+    <div class="cli-acts"><button type="button" class="btn g" data-emver="${esc(c.id)}">Quem recebeu e quem falta</button>${foi ? `<button type="button" class="btn g" data-empainel="${esc(c.id)}">Quem abriu</button>` : ''}${falta ? `<button type="button" class="btn g" data-emcanc="${esc(c.id)}">Cancelar a fila</button><button type="button" class="btn t" data-emcont="${esc(c.id)}" ${emEnv || !emCabe() ? 'disabled' : ''}>${emCabe() ? 'Continuar envio' : 'Sem saldo hoje'}</button>` : ''}</div></div>`; }).join('') || '<div class="empty">Nenhum e-mail enviado ainda.</div>'}</div>`;
+}
+// Quem abriu (pedido 29/12): abertura e cliques registrados por api/e.js. Quem clicou conta como quem abriu.
+let emVst = null, emVstC = '', emVstF = 'abriu', emVstN = 0;
+async function emVstPega(){
+  const v = emVstN += 1, cs = emR.campanhas; if(!cs.some(c => c.id === emVstC)) emVstC = (cs[0] || {}).id || ''; const id = emVstC;
+  const pega = async (t, c, o) => { const l = []; for(let i = 0; ; i += 1000){ const r = await sb.from(t).select(c).eq('campanha', id).order(o).range(i, i + 999); if(r.error) throw r.error; l.push(...r.data); if(r.data.length < 1000) return l; } };
+  let x; try{ const p = await sb.rpc('email_painel'); if(p.error) throw p.error; const [e, a] = id ? await Promise.all([pega('email_envios', 'id,nome,email,status,enviado_em,medido', 'id'), pega('email_vistos', 'envio,qual,primeira,ultima,vezes', 'envio')]) : [[], []]; x = { tot: p.data || {}, e, a }; }
+  catch(er){ x = { sql: /email_painel|email_vistos|medido|schema cache|does not exist/i.test(er.message || ''), erro: er.message || 'erro' }; }
+  if(v !== emVstN) return; emVst = x; if(tab === 'emails' && emAba === 'painel') render();
+}
+function emPainel(){
+  if(!emR.campanhas.length) return '<div class="empty">Nenhum e-mail enviado ainda.</div>';
+  if(!emVst){ emVst = { carrega: true }; emVstPega(); } if(emVst.carrega) return carregandoHTML('Vendo quem abriu');
+  if(emVst.sql) return `<div class="empty">Falta preparar o banco para registrar quem abriu.<br>Rode o arquivo <b>schema-emails-abertura.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a> e recarregue esta página.</div>`;
+  if(emVst.erro) return `<div class="empty">Não consegui carregar. ${esc(emVst.erro)}<br><button type="button" class="btn g" data-em="atualiza">Tentar de novo</button></div>`;
+  const c = emR.campanhas.find(x => x.id === emVstC) || {}, nb = window.VM_EMAIL.botoes(c), V = new Map(); for(const a of emVst.a){ if(!V.has(a.envio)) V.set(a.envio, []); V.get(a.envio).push(a); }
+  const L = emVst.e.filter(p => ['enviado', 'enviando', 'conferir'].includes(p.status)).map(p => { const v = V.get(p.id) || [], cl = v.filter(x => x.qual >= 0).sort((a, b) => a.qual - b.qual); return { ...p, v, cl, ab: v.find(x => x.qual < 0), ult: v.map(x => x.ultima).sort().pop() || '' }; });
+  const med = L.filter(p => p.medido || p.v.length), sem = L.length - med.length, F = { abriu: med.filter(p => p.v.length), clicou: med.filter(p => p.cl.length), nao: med.filter(p => !p.v.length) }, pc = n => med.length ? Math.round(n / med.length * 100) + '%' : '0%';
+  const qd = t => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), l = (F[emVstF] || F.abriu).slice().sort((a, b) => b.ult.localeCompare(a.ult) || a.nome.localeCompare(b.nome));
+  const esq = `<div class="chart ds-box"><label>Qual e-mail<select id="emVstC">${emR.campanhas.map(x => `<option value="${esc(x.id)}" ${x.id === emVstC ? 'selected' : ''}>${new Date(x.criado_em).toLocaleDateString('pt-BR')} · ${esc(window.VM_EMAIL.troca(x.assunto, {}))}</option>`).join('')}</select></label><div class="ds-acts"><button type="button" class="btn g" data-em="atualiza">Atualizar agora</button></div></div>`;
+  if(!med.length) return esq + `<div class="empty">${L.length ? 'Este e-mail saiu antes de o app registrar aberturas, então não dá para saber quem abriu.<br>Os próximos envios já aparecem aqui.' : 'Ninguém recebeu este e-mail ainda.'}</div>`;
+  return esq + `<div class="em-tres"><div><strong>${med.length.toLocaleString('pt-BR')}</strong><span>${med.length === 1 ? 'recebeu' : 'receberam'}</span></div><div><strong>${F.abriu.length.toLocaleString('pt-BR')}</strong><span>${F.abriu.length === 1 ? 'abriu' : 'abriram'} (${pc(F.abriu.length)})</span></div><div><strong>${F.clicou.length.toLocaleString('pt-BR')}</strong><span>${F.clicou.length === 1 ? 'clicou' : 'clicaram'} (${pc(F.clicou.length)})</span></div></div>
+  ${nb.map((n, i) => n ? `<p class="em-bt"><span>${esc(n)}</span><b>${emAvulso(med.filter(p => p.cl.some(x => x.qual === i)).length)}</b></p>` : '').join('')}
+  <p class="count">O clique é o dado mais certo. A abertura é aproximada: alguns aplicativos de e-mail bloqueiam o registro, e o do iPhone pode contar como aberto sem a pessoa ter lido.${sem ? ` ${emAvulso(sem)} ${sem === 1 ? 'recebeu' : 'receberam'} sem o registro e ${sem === 1 ? 'não entra' : 'não entram'} na conta.` : ''}</p>
+  <div class="chart ds-box"><div class="filt em-sit" role="group" aria-label="Quem mostrar">${[['abriu', 'Abriram'], ['clicou', 'Clicaram'], ['nao', 'Ainda não abriram']].map(([k, n]) => `<button type="button" data-emvst="${k}" aria-pressed="${emVstF === k}">${n} (${F[k].length.toLocaleString('pt-BR')})</button>`).join('')}</div>
+  <div class="list em-list">${l.slice(0, 500).map(p => `<div class="em-p"><span><b>${esc(p.nome || p.email)}</b><small>${esc(p.email)}</small></span><em>${p.v.length ? `${p.ab ? `abriu ${qd(p.ab.primeira)}${p.ab.vezes > 1 ? `, ${p.ab.vezes} vezes` : ''}` : ''}${p.cl.map(x => `<i class="em-cl">clicou em ${esc(nb[x.qual] || 'um botão')}, ${qd(x.primeira)}</i>`).join('')}` : 'ainda não abriu'}</em></div>`).join('') || '<div class="empty">Ninguém por enquanto.</div>'}</div>${l.length > 500 ? `<p class="count">Mostrando 500 de ${l.length}.</p>` : ''}</div>`;
 }
 function emFora(){
   const B = emBase();
@@ -4213,6 +4239,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if(t.dataset && t.dataset.emp){ if(t.checked) emSel.add(t.dataset.emp); else emSel.delete(t.dataset.emp); $('#emBarra').innerHTML = emBarra(); const s = $('[data-emg=sel] small'); if(s) s.textContent = emAvulso(emSelL().length); emPoePrevia(); }
+  else if(t.id === 'emVstC'){ emVstC = t.value; emVst = null; render(); }
   else if(t.id === 'emRepete') emRepete = t.checked;
   else if(t.id === 'emMenores'){ emMenores = t.checked; render(); }
   else if(t.id === 'emLi') $('#emVai').disabled = !t.checked || !emLigado;
@@ -4220,11 +4247,14 @@ document.addEventListener('change', e => {
   else if(t.id === 'emArq' && t.files[0]) emJunta(t.files[0]).catch(x => toast('Não deu certo: ' + x.message));
 });
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-em],[data-emg],[data-emsit],[data-emaba],[data-emver],[data-emcanc],[data-emcont],[data-emvolta],#emVai,#emAjOk'); if(!b || !admin()) return; const d = b.dataset;
+  const b = e.target.closest('[data-em],[data-emg],[data-emsit],[data-emaba],[data-emver],[data-empainel],[data-emvst],[data-emcanc],[data-emcont],[data-emvolta],#emVai,#emAjOk'); if(!b || !admin()) return; const d = b.dataset;
   if(b.id === 'emVai') return emDispara(b);
   if(b.id === 'emAjOk'){ const lim = Math.round(Number($('#emLim').value)), resp = $('#emResp').value.trim(); if(!(lim >= 1 && lim <= 5000)) return toast('O limite vai de 1 a 5.000.'); if(resp && emProblema(resp.toLowerCase())) return toast('Confira o e-mail das respostas.');
     const r = await sb.from('config').upsert([{ chave: 'email_limite_dia', valor: String(lim) }, { chave: 'email_resposta', valor: resp }], { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.email_limite_dia = String(lim); cfg.email_resposta = resp; $('#dlg').close(); await emCarrega(); render(); return toast('Ajustes salvos.'); }
-  if(d.emaba){ emAba = d.emaba; return render(); }
+  if(d.emaba){ emAba = d.emaba; if(emAba === 'painel') emVst = null; return render(); }
+  if(d.emvst !== undefined){ emVstF = d.emvst; return render(); }
+  if(d.empainel){ emAba = 'painel'; emVst = null; emVstC = d.empainel; return render(); }
+  if(d.em === 'atualiza'){ emVst = null; return render(); }
   if(d.emg){ emGrupo = d.emg; emBusca = ''; return render(); }
   if(d.emsit !== undefined){ emSit = d.emsit; return render(); }
   if(d.emver) return emVerQuem(d.emver);
