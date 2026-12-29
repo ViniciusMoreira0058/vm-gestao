@@ -1091,7 +1091,7 @@ const gaEhNovo = p => !!p.ini && p.dIni <= GA_NOVO_ATE && !p.fez('nov30|' + p.in
 const gaFalta30 = p => { if(!p || !p.ini || p.dIni <= GA_NOVO_ATE || !p.tel || p.naoChamar || !evOk) return ''; const e = gaEtapas(p).find(e => e.k === 'nov30' && e.agora); return e ? gaEtBtn(p, { ...e, n: 'Mensagem de 30 dias' }) : ''; };
 // 60 dias de plano (pedido dele, 29/12): botão com o link pessoal da pesquisa NPS. O envio fica em nps_convites, então conta também na lista da NPS
 const GA_60 = 60, GA_60_ATE = 89, npsRecentes = () => { const d = addDias(hoje(), -90); return new Set(npsConv.filter(c => npsDia(c.criado_em) >= d || npsDia(c.respondido_em) >= d).map(c => tel9(c.telefone))); };
-const ga60 = (p, rec) => !!rec && !!p.ini && p.dIni >= GA_60 && p.dIni <= GA_60_ATE && tel9(p.tel).length >= 8 && !p.naoChamar && !p.quer && !p.vai && !p.reclam && !rec.has(tel9(p.tel));
+const ga60 = (p, rec) => npsClubOk && !!rec && !!p.ini && p.dIni >= GA_60 && p.dIni <= GA_60_ATE && tel9(p.tel).length >= 8 && !p.naoChamar && !p.quer && !p.vai && !p.reclam && !rec.has(tel9(p.tel));
 const ga60Btn = (p, rec) => { if(!ga60(p, rec)) return ''; const t = tel9(p.tel), tk = npsTok[t] = npsTok[t] || pesqNovoToken();
   return `<a class="ga-st ga-stb ag" href="${esc(waTxt({ telefone: tel55(p.tel) }, npsMsg(p.nome, tk, 'assinante')))}" target="_blank" rel="noopener" data-ga60="${esc(tk)}" data-gak="${esc(p.k)}" title="Abrir o WhatsApp com o link da pesquisa de satisfação" ${lg('Pesquisa NPS', 'Convite', p.nome, tel55(p.tel))}>60 dias: pesquisa</a>`; };
 document.addEventListener('click', async e => { const x = e.target.closest('a[data-ga60]'); if(!x) return; const tk = x.dataset.ga60, p = gaDados().por.get(x.dataset.gak); if(!p || npsConv.some(c => c.token === tk)) return;
@@ -2693,25 +2693,32 @@ document.addEventListener('click', async e => {
 
 /* ================= PESQUISA NPS (23/12, pedido dele): nota de 0 a 10 de todos os clientes, notas baixas para o dono falar e fila de envio da recepção ================= */
 // Resultado e "Falar com o cliente": só dono e admin (o banco também barra). Recepção: só a fila de envio, sem ver as notas.
-let npsResp = [], npsConv = [], npsOk = true, npsCarr = false, npsIndo = false, npsAba = 'resultado', npsPer = '90', npsVer = 'falar', npsEnvAba = 'fila', npsTodos = false, npsTok = {}, npsTxt = null;
+let npsResp = [], npsConv = [], npsOk = true, npsCarr = false, npsIndo = false, npsAba = 'resultado', npsPer = '90', npsVer = 'falar', npsEnvAba = 'fila', npsTodos = false, npsTok = {}, npsTxt = null, npsQuem = 'todos', npsPlano = '', npsClubOk = true, npsTxtC = null;
 const NPS_DIA = 15, NPS_COMECO = '2027-01-06', NPS_URL = 'https://barbeariavm.com.br/nps';
 const NPS_GRUPO = { assinante: 'Assinante VM Club', frequente: 'Avulso que vem sempre', eventual: 'Veio 1 ou 2 vezes' };
 const NPS_TXT0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nDe 0 a 10, quanto você indicaria a VM para um amigo? Sua opinião nos ajuda a evoluir a VM em 2027.\n\nÉ só tocar na nota, leva menos de 1 minuto:\n{link}';
-// assinante responde outra pesquisa, sobre o plano, então a mensagem também é outra
-const NPS_TXT_ASS = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nComo está sendo sua experiência no VM Club? Quero ouvir você para deixar o plano cada vez melhor.\n\nÉ rapidinho pra responder:\n{link}';
-const npsLink = tok => window.VM_DEMO ? location.origin + '/nps/index.html?' + (tok ? 'c=' + tok + '&' : '') + 'demo=1' : NPS_URL + (tok ? '?c=' + tok : '');
+// Assinante tem perguntas próprias, sobre o plano (29/12, pedido dele): o link pessoal com grupo "assinante" abre essa versão
+const NPS_TXTC0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nComo está sendo sua experiência no VM Club? Quero ouvir você para deixar o plano cada vez melhor.\n\nÉ rapidinho pra responder:\n{link}';
+const npsLink = (tok, club) => (window.VM_DEMO ? location.origin + (club ? '/nps/assinante.html?' : '/nps/index.html?') + (tok ? 'c=' + tok + '&' : '') + 'demo=1' : NPS_URL + (club ? '/assinante' : '') + (tok ? '?c=' + tok : ''));
 const npsModelo = () => { if(npsTxt !== null) return npsTxt; try{ return JSON.parse((cfg && cfg.msg_disparo) || '{}').nps || NPS_TXT0; }catch(x){ return NPS_TXT0; } };
-const npsMsg = (nome, tok, grupo) => pesqMsg(primeiro(nome), npsLink(tok), grupo === 'assinante' ? NPS_TXT_ASS : npsModelo());
-const npsFalarMsg = x => `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa com sinceridade. Quero muito entender o que aconteceu e melhorar. Posso te ligar rapidinho?`;
+const npsLinkClub = () => npsLink('', true);
+const npsModeloC = () => { if(npsTxtC !== null) return npsTxtC; try{ return JSON.parse((cfg && cfg.msg_disparo) || '{}').npsclub || NPS_TXTC0; }catch(x){ return NPS_TXTC0; } };
+const npsMsg = (nome, tok, grupo) => { const c = grupo === 'assinante' && npsClubOk; return pesqMsg(primeiro(nome), npsLink(tok, c), c ? npsModeloC() : npsModelo()); };
+const npsFalarMsg = x => x.clube ? `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa sobre o VM Club. Vi suas respostas e quero entender o que podemos melhorar para você. Posso te ligar rapidinho?` : `Olá, ${primeiro(x.nome)}! Aqui é o Vinicius, da VM BARBEARIA. Obrigado por responder a nossa pesquisa com sinceridade. Quero muito entender o que aconteceu e melhorar. Posso te ligar rapidinho?`;
 const npsSinal = v => v === null ? '–' : (v > 0 ? '+' : '') + v;
 const npsDia = t => t ? iso(new Date(t)) : '';
 async function carregarNps(){
-  const [a, b] = await Promise.all([tudo('nps_convites', '*', 'token'), admin() ? tudo('nps_respostas', '*', 'id') : { data: [] }]);
+  const [a, b, c] = await Promise.all([tudo('nps_convites', '*', 'token'), admin() ? tudo('nps_respostas', '*', 'id') : { data: [] }, sb.from('nps_respostas').select('clube').limit(1)]);
+  npsClubOk = !c.error; // falta a parte dos assinantes no schema-nps.sql: segue a pesquisa geral para todos
   if(a.error || b.error){ npsOk = false; return; }
   const rec = (x, y) => String(y.criado_em).localeCompare(String(x.criado_em));
   npsOk = true; npsConv = a.data.sort(rec); npsResp = b.data.sort(rec);
 }
-const npsBaixas = () => npsResp.filter(x => !x.feito && VM_NPS.faixa(x.nota) === 'detrator');
+const npsAlerta = x => VM_NPS.alertas(x.clube); // assinante com problema, dificuldade para agendar ou insatisfeito com o barbeiro
+const npsFalar = x => VM_NPS.faixa(x.nota) === 'detrator' || npsAlerta(x).length > 0;
+const npsUrg = x => npsAlerta(x).length * 2 + (VM_NPS.faixa(x.nota) === 'detrator' ? 1 : 0);
+const npsBaixas = () => npsResp.filter(x => !x.feito && npsFalar(x)).sort((x, y) => npsUrg(y) - npsUrg(x));
+const npsFam = x => { let p = x.plano; if(!p){ const t = tel9(x.telefone), a = assin.find(a => t.length >= 8 && tel9(a.telefone) === t) || assin.find(a => nomeN(a.nome || '') === nomeN(x.nome || '')); p = a ? a.plano : ''; } return p ? familia(p) : 'Sem plano hoje'; };
 const npsGrupoDe = x => { if(x.grupo) return x.grupo; const t = tel9(x.telefone); return t.length >= 8 && assin.some(a => tel9(a.telefone) === t) ? 'assinante' : 'avulso'; };
 // Quem recebe: veio nos últimos 60 dias (não hoje), tem telefone, não respondeu nem recebeu nos últimos 90 dias e não é cliente novo na 1ª visita.
 // Ordem: assinantes, avulsos com 3+ visitas em 90 dias, quem veio 1 ou 2 vezes; dentro de cada grupo, a visita mais recente primeiro.
@@ -2756,34 +2763,56 @@ function npsViewResultado(){
   const h = hoje(), m = anoMes(), ma = addMes(m, -1);
   const no = (de, ate) => npsResp.filter(x => { const d = npsDia(x.criado_em); return d >= de && d <= ate; });
   const [de, ate, ade, aate, antRot] = npsPer === 'mes' ? [m + '-01', h, ma + '-01', ma + '-31', 'no mês passado'] : npsPer === 'mesant' ? [ma + '-01', ma + '-31', addMes(m, -2) + '-01', addMes(m, -2) + '-31', 'no mês anterior'] : npsPer === 'tudo' ? ['0000', '9999', '9998', '9998', ''] : [addDias(h, -89), h, addDias(h, -179), addDias(h, -90), 'nos 90 dias anteriores'];
-  const l = no(de, ate), C = VM_NPS.conta(l), A = VM_NPS.conta(no(ade, aate)), pct = k => C.n ? Math.round(C[k] / C.n * 100) : 0;
-  const env = npsConv.filter(c => c.canal !== 'geral' && npsDia(c.criado_em) >= de && npsDia(c.criado_em) <= ate), resp = env.filter(c => c.respondido_em).length;
-  const per = `<div class="filt">${[['90', 'Últimos 90 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['tudo', 'Tudo']].map(([k, t]) => `<button type="button" data-npsper="${k}" aria-pressed="${npsPer === k}">${t}</button>`).join('')}</div>`;
-  if(!C.n) return per + `<div class="empty">${npsResp.length ? 'Nenhuma resposta nesse período.' : 'Nenhuma resposta ainda. Os envios ficam na aba <b>Enviar</b>.'}</div>`;
+  const quem = x => npsQuem === 'todos' || (npsGrupoDe(x) === 'assinante') === (npsQuem === 'assinante');
+  const l = no(de, ate).filter(quem), C = VM_NPS.conta(l), A = VM_NPS.conta(no(ade, aate).filter(quem)), pct = k => C.n ? Math.round(C[k] / C.n * 100) : 0;
+  const env = npsConv.filter(c => c.canal !== 'geral' && npsDia(c.criado_em) >= de && npsDia(c.criado_em) <= ate && quem(c)), resp = env.filter(c => c.respondido_em).length;
+  const per = `<div class="filt">${[['todos', 'Todos'], ['assinante', 'Assinantes VM Club'], ['avulso', 'Avulsos']].map(([k, t]) => `<button type="button" data-npsquem="${k}" aria-pressed="${npsQuem === k}">${t}</button>`).join('')}</div><div class="filt">${[['90', 'Últimos 90 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['tudo', 'Tudo']].map(([k, t]) => `<button type="button" data-npsper="${k}" aria-pressed="${npsPer === k}">${t}</button>`).join('')}</div>`;
+  if(!C.n) return per + `<div class="empty">${npsResp.length ? 'Nenhuma resposta aqui nesse período.' : 'Nenhuma resposta ainda. Os envios ficam na aba <b>Enviar</b>.'}</div>`;
   const F = VM_NPS.FAIXAS, cor = C.nps >= 50 ? 'up' : C.nps >= 0 ? 'mid' : 'down', rot = C.nps >= 75 ? 'Excelente' : C.nps >= 50 ? 'Muito bom' : C.nps >= 0 ? 'Pode melhorar' : 'Atenção';
   const gr = {}; for(const x of l){ const g = npsGrupoDe(x) === 'assinante' ? 'Assinantes VM Club' : 'Avulsos'; (gr[g] = gr[g] || []).push(x); }
   const mot = k => { const o = {}; for(const x of l) if((VM_NPS.faixa(x.nota) === 'promotor') === (k === 'gosta')) for(const y of x.motivos || []) o[y] = (o[y] || 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([r, v]) => ({ rotulo: r, v, t: v, c: k === 'gosta' ? '' : 'mid' })); };
-  const g1 = mot('gosta'), g2 = mot('falta'), com = l.filter(x => x.comentario);
-  return per + `<div class="chart nps-top"><div class="nps-n t-${cor}"><strong>${npsSinal(C.nps)}</strong><span>${rot}</span></div><div class="nps-x"><p><b>NPS da VM</b> com ${C.n} resposta${C.n > 1 ? 's' : ''}${A.n ? `. Era <b>${npsSinal(A.nps)}</b> ${antRot} (${A.n} resposta${A.n > 1 ? 's' : ''})` : ''}.</p>
+  const g1 = mot('gosta'), g2 = mot('falta'), com = l.filter(x => x.comentario), so = npsQuem === 'assinante', clube = l.some(x => x.clube);
+  return per + `<div class="chart nps-top"><div class="nps-n t-${cor}"><strong>${npsSinal(C.nps)}</strong><span>${rot}</span></div><div class="nps-x"><p><b>NPS ${so ? 'dos assinantes' : npsQuem === 'avulso' ? 'dos avulsos' : 'da VM'}</b> com ${C.n} resposta${C.n > 1 ? 's' : ''}${A.n ? `. Era <b>${npsSinal(A.nps)}</b> ${antRot} (${A.n} resposta${A.n > 1 ? 's' : ''})` : ''}.</p>
       <div class="nps-bar" role="img" aria-label="${pct('promotor')}% promotores, ${pct('neutro')}% neutros, ${pct('detrator')}% detratores">${['promotor', 'neutro', 'detrator'].map(k => C[k] ? `<i class="${F[k].cor}" style="flex:${C[k]}"></i>` : '').join('')}</div>
       <div class="nps-leg">${['promotor', 'neutro', 'detrator'].map(k => `<span class="${F[k].cor}"><b>${pct(k)}%</b> ${F[k].nome}<small>${C[k]} · ${F[k].d}</small></span>`).join('')}</div>
       <p class="count">NPS = % de promotores menos % de detratores. Acima de 50 é muito bom, acima de 75 é excelente.${C.n < 100 ? ` Com 100 respostas o número fica mais confiável.` : ''}</p></div></div>
-    <div class="flow nps-flow">${['Assinantes VM Club', 'Avulsos'].map(k => { const c = VM_NPS.conta(gr[k] || []); return `<div><strong>${npsSinal(c.nps)}</strong><span>${k} (${c.n} resposta${c.n === 1 ? '' : 's'})</span></div>`; }).join('')}<div><strong>${env.length ? Math.round(resp / env.length * 100) + '%' : '–'}</strong><span>responderam (${resp} de ${env.length} enviadas)</span></div></div>
-    <div class="nps-2"><div class="chart"><h3>Do que mais gostam</h3><p class="count">Notas 9 e 10</p>${g1.length ? hbarras(g1) : '<p class="vazio">Sem motivos marcados.</p>'}</div><div class="chart"><h3>O que falta melhorar</h3><p class="count">Notas de 0 a 8</p>${g2.length ? hbarras(g2) : '<p class="vazio">Sem motivos marcados.</p>'}</div></div>
+    <div class="flow nps-flow">${(npsQuem === 'todos' ? ['Assinantes VM Club', 'Avulsos'] : []).map(k => { const c = VM_NPS.conta(gr[k] || []); return `<div><strong>${npsSinal(c.nps)}</strong><span>${k} (${c.n} resposta${c.n === 1 ? '' : 's'})</span></div>`; }).join('')}<div><strong>${env.length ? Math.round(resp / env.length * 100) + '%' : '–'}</strong><span>responderam (${resp} de ${env.length} enviadas)</span></div></div>
+    ${so ? npsClubeHTML(l) : ''}
+    ${so && !l.some(x => (x.motivos || []).length) ? '' : `<div class="nps-2"><div class="chart"><h3>Do que mais gostam${so ? ' na barbearia' : ''}</h3><p class="count">Notas 9 e 10</p>${g1.length ? hbarras(g1) : '<p class="vazio">Sem motivos marcados.</p>'}</div><div class="chart"><h3>O que falta melhorar</h3><p class="count">Notas de 0 a 8</p>${g2.length ? hbarras(g2) : '<p class="vazio">Sem motivos marcados.</p>'}</div></div>`}
+    ${npsQuem === 'todos' && clube ? '<p class="count">As respostas dos assinantes sobre o plano estão em <b>Assinantes VM Club</b>, aqui no topo.</p>' : ''}
     ${com.length ? `<h2 class="s">O que escreveram (${com.length})</h2><div class="list">${com.slice(0, 100).map(x => npsCard(x)).join('')}</div>` : ''}`;
+}
+// Assinantes: o que acham do plano, separado por plano (29/12)
+const npsClubeAviso = () => `<p class="nps-av velho">Falta um passo para os assinantes receberem as perguntas do plano: rode o arquivo <b>schema-nps.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</p>`;
+function npsClubeHTML(l0){
+  const cl = l0.filter(x => x.clube), av = npsClubOk ? '' : npsClubeAviso();
+  if(!cl.length) return av + '<div class="empty">Nenhum assinante respondeu as perguntas do plano nesse período.</div>';
+  const P = {}; for(const x of cl){ const f = npsFam(x); (P[f] = P[f] || []).push(x); }
+  const ord = [...FAM_ORDEM, 'Sem plano hoje'].filter(f => P[f]), sel = P[npsPlano] ? npsPlano : '', l = sel ? P[sel] : cl;
+  const pc = (a, k, ...v) => Math.round(a.filter(x => v.includes(x.clube[k])).length / a.length * 100) + '%';
+  const tab = (rot, ks, G) => `<div class="nps-tab"><table><thead><tr><th>${rot}</th><th>Respostas</th><th>NPS</th><th>Acham ótimo ou bom</th><th>Com problema</th><th>Dificuldade p/ agendar</th><th>Barbeiro atinge</th></tr></thead><tbody>${ks.map(f => { const a = G[f]; return `<tr><th>${esc(f)}</th><td>${a.length}</td><td>${npsSinal(VM_NPS.conta(a).nps)}</td><td>${pc(a, 'acha', 'Ótimo', 'Bom')}</td><td>${pc(a, 'problema', 'Sim')}</td><td>${pc(a, 'agenda', 'Sim', 'Às vezes')}</td><td>${pc(a, 'barbeiro', 'Sim')}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const B = {}; for(const x of l) if(x.barbeiro) (B[x.barbeiro] = B[x.barbeiro] || []).push(x);
+  const barb = Object.keys(B).sort((a, b) => B[b].length - B[a].length || a.localeCompare(b));
+  const filt = ord.length > 1 ? `<div class="filt">${[['', 'Todos os planos'], ...ord.map(f => [f, f])].map(([k, t]) => `<button type="button" data-npsplano="${esc(k)}" aria-pressed="${sel === k}">${esc(t)}</button>`).join('')}</div>` : '';
+  const CR = { acha: ['up', 'up2', 'mid', 'down'], problema: ['up', 'down'] }, um = VM_NPS.CLUBE.filter(q => !q.varias).map(q => { const c = CR[q.k] || ['up', 'mid', 'down'], n = q.ops.map(o => l.filter(x => x.clube[q.k] === o).length); return `<div class="chart"><h3>${esc(q.t)}</h3><div class="nps-bar" role="img" aria-label="${esc(q.ops.map((o, i) => `${o}: ${n[i]}`).join(', '))}">${n.map((v, i) => v ? `<i class="${c[i]}" style="flex:${v}"></i>` : '').join('')}</div><div class="nps-leg" style="grid-template-columns:repeat(${n.length},1fr)">${q.ops.map((o, i) => `<span class="${c[i]}"><b>${Math.round(n[i] / l.length * 100)}%</b> ${esc(o)}<small>${n[i]} de ${l.length}</small></span>`).join('')}</div></div>`; }).join('');
+  const conta = k => { const o = {}; for(const x of l) for(const y of x.clube[k] || []) o[y] = (o[y] || 0) + 1; return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([r, v]) => ({ rotulo: r, v, t: v, c: k === 'gosta' ? '' : /^Nada/.test(r) ? 'up' : 'mid' })); };
+  const g = conta('gosta'), f = conta('falta'), vz = '<p class="vazio">Ninguém marcou nada.</p>';
+  return `${av}<h2 class="s">O que os assinantes acham do plano</h2>${tab('Plano', ord, P)}${filt}
+    <div class="nps-2"><div class="chart"><h3>O que mais pedem para melhorar</h3><p class="count">${l.length} assinante${l.length > 1 ? 's' : ''}${sel ? ' do ' + esc(sel) : ''}, podiam marcar mais de um</p>${f.length ? hbarras(f) : vz}</div><div class="chart"><h3>O que mais gostam no plano</h3><p class="count">Podiam marcar mais de um</p>${g.length ? hbarras(g) : vz}</div></div>
+    <div class="nps-3">${um}</div>${barb.length ? `<h2 class="s">Por barbeiro${sel ? ' · ' + esc(sel) : ''}</h2><p class="count">Barbeiro da última visita antes do envio. Com poucas respostas, um cliente só já muda muito a porcentagem.</p>${tab('Barbeiro', barb, B)}` : ''}`;
 }
 function npsCard(x, acoes){
   const f = VM_NPS.FAIXAS[VM_NPS.faixa(x.nota)], g = npsGrupoDe(x);
   return `<div class="cli nps-r ${f.cor}${acoes && x.feito ? ' pq-feito' : ''}"><div class="nps-nota ${f.cor}">${x.nota}</div><div class="cli-main" style="cursor:default"><h3>${esc(x.nome || 'Sem nome')}</h3>
-    <div class="meta"><span>respondeu ${esc(fmtData(npsDia(x.criado_em)))}</span><span>${esc(NPS_GRUPO[g] || 'Avulso')}</span>${x.barbeiro ? `<span>com ${esc(x.barbeiro)}</span>` : ''}${x.telefone ? `<span class="tel">${esc(fmtTel(tel55(x.telefone)))}</span>` : ''}</div>
-    ${(x.motivos || []).length ? `<p class="pq-o">${esc(x.motivos.join(', '))}</p>` : ''}${x.comentario ? `<p class="nps-com">“${esc(x.comentario)}”</p>` : ''}</div>
+    <div class="meta"><span>respondeu ${esc(fmtData(npsDia(x.criado_em)))}</span><span>${esc(NPS_GRUPO[g] || 'Avulso')}${x.clube ? ' · ' + esc(npsFam(x)) : ''}</span>${npsAlerta(x).map(t => `<span class="nps-sair">${t}</span>`).join('')}${x.barbeiro ? `<span>com ${esc(x.barbeiro)}</span>` : ''}${x.telefone ? `<span class="tel">${esc(fmtTel(tel55(x.telefone)))}</span>` : ''}</div>
+    ${(x.motivos || []).length ? `<p class="pq-o">${esc(x.motivos.join(', '))}</p>` : ''}${x.clube ? `<p class="pq-o">Plano: <b>${esc(x.clube.acha)}</b> · Dificuldade para agendar: <b>${esc(x.clube.agenda)}</b> · Barbeiro atinge: <b>${esc(x.clube.barbeiro)}</b>${x.clube.problema === 'Sim' ? `<br>Problema: <b>${esc(x.clube.qual || 'não contou qual')}</b>` : ''}${(x.clube.falta || []).length ? `<br>Falta: <b>${esc(x.clube.falta.join(', '))}</b>` : ''}${(x.clube.gosta || []).length ? `<br>Gosta: ${esc(x.clube.gosta.join(', '))}` : ''}</p>` : ''}${x.comentario ? `<p class="nps-com">“${esc(x.comentario)}”</p>` : ''}</div>
     ${acoes ? `<div class="cli-acts">${x.telefone ? `<a class="btn wa" href="${esc(waTxt({ telefone: tel55(x.telefone) }, npsFalarMsg(x)))}" target="_blank" rel="noopener" ${lg('Pesquisa NPS', 'Retorno', x.nome, tel55(x.telefone))}>WhatsApp</a><a class="btn g" href="tel:+${esc(tel55(x.telefone))}">Ligar</a>` : ''}<button type="button" class="btn g" data-npsfeito="${esc(x.id)}">${x.feito ? 'Desfazer' : 'Já falei'}</button></div>` : ''}</div>`;
 }
 function npsViewFalar(){
-  const det = npsResp.filter(x => VM_NPS.faixa(x.nota) === 'detrator'), ab = det.filter(x => !x.feito), fe = det.filter(x => x.feito), l = npsVer === 'falar' ? ab : fe;
-  return `<p class="lead">Quem deu nota de 0 a 6. Fale logo, de preferência no mesmo dia, e toque em <b>Já falei</b>.</p>
+  const det = npsResp.filter(npsFalar), ab = npsBaixas(), fe = det.filter(x => x.feito), l = npsVer === 'falar' ? ab : fe;
+  return `<p class="lead">Quem deu nota de 0 a 6 e assinante com problema no plano, dificuldade para agendar ou que não está satisfeito com o barbeiro. Fale logo, de preferência no mesmo dia, e toque em <b>Já falei</b>.</p>
     <div class="filt"><button type="button" data-npsver="falar" aria-pressed="${npsVer === 'falar'}">Falta falar (${ab.length})</button><button type="button" data-npsver="feitos" aria-pressed="${npsVer === 'feitos'}">Já falei (${fe.length})</button></div>
-    <div class="list">${l.slice(0, 300).map(x => npsCard(x, true)).join('') || `<div class="empty">${npsVer === 'falar' ? 'Nenhuma nota baixa esperando retorno.' : 'Ninguém aqui ainda.'}</div>`}</div>`;
+    <div class="list">${l.slice(0, 300).map(x => npsCard(x, true)).join('') || `<div class="empty">${npsVer === 'falar' ? 'Ninguém esperando retorno.' : 'Ninguém aqui ainda.'}</div>`}</div>`;
 }
 function npsViewEnviar(){
   const { l, F, ate } = npsFila(), h = hoje(), meus = npsConv.filter(c => c.canal !== 'geral'), hj = meus.filter(c => npsDia(c.criado_em) === h).length, falta = Math.max(0, NPS_DIA - hj);
@@ -2802,10 +2831,11 @@ function npsViewEnviar(){
   return topo + sub + `<div class="list">${lista}</div>
     ${npsEnvAba === 'fila' && l.length > falta ? `<button type="button" class="btn g" id="npsTodos" style="margin:10px 0 0">${npsTodos ? 'Mostrar só os de hoje' : `Ver a fila inteira (${l.length})`}</button>` : ''}
     <p class="count" style="margin:14px 0">Fora da lista: ${F.recentes} que receberam ou responderam nos últimos 90 dias, ${F.novos} clientes novos (têm a pesquisa deles), ${F.jovens} assinantes com menos de 60 dias de plano, ${F.semTel} sem telefone, quem veio hoje (entra amanhã) e quem não vem há mais de 60 dias.</p>
-    <div class="chart ds-box"><h3>Mensagem</h3>${admin() ? `<label>Texto <small style="color:#737373">({nome} e {link} o app troca sozinho; deixe o {link} no fim)</small><textarea id="npsTxt" rows="8" maxlength="1000">${esc(npsModelo())}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-npssalva="1">Salvar este texto</button>${npsModelo() !== NPS_TXT0 ? '<button type="button" class="btn g" data-npssalva="0">Voltar ao texto padrão</button>' : ''}</div>` : ''}<div style="margin-top:12px">${npsPreviaMsg()}</div></div>
+    ${npsClubOk ? `<div class="chart ds-box"><h3>Mensagem para assinantes</h3>${admin() ? `<label>Texto <small style="color:#737373">({nome} e {link} o app troca sozinho; deixe o {link} no fim)</small><textarea id="npsTxtC" rows="7" maxlength="1000">${esc(npsModeloC())}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-npssalvac="1">Salvar este texto</button>${npsModeloC() !== NPS_TXTC0 ? '<button type="button" class="btn g" data-npssalvac="0">Voltar ao texto padrão</button>' : ''}</div>` : `<p>${esc(npsMsg('João', 'exemplo', 'assinante')).replace(/\n/g, '<br>')}</p>`}<p class="count" style="margin:10px 0 0">O link pessoal do assinante abre as perguntas sobre o plano. Link geral dos assinantes, que pede nome e WhatsApp: <code>${esc(npsLinkClub())}</code> <button type="button" class="btn g" data-fmcopiar="npsclub">Copiar link</button> <a class="btn g" href="${esc((window.VM_DEMO ? location.origin + '/nps/assinante.html' : NPS_URL + '/assinante') + '?previa=1&nome=Carlos')}" target="_blank" rel="noopener">Ver como o assinante vê</a></p></div>` : admin() ? npsClubeAviso() : ''}
+    <div class="chart ds-box"><h3>Mensagem${npsClubOk ? ' para avulsos' : ''}</h3>${admin() ? `<label>Texto <small style="color:#737373">({nome} e {link} o app troca sozinho; deixe o {link} no fim)</small><textarea id="npsTxt" rows="8" maxlength="1000">${esc(npsModelo())}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-npssalva="1">Salvar este texto</button>${npsModelo() !== NPS_TXT0 ? '<button type="button" class="btn g" data-npssalva="0">Voltar ao texto padrão</button>' : ''}</div>` : ''}<div style="margin-top:12px">${npsPreviaMsg()}</div></div>
     <div class="pq-link"><div><b>Link geral</b><code>${esc(link)}</code><small>Para quem não recebeu o link pessoal. Pede nome e WhatsApp antes de enviar.</small></div><div class="pq-bts"><button type="button" class="btn t" data-fmcopiar="nps">Copiar link</button><a class="btn g" href="${esc((window.VM_DEMO ? location.origin + '/nps/index.html' : NPS_URL) + '?previa=1&nome=Carlos')}" target="_blank" rel="noopener">Ver como o cliente vê</a></div></div>`;
 }
-document.addEventListener('input', e => { if(e.target.id === 'npsTxt') npsTxt = e.target.value; });
+document.addEventListener('input', e => { if(e.target.id === 'npsTxt') npsTxt = e.target.value; if(e.target.id === 'npsTxtC') npsTxtC = e.target.value; });
 document.addEventListener('change', e => { if(e.target.id === 'npsTxt') render(); });
 document.addEventListener('click', async e => {
   const env = e.target.closest('a[data-npsenv]');
@@ -2816,12 +2846,17 @@ document.addEventListener('click', async e => {
   if(D.sitenps){ tab = 'nps'; npsAba = D.sitenps; try{ history.replaceState(null, '', '#nps'); }catch(x){} render(); scrollTo(0, 0); return; }
   if(D.npsir){ npsAba = 'enviar'; if(tab === 'nps') render(); return; }
   if(D.npsaba){ npsAba = D.npsaba; render(); return; }
+  if(D.npsquem){ npsQuem = D.npsquem; render(); return; }
+  if(D.npsplano !== undefined){ npsPlano = D.npsplano; render(); return; }
   if(D.npsper){ npsPer = D.npsper; render(); return; }
   if(D.npsver){ npsVer = D.npsver; render(); return; }
   if(D.npsenvaba){ npsEnvAba = D.npsenvaba; render(); return; }
   if(b.id === 'npsTodos'){ npsTodos = !npsTodos; render(); return; }
   if(D.npsfeito){ const x = npsResp.find(y => y.id === D.npsfeito); if(!x) return; b.disabled = true; const up = { feito: !x.feito, feito_em: x.feito ? null : new Date().toISOString() };
     const r = await sb.from('nps_respostas').update(up).eq('id', x.id).select(); if(r.error){ toast('Não salvou: ' + r.error.message); b.disabled = false; return; } Object.assign(x, up); toast(up.feito ? 'Marcado: já falei' : 'Voltou para Falta falar'); render(); return; }
+  if(D.npssalvac && admin()){ let o = {}; try{ o = JSON.parse(cfg.msg_disparo || '{}'); }catch(x){} const v = $('#npsTxtC').value.trim().slice(0, 1000);
+    if(D.npssalvac === '0' || !v || v === NPS_TXTC0) delete o.npsclub; else o.npsclub = v; const val = JSON.stringify(o);
+    const r = await sb.from('config').upsert({ chave: 'msg_disparo', valor: val }, { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_disparo = val; npsTxtC = null; toast('Texto salvo para todos.'); render(); return; }
   if(D.npssalva && admin()){ let o = {}; try{ o = JSON.parse(cfg.msg_disparo || '{}'); }catch(x){} const v = $('#npsTxt').value.trim().slice(0, 1000);
     if(D.npssalva === '0' || !v || v === NPS_TXT0) delete o.nps; else o.nps = v; const val = JSON.stringify(o);
     const r = await sb.from('config').upsert({ chave: 'msg_disparo', valor: val }, { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_disparo = val; npsTxt = null; toast('Texto salvo para todos.'); render(); }
@@ -2833,7 +2868,7 @@ function formLista(){
   const l = [];
   if(pode('pesquisa') && gestao()) l.push({ k: 'pesquisa', nome: 'Pesquisa do cliente novo', para: 'Clientes que vieram pela 1ª vez', d: 'Nota do corte, se pretende voltar, frequência, extras e como conheceu a VM. Cada resposta já diz o que fazer (atenção do dono, oferecer plano, chamar de novo).',
     link: pesqLink(''), quem: 'Dono, admin e recepção', ok: pesqOk, carr: pesqCarr, total: pesqResp.length, pend: pesqResp.filter(x => !x.feito).length, pendNome: 'a fazer', ult: pesqResp[0] && pesqResp[0].criado_em, nPerg: pesqPergDe('pesq').filter(q => q.ativa !== false).length, sql: 'schema-pesquisa-clientes-novos.sql' });
-  if(pode('nps')) l.push({ k: 'nps', nome: 'Pesquisa NPS', para: 'Assinantes e avulsos que já são clientes', d: 'De 0 a 10, quanto indicaria a VM, com o motivo da nota. Mostra o NPS da barbearia e quem deu nota baixa, para o dono falar.',
+  if(pode('nps')) l.push({ k: 'nps', nome: 'Pesquisa NPS', para: 'Assinantes e avulsos que já são clientes', d: 'De 0 a 10, quanto indicaria a VM, com o motivo da nota. O assinante responde sobre o plano. Mostra o NPS da barbearia e quem precisa de um retorno do dono.',
     link: npsLink(''), quem: 'Notas: dono e admin · Envio: recepção', ok: npsOk, carr: npsCarr, total: npsConv.filter(c => c.respondido_em).length, pend: admin() ? npsBaixas().length : 0, pendNome: 'para falar', ult: npsConv.map(c => c.respondido_em || '').sort().pop(), nPerg: 2, semPerg: true, sql: 'schema-nps.sql' });
   if(admin()) l.push({ k: 'entrevista', nome: 'Pré Entrevista VM Barbearia', para: 'Barbeiros que querem a vaga', d: 'Ficha do candidato: experiência, especialidades, clientes por dia, clientela própria, dias e horários, quando pode começar e Instagram com os cortes.',
     link: entLink(), quem: 'Só dono e admin', ok: entOk, carr: entCarr, total: entL.length, pend: entL.filter(x => (x.status || 'novo') === 'novo').length, pendNome: entL.filter(x => (x.status || 'novo') === 'novo').length === 1 ? 'nova' : 'novas', ult: entL[0] && entL[0].criado_em, nPerg: pesqPergDe('ent').filter(q => q.ativa !== false).length + 3, sql: 'schema-entrevista-barbeiros.sql' });
@@ -2853,7 +2888,7 @@ function viewFormularios(){
 }
 document.addEventListener('click', async e => {
   const c = e.target.closest('[data-fmcopiar]');
-  if(c){ e.stopPropagation(); const t = c.dataset.fmcopiar === 'entrevista' ? entLink() : c.dataset.fmcopiar === 'nps' ? npsLink('') : pesqLink(''); try{ await navigator.clipboard.writeText(t); toast('Link copiado! É só colar no WhatsApp.'); }catch(x){ toast(t); } return; }
+  if(c){ e.stopPropagation(); const t = c.dataset.fmcopiar === 'entrevista' ? entLink() : c.dataset.fmcopiar === 'npsclub' ? npsLinkClub() : c.dataset.fmcopiar === 'nps' ? npsLink('') : pesqLink(''); try{ await navigator.clipboard.writeText(t); toast('Link copiado! É só colar no WhatsApp.'); }catch(x){ toast(t); } return; }
   const a = e.target.closest('[data-fmabrir]'); if(!a) return;
   const b = e.target.closest('button'); const perg = b && b.dataset.fmperg;
   if(a.dataset.fmabrir === 'entrevista') entAba = perg ? 'perguntas' : 'fichas'; else if(a.dataset.fmabrir === 'nps') npsAba = 'resultado'; else pesqAba = perg ? 'perguntas' : 'respostas';
@@ -4931,7 +4966,7 @@ function acoesHoje(){
   const telDe = nome => { const n = normCab(nome || ''); const a = assin.find(x => normCab(x.nome) === n); if(a?.telefone) return a.telefone; const c = clientes.find(x => normCab(x.nome || '') === n); return c?.telefone || ''; };
   if(gestao()){
     for(const e of ped) add({ k: 'ped|' + e.id, cor: 'down', t: `${primeiro(e.nome)} pediu para cancelar`, s: [e.nome, e.motivo && `Motivo: ${e.motivo}${e.detalhe ? ` (${e.detalhe})` : ''}`, gaPrazoTxt(gaPrazo(e)).replace(/\.$/, '')].filter(Boolean).join(' · '), ver: ['vmclub', 'Falar com a pessoa'], filtro: 'cancelados' });
-    if(admin() && npsCarr) for(const x of npsBaixas().slice(0, 3)) add({ k: 'nps|' + x.id, cor: 'down', t: `${primeiro(x.nome)} deu nota ${x.nota} para a VM`, s: `Pesquisa NPS${(x.motivos || []).length ? ' · ' + x.motivos.join(', ') : ''}`, nome: x.nome, tel: tel55(x.telefone), msg: npsFalarMsg(x), ver: ['nps', 'Ver'] });
+    if(admin() && npsCarr) for(const x of npsBaixas().slice(0, 3)) add({ k: 'nps|' + x.id, cor: 'down', t: npsAlerta(x).length ? `${primeiro(x.nome)} (assinante): ${npsAlerta(x)[0].toLowerCase()}` : `${primeiro(x.nome)} deu nota ${x.nota} para a VM`, s: `Pesquisa NPS${x.clube ? ' · ' + npsFam(x) + ' · nota ' + x.nota : ''}${x.clube && x.clube.qual ? ' · ' + x.clube.qual : ''}${(x.motivos || []).length ? ' · ' + x.motivos.join(', ') : ''}`, nome: x.nome, tel: tel55(x.telefone), msg: npsFalarMsg(x), ver: ['nps', 'Ver'] });
     const falt = cbDe('agendamentos').filter(x => x.dia === ontem() && /faltou/i.test(x.dados.scli || ''));
     if(falt.length) add({ k: 'faltas|' + ontem(), cor: 'down', t: `${falt.length} cliente${falt.length > 1 ? 's' : ''} faltaram ontem`, s: 'Remarcar: ' + falt.slice(0, 4).map(x => primeiro(nomeAg(x.dados.cliente))).join(', ') + (falt.length > 4 ? '…' : ''), ver: ['cashbarber', 'Ver'] });
     if(compOk && admin()){ const urg = comprasAbertas().filter(c => /urgente/i.test(c.urgencia || '')); for(const c of urg.slice(0, 3)) add({ k: 'cp|' + c.id, cor: 'down', t: c.descricao, s: `${c.tipo} · urgente${c.criado_nome ? ' · ' + c.criado_nome : ''}`, ver: ['comprar', 'Resolver'] }); }
@@ -8077,7 +8112,7 @@ function siteNpsHTML(){
   const kp = [[env.length, 'enviadas', 'com o link pessoal'], ...(conta ? [[ab, 'aberturas', `${siteRes.visitantes || 0} aparelhos diferentes`]] : []), [resp.length, 'responderam', ''], [falta.length, 'não responderam', env.length ? Math.round(falta.length / env.length * 100) + '% das enviadas' : ''], [npsSinal(N.nps), 'NPS', N.n ? `${N.promotor} promotores, ${N.neutro} neutros, ${N.detrator} detratores` : '']];
   return `<div class="kpis">${kp.map(([v, t, s]) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s}</small></div>`).join('')}</div>
     <h3 class="site-h">Quem respondeu</h3><div class="list">${resp.length ? resp.slice(0, 100).map(x => `<div class="pessoa site-ap"><span><b>${esc(x.nome || 'Sem nome')}</b><br><small class="count">${esc(hr(x.criado_em))}${x.barbeiro ? ' · com ' + esc(x.barbeiro) : ''} · ${geral.has(x.token) ? 'link geral' : 'link pessoal'}</small>${(x.motivos || []).length ? `<br><small class="count">${esc(x.motivos.join(', '))}</small>` : ''}</span><b>nota ${x.nota}</b></div>`).join('') : '<div class="empty">Ninguém respondeu nesse período.</div>'}</div>
-    <h3 class="site-h">Receberam e ainda não responderam</h3><div class="list">${falta.length ? falta.slice(0, 100).map(c => `<div class="pessoa site-ap"><span><b>${esc(c.nome || 'Sem nome')}</b><br><small class="count">enviada ${esc(hr(c.criado_em))}${c.barbeiro ? ' · com ' + esc(c.barbeiro) : ''}</small></span><a class="btn wa" href="${esc(waTxt(c, npsMsg(c.nome, c.token)))}" target="_blank" rel="noopener" ${lg('Pesquisa NPS', 'Convite', c.nome, c.telefone)}>Enviar de novo</a></div>`).join('') : `<div class="empty">${env.length ? 'Todos os que receberam já responderam.' : 'Nenhuma pesquisa enviada nesse período.'}</div>`}</div>
+    <h3 class="site-h">Receberam e ainda não responderam</h3><div class="list">${falta.length ? falta.slice(0, 100).map(c => `<div class="pessoa site-ap"><span><b>${esc(c.nome || 'Sem nome')}</b><br><small class="count">enviada ${esc(hr(c.criado_em))}${c.barbeiro ? ' · com ' + esc(c.barbeiro) : ''}</small></span><a class="btn wa" href="${esc(waTxt(c, npsMsg(c.nome, c.token, c.grupo)))}" target="_blank" rel="noopener" ${lg('Pesquisa NPS', 'Convite', c.nome, c.telefone)}>Enviar de novo</a></div>`).join('') : `<div class="empty">${env.length ? 'Todos os que receberam já responderam.' : 'Nenhuma pesquisa enviada nesse período.'}</div>`}</div>
     ${resp.length > 100 || falta.length > 100 ? '<p class="count">Mostrando até 100 em cada lista. O resto está em Ver resultado completo.</p>' : ''}
     ${conta ? siteApHTML() : `<p class="count">Para contar também quantas pessoas abriram o link, rode o arquivo <b>schema-nps.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</p>`}
     <p class="count">"Enviada" quer dizer que o WhatsApp foi aberto com a mensagem pelo app. Quem abre o link e não responde aparece só como aparelho, sem nome.</p>`;
@@ -8125,6 +8160,7 @@ const tlGrupos = () => [
   ['Pesquisas e formulários', [
     ['Pesquisa do cliente novo', 'Para quem cortou pela primeira vez', pesqLink(''), n => pesqMsg(n, pesqLink(''))],
     ['Pesquisa NPS', 'Nota de 0 a 10, para todos os clientes', npsLink(''), n => npsMsg(n, '')],
+    ['Pesquisa dos assinantes', 'Perguntas sobre o plano, para quem é do VM Club', npsLinkClub(), n => pesqMsg(n, npsLinkClub(), npsModeloC())],
     ['Trabalhe conosco', 'Pré Entrevista para barbeiros', entLink(), () => entMsgConvite(entLink())]
   ]],
   ['Contato e localização', [
