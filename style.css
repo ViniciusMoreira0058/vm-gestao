@@ -1502,3 +1502,5 @@ label.em-ck,.ds-box label.em-ck{display:flex;gap:8px;align-items:center;font-siz
 .zp-tela{background:#EFEAE2;border-radius:4px;padding:16px}.zp-balao{margin:0;max-width:440px;background:#D9FDD3;border-radius:8px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.45;color:#0A0A0A}.zp-vez h3{margin:0}.zp-off{pointer-events:none;opacity:.5}
 /* Período da Gestão de assinantes */
 .ga-per{margin:10px 0 12px}.ga-per .nv-datas{display:flex;gap:10px;flex-wrap:wrap}.ga-per label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#525252}.ga-per input[type="date"]{font:inherit;font-size:16px;font-weight:500;color:#0A0A0A;background:#fff;border:1px solid #DADADA;border-radius:8px;padding:9px 11px}.ga-per+.kpis{margin-top:4px}
+.em-per .filt{flex-wrap:wrap;overflow:visible;max-width:100%}
+@media (max-width:640px){.ds-cats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ds-cat[data-emg],.ds-cat[data-zpg]{display:block}.ds-cat[data-emg] :is(b,small),.ds-cat[data-zpg] :is(b,small){display:block}}
