@@ -3982,6 +3982,13 @@ const EM_MODELOS = [
   { g: 'Avisos e novidades', k: 'feriado', n: 'Horário de feriado (complete os colchetes)', pra: null, assunto: 'Horário da VM no feriado', titulo: 'Horário de feriado', texto: 'Olá, {nome}!\n\nNo feriado de [data], a VM vai funcionar assim: [horário, ou "não vamos abrir"].\n\nPara não ficar sem horário, marque com antecedência pelo link.', botao: EM_AG },
   { g: 'Avisos e novidades', k: 'aviso', n: 'Outro aviso (complete os colchetes)', pra: null, assunto: 'Um aviso da VM BARBEARIA', titulo: 'Aviso aos clientes', texto: 'Olá, {nome}!\n\n[Escreva aqui o aviso.]', botao: '' }
 ];
+// Selecionar 90 (pedido 29/12): marca só o que cabe no saldo de hoje, para nada ir para a fila. Pula quem recebeu nos últimos 7 dias ou está na fila; assinantes primeiro, depois quem veio há menos tempo.
+const emBtDia = (de, c) => { const n = emR ? emCabe() : 0; return `<button type="button" class="btn ${c}" data-em="dia" data-de="${de}" ${n ? '' : 'disabled'}>${n ? `Selecionar ${n.toLocaleString('pt-BR')}` : 'Sem saldo hoje'}</button>`; };
+function emMarcaDia(l){
+  const rec = emRec(), fila = emNaFila(), cb = emCabe(), pode = l.filter(p => !rec.has(p.e) && !fila.has(p.e)).sort((a, b) => (b.club ? 1 : 0) - (a.club ? 1 : 0) || (b.uv || '').localeCompare(a.uv || ''));
+  emSel = new Set(pode.slice(0, cb).map(p => p.e)); render();
+  const n = emSel.size, f = pode.length - n; toast(!n ? 'Todos desta lista já receberam nos últimos 7 dias ou estão na fila.' : `${emAvulso(n)} ${n === 1 ? 'selecionado' : 'selecionados'}, todos saem hoje.${f ? ` ${f === 1 ? 'Falta' : 'Faltam'} ${f.toLocaleString('pt-BR')} para a próxima vez.` : ' É o fim da lista.'}`);
+}
 // ate: último dia em que a mensagem faz sentido. Depois dele o tipo some da lista, e o app não deixa a fila passar dessa data (o dia do envio vira à meia-noite UTC).
 const emTipos = () => EM_MODELOS.filter(x => !x.ate || hoje() <= x.ate);
 const emAte = () => (EM_MODELOS.find(x => x.k === emMod) || {}).ate || '', emAteCabe = ate => Math.max(0, emCabe() + emR.limite * Math.max(0, diasEntre(new Date().toISOString().slice(0, 10), ate)) - emPend());
@@ -3991,7 +3998,7 @@ function emMarca(l){ const rec = emRec(), fila = emNaFila(); let pulou = 0; for(
 function emTipo(B){
   const m = EM_MODELOS.find(x => x.k === emMod), n = emPraL(B, m).length;
   return `<h2 class="s">1. Tipo de mensagem</h2><div class="chart ds-box"><label>Escolha o tipo e o app preenche tudo<select id="emModelo"><option value="">Escolha…</option>${[...new Set(emTipos().map(x => x.g))].map(g => `<optgroup label="${esc(g)}">${emTipos().filter(x => x.g === g).map(x => `<option value="${x.k}" ${emMod === x.k ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('')}</select></label>
-    ${!m ? '<p class="count">Depois você pode mudar o texto como quiser.</p>' : m.pra ? `<div class="em-pra"><span><small>Combina com</small><b>${esc(m.pra[0])}${m.pra[2] && emRot(m.pra[2]) ? ' ' + emRot(m.pra[2]) : ''}</b><small>${emAvulso(n)}</small></span><button type="button" class="btn t" data-em="pra" ${n ? '' : 'disabled'}>Marcar só estes clientes</button></div>${m.pra[2] ? emPerBar(m.pra[2], B, m.pra[1]) : ''}` : '<p class="count">Complete o que está entre [colchetes] no texto e escolha os clientes abaixo.</p>'}</div>`;
+    ${!m ? '<p class="count">Depois você pode mudar o texto como quiser.</p>' : m.pra ? `<div class="em-pra"><span><small>Combina com</small><b>${esc(m.pra[0])}${m.pra[2] && emRot(m.pra[2]) ? ' ' + emRot(m.pra[2]) : ''}</b><small>${emAvulso(n)}</small></span><span class="em-bb">${n ? emBtDia('pra', 't') : ''}<button type="button" class="btn g" data-em="pra" ${n ? '' : 'disabled'}>Marcar só estes clientes</button></span></div>${m.pra[2] ? emPerBar(m.pra[2], B, m.pra[1]) : ''}` : '<p class="count">Complete o que está entre [colchetes] no texto e escolha os clientes abaixo.</p>'}</div>`;
 }
 const EM_DOM = { 'gmail.con': 'gmail.com', 'gmail.comm': 'gmail.com', 'gmail.comh': 'gmail.com', 'gmail.vom': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.com.br': 'gmail.com', 'gmal.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gamail.com': 'gmail.com', 'gmaio.com': 'gmail.com', 'gmial.com': 'gmail.com', 'hotmaill.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmail.ciom': 'hotmail.com', 'hotamil.com': 'hotmail.com', 'hormail.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'outlook.con': 'outlook.com', 'outlok.com': 'outlook.com', 'iclud.com': 'icloud.com', 'incloud.com': 'icloud.com', 'icloud.com.br': 'icloud.com', 'yahoo.com.vr': 'yahoo.com.br', 'iahool.com': 'yahoo.com', 'yaho.com': 'yahoo.com' };
 function emProblema(e){ // '' = pode receber
@@ -4116,7 +4123,7 @@ function viewEmails(){
 function emEscrever(B){
   return emTipo(B) + `<h2 class="s">2. Para quem</h2>
   <div class="ds-cats">${EM_G.map(([k, n, f]) => `<button type="button" class="ds-cat" data-emg="${k}" aria-pressed="${emGrupo === k}"><b>${n}</b><small>${emCartao(B, k, emFiltra(B.l, f, k).length)}</small></button>`).join('')}</div>${emPerBar(emGrupo, B, (EM_G.find(x => x[0] === emGrupo) || EM_G[0])[2])}${emConfere(B, emGrupo)}
-  <div class="chart ds-box">${emSitHTML()}<div class="em-top"><input id="emBusca" type="search" placeholder="Buscar por nome ou e-mail" value="${esc(emBusca)}" aria-label="Buscar cliente"><button type="button" class="btn t" data-em="marca">Marcar todos desta lista</button><button type="button" class="btn g" data-em="desmarca">Desmarcar esta lista</button></div>
+  <div class="chart ds-box">${emSitHTML()}<div class="em-top"><input id="emBusca" type="search" placeholder="Buscar por nome ou e-mail" value="${esc(emBusca)}" aria-label="Buscar cliente">${emBtDia('lista', 't')}<button type="button" class="btn g" data-em="marca">Marcar todos desta lista</button><button type="button" class="btn g" data-em="desmarca">Desmarcar esta lista</button></div>
     ${emR.recentes.length ? `<label class="em-ck"><input type="checkbox" id="emRepete" ${emRepete ? 'checked' : ''}> Ao marcar todos, incluir quem já recebeu e-mail nos últimos 7 dias</label>` : ''}
     ${B.menores ? `<label class="em-ck"><input type="checkbox" id="emMenores" ${emMenores ? 'checked' : ''}> Incluir ${emAvulso(B.menores)} com menos de 18 anos no cadastro</label>` : ''}
     <div id="emLista">${emItens()}</div></div>
@@ -4224,6 +4231,7 @@ document.addEventListener('click', async e => {
   if(d.emcont) return emContinua(d.emcont);
   if(d.emcanc){ const r = await sb.rpc('email_cancelar', { c: d.emcanc }); if(r.error) return toast('Não consegui: ' + r.error.message); await emCarrega(); render(); return toast('Fila cancelada. Quem já recebeu continua no histórico.'); }
   if(d.emvolta){ const r = await sb.from('email_saidas').delete().eq('email', d.emvolta); if(r.error) return toast('Não consegui: ' + r.error.message); await emCarrega(); return render(); }
+  if(d.em === 'dia'){ const m = EM_MODELOS.find(x => x.k === emMod); return emMarcaDia(d.de === 'pra' ? emPraL(emBase(), m) : emListaAtual()); }
   if(d.em === 'pra'){ const m = EM_MODELOS.find(x => x.k === emMod); if(!m || !m.pra) return; emSel = new Set(); let l = emPraL(emBase(), m); const pulou = emMarca(l), cb = m.ate ? emAteCabe(m.ate) : Infinity, tot = emSel.size;
     if(tot > cb){ emSel = new Set(l.filter(p => emSel.has(p.e)).sort((a, b) => (b.club ? 1 : 0) - (a.club ? 1 : 0) || (b.uv || '').localeCompare(a.uv || '')).slice(0, cb).map(p => p.e)); emGrupo = 'sel'; emSit = ''; emBusca = ''; render(); return toast(`Marquei ${emAvulso(cb)} de ${tot}: é o que dá para enviar até ${m.ate.slice(8)}/${m.ate.slice(5, 7)}. Entraram primeiro os assinantes e depois quem veio há menos tempo.`); }
     emGrupo = 'sel'; emSit = ''; emBusca = ''; render(); return toast(`${emAvulso(emSelL().length)} na lista.${pulou ? ` ${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias ou já estão na fila.` : ''}`); }
