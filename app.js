@@ -586,6 +586,7 @@ async function lerPlanilha(arquivo){
   const linhas = XLSX.utils.sheet_to_json(ws, {defval:'', raw:false});
   if(!linhas.length) throw new Error('A planilha está vazia.');
   const cabs = Object.keys(linhas[0]);
+  if(tipoCel(cabs.map(normCab)) === 'inadimplentes' || tipoCel(cabs.map(normCab)) === 'contratos') throw new Error('Esse arquivo é da Cel Cash. Importe em Gestão de assinantes.');
   importacao = { arquivo: arquivo.name, lm: arquivo.lastModified || 0, linhas, cabs,
     col: {
       codigo: acha(cabs, h => h === 'id' || h === 'codigo' || h === 'cod' || h === 'id cliente'),
@@ -764,7 +765,7 @@ async function lerContratos(arquivo){
   const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:'', raw:false});
   if(!linhas.length) throw new Error('A planilha está vazia.');
   const cabs = Object.keys(linhas[0]);
-  if(ehVendasCel(cabs.map(normCab))) return lerVendasCel(linhas, arquivo.name); // não é a lista de ativos: tem cancelados junto
+  if(tipoCel(cabs.map(normCab))) return lerCel([arquivo]); // arquivos do painel da Cel Cash não são a lista de ativos
   const col = { nome: acha(cabs, h => h.includes('cliente') || h.includes('nome')), email: acha(cabs, h => h.includes('email')),
     telefone: acha(cabs, h => ['telefone','celular','whats','fone'].some(p => h.includes(p))), plano: acha(cabs, h => h.includes('plano')),
     cobranca: acha(cabs, h => h.includes('cobranca')), vencimento: acha(cabs, h => h.includes('venc')), valor: acha(cabs, h => h.includes('valor')), status: acha(cabs, h => h.includes('status')) };
@@ -773,24 +774,29 @@ async function lerContratos(arquivo){
     .map(l => ({ nome: String(l[col.nome]).trim().slice(0,120), email: String(l[col.email] ?? '').trim().toLowerCase().slice(0,120), telefone: normTel(l[col.telefone]),
       plano: String(l[col.plano]).trim().slice(0,120), cobranca: String(l[col.cobranca] ?? '').trim().slice(0,60), vencimento: dataBR(l[col.vencimento]),
       valor: reaisNum(l[col.valor]), status: String(l[col.status] ?? '').trim().slice(0,30) }));
+  telaContratos(lista, arquivo.name, arquivo.lastModified || 0);
+}
+// confere o que muda e mostra a janela antes de gravar. cel = resumo do histórico quando vem dos arquivos da Cel Cash
+function telaContratos(lista, nomeArq, lm, cel, avisos = '', fora = []){
   const novas = new Set(lista.map(chaveAssin)), velhas = new Map(assin.map(a => [chaveAssin(a), a]));
   const saidas = [...velhas].filter(([k]) => !novas.has(k)).map(([,a]) => a);
   const voltasTodas = canc.filter(c => c.status !== 'Voltou' && novas.has(c.chave));
   // sumiu do relatório há poucos dias e ninguém chamou: foi só falha do relatório, não cancelamento
   const blips = voltasTodas.filter(c => c.status === 'A contatar' && !c.contatado_em && c.cancelado_em && (Date.now() - new Date(c.cancelado_em)) < 7 * 864e5);
   const voltas = voltasTodas.filter(c => !blips.includes(c));
-  impClub = { arquivo: arquivo.name, lm: arquivo.lastModified || 0, lista, saidas, voltas, blips };
+  impClub = { arquivo: nomeArq, lm, lista, saidas, voltas, blips, cel, refaz: cel ? marc => telaContratos(lista.filter(a => !fora.includes(a)).concat(marc), nomeArq, lm, cel, avisos, fora.map(a => Object.assign(a, { _fica: marc.includes(a) }))) : null, fora };
   const total = lista.reduce((s,a) => s + a.valor, 0), atr = lista.filter(a => /atras/i.test(a.status)).length;
   cliAtual = null; atual = null; cliMsg = null;
   $('#frm').innerHTML = `<h2>Importar <span style="color:var(--teal)">contratos</span></h2>
-  <p style="margin:0;color:#cfcfcf">${esc(arquivo.name)}</p>
+  <p style="margin:0;color:var(--mut)">${esc(nomeArq)}</p>
   <div class="flow" style="margin:0"><div><strong>${lista.length}</strong><span>contratos</span></div><div><strong>${new Set(lista.map(chaveAssin)).size}</strong><span>assinantes</span></div><div><strong>${atr}</strong><span>inadimplentes</span></div></div>
   ${assin.length ? `<div class="flow" style="margin:0"><div><strong>${saidas.length}</strong><span>saíram (vão para Cancelados)</span></div><div><strong>${voltas.length}</strong><span>cancelados que voltaram</span></div><div><strong>${lista.filter(a => !velhas.has(chaveAssin(a))).length}</strong><span>assinantes novos</span></div></div>` : ''}
   ${saidas.length && saidas.length > assin.length / 2 ? `<p style="margin:0;font-size:13px;color:var(--yel)">Atenção: mais da metade dos assinantes sumiu nesse relatório. Confira se é o relatório completo de contratos ativos antes de importar.</p>` : ''}
   ${!cancOk && saidas.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">A lista de cancelados ainda não existe no banco (rode schema-cancelados.sql). Sem ela, quem saiu não será guardado.</p>` : ''}
+  ${avisos}${fora.length ? `<div class="cel-fora"><b>Pagam fora da Cel Cash?</b><small>Estavam na lista com cobrança manual e não estão nos arquivos. Deixe marcado quem continua assinante.</small>${fora.map((a, i) => `<label class="ck"><input type="checkbox" data-celfora="${i}" ${lista.includes(a) ? 'checked' : ''}> ${esc(a.nome)} <span>${esc(a.plano)}</span></label>`).join('')}</div>` : ''}
   <p style="margin:0;font-size:13px;color:var(--mut)">Isso <b>substitui</b> a lista atual de assinantes (${assin.length}) por esta. Linhas de total são ignoradas.</p>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="club-ok" ${lista.length?'':'disabled'}>Importar ${lista.length}</button></div></div>`;
-  $('#dlg').showModal();
+  if(!$('#dlg').open) $('#dlg').showModal();
 }
 async function confirmaContratos(btn){
   const { lista } = impClub; btn.disabled = true; btn.textContent = 'Importando…';
@@ -798,7 +804,7 @@ async function confirmaContratos(btn){
   if(d.error){ toast('Erro ao limpar a lista antiga: '+d.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
   const agora = new Date().toISOString();
   for(let i = 0; i < lista.length; i += 500){
-    const r = await sb.from('assinaturas').insert(lista.slice(i, i+500).map(a => ({...a, importado_em: agora})));
+    const r = await sb.from('assinaturas').insert(lista.slice(i, i+500).map(({ id, _fica, ...a }) => ({...a, importado_em: agora})));
     if(r.error){ toast('Erro ao importar: '+r.error.message); btn.disabled = false; btn.textContent = 'Tentar de novo'; return; }
   }
   const { saidas = [], voltas = [], blips = [] } = impClub;
@@ -822,6 +828,8 @@ async function confirmaContratos(btn){
     if(!ja || rh?.error || !rh?.data?.length) rh = await sb.from('club_historico').insert({ ...foto, ...mov }).select();
     if(rh && !rh.error && rh.data?.[0]){ hist = hist.filter(h => h.id !== rh.data[0].id).concat(rh.data[0]); } }
   if(cancOk && voltas.length){ await sb.from('cancelados').update({ status: 'Voltou', voltou_em: agora }).in('id', voltas.map(v => v.id)); }
+  if(impClub.cel){ const x = await sb.from('cb_registros').upsert([{ tipo: 'celdesde', chave: 'celdesde|1', dia: null, dados: { pessoas: impClub.cel }, importado_em: agora }], { onConflict: 'chave' }); if(x.error) toast('Assinantes importados, mas não salvei o histórico: ' + x.error.message); }
+  await carregarCB();
   $('#dlg').close(); const lmC = impClub.lm; impClub = null; marcaImp(['contratos'], { contratos: lmC }); bmProxFila(); toast(`${lista.length} contratos importados` + (saidas.length ? ` · ${saidas.length} foram para Cancelados` : '') + (voltas.length ? ` · ${voltas.length} voltaram` : '') + (blips.length ? ` · ${blips.length} reapareceram (não eram cancelamento)` : '')); carregarAssin();
 }
 
@@ -830,6 +838,8 @@ async function confirmaContratos(btn){
 let cbEmMem = false, evs = [], evOk = true, evCarr = false, evIndo = false, gaAba = 'hoje', gaVerFeitos = false, gaFam = 'todos', gaIt = null, gaMemo = null, gaMemoK = [];
 const GA_TXT = { // dá para mudar em VM Club > Textos
   cob1: { n: 'Cobrança: 1º aviso', q: 'No dia do vencimento', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. A mensalidade do seu VM Club ainda não aparece como paga. Pode ser só o cartão. Quer ajuda para trocar?' },
+  cobsaldo: { n: 'Cobrança: 1º aviso, sem saldo ou limite', q: 'Quando a Cel Cash informa saldo ou limite', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. A mensalidade do seu VM Club não passou no cartão. Quer usar outro cartão ou prefere que a gente combine um dia melhor para tentar de novo?' },
+  cobcartao: { n: 'Cobrança: 1º aviso, problema no cartão', q: 'Quando a Cel Cash informa senha vencida ou cartão inválido', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. O cartão da sua mensalidade do VM Club precisa ser cadastrado de novo, o banco não aceitou os dados. Quer que eu te ajude a atualizar?' },
   cob2: { n: 'Cobrança: 2º aviso', q: '3 dias depois do vencimento', t: 'Oi, {nome}! Sua mensalidade do VM Club ainda está em aberto. Quer usar outro cartão? Se preferir, resolvemos no balcão.' },
   cob3: { n: 'Cobrança: último aviso', q: '7 dias depois do vencimento', t: 'Oi, {nome}! Não quero que você perca o seu plano. Aconteceu alguma coisa ou é só o cartão? Me conta que a gente encontra o melhor jeito.' },
   quer: { n: 'Quer cancelar', q: 'Na hora em que pedir', t: 'Claro, {nome}, eu te ajudo com isso. Antes, posso saber o que aconteceu?' },
@@ -875,18 +885,70 @@ async function gaGrava(l){
 const ehVendasCel = cabs => cabs.includes('codigo') && cabs.some(h => h.startsWith('data da primeira transa'));
 let impCel = null;
 const nomeK = n => normCab(n || '').replace(/\s+/g, ' ');
-async function lerVendasCel(linhas, arquivo){
+const tipoCel = cabs => ehVendasCel(cabs) ? 'contratos' : cabs.includes('tid') && cabs.includes('vencimento') || cabs.includes('descricao do status atual') ? 'inadimplentes' : cabs.includes('documento do cliente') && cabs.some(h => h.startsWith('nome')) ? 'clientes' : '';
+// nome do plano na Cel Cash -> nome que o app já usa (conferido contrato a contrato em 29/12)
+const CEL_PLANO = { 'corte': 'VM Club - Corte (ANTIGO)', 'corte 2025': 'VM Club - Corte (ANTIGO)', 'corte promo': 'VM Club - Corte 69,90 (ANTIGO)', 'corte + barba': 'VM Club - Corte e Barba (ANTIGO)', 'corte e barba 2025': 'VM Club - Corte e Barba (ANTIGO)', 'barba': 'VM Club - Barba (ANTIGO)', 'barba 2025': 'VM Club - Barba (ANTIGO)', 'vm club - one': 'VM Club - ONE (ANTIGO)', 'club one 2025': 'VM Club - ONE (ANTIGO)', 'vm club - vip corte e barba': 'VIP - Corte e barba (ANTIGO)', 'plano vip corte': 'VIP - Corte (ANTIGO)', 'plano start corte 2026': 'Plano Start - Corte', 'plano start corte e barba 2026': 'Plano Start - Corte e Barba', 'plano prime barba': 'Plano Prime - Barba' };
+const celRecusa = a => (String(a.cobranca || '').match(/^Recusado: (.*)$/) || [])[1] || '';
+const celTipoRec = m => /saldo|limite|insuf/i.test(m) ? 'saldo' : /senha|inv[aá]lid|cripto|expirad|vencid|bloquead|perdid|roubad|restri/i.test(m) ? 'cartao' : '';
+// próximo vencimento: todo mês no dia do primeiro pagamento
+function celProx(d1){ const h = hoje(), dia = +d1.slice(8), noMes = (a, m) => { const u = new Date(a, m + 1, 0).getDate(); return iso(new Date(a, m, Math.min(dia, u), 12)); }; const x = noMes(+h.slice(0, 4), +h.slice(5, 7) - 1); return x >= h ? x : noMes(+h.slice(0, 4), +h.slice(5, 7)); }
+// Lê juntos os arquivos do painel da Cel Cash: contratos + clientes + inadimplentes. CPF, cartão, TID e código de aprovação são ignorados aqui e nunca gravados.
+async function lerCel(files){
   if(!gestao()) throw new Error('Só dono e recepção importam essa planilha.');
+  await carregaSheetJS(); const F = {}, nomes = {}; let lm = 0;
+  for(const f of files){
+    const wb = await abrePlanilha(f), sh = wb.Sheets[wb.SheetNames[0]], cab = (XLSX.utils.sheet_to_json(sh, { header: 1, defval: '', raw: false })[0] || []).map(normCab), t = tipoCel(cab);
+    if(!t) throw new Error(`Não reconheci o arquivo ${f.name}. Escolha só os três da Cel Cash.`);
+    if(F[t]) throw new Error(`Você escolheu dois arquivos de ${t}. Fique só com o mais novo.`);
+    const usa = { contratos: h => /^(nome|cliente|plano|valor|codigo|status|data da primeira)/.test(h), clientes: h => /^(nome|e-?mail|telefone|celular)/.test(h), inadimplentes: h => /^(nome|plano|vencimento|status|descricao do status)/.test(h) }[t];
+    F[t] = XLSX.utils.sheet_to_json(sh, { defval: '', raw: false }).map(l => { const o = {}; for(const [k, v] of Object.entries(l)){ const h = normCab(k); if(usa(h)) o[h] = String(v ?? '').trim(); } o.nome = o.nome || o['nome do cliente'] || o.cliente || o[Object.keys(o).find(h => h.startsWith('nome'))] || ''; return o; }).filter(l => l.nome);
+    nomes[t] = f.name; lm = Math.max(lm, f.lastModified || 0);
+  }
   if(!cbCarr){ cbCarr = true; await carregarCB(); } if(!cbOk) throw new Error('Falta criar a tabela dos relatórios. Rode o arquivo schema-cashbarber.sql no Supabase.');
-  const P = {}; let n = 0, ativos = 0;
-  for(const raw of linhas){ const l = {}; for(const [k, v] of Object.entries(raw)) l[normCab(k)] = String(v ?? '').trim();
-    const k = nomeK(l['nome do cliente'] || l.cliente || l.nome), d = dataLivre(l[Object.keys(l).find(h => h.startsWith('data da primeira transa'))]).dia; if(!k || !d) continue;
-    n++; if(/^ativ/i.test(l.status || '')) ativos++; const o = P[k] = P[k] || [d, d, 0]; if(d < o[0]) o[0] = d; if(d > o[1]) o[1] = d; o[2]++; }
+  if(!F.contratos) throw new Error(`Falta o arquivo de contratos (relatorio-contrato-venda). Escolha os três juntos.`);
+  // histórico: [1º contrato, contrato mais novo, quantos]
+  const P = {}; let n = 0; const cDia = l => dataLivre(l[Object.keys(l).find(h => h.startsWith('data da primeira'))]).dia;
+  for(const l of F.contratos){ const k = nomeK(l.nome), d = cDia(l); if(!d) continue; n++; const o = P[k] = P[k] || [d, d, 0]; if(d < o[0]) o[0] = d; if(d > o[1]) o[1] = d; o[2]++; }
   if(!n) throw new Error('Não achei contratos com data nessa planilha.');
+  const at = F.contratos.filter(l => /^ativ/i.test(l.status));
+  if(!F.inadimplentes) return telaCelSo(P, n, at.length, nomes.contratos);
+  if(!admin()) throw new Error('Só o dono e os administradores atualizam a lista de assinantes.');
+  if(!at.length) throw new Error('Nenhum contrato ativo nesse arquivo. Baixe de novo, sem filtro.');
+  // cada pessoa: nome e e-mail. O telefone que o app já tem vale mais, para não perder o histórico dela
+  const junta = (l, f) => { const m = new Map(); for(const x of l){ const k = f(x); if(k) m.has(k) ? m.get(k).push(x) : m.set(k, [x]); } return m; };
+  const cN = junta(F.clientes || [], x => nomeK(x.nome)), aN = junta(assin, x => nomeK(x.nome)), aE = junta(assin.filter(a => a.email), x => x.email), sN = junta(canc.filter(c => c.telefone), x => nomeK(x.nome)), kN = junta(clientes.filter(c => c.telefone), x => nomeK(x.nome));
+  const unico = l => { const t = [...new Set(l.filter(Boolean))]; return t.length === 1 ? t[0] : ''; }, telC = x => normTel(x.telefone || x.celular || ''), mailC = x => (x['e-mail'] || x.email || '').toLowerCase().slice(0, 120);
+  const semTel = [], dupl = [], planoNovo = new Set(), pess = new Map();
+  const quem = nome => { const k = nomeK(nome); if(pess.has(k)) return pess.get(k); const cs = cN.get(k) || [], mails = cs.map(mailC).filter(Boolean);
+    const nA = aN.get(k) || []; let ant = nA, telA = unico(nA.map(a => a.telefone)); if(!nA.length){ ant = [...new Set(mails)].flatMap(m => aE.get(m) || []).filter(a => !at.some(l => nomeK(l.nome) === nomeK(a.nome))); telA = unico(ant.map(a => a.telefone)); }
+    const tC = [...new Set(cs.map(telC).filter(Boolean))], tel = telA || (tC.length === 1 ? tC[0] : '') || unico((sN.get(k) || []).map(c => c.telefone)) || unico((kN.get(k) || []).map(c => c.telefone));
+    const o = { tel, email: unico(ant.map(a => a.email)) || unico(mails), ant }; if(!tel) (tC.length > 1 ? dupl : semTel).push(nome); pess.set(k, o); return o; };
+  // quem está devendo: recusada ou em aberto, já vencida e sem pagamento posterior no mesmo arquivo
+  const h = hoje(), deve = new Map(), pago = new Map(), kT = l => nomeK(l.nome) + '|' + nomeK(l.plano);
+  const RUIM = /negad|recus|n[aã]o autoriz|atras|inadimpl|vencid|em aberto|falh/i, BOM = /captur|pag[oa]|aprovad|autorizad|liquid/i;
+  for(const l of F.inadimplentes){ const v = dataBR(l.vencimento), k = kT(l); if(v && v <= h && !RUIM.test(l.status) && BOM.test(l.status) && v > (pago.get(k) || '')) pago.set(k, v); }
+  const ativosK = new Set(at.map(kT)); let foraAt = 0, estr = 0;
+  for(const l of F.inadimplentes){ const v = dataBR(l.vencimento), k = kT(l); if(!RUIM.test(l.status)){ if(!BOM.test(l.status)) estr++; continue; } if(!v || v > h || (pago.get(k) || '') >= v) continue; if(!ativosK.has(k)){ foraAt++; continue; }
+    const m = ((l['descricao do status atual'] || '').match(/motivo:\s*(.+)$/i) || [])[1] || ''; if(!deve.has(k) || v < deve.get(k).v) deve.set(k, { v, m: m.replace(/\d{4,}/g, '').slice(0, 48) }); }
+  const lista = at.map(l => { const q = quem(l.nome), d = deve.get(kT(l)), pl = CEL_PLANO[nomeK(l.plano)] || l.plano; if(familia(pl) === 'Outros') planoNovo.add(pl);
+    return { nome: l.nome.replace(/\s+/g, ' ').slice(0, 120), email: q.email, telefone: q.tel, plano: pl.slice(0, 120), cobranca: d ? ('Recusado: ' + (d.m || 'sem motivo informado')).slice(0, 60) : 'Cel Cash', vencimento: d ? d.v : cDia(l) ? celProx(cDia(l)) : null, valor: reaisNum(l.valor), status: d ? 'Atrasado' : 'Regular' }; });
+  // mesma pessoa que ganhou telefone ou e-mail agora: não é saída nem assinatura nova
+  for(const q of pess.values()) for(const a of q.ant){ a.telefone = q.tel; a.email = q.email; }
+  const ks = new Set(lista.map(chaveAssin)), fora = assin.filter(a => /manual/i.test(a.cobranca || '') && !ks.has(chaveAssin(a)));
+  const nm = l => l.slice(0, 8).map(esc).join(', ') + (l.length > 8 ? ` e mais ${l.length - 8}` : ''), av = [];
+  if(!F.clientes) av.push('Sem o arquivo de clientes (todos-clientes), assinante novo pode entrar sem telefone.');
+  if(dupl.length) av.push(`<b>Nome repetido com telefones diferentes</b>, entrou sem telefone: ${nm(dupl)}.`);
+  if(semTel.length) av.push(`<b>Sem telefone</b> (${semTel.length}): ${nm(semTel)}. Complete o cadastro na Cel Cash.`);
+  if(planoNovo.size) av.push(`Plano que o app ainda não conhece: ${nm([...planoNovo])}.`);
+  if(foraAt) av.push(`${foraAt} cobrança${foraAt > 1 ? 's' : ''} em aberto de contrato que já não está ativo: não entra na cobrança.`);
+  if(estr) av.push(`${estr} transaç${estr > 1 ? 'ões' : 'ão'} com situação que o app não conhece: não entr${estr > 1 ? 'aram' : 'ou'} na cobrança.`);
+  telaContratos(lista.concat(fora), `Cel Cash: ${Object.keys(F).join(', ')}`, lm, P, av.map(x => `<p class="ga-aviso" style="margin:0">${x}</p>`).join(''), fora);
+}
+function telaCelSo(P, n, ativos, arquivo){
   impCel = P; cliAtual = null; atual = null; cliMsg = null;
   $('#frm').innerHTML = `<h2>Histórico da <span style="color:var(--teal)">Cel Cash</span></h2><p style="margin:0;color:var(--mut)">${esc(arquivo)}</p>
   <div class="flow" style="margin:0"><div><strong>${n}</strong><span>contratos</span></div><div><strong>${Object.keys(P).length}</strong><span>pessoas</span></div><div><strong>${ativos}</strong><span>ativos</span></div></div>
-  <p style="margin:0;font-size:13px;color:var(--mut)">Serve para o app saber desde quando cada um é assinante. <b>Não muda</b> a lista de assinantes nem a de cancelados.</p>
+  <p style="margin:0;font-size:13px;color:var(--mut)">Serve para o app saber desde quando cada um é assinante. <b>Não muda</b> a lista de assinantes. Para atualizar a lista, cancele e escolha juntos os três arquivos: contratos, clientes e inadimplentes.</p>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="cel-ok">Salvar</button></div></div>`;
   $('#dlg').showModal();
 }
@@ -945,8 +1007,8 @@ function gaDados(){
   for(const a of assin){ const k = chaveAssin(a), p = P.get(k); if(!p) P.set(k, { a, todos: [a] }); else { p.todos.push(a); if(gaAtras(a) && (!gaAtras(p.a) || (a.vencimento || '') < (p.a.vencimento || ''))) p.a = a; } }
   const pess = [...P].map(([k, o]) => { const p = pessoa(k, o.a); p.plano = [...new Set(o.todos.map(a => a.plano))].join(' + '); { // com o histórico da Cel Cash: quem já teve contrato antes não é novato
       const c = cel[nomeK(p.nome)]; p.desde = c ? c[0] : ''; p.nCont = c ? c[2] : 0; p.ini = inicio(normCab(p.nome));
-      if(c){ if(!p.ini && diasEntre(c[0], h) <= 104) p.ini = c[0]; else if(p.ini && diasEntre(c[0], p.ini) > 10) p.ini = ''; } }
-    p.dIni = p.ini ? diasEntre(p.ini, h) : 999; p.dVis = p.ult ? diasEntre(p.ult, h) : null; p.atras = gaAtras(p.a); p.dAtr = p.atras && p.a.vencimento ? Math.max(0, diasEntre(p.a.vencimento, h)) : 0; return p; });
+      if(c){ if(!p.ini && diasEntre(c[0], h) <= 104) p.ini = c[0]; else if(p.ini && diasEntre(c[0], p.ini) > 10) p.ini = ''; else if(p.ini && c[0] < p.ini) p.ini = c[0]; } }
+    p.dIni = p.ini ? diasEntre(p.ini, h) : 999; p.dVis = p.ult ? diasEntre(p.ult, h) : null; p.atras = gaAtras(p.a); p.rec = celRecusa(p.a); p.tRec = celTipoRec(p.rec); p.dAtr = p.atras && p.a.vencimento ? Math.max(0, diasEntre(p.a.vencimento, h)) : 0; return p; });
   const nomes = new Set(pess.map(p => normCab(p.nome))), porNome = new Map(pess.map(p => [normCab(p.nome), p]));
   // quem pediu para cancelar: relatório de pré-cancelados + pedido anotado no app
   for(const x of cbDe('precancel')){ if(!/aguard/i.test(x.dados.status || '')) continue; const p = porNome.get(normCab(x.dados.nome || '')); if(p) p.quer = { passo: 'quer|' + x.chave, dia: x.dia }; }
@@ -972,7 +1034,7 @@ function gaPasso(p){ // o próximo passo de quem ainda assina
   if(p.atras){
     const f = [1, 2, 3].map(n => p.fez(cob(n))), d = p.dAtr, t = d ? `Mensalidade em aberto há ${d} dia${d > 1 ? 's' : ''}` : 'Mensalidade em aberto, vence hoje', gap = f.find((x, i) => x && !f.slice(i + 1).some(Boolean)), g = gap ? diasEntre(gap.dia, hoje()) : 99;
     const antigo = !f[0] && !f[1] && !f[2] && gaJa(p, /inadimpl|cobran/i, p.a.vencimento || addDias(hoje(), -10));
-    if(!f[0] && !f[1] && !f[2] && !antigo) return p.naoChamar ? null : item({ pri: 2, cor: 'down', passo: cob(1), msg: 'cob1', t, s: 'Primeiro aviso. Confira antes se já pagou.' });
+    if(!f[0] && !f[1] && !f[2] && !antigo) return p.naoChamar ? null : item({ pri: 2, cor: 'down', passo: cob(1), msg: p.tRec ? 'cob' + p.tRec : 'cob1', t, s: (p.rec ? `Cartão recusado: ${p.rec}. ` : '') + 'Primeiro aviso. Confira antes se já pagou.' });
     if(!f[1] && !f[2]) return d >= 3 && (antigo ? p.dMsg : g) >= 2 && !p.naoChamar ? item({ pri: 2, cor: 'down', passo: cob(2), msg: 'cob2', t, s: 'Já recebeu o primeiro aviso.' }) : null;
     if(!f[2]) return d >= 7 && g >= 2 && !p.naoChamar ? item({ pri: 2, cor: 'down', passo: cob(3), msg: 'cob3', t, s: 'Já recebeu dois avisos. Este é o último.' }) : null;
     return g >= 2 && !p.fez(cob('Lig')) ? item({ pri: 2, cor: 'down', passo: cob('Lig'), ac: 'ligar', t, s: 'Recebeu os três avisos. Ligar e entender o que houve.' }) : null;
@@ -1035,15 +1097,15 @@ const gaSQL = () => `<div class="empty">Falta preparar o banco para a fila e o h
 function viewClub(){
   const cab = `<div class="hd"><div><p class="eyebrow">Da assinatura ao cancelamento</p><h1>Gestão de <em>assinantes</em></h1></div></div>${brush}`;
   if(!assinOk) return cab + `<div class="empty">Falta criar a tabela de assinantes no banco.<br>Rode o arquivo <b>schema-vmclub.sql</b> no SQL Editor do Supabase.</div>`;
-  const imp = admin() ? `<button class="btn y" type="button" id="importarClub">Importar contratos</button>` : '';
-  if(!assin.length) return cab + `<p class="lead">Importe o relatório de contratos ativos do Cel Cash para ver os assinantes e quem chamar.</p><div class="busca">${imp}</div><div class="empty">Nenhum contrato importado ainda.</div>`;
+  const imp = admin() ? `<button class="btn y" type="button" id="importarClub">Importar planilhas</button>` : '';
+  if(!assin.length) return cab + `<p class="lead">Baixe na Cel Cash os arquivos de contratos, clientes e inadimplentes e escolha os três juntos.</p><div class="busca">${imp}</div><div class="empty">Nenhum contrato importado ainda.</div>`;
   if(!gaPronto()) return cab + carregandoHTML('Juntando assinantes, visitas e mensagens');
   if((gaAba === 'numeros' || gaAba === 'textos') && !admin()) gaAba = 'hoje';
   const D = gaDados(), fila = D.fila.filter(gaMinha), em = assin[0]?.importado_em ? iso(new Date(assin[0].importado_em)) : '', velho = em ? diasEntre(em, hoje()) : 0, novosN = D.pess.filter(p => p.dIni <= 104).length, atr = D.pess.filter(p => p.atras).length;
-  const abas = [['hoje', 'Hoje', evOk ? fila.length : ''], ['assinantes', 'Assinantes', D.pess.length], ['novos', 'Novos', novosN], ['cobranca', 'Cobrança', atr], ['saidas', 'Saídas', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
-  const aviso = velho >= 1 ? `<p class="ga-aviso">Os contratos são de <b>${esc(fmtData(em))}</b>${velho > 1 ? `, ${velho} dias atrás` : ', ontem'}. Quem pagou depois disso ainda aparece em aberto: confira antes de cobrar.${admin() ? '' : ' Peça para o Vinicius importar os contratos.'}</p>` : '';
+  const abas = [['hoje', 'Hoje', evOk ? fila.length : ''], ['assinantes', 'Assinantes', D.pess.length], ['novos', 'Novos', novosN], ['cobranca', 'Cobrança', atr], ['saidas', 'Cancelamento', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
+  const aviso = velho >= 1 ? `<p class="ga-aviso">Os contratos são de <b>${esc(fmtData(em))}</b>${velho > 1 ? `, ${velho} dias atrás` : ', ontem'}. Quem pagou depois disso ainda aparece em aberto: confira antes de cobrar.${admin() ? ' Importe os três arquivos da Cel Cash de hoje.' : ' Peça para o Vinicius importar as planilhas.'}</p>` : '';
   const visV = D.ate && diasEntre(D.ate, hoje()) > 3 && (gaAba === 'hoje' || gaAba === 'novos') ? `<p class="ga-aviso">As visitas vão só até <b>${esc(fmtData(D.ate))}</b>. Quem veio depois pode aparecer como "sem vir". Importe o Relatório 03 para atualizar.</p>` : '';
-  return cab + `<div class="busca ga-topo"><p class="lead">${em ? (velho ? 'Contratos de ' + esc(fmtData(em)) : `Contratos importados hoje às ${new Date(assin[0].importado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`) : ''}</p>${imp}</div>
+  return cab + `<div class="busca ga-topo"><p class="lead">${em ? `Última atualização: <b>${esc(fmtData(em))} às ${new Date(assin[0].importado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>` : ''}</p>${imp}</div>
   <div class="filt ga-abas" role="group" aria-label="Partes da página">${abas.map(([k, t, n]) => `<button type="button" data-gaaba="${k}" aria-pressed="${gaAba === k}">${t}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>${aviso}${visV}
   ${gaAba === 'hoje' ? gaHoje(D, fila) : gaAba === 'novos' ? gaNovos(D) : gaAba === 'cobranca' ? gaCobranca(D) : gaAba === 'saidas' ? gaSaidas(D) : gaAba === 'numeros' ? gaNumeros(D) : gaAba === 'textos' ? gaTextosV() : gaAssin(D)}`;
 }
@@ -1077,13 +1139,13 @@ function gaCobranca(D){
   const l = D.pess.filter(p => p.atras).sort((a, b) => b.dAtr - a.dAtr);
   return `<p class="lead">Quem venceu e não pagou. A recepção chama no dia, no 3º e no 7º dia para trocar o cartão, e depois liga.</p>
   <div class="hj-l">${l.map(p => { const i = gaPasso(p), n = [1, 2, 3].filter(x => p.fez(`cob${x}|${p.a.vencimento || ''}`)).length, u = p.ev.find(e => /^cob/.test(e.passo) && e.passo.endsWith('|' + (p.a.vencimento || '')));
-    return `<div class="hj hj-down"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(p.plano)}</span><span class="ga-m">${p.a.vencimento ? `Venceu em ${esc(fmtData(p.a.vencimento))}, há ${p.dAtr} dia${p.dAtr === 1 ? '' : 's'}` : 'Em aberto, sem data de vencimento'}</span><span>${n ? `${n} de 3 avisos enviados${u ? `, o último em ${esc(fmtData(u.dia))} por ${esc(u.por_nome)}` : ''}` : 'Nenhum aviso registrado nesta página'}</span></div><div class="hj-acts">${i && evOk ? gaBtn(i) : `${evOk ? '<small class="ga-semtel">aguardando</small>' : ''}${p.tel ? `<button class="btn g" type="button" data-msgassin="${esc(p.a.id)}" data-sug="cobranca">Outra mensagem</button>` : ''}`}</div></div>`; }).join('') || '<div class="empty">Ninguém com mensalidade em aberto. 👏</div>'}</div>`;
+    return `<div class="hj hj-down"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(p.plano)}</span><span class="ga-m">${p.a.vencimento ? `Venceu em ${esc(fmtData(p.a.vencimento))}, há ${p.dAtr} dia${p.dAtr === 1 ? '' : 's'}` : 'Em aberto, sem data de vencimento'}</span>${p.rec ? `<span>Cartão recusado: ${esc(p.rec)}</span>` : ''}<span>${n ? `${n} de 3 avisos enviados${u ? `, o último em ${esc(fmtData(u.dia))} por ${esc(u.por_nome)}` : ''}` : 'Nenhum aviso registrado nesta página'}</span></div><div class="hj-acts">${i && evOk ? gaBtn(i) : `${evOk ? '<small class="ga-semtel">aguardando</small>' : ''}${p.tel ? `<button class="btn g" type="button" data-msgassin="${esc(p.a.id)}" data-sug="cobranca">Outra mensagem</button>` : ''}`}</div></div>`; }).join('') || '<div class="empty">Ninguém com mensalidade em aberto. 👏</div>'}</div>`;
 }
 function gaSaidas(D){
   const q = D.pess.filter(p => p.quer || p.vai), m = D.sai.filter(p => p.dSai <= 30 && !p.motivo && !p.fim).length;
   return `<p class="lead">Quem pediu para sair e quem já saiu. O cancelamento continua sendo feito no sistema de hoje; aqui fica o motivo e o próximo contato.</p>
   ${q.length ? `<h2 class="s">Querem cancelar (${q.length})</h2><div class="hj-l">${q.map(p => { const i = gaPasso(p); return i && evOk ? gaCard(i) : `<div class="hj hj-mid"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(p.plano)}</span><span class="ga-m">${p.vai ? 'Vai cancelar: ' + esc(p.vai.motivo || 'sem motivo') : 'Pediu para cancelar'}</span><span>${p.vai ? 'Cancele no sistema. Quando sair dos contratos, passa para a lista de baixo.' : ''}</span></div></div>`; }).join('')}</div>` : ''}
-  <h2 class="s">Já saíram (${D.sai.length})</h2>${m ? `<p class="count">Falta o motivo de ${m} saída${m > 1 ? 's' : ''} dos últimos 30 dias.</p>` : ''}
+  <h2 class="s">Já saíram (${D.sai.length})</h2>${m ? `<p class="count">Falta o motivo de ${m} cancelamento${m > 1 ? 's' : ''} dos últimos 30 dias.</p>` : ''}
   ${!cancOk ? listaCanc() : `<div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off"></div><div class="hj-l" id="clublist">${gaListaSai(D)}</div>`}`;
 }
 function gaListaSai(D){
@@ -2048,7 +2110,7 @@ const TIPOS_PLANILHA = [
   {id:'clientes', nome:'Clientes', ic:'clientes', desc:'Cadastro de clientes do sistema da barbearia (nome, WhatsApp, nascimento, última visita). Importar de novo só atualiza e acrescenta os novos.'},
   {id:'financeiro', nome:'Financeiro (comandas e assinaturas)', ic:'financeiro', desc:'Relatório do sistema com ID da comanda, Profissional, Cliente, Tipo, Valor e Data. Pode mandar vários meses: o que já foi importado não duplica. Só dono e quem ele liberar.'},
   {id:'cashbarber', nome:'Relatórios do Cash Barber', ic:'cashbarber', desc:'Agendamentos e faltas (03), ausentes (16), cancelados com motivo (21), vendas do Club (22 e 30), pré-cancelados, aniversariantes (14), frequência (05), sem preferência (33), captação (11) e recompras. O app reconhece cada um sozinho.'},
-  {id:'club', nome:'Contratos VM Club', ic:'vmclub', desc:'Relatório de contratos ativos do Cel Cash. Substitui a lista de assinantes inteira pela nova.'}
+  {id:'club', nome:'Contratos VM Club', ic:'vmclub', desc:'Escolha juntos os três arquivos da Cel Cash: contratos, clientes e inadimplentes. Substitui a lista de assinantes pela nova.'}
 ];
 function viewImportar(){
   const quandoClub = assin[0]?.importado_em ? new Date(assin[0].importado_em).toLocaleDateString('pt-BR') : '';
@@ -2073,8 +2135,8 @@ async function lerAuto(arquivo){
   const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:'', raw:false});
   if(!linhas.length) throw new Error('A planilha está vazia.');
   const cabs = Object.keys(linhas[0]).map(normCab);
+  if(tipoCel(cabs)) return lerCel([arquivo]);
   const tem = f => cabs.some(f);
-  if(ehVendasCel(cabs)) return lerVendasCel(linhas, arquivo.name);
   const tcb = tipoCB(cabs); if(tcb) return lerCashBarber(tcb, linhas, arquivo.name);
   if(tem(h => h.includes('comanda')) && tem(h => h === 'tipo' || h.includes('valor'))) return lerFinanceiro(linhas, arquivo.name);
   if(tem(h => h.includes('plano')) && tem(h => h.includes('venc') || h.includes('valor') || h.includes('status'))){
@@ -3768,7 +3830,7 @@ function tipoBM(cabs){
   if(t('nome') && tem(h => h.includes('telefone')) && t('data')) return 'rel17';
   return null;
 }
-const ehContratos = cabs => cabs.some(h => h.includes('plano')) && cabs.some(h => h.includes('venc') || h.includes('cobranca')) && !cabs.some(h => h.startsWith('quem indicou'));
+const ehContratos = cabs => !tipoCel(cabs) && cabs.some(h => h.includes('plano')) && cabs.some(h => h.includes('venc') || h.includes('cobranca')) && !cabs.some(h => h.startsWith('quem indicou'));
 let bmFila = [];
 function bmProxFila(){ const x = bmFila.shift(); if(!x) return; setTimeout(() => (x.t === 'contratos' ? lerContratos(x.f) : lerPlanilha(x.f)).catch(e => { toast(e.message || 'Não consegui ler ' + x.f.name); bmProxFila(); }), 500); }
 async function bmArquivos(files){
@@ -7184,9 +7246,9 @@ document.addEventListener('click', async e => {
   if(b.dataset.barbativo){ const x = barbs.find(y => y.nome === b.dataset.barbativo); if(x) mudaBarb(x.nome, { ativo: !x.ativo }); return; }
   if(b.dataset.dica){ escolheDica(b.dataset.dica, b.dataset.esc); return; }
   if(b.dataset.msgassin){ abrirMsgAssin(b.dataset.msgassin, b.dataset.sug); return; }
-  if(b.id==='importarClub'){ modoArquivo = 'club'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
-  if(b.id==='importarAuto'){ modoArquivo = 'auto'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
-  if(b.dataset.imptipo){ modoArquivo = b.dataset.imptipo; $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.id==='importarClub'){ modoArquivo = 'club'; $('#arquivo').value = ''; $('#arquivo').multiple = true; $('#arquivo').click(); return; }
+  if(b.id==='importarAuto'){ modoArquivo = 'auto'; $('#arquivo').multiple = false; $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.dataset.imptipo){ modoArquivo = b.dataset.imptipo; $('#arquivo').multiple = modoArquivo === 'club'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.dataset.msgcanc){ abrirMsgCanc(b.dataset.msgcanc); return; }
   if(b.dataset.fnovos){ filtroNovos = b.dataset.fnovos; render(); return; }
   if(b.dataset.novper){ novPer = b.dataset.novper; if(novPer === 'datas' && !novDe){ novAte = hoje(); novDe = addDias(hoje(), -30); } render(); return; }
@@ -7241,7 +7303,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.cli){ abrirCliente(b.dataset.cli); return; }
   if(b.dataset.espera){ try{ await salvarCliente(b.dataset.espera, {aguardando:true, aguardando_desde:new Date().toISOString()}); toast('Colocado na lista de espera'); const c = clientes.find(x => x.id === b.dataset.espera); registraContato('Lista de espera', 'Entrou na espera', c?.nome, c?.telefone); }catch(x){} return; }
   if(b.dataset.agendado){ try{ await salvarCliente(b.dataset.agendado, {aguardando:false, aguardando_desde:null}); toast('Saiu da lista de espera'); const c = clientes.find(x => x.id === b.dataset.agendado); registraContato('Lista de espera', 'Agendado', c?.nome, c?.telefone); }catch(x){} return; }
-  if(b.id==='importar'){ modoArquivo = 'clientes'; $('#arquivo').value = ''; $('#arquivo').click(); return; }
+  if(b.id==='importar'){ modoArquivo = 'clientes'; $('#arquivo').multiple = false; $('#arquivo').value = ''; $('#arquivo').click(); return; }
   if(b.id==='i-ok'){ await confirmaImportacao(b); return; }
   if(b.id==='cdel'){ if(!cliDel){ cliDel = true; b.textContent = 'Toque de novo para apagar'; return; } $('#dlg').close();
     const r = await sb.from('clientes').delete().eq('id', cliAtual.id).select(); if(r.error || !r.data?.length){ toast('Não foi possível apagar.'); return; } clientes = clientes.filter(x => x.id !== cliAtual.id); guardaCacheCli(null);
@@ -7307,7 +7369,8 @@ document.addEventListener('click', e => { const a = e.target.closest('a[data-wa]
   if($('#dlg').open && cliMsg) setTimeout(() => { $('#dlg').close(); cliMsg = null; render(); }, 300); });
 document.addEventListener('input', e => { if(e.target.id === 'busca'){ busca = e.target.value; $('#clist').innerHTML = listaClientes(); }
   if(e.target.id === 'buscaClub'){ buscaClub = e.target.value; $('#clublist').innerHTML = gaAba === 'saidas' ? gaListaSai(gaDados()) : listaClub(); } });
-$('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; if(f) lerArquivo(f); });
+$('#arquivo').addEventListener('change', e => { const fs = [...e.target.files]; if(fs.length > 1 && modoArquivo === 'club') lerCel(fs).catch(x => toast(x.message || 'Não consegui ler as planilhas.')); else if(fs[0]) lerArquivo(fs[0]); });
+document.addEventListener('change', e => { if(e.target.dataset?.celfora === undefined || !impClub?.refaz) return; impClub.refaz(impClub.fora.filter((a, i) => $(`[data-celfora="${i}"]`)?.checked)); });
 document.addEventListener('dragover', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.add('on'); });
 document.addEventListener('dragleave', e => { if(!e.relatedTarget && $('.drop')) $('.drop').classList.remove('on'); });
 document.addEventListener('drop', e => { if(tab !== 'importar' || !$('.drop')) return; e.preventDefault(); $('.drop').classList.remove('on'); const f = e.dataTransfer?.files?.[0]; if(f){ modoArquivo = 'auto'; lerArquivo(f); } });
