@@ -2696,7 +2696,7 @@ document.addEventListener('click', async e => {
 let npsResp = [], npsConv = [], npsOk = true, npsCarr = false, npsIndo = false, npsAba = 'resultado', npsPer = '90', npsVer = 'falar', npsEnvAba = 'fila', npsTodos = false, npsTok = {}, npsTxt = null;
 const NPS_DIA = 15, NPS_COMECO = '2027-01-06', NPS_URL = 'https://barbeariavm.com.br/nps';
 const NPS_GRUPO = { assinante: 'Assinante VM Club', frequente: 'Avulso que vem sempre', eventual: 'Veio 1 ou 2 vezes' };
-const NPS_TXT0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nDe 0 a 10, quanto você indicaria a VM para um amigo? Sua opinião nos ajuda a evoluir a VM em 2027.\n\nÉ só tocar na nota, leva menos de 1 minuto:\n{link}';
+const NPS_TXT0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nDe 0 a 10, quanto você indicaria a VM para um amigo? Sua opinião nos ajuda a evoluir a VM em 2027.\n\nÉ rapidinho pra responder, leva menos de 1 minuto. É só tocar na nota:\n{link}';
 const npsLink = tok => window.VM_DEMO ? location.origin + '/nps/index.html?' + (tok ? 'c=' + tok + '&' : '') + 'demo=1' : NPS_URL + (tok ? '?c=' + tok : '');
 const npsModelo = () => { if(npsTxt !== null) return npsTxt; try{ return JSON.parse((cfg && cfg.msg_disparo) || '{}').nps || NPS_TXT0; }catch(x){ return NPS_TXT0; } };
 const npsMsg = (nome, tok) => pesqMsg(primeiro(nome), npsLink(tok), npsModelo());
