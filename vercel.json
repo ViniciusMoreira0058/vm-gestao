@@ -49,6 +49,10 @@
       "destination": "/legendarios/index.html"
     },
     {
+      "source": "/sair",
+      "destination": "/api/sair"
+    },
+    {
       "source": "/nps",
       "destination": "/nps/index.html"
     }
