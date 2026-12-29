@@ -1,6 +1,7 @@
 // Envia os e-mails aos clientes (só dono e admin). Quem escolhe os destinatários é o app, que grava a lista no banco;
 // aqui o servidor só pega do banco quem está pendente (o banco já tira quem saiu da lista e respeita o limite do dia).
 // A chave do serviço de envio fica na variável RESEND_API_KEY da Vercel: nunca no app nem no GitHub.
+const crypto = require('crypto');
 const { montar } = require('../email-modelo.js');
 const SB = 'https://ivdehgxtwsewgapkieac.supabase.co', SITE = 'https://barbeariavm.com.br';
 const DE = () => process.env.EMAIL_DE || 'VM BARBEARIA <contato@email.barbeariavm.com.br>';
@@ -20,6 +21,15 @@ async function mandar(lista, chave){
   return { r: 'duvida', erro: ult };
 }
 
+// Código que deixa a continuação automática (api/email-fila.js) entrar no banco: sai da própria chave de envio, e o banco guarda só o hash dele.
+const segredo = () => crypto.createHmac('sha256', String(process.env.RESEND_API_KEY || '').trim()).update('vm-email-fila').digest('hex');
+const chaveOk = () => /^re_[A-Za-z0-9_]{12,}$/.test(String(process.env.RESEND_API_KEY || '').trim());
+const respostaPara = v => { const e = String(v || '').trim(); return /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(e) ? { reply_to: e } : {}; };
+function mandaLote(l, extra){
+  return mandar(l.pessoas.map(p => { const sair = SITE + '/sair?t=' + p.token, m = montar(l.campanha, { nome: p.nome, plano: p.plano, sair });
+    return { from: DE(), to: [p.email], subject: m.assunto, html: m.html, text: m.text, ...extra, headers: { 'List-Unsubscribe': '<' + sair + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }; }), 'lote-' + l.lote);
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if(req.method !== 'POST') return res.status(405).json({ ok: false, erro: 'use POST' });
@@ -31,11 +41,12 @@ module.exports = async (req, res) => {
     if(await rpc('eh_dono') !== true) return res.status(403).json({ ok: false, erro: 'Só o dono e os administradores enviam e-mails.' });
     let b = req.body; if(typeof b === 'string'){ try{ b = JSON.parse(b); }catch(x){ b = {}; } } b = b || {};
     const chave = String(process.env.RESEND_API_KEY || '').trim(), ligado = !!chave;
+    if(b.acao === 'status' && chaveOk()) await rpc('email_fila_ligar', { h: crypto.createHash('sha256').update(segredo()).digest('hex') }).catch(() => {}); // sem o SQL novo, segue sem a continuação automática
     if(b.acao === 'status') return res.status(200).json({ ok: true, ligado });
     if(!ligado) return res.status(503).json({ ok: false, erro: 'O serviço de envio ainda não foi ligado.' });
-    if(!/^re_[A-Za-z0-9_]{12,}$/.test(chave)) return res.status(503).json({ ok: false, erro: 'A chave do Resend foi guardada incompleta na Vercel. Copie de novo pelo ícone de copiar.' });
+    if(!chaveOk()) return res.status(503).json({ ok: false, erro: 'A chave do Resend foi guardada incompleta na Vercel. Copie de novo pelo ícone de copiar.' });
     const cr = await fetch(SB + '/rest/v1/config?chave=eq.email_resposta&select=valor', { headers: h }), cj = cr.ok ? await cr.json() : [];
-    const resp = String((cj[0] && cj[0].valor) || '').trim(), extra = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(resp) ? { reply_to: resp } : {};
+    const extra = respostaPara(cj[0] && cj[0].valor);
 
     if(b.acao === 'teste'){ // vai só para o e-mail de quem está logado
       const u = await fetch(SB + '/auth/v1/user', { headers: h }).then(r => r.json()), c = b.campanha || {};
@@ -48,9 +59,7 @@ module.exports = async (req, res) => {
     if(b.acao === 'enviar'){ // um lote por chamada; o app chama de novo até acabar
       const l = await rpc('email_pegar', { c: String(b.campanha || ''), maximo: 50 });
       if(!l || !l.pessoas || !l.pessoas.length) return res.status(200).json({ ok: true, enviados: 0, faltam: l ? l.faltam : 0, limite: !!(l && l.faltam) });
-      const msgs = l.pessoas.map(p => { const sair = SITE + '/sair?t=' + p.token, m = montar(l.campanha, { nome: p.nome, plano: p.plano, sair });
-        return { from: DE(), to: [p.email], subject: m.assunto, html: m.html, text: m.text, ...extra, headers: { 'List-Unsubscribe': '<' + sair + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }; });
-      const r = await mandar(msgs, 'lote-' + l.lote);
+      const r = await mandaLote(l, extra);
       await rpc('email_marcar', { l: l.lote, resultado: r.r, motivo: r.erro || '' });
       if(r.r !== 'ok') return res.status(502).json({ ok: false, erro: r.r === 'duvida' ? 'O serviço de envio não confirmou este lote. Ele ficou marcado como "conferir" e não será reenviado sozinho.' : 'O serviço de envio recusou: ' + r.erro + '. Ninguém deste lote recebeu.' });
       return res.status(200).json({ ok: true, enviados: l.pessoas.length, faltam: l.faltam });
@@ -58,3 +67,4 @@ module.exports = async (req, res) => {
     return res.status(400).json({ ok: false, erro: 'pedido inválido' });
   }catch(x){ return res.status(500).json({ ok: false, erro: String(x.message || x).slice(0, 200) }); }
 };
+Object.assign(module.exports, { SB, segredo, chaveOk, respostaPara, mandaLote });

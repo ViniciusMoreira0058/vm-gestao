@@ -55,6 +55,7 @@ const ICONES = {
   boasvindas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   possiveis:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   ausentes:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 11-5.7M17 14v4l2.5 1.5"/><circle cx="18" cy="18" r="4.5"/>',
+  whats:'<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path d="M8.5 9.5c.5 3 3 5.5 6 6l1-2-2-1-1 .8c-.9-.5-1.5-1.2-2-2l.8-1-1-2z"/>',
   emails:'<path d="M3 5h18v14H3z"/><path d="M3 6l9 7 9-7"/>',
   disparos:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h6M9 13h4"/>',
   servicos:'<path d="M6 3l6 9 6-9"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 15l3-3 3 3"/>',
@@ -74,7 +75,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios','emails'];
+const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios','emails','whats'];
 let items = [], perfis = [], eu = null, tab = 'hoje', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -223,6 +224,7 @@ function tabs(){
   add(['formularios','pesquisa','nps','entrevista'], 'Formulários', formPend(), 'formularios');
   add('disparos', 'Mensagens', 0);
   if(admin()) add('emails', 'E-mails', 0);
+  if(admin()) add('whats', 'WhatsApp', 0);
   add('ausentes', 'Clientes ausentes', 0);
   add('possiveis', 'Possíveis assinantes', 0);
   add(['boasvindas','indicacoes'], 'Boas-vindas e indicações', indOk ? indic.filter(i => i.status === 'Veio').length : 0, 'boasvindas');
@@ -331,6 +333,7 @@ function render(){
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
   if(tab === 'possiveis' && gestao() && !cbCarr){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
+  if(!zpCarr && !zpIndo && tab === 'whats' && admin()){ zpIndo = true; Promise.all([zpCarrega(), gestao() && !cbCarr ? (cbCarr = true, carregarCB()) : 0, evCarr ? 0 : carregarEv()]).then(() => { zpCarr = true; zpIndo = false; render(); }); }
   if(!emCarr && !emIndo && tab === 'emails' && admin()){ emIndo = true; Promise.all([emCarrega(), gestao() && !cbCarr ? (cbCarr = true, carregarCB()) : 0, evCarr ? 0 : carregarEv()]).then(() => { emCarr = true; emIndo = false; render(); }); }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!entCarr && !entIndo && (tab === 'entrevista' || tab === 'formularios') && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
@@ -345,8 +348,8 @@ function render(){
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = gaAba === 'saidas' ? gaListaSai(gaDados()) : listaClub(); return; }
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== sitePadrao()){ siteP = sitePadrao(); siteRes = null; siteAp = null; }
   siteTabAnt = tab;
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='whats' ? (admin() ? viewWhats() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'whats' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -2777,7 +2780,7 @@ const PADRAO_ACESSO = {
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
 function pode(k){
   if(!eu) return false; if(admin()) return true;
-  if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista' || k === 'emails') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
+  if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista' || k === 'emails' || k === 'whats') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
   if(k === 'nps') return pode('pesquisa') && gestao();
   if(k === 'boasvindas') return pode('novos') && gestao();
   if(k === 'todoslinks') return gestao();
@@ -3191,7 +3194,7 @@ function viewDono(){
 }
 
 /* ================= ADMINISTRAÇÃO ================= */
-const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes','barbeiros','bold_comandos','assin_eventos','email_campanhas','email_saidas','email_extras'];
+const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes','barbeiros','bold_comandos','assin_eventos','email_campanhas','email_saidas','email_extras','zap_campanhas','zap_envios','zap_saidas'];
 const SQLS = [
   ['schema-supabase.sql','Base do app (equipe e 6 seções)','perfis'], ['schema-clientes.sql','Clientes e lista de espera','clientes'], ['schema-vmclub.sql','Assinantes VM Club','assinaturas'],
   ['schema-cancelados.sql','Cancelados do VM Club','cancelados'], ['schema-rotina.sql','Rotina da recepção e feedback','feedbacks'], ['schema-comprar-consertar.sql','Comprar e consertar','compras'],
@@ -3807,8 +3810,8 @@ document.addEventListener('click', e => {
 /* ================= E-MAILS AOS CLIENTES (pedido 29/12): escolher quem recebe, escrever, testar e enviar ================= */
 // Quem recebe = base de clientes + assinantes + ex-assinantes + planilha da Cel Cash, uma vez por pessoa.
 // O envio é no servidor (api/email.js). Limite por dia e quem saiu da lista são conferidos no banco.
-let emCarr = false, emIndo = false, emOk = true, emR = null, emSai = [], emExt = [], emLigado = null, emAba = 'escrever', emGrupo = 'todos', emBusca = '', emSel = new Set(), emMenores = false, emEnv = null, emRepete = false;
-let emC = { assunto: '', titulo: '', texto: '', botao: '', link: '' }, emMod = '', emMemo = null;
+let emCarr = false, emIndo = false, emOk = true, emR = null, emSai = [], emExt = [], emLigado = null, emAba = 'escrever', emGrupo = 'todos', emBusca = '', emSel = new Set(), emMenores = false, emEnv = null, emRepete = false, emSit = '';
+let emC = { assunto: '', titulo: '', texto: '', botao: '', link: '' }, emMod = '', emMemo = null, zpMemo = null;
 // Tipos de mensagem (pedido 29/12): escolher o tipo preenche tudo. pra = quem combina com ela; {pagina} no link = página do plano de cada um.
 // O que está entre [colchetes] precisa ser completado: o app não deixa enviar enquanto houver.
 const EM_PAG = 'https://barbeariavm.com.br/bem-vindo/{pagina}', EM_CLUB = 'https://barbeariavm.com.br/p', EM_ZAP = 'https://wa.me/5516988139242';
@@ -3844,7 +3847,7 @@ const EM_MODELOS = [
 ];
 const emFalta = c => [c.assunto, c.titulo, c.texto, c.botao, c.link].map(x => /\[[^\]]*\]/.exec(x || '')).filter(Boolean).map(x => x[0])[0] || '';
 // marca a lista l; quem recebeu e-mail há menos de 7 dias fica de fora, a não ser que ele peça
-function emMarca(l){ const rec = emRec(); let pulou = 0; for(const p of l){ if(rec.has(p.e) && !emRepete) pulou++; else emSel.add(p.e); } return pulou; }
+function emMarca(l){ const rec = emRec(), fila = emNaFila(); let pulou = 0; for(const p of l){ if(fila.has(p.e)) pulou++; else if(rec.has(p.e) && !emRepete) pulou++; else emSel.add(p.e); } return pulou; }
 function emTipo(B){
   const m = EM_MODELOS.find(x => x.k === emMod), n = m && m.pra ? B.l.filter(m.pra[1]).length : 0;
   return `<h2 class="s">1. Tipo de mensagem</h2><div class="chart ds-box"><label>Escolha o tipo e o app preenche tudo<select id="emModelo"><option value="">Escolha…</option>${[...new Set(EM_MODELOS.map(x => x.g))].map(g => `<optgroup label="${esc(g)}">${EM_MODELOS.filter(x => x.g === g).map(x => `<option value="${x.k}" ${emMod === x.k ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('')}</select></label>
@@ -3858,12 +3861,12 @@ function emProblema(e){ // '' = pode receber
   return '';
 }
 const emIdade = n => { if(!n) return null; const h = hoje(); return +h.slice(0, 4) - +n.slice(0, 4) - (h.slice(5) < n.slice(5) ? 1 : 0); };
-function emBase(){
-  const chave = [clientes, assin, canc, novos, emExt, emSai, emMenores, cb, evs, gaPronto()];
-  if(emMemo && emMemo.chave.every((x, i) => x === chave[i])) return emMemo;
-  const P = new Map(), porTel = new Map(), porNome = new Map(), ruins = [], sairam = new Set(emSai.map(x => x.email)), nN = s => normCab(s || '').replace(/\s+/g, ' '), t9 = t => { const d = soDig(t || '').slice(-8); return d.length === 8 ? d : ''; };
+function emBase(z){ // z: base do WhatsApp, em que a chave da pessoa é o telefone
+  const meno = z ? zpMenores : emMenores, chave = [clientes, assin, canc, novos, z ? 0 : emExt, z ? zpSai : emSai, meno, cb, evs, gaPronto()], memo = z ? zpMemo : emMemo;
+  if(memo && memo.chave.every((x, i) => x === chave[i])) return memo;
+  const P = new Map(), porTel = new Map(), porNome = new Map(), ruins = [], sairam = new Set(z ? zpSai.map(x => x.tel) : emSai.map(x => x.email)), nN = s => normCab(s || '').replace(/\s+/g, ' '), t9 = t => { const d = soDig(t || '').slice(-8); return d.length === 8 ? d : ''; };
   const novo = (e, nome, tel, o) => { const p = { e, nome: String(nome || '').trim(), tel: tel || '', plano: '', ...o }; P.set(e, p); if(t9(tel) && !porTel.has(t9(tel))) porTel.set(t9(tel), p); const k = nN(nome); if(k) porNome.set(k, porNome.has(k) ? null : p); return p; };
-  const mail = x => String(x.email || '').trim().toLowerCase();
+  const mail = z ? x => zpTel(x.telefone) : x => String(x.email || '').trim().toLowerCase();
   const cods = new Set(novos.filter(n => (n.primeiro_atendimento || '') >= addDias(hoje(), -30)).map(n => n.codigo));
   let semMail = 0, menores = 0;
   for(const c of clientes){ const e = mail(c); if(!e){ semMail++; continue; } if(P.has(e)) continue;
@@ -3872,15 +3875,15 @@ function emBase(){
   const acha1 = x => P.get(mail(x)) || (t9(x.telefone) && porTel.get(t9(x.telefone))) || porNome.get(nN(x.nome));
   for(const a of assin){ const p = acha1(a) || (mail(a) ? novo(mail(a), a.nome, a.telefone) : null); if(p){ p.club = true; p.plano = p.plano || (ehAntigo(a.plano) ? 'Planos antigos' : familia(a.plano)); /* no e-mail, plano antigo fica à parte: os textos do Prime e do Black falam de benefícios que ele não tem */ } }
   for(const a of canc){ if(a.status === 'Voltou') continue; const p = acha1(a) || (mail(a) ? novo(mail(a), a.nome, a.telefone) : null); if(p && !p.club) p.ex = true; }
-  for(const x of emExt) if(!P.has(x.email) && !porNome.get(nN(x.nome))) novo(x.email, x.nome, '', {});
+  if(!z) for(const x of emExt) if(!P.has(x.email) && !porNome.get(nN(x.nome))) novo(x.email, x.nome, '', {});
   // plano com o serviço (Prime Corte e Barba), para o texto e para o link da página do plano; planos antigos não têm página
   for(const a of assin){ const f = familia(a.plano || ''), p = !/antigo|\bvip\b|\bone\b/i.test(a.plano || '') && BV_PLANOS.includes(f) ? acha1(a) : null; if(p && !p.pc) p.pc = f + ' ' + tipoPlano(a.plano); }
   // assinante novo, parado ou em aberto: as mesmas contas da página Gestão de assinantes
   if(gaPronto()) for(const x of gaDados().pess){ const p = acha1({ email: x.a.email, telefone: x.tel, nome: x.nome }); if(!p) continue; p.nc = x.dIni <= 30; p.atr = x.atras; p.par = !x.atras && !x.futuro && x.dVis !== null && x.dVis > 30 && x.dIni > 30; }
   const l = [];
-  for(const p of P.values()){ const pr = emProblema(p.e); if(pr){ ruins.push({ ...p, pr }); continue; } if(sairam.has(p.e)) continue; if(p.menor){ menores++; if(!emMenores) continue; } l.push(p); }
+  for(const p of P.values()){ const pr = z ? '' : emProblema(p.e); if(pr){ ruins.push({ ...p, pr }); continue; } if(sairam.has(p.e)) continue; if(p.menor){ menores++; if(!meno) continue; } l.push(p); }
   l.sort((a, b) => a.nome.localeCompare(b.nome));
-  return emMemo = { chave, l, ruins, semMail, menores, porE: new Map(l.map(p => [p.e, p])) };
+  const r = { chave, l, ruins, semMail, menores, porE: new Map(l.map(p => [p.e, p])) }; return z ? zpMemo = r : emMemo = r;
 }
 const EM_G = [
   ['todos', 'Toda a base', () => true], ['fora', 'Não são do Club', p => !p.club], ['club', 'Assinantes', p => p.club], ['Start', 'Plano Start', p => p.plano === 'Start'], ['Prime', 'Plano Prime', p => p.plano === 'Prime'], ['Black', 'Plano Black', p => p.plano === 'Black'],
@@ -3888,7 +3891,21 @@ const EM_G = [
   ['nunca', 'Sem visita registrada', p => !p.uv && !p.club], ['niver', 'Aniversário este mês', p => p.nasc && p.nasc.slice(5, 7) === hoje().slice(5, 7)], ['sel', 'Selecionados', p => emSel.has(p.e)]
 ];
 const emRec = () => new Set((emR && emR.recentes) || []);
-function emListaAtual(){ const g = EM_G.find(x => x[0] === emGrupo) || EM_G[0], q = normCab(emBusca); return emBase().l.filter(p => g[2](p) && (!q || normCab(p.nome).includes(q) || p.e.includes(q))); }
+// quem já recebeu algum e-mail (com a data) e quem está na fila; antes do SQL novo, só dá para saber dos últimos 7 dias
+const emJa = () => new Map(emR && emR.recebeu ? Object.entries(emR.recebeu) : [...emRec()].map(e => [e, ''])), emNaFila = () => new Set((emR && emR.na_fila) || []);
+const emCabe = () => Math.max(0, emR.limite - emR.usados), emPend = () => emR.campanhas.reduce((t, c) => t + (c.n.pendente || 0), 0);
+// o saldo do dia vira às 21h (meia-noite UTC, regra do serviço de envio) e a fila continua sozinha na manhã seguinte
+const emProx = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(12, 0, 0, 0); return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }) + ', entre 9h e 10h'; };
+function emSaldo(){
+  const c = emCabe(), u = emR.usados, f = emPend(), pc = Math.min(100, Math.round(u / Math.max(1, emR.limite) * 100));
+  return `<div class="em-saldo"><div class="em-sn"><strong>${c.toLocaleString('pt-BR')}</strong><span>${c === 1 ? 'e-mail que você ainda pode' : 'e-mails que você ainda pode'} enviar hoje</span></div>
+  <div class="em-sb"><div class="em-trilho" role="img" aria-label="${u} de ${emR.limite} usados hoje"><i style="width:${pc}%"></i></div><p><b>${u.toLocaleString('pt-BR')}</b> de ${emR.limite.toLocaleString('pt-BR')} já ${u === 1 ? 'enviado' : 'enviados'}. O saldo volta ao total às 21h. <button class="lnk" type="button" data-em="ajustes">Mudar limite</button></p>
+  ${f ? `<p><b>${f.toLocaleString('pt-BR')}</b> na fila. ${emR.auto ? `Continua sozinho ${emProx()}.` : 'Para continuar, toque em "Continuar envio" na aba Enviados.'}</p>` : ''}</div></div>`;
+}
+const EM_SIT = [['', 'Todos', () => true], ['nao', 'Ainda não receberam', (p, ja, fila) => !ja.has(p.e) && !fila.has(p.e)], ['sim', 'Já receberam', (p, ja) => ja.has(p.e)], ['fila', 'Na fila', (p, ja, fila) => fila.has(p.e)]];
+const emDoGrupo = () => { const g = EM_G.find(x => x[0] === emGrupo) || EM_G[0]; return emBase().l.filter(g[2]); };
+const emSitHTML = () => { const l = emDoGrupo(), ja = emJa(), fila = emNaFila(); return `<div class="filt em-sit" aria-label="Separar por quem já recebeu">${EM_SIT.map(([k, n, f]) => `<button type="button" data-emsit="${k}" aria-pressed="${emSit === k}">${n} (${l.filter(p => f(p, ja, fila)).length.toLocaleString('pt-BR')})</button>`).join('')}</div>`; };
+function emListaAtual(){ const s = (EM_SIT.find(x => x[0] === emSit) || EM_SIT[0])[2], ja = emJa(), fila = emNaFila(), q = normCab(emBusca); return emDoGrupo().filter(p => s(p, ja, fila) && (!q || normCab(p.nome).includes(q) || p.e.includes(q))); }
 const emSelL = () => { const B = emBase(); return [...emSel].map(e => B.porE.get(e)).filter(Boolean); };
 const emAvulso = n => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'cliente' : 'clientes'}`;
 
@@ -3904,27 +3921,28 @@ async function emApi(b){
   const j = await r.json().catch(() => ({})); if(!r.ok || !j.ok) throw new Error(j.erro || 'erro ' + r.status); return j;
 }
 function emItens(){
-  const l = emListaAtual(), rec = emRec();
-  return `<p class="count">${emAvulso(l.length)} nesta lista${l.length > 200 ? '. Mostrando os 200 primeiros, use a busca para achar os outros' : ''}.</p><div class="list em-list">${l.slice(0, 200).map(p => `<label class="em-p"><input type="checkbox" data-emp="${esc(p.e)}" ${emSel.has(p.e) ? 'checked' : ''}><span><b>${esc(p.nome || p.e)}</b><small>${esc(p.e)}</small></span><em>${rec.has(p.e) ? '<i class="em-rec">recebeu há menos de 7 dias</i>' : ''}${p.club ? esc(p.plano === 'Outros' ? 'VM Club' : p.plano) : p.ex ? 'ex-assinante' : p.uv ? 'veio ' + esc(fmtData(p.uv)) : ''}</em></label>`).join('') || '<div class="empty">Ninguém nesta lista.</div>'}</div>`;
+  const l = emListaAtual(), ja = emJa(), fila = emNaFila();
+  return `<p class="count">${emAvulso(l.length)} nesta lista${l.length > 200 ? '. Mostrando os 200 primeiros, use a busca para achar os outros' : ''}.</p><div class="list em-list">${l.slice(0, 200).map(p => `<label class="em-p"><input type="checkbox" data-emp="${esc(p.e)}" ${emSel.has(p.e) ? 'checked' : ''}><span><b>${esc(p.nome || p.e)}</b><small>${esc(p.e)}</small></span><em>${fila.has(p.e) ? '<i class="em-rec">na fila para receber</i>' : ja.has(p.e) ? `<i class="em-rec">${ja.get(p.e) ? 'recebeu em ' + esc(fmtData(ja.get(p.e))) : 'recebeu há menos de 7 dias'}</i>` : ''}${p.club ? esc(p.plano === 'Outros' ? 'VM Club' : p.plano) : p.ex ? 'ex-assinante' : p.uv ? 'veio ' + esc(fmtData(p.uv)) : ''}</em></label>`).join('') || '<div class="empty">Ninguém nesta lista.</div>'}</div>`;
 }
-const emBarra = () => { const n = emSelL().length; return `<span><b>${n.toLocaleString('pt-BR')}</b> ${n === 1 ? 'selecionado' : 'selecionados'}</span><span class="em-bb">${n ? '<button type="button" class="btn g" data-em="limpa">Desmarcar todos</button>' : ''}<button type="button" class="btn pr" data-em="revisar" ${n && emC.assunto.trim() && emC.texto.trim() && !emEnv ? '' : 'disabled'}>Revisar e enviar</button></span>`; };
+const emBarra = () => { const n = emSelL().length; return `<span><b>${n.toLocaleString('pt-BR')}</b> ${n === 1 ? 'selecionado' : 'selecionados'}${n > emCabe() ? `<small class="em-div">${emCabe()} ${emCabe() === 1 ? 'vai' : 'vão'} hoje, ${(n - emCabe()).toLocaleString('pt-BR')} nos próximos dias</small>` : ''}</span><span class="em-bb">${n ? '<button type="button" class="btn g" data-em="limpa">Desmarcar todos</button>' : ''}<button type="button" class="btn pr" data-em="revisar" ${n && emC.assunto.trim() && emC.texto.trim() && !emEnv ? '' : 'disabled'}>Revisar e enviar</button></span>`; };
 const emExemplo = () => emSelL()[0] || { nome: 'Carlos', pc: (/Start|Prime|Black/.exec((EM_MODELOS.find(x => x.k === emMod) || { n: '' }).n) || ['Prime'])[0] + ' Corte' };
 const emPrevia = () => { const p = emExemplo(); return window.VM_EMAIL.montar(emC, { nome: p.nome, plano: p.pc || (p.plano === 'Outros' || p.plano === 'Planos antigos' ? '' : p.plano), sair: 'https://barbeariavm.com.br/sair?t=teste' }); };
-function emPoePrevia(){ const f = $('#emPrev'); if(!f) return; const m = emPrevia(); f.srcdoc = m.html; $('#emPrevA').textContent = m.assunto || '(sem assunto)'; }
+function emPoePrevia(){ const f = $('#emPrev'); if(!f) return; const m = emPrevia(); f.srcdoc = m.html.replace('https://barbeariavm.com.br/logo-preto.png', location.origin + '/logo-preto.png'); // na prévia, a logo vem do próprio app: há navegador que barra imagem de outro endereço
+  $('#emPrevA').textContent = m.assunto || '(sem assunto)'; }
 function viewEmails(){
   const cab = `<div class="hd"><div><p class="eyebrow">Envio por e-mail</p><h1><em>E-mails</em></h1></div></div>${brush}`;
   if(!emCarr) return cab + carregandoHTML('Juntando os clientes');
-  if(!emOk) return cab + `<div class="empty">Falta preparar o banco para os e-mails.<br>Rode o arquivo <b>schema-emails.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(!emOk) return cab + `<div class="empty">Falta preparar o banco para os e-mails.<br>Rode o arquivo <b>schema-emails-e-whatsapp.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
   if(!emR) return cab + '<div class="empty">Não consegui carregar os e-mails. Recarregue a página.</div>';
   const B = emBase(), abas = `<div class="filt">${[['escrever', 'Escrever'], ['historico', `Enviados (${emR.campanhas.length})`], ['fora', `Fora da lista (${B.ruins.length + emSai.length})`]].map(([k, t]) => `<button data-emaba="${k}" aria-pressed="${emAba === k}">${t}</button>`).join('')}</div>`;
   const aviso = emLigado ? '' : '<div class="aviso">O serviço de envio ainda não foi ligado. Você já pode escolher os clientes e escrever, mas o app ainda não envia.</div>';
   setTimeout(emPoePrevia, 0);
-  return cab + abas + aviso + (emAba === 'historico' ? emHist() : emAba === 'fora' ? emFora() : emEscrever(B));
+  return cab + emSaldo() + abas + aviso + (emAba === 'historico' ? emHist() : emAba === 'fora' ? emFora() : emEscrever(B));
 }
 function emEscrever(B){
   return emTipo(B) + `<h2 class="s">2. Para quem</h2>
   <div class="ds-cats">${EM_G.map(([k, n, f]) => `<button type="button" class="ds-cat" data-emg="${k}" aria-pressed="${emGrupo === k}"><b>${n}</b><small>${emAvulso(B.l.filter(f).length)}</small></button>`).join('')}</div>
-  <div class="chart ds-box"><div class="em-top"><input id="emBusca" type="search" placeholder="Buscar por nome ou e-mail" value="${esc(emBusca)}" aria-label="Buscar cliente"><button type="button" class="btn t" data-em="marca">Marcar todos desta lista</button><button type="button" class="btn g" data-em="desmarca">Desmarcar esta lista</button></div>
+  <div class="chart ds-box">${emSitHTML()}<div class="em-top"><input id="emBusca" type="search" placeholder="Buscar por nome ou e-mail" value="${esc(emBusca)}" aria-label="Buscar cliente"><button type="button" class="btn t" data-em="marca">Marcar todos desta lista</button><button type="button" class="btn g" data-em="desmarca">Desmarcar esta lista</button></div>
     ${emR.recentes.length ? `<label class="em-ck"><input type="checkbox" id="emRepete" ${emRepete ? 'checked' : ''}> Ao marcar todos, incluir quem já recebeu e-mail nos últimos 7 dias</label>` : ''}
     ${B.menores ? `<label class="em-ck"><input type="checkbox" id="emMenores" ${emMenores ? 'checked' : ''}> Incluir ${emAvulso(B.menores)} com menos de 18 anos no cadastro</label>` : ''}
     <div id="emLista">${emItens()}</div></div>
@@ -3939,10 +3957,10 @@ function emEscrever(B){
 }
 function emHist(){
   const n = (c, k) => c.n[k] || 0;
-  return `<div class="flow"><div><strong>${emR.usados}</strong><span>enviados hoje</span></div><div><strong>${Math.max(0, emR.limite - emR.usados)}</strong><span>ainda cabem hoje</span></div><div><strong>${emR.limite}</strong><span>limite por dia <button class="lnk" type="button" data-em="ajustes">mudar</button></span></div></div>
-  <div class="list">${emR.campanhas.map(c => { const falta = n(c, 'pendente'), dia = new Date(c.criado_em);
-    return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(c.assunto)}</h3><div class="meta"><span>${dia.toLocaleDateString('pt-BR')} às ${dia.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>${c.por_nome ? `<span>por ${esc(c.por_nome)}</span>` : ''}<span><b>${n(c, 'enviado') + n(c, 'enviando')}</b> enviados</span>${falta ? `<span class="t-mid"><b>${falta}</b> na fila</span>` : ''}${n(c, 'conferir') ? `<span class="t-down"><b>${n(c, 'conferir')}</b> para conferir no serviço de envio</span>` : ''}${n(c, 'saiu') ? `<span>${n(c, 'saiu')} saíram da lista antes</span>` : ''}${n(c, 'cancelado') ? `<span>${n(c, 'cancelado')} cancelados</span>` : ''}</div></div>
-    <div class="cli-acts"><button type="button" class="btn g" data-emver="${esc(c.id)}">Ver quem recebeu</button>${falta ? `<button type="button" class="btn g" data-emcanc="${esc(c.id)}">Cancelar a fila</button><button type="button" class="btn t" data-emcont="${esc(c.id)}" ${emEnv ? 'disabled' : ''}>Continuar envio</button>` : ''}</div></div>`; }).join('') || '<div class="empty">Nenhum e-mail enviado ainda.</div>'}</div>`;
+  const auto = emR.auto ? (emR.fila_em ? `<p class="count">Última continuação automática: ${new Date(emR.fila_em).toLocaleDateString('pt-BR')} às ${new Date(emR.fila_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}, ${esc(emR.fila_msg || '')}.</p>` : '') : `<div class="aviso">Para a fila continuar sozinha no dia seguinte, rode o arquivo <b>schema-emails-e-whatsapp.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a> e recarregue esta página.</div>`;
+  return auto + `<div class="list">${emR.campanhas.map(c => { const falta = n(c, 'pendente'), foi = n(c, 'enviado') + n(c, 'enviando') + n(c, 'conferir'), dia = new Date(c.criado_em);
+    return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(window.VM_EMAIL.troca(c.assunto, {}))}</h3><div class="meta"><span>${dia.toLocaleDateString('pt-BR')} às ${dia.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>${c.por_nome ? `<span>por ${esc(c.por_nome)}</span>` : ''}<span><b>${n(c, 'enviado') + n(c, 'enviando')}</b> já receberam</span>${falta ? `<span class="t-mid"><b>${falta}</b> faltam receber</span>` : ''}${n(c, 'conferir') ? `<span class="t-down"><b>${n(c, 'conferir')}</b> para conferir no serviço de envio</span>` : ''}${n(c, 'saiu') ? `<span>${n(c, 'saiu')} saíram da lista antes</span>` : ''}${n(c, 'cancelado') ? `<span>${n(c, 'cancelado')} cancelados</span>` : ''}</div>${falta ? `<div class="em-trilho" role="img" aria-label="${foi} de ${foi + falta}"><i style="width:${Math.round(foi / (foi + falta) * 100)}%"></i></div>` : ''}</div>
+    <div class="cli-acts"><button type="button" class="btn g" data-emver="${esc(c.id)}">Quem recebeu e quem falta</button>${falta ? `<button type="button" class="btn g" data-emcanc="${esc(c.id)}">Cancelar a fila</button><button type="button" class="btn t" data-emcont="${esc(c.id)}" ${emEnv || !emCabe() ? 'disabled' : ''}>${emCabe() ? 'Continuar envio' : 'Sem saldo hoje'}</button>` : ''}</div></div>`; }).join('') || '<div class="empty">Nenhum e-mail enviado ainda.</div>'}</div>`;
 }
 function emFora(){
   const B = emBase();
@@ -3962,14 +3980,14 @@ async function emJunta(arq){
   await emCarrega(); render(); toast(reg.length ? `${emAvulso(reg.length)} a mais na base.` : 'Todos dessa planilha já estão na base.');
 }
 function emRevisar(){
-  const L = emSelL(), n = L.length, cabe = Math.max(0, emR.limite - emR.usados), m = emPrevia(); if(!n) return;
+  const L = emSelL(), n = L.length, cabe = emCabe(), m = emPrevia(), jaF = L.filter(p => emNaFila().has(p.e)).length; if(!n) return;
   if(emC.botao.trim() && !window.VM_EMAIL.linkOk(emC.link.trim())) return toast('O link do botão precisa começar com https://');
   if(emFalta(emC)) return toast('Complete antes de enviar: ' + emFalta(emC));
   const rec = emRec(), rep = L.filter(p => rec.has(p.e)).length, dias = cabe >= n ? 1 : 1 + Math.ceil((n - cabe) / Math.max(1, emR.limite));
   cliAtual = null; atual = null;
   $('#frm').innerHTML = `<h2>Enviar para ${emAvulso(n)}?</h2><p style="margin:0"><small class="count">Assunto</small><br><b>${esc(m.assunto)}</b></p>
   <p style="margin:0">${L.slice(0, 5).map(p => esc(p.nome || p.e)).join(', ')}${n > 5 ? ` e mais ${(n - 5).toLocaleString('pt-BR')}` : ''}.</p>
-  ${n > cabe ? `<div class="aviso">Hoje cabem ${cabe}. Os outros ${(n - cabe).toLocaleString('pt-BR')} ficam na fila: abra "Enviados" nos próximos dias e toque em "Continuar envio". No limite atual de ${emR.limite} por dia, leva ${dias} dias.</div>` : ''}${rep ? `<div class="aviso">${emAvulso(rep)} já ${rep === 1 ? 'recebeu' : 'receberam'} e-mail nos últimos 7 dias.</div>` : ''}${emLigado ? '' : '<div class="aviso">O serviço de envio ainda não foi ligado. Ainda não dá para enviar.</div>'}
+  ${n > cabe ? `<div class="aviso">Hoje cabem ${cabe}. Os outros ${(n - cabe).toLocaleString('pt-BR')} ficam na fila e ${emR.auto ? `o app continua sozinho de onde parou, a partir de ${emProx()}` : 'seguem quando você abrir "Enviados" e tocar em "Continuar envio"'}. No limite atual de ${emR.limite} por dia, leva ${dias} dias.</div>` : ''}${rep ? `<div class="aviso">${emAvulso(rep)} já ${rep === 1 ? 'recebeu' : 'receberam'} e-mail nos últimos 7 dias.</div>` : ''}${jaF ? `<div class="aviso">${emAvulso(jaF)} já ${jaF === 1 ? 'está' : 'estão'} na fila de outro e-mail e ${jaF === 1 ? 'vai' : 'vão'} receber os dois.</div>` : ''}${emLigado ? '' : '<div class="aviso">O serviço de envio ainda não foi ligado. Ainda não dá para enviar.</div>'}
   <label class="em-ck"><input type="checkbox" id="emLi"> Conferi o texto e a lista. Depois de enviado não dá para desfazer.</label>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Voltar</button><button type="button" class="btn t" id="emVai" disabled>Enviar agora</button></div></div>`;
   $('#dlg').showModal();
@@ -3986,15 +4004,17 @@ async function emDispara(btn){
 }
 async function emContinua(id){
   if(emEnv) return; emEnv = id; let tot = 0, msg = ''; render();
-  try{ while(true){ const r = await emApi({ acao: 'enviar', campanha: id }); tot += r.enviados; if(r.enviados) toast(`${tot} enviados…`); if(!r.enviados || !r.faltam){ msg = r.faltam ? `${tot} enviados. ${r.faltam} ficaram na fila para amanhã, por causa do limite do dia.` : `Pronto: ${tot} enviados.`; break; } } }
+  try{ while(true){ const r = await emApi({ acao: 'enviar', campanha: id }); tot += r.enviados; if(r.enviados) toast(`${tot} enviados…`); if(!r.enviados || !r.faltam){ msg = r.faltam ? `${tot} enviados. ${r.faltam} ficaram na fila, por causa do limite do dia.${emR.auto ? ` Continua sozinho ${emProx()}.` : ''}` : `Pronto: ${tot} enviados.`; break; } } }
   catch(x){ msg = x.message; }
   emEnv = null; await emCarrega(); if(tab === 'emails') render(); toast(msg);
 }
 async function emVerQuem(id){
   const st = { enviado: 'enviado', enviando: 'enviando', pendente: 'na fila', conferir: 'conferir', saiu: 'saiu da lista', cancelado: 'cancelado' }, l = []; 
   for(let i = 0; ; i += 1000){ const r = await sb.from('email_envios').select('nome,email,status,enviado_em').eq('campanha', id).order('nome').range(i, i + 999); if(r.error) return toast('Erro: ' + r.error.message); l.push(...r.data); if(r.data.length < 1000) break; }
+  const foi = ['enviado', 'enviando', 'conferir'], G = [['Já receberam', p => foi.includes(p.status)], ['Faltam receber', p => (p.status || 'pendente') === 'pendente'], ['Não vão receber', p => !foi.includes(p.status) && (p.status || 'pendente') !== 'pendente']];
+  const linha = p => `<div class="em-p"><span><b>${esc(p.nome || p.email)}</b><small>${esc(p.email)}</small></span><em>${st[p.status] || esc(p.status)}${p.enviado_em ? ' ' + new Date(p.enviado_em).toLocaleDateString('pt-BR') : ''}</em></div>`;
   const c = emR.campanhas.find(x => x.id === id) || {}; cliAtual = null; atual = null;
-  $('#frm').innerHTML = `<h2>${esc(c.assunto || 'E-mail')}</h2><p style="margin:0;white-space:pre-line">${esc(c.texto || '')}</p><div class="list em-list">${l.slice(0, 500).map(p => `<div class="em-p"><span><b>${esc(p.nome || p.email)}</b><small>${esc(p.email)}</small></span><em>${st[p.status] || esc(p.status)}${p.enviado_em ? ' ' + new Date(p.enviado_em).toLocaleDateString('pt-BR') : ''}</em></div>`).join('')}</div>${l.length > 500 ? `<p class="count">Mostrando 500 de ${l.length}.</p>` : ''}<div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  $('#frm').innerHTML = `<h2>${esc(c.assunto || 'E-mail')}</h2><p style="margin:0;white-space:pre-line">${esc(c.texto || '')}</p>${G.map(([n, f]) => { const x = l.filter(f); return x.length ? `<h3 class="em-gh">${n} (${x.length.toLocaleString('pt-BR')})</h3><div class="list em-list">${x.slice(0, 500).map(linha).join('')}</div>${x.length > 500 ? `<p class="count">Mostrando 500 de ${x.length}.</p>` : ''}` : ''; }).join('')}<div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
 }
 function emAjustes(){
@@ -4017,23 +4037,174 @@ document.addEventListener('change', e => {
   else if(t.id === 'emArq' && t.files[0]) emJunta(t.files[0]).catch(x => toast('Não deu certo: ' + x.message));
 });
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-em],[data-emg],[data-emaba],[data-emver],[data-emcanc],[data-emcont],[data-emvolta],#emVai,#emAjOk'); if(!b || !admin()) return; const d = b.dataset;
+  const b = e.target.closest('[data-em],[data-emg],[data-emsit],[data-emaba],[data-emver],[data-emcanc],[data-emcont],[data-emvolta],#emVai,#emAjOk'); if(!b || !admin()) return; const d = b.dataset;
   if(b.id === 'emVai') return emDispara(b);
   if(b.id === 'emAjOk'){ const lim = Math.round(Number($('#emLim').value)), resp = $('#emResp').value.trim(); if(!(lim >= 1 && lim <= 5000)) return toast('O limite vai de 1 a 5.000.'); if(resp && emProblema(resp.toLowerCase())) return toast('Confira o e-mail das respostas.');
     const r = await sb.from('config').upsert([{ chave: 'email_limite_dia', valor: String(lim) }, { chave: 'email_resposta', valor: resp }], { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.email_limite_dia = String(lim); cfg.email_resposta = resp; $('#dlg').close(); await emCarrega(); render(); return toast('Ajustes salvos.'); }
   if(d.emaba){ emAba = d.emaba; return render(); }
   if(d.emg){ emGrupo = d.emg; emBusca = ''; return render(); }
+  if(d.emsit !== undefined){ emSit = d.emsit; return render(); }
   if(d.emver) return emVerQuem(d.emver);
   if(d.emcont) return emContinua(d.emcont);
   if(d.emcanc){ const r = await sb.rpc('email_cancelar', { c: d.emcanc }); if(r.error) return toast('Não consegui: ' + r.error.message); await emCarrega(); render(); return toast('Fila cancelada. Quem já recebeu continua no histórico.'); }
   if(d.emvolta){ const r = await sb.from('email_saidas').delete().eq('email', d.emvolta); if(r.error) return toast('Não consegui: ' + r.error.message); await emCarrega(); return render(); }
-  if(d.em === 'pra'){ const m = EM_MODELOS.find(x => x.k === emMod); if(!m || !m.pra) return; emSel = new Set(); const pulou = emMarca(emBase().l.filter(m.pra[1])); emGrupo = 'sel'; emBusca = ''; render(); return toast(`${emAvulso(emSelL().length)} na lista.${pulou ? ` ${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias.` : ''}`); }
-  if(d.em === 'marca' || d.em === 'desmarca'){ let pulou = 0; if(d.em === 'marca') pulou = emMarca(emListaAtual()); else for(const p of emListaAtual()) emSel.delete(p.e); render(); if(pulou) toast(`${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias.`); return; }
+  if(d.em === 'pra'){ const m = EM_MODELOS.find(x => x.k === emMod); if(!m || !m.pra) return; emSel = new Set(); const pulou = emMarca(emBase().l.filter(m.pra[1])); emGrupo = 'sel'; emSit = ''; emBusca = ''; render(); return toast(`${emAvulso(emSelL().length)} na lista.${pulou ? ` ${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias ou já estão na fila.` : ''}`); }
+  if(d.em === 'marca' || d.em === 'desmarca'){ let pulou = 0; if(d.em === 'marca') pulou = emMarca(emListaAtual()); else for(const p of emListaAtual()) emSel.delete(p.e); render(); if(pulou) toast(`${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias ou já estão na fila.`); return; }
   if(d.em === 'limpa'){ emSel = new Set(); return render(); }
   if(d.em === 'revisar') return emRevisar();
   if(d.em === 'ajustes') return emAjustes();
   if(d.em === 'tira'){ const v = $('#emTira').value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(v)) return toast('Digite o e-mail do cliente.'); if(emSai.some(x => x.email === v)) return toast('Esse e-mail já está fora da lista.'); const r = await sb.from('email_saidas').insert({ email: v, origem: 'app' }); if(r.error) return toast('Não consegui: ' + r.error.message); emSel.delete(v); await emCarrega(); render(); return toast('Tirado da lista.'); }
   if(d.em === 'teste'){ if(!emC.assunto.trim() || !emC.texto.trim()) return toast('Escreva o assunto e o texto antes.'); if(!emLigado) return toast('O serviço de envio ainda não foi ligado.'); b.disabled = true; try{ const r = await emApi({ acao: 'teste', campanha: emC, nome: eu.nome, plano: emExemplo().pc || '' }); toast(window.VM_DEMO ? 'Demonstração: nenhum e-mail foi enviado.' : 'Teste enviado para ' + r.para); }catch(x){ toast('Não enviou: ' + x.message); } b.disabled = false; }
+});
+/* ================= DISPARO PELO WHATSAPP (pedido 29/12): igual à página E-mails, com fila e limite por dia ================= */
+// O WhatsApp comum não deixa um programa enviar sozinho (bloqueia o número). Aqui o app monta a fila e abre cada conversa com o texto pronto: a pessoa só toca em enviar.
+// Usa os mesmos tipos de mensagem e a mesma base dos e-mails; aqui a chave de cada pessoa (p.e) é o telefone.
+let zpCarr = false, zpIndo = false, zpOk = true, zpC = [], zpE = [], zpSai = [], zpAba = 'escrever', zpGrupo = 'todos', zpSit = '', zpBusca = '', zpSel = new Set(), zpMenores = false, zpRepete = false, zpMod = '', zpM = { texto: '', link: '' }, zpCamp = '', zpUlt = null, zpOcup = false;
+const zpTel = t => { const d = numWa(t); return /^55[1-9]\d(9\d{8}|[2-5]\d{7})$/.test(d) ? d : ''; }, zp8 = t => soDig(t || '').slice(-8);
+const ZP_G = [...EM_G.filter(g => g[0] !== 'sel'), ['sel', 'Selecionados', p => zpSel.has(p.e)]];
+const zpLim = () => { const n = Math.round(Number(cfg.zap_limite_dia)); return n >= 1 && n <= 300 ? n : 40; };
+const zpDia = t => t ? new Date(t).toLocaleDateString('sv-SE') : '', zpUsados = () => zpE.filter(x => x.status === 'enviado' && zpDia(x.enviado_em) === hoje()).length, zpCabe = () => Math.max(0, zpLim() - zpUsados());
+const zpPend = () => { const o = new Map(zpC.map(c => [c.id, c.criado_em])); return zpE.filter(x => x.status === 'pendente' && o.has(x.campanha)).sort((a, b) => o.get(a.campanha).localeCompare(o.get(b.campanha)) || a.nome.localeCompare(b.nome) || a.tel.localeCompare(b.tel)); };
+const zpNaFila = () => new Set(zpE.filter(x => x.status === 'pendente').map(x => x.tel));
+const zpJa = () => { const m = new Map(); for(const x of zpE) if(x.status === 'enviado'){ const d = zpDia(x.enviado_em); if(d > (m.get(x.tel) || '')) m.set(x.tel, d); } return m; };
+// recebeu há menos de 7 dias por esta página ou por qualquer outra do app
+const zpRec = () => { const lim = addDias(hoje(), -7), s = new Set(); for(const [t, d] of zpJa()) if(d > lim) s.add(zp8(t)); for(const c of contatosRec) if(c.alvo_tel && c.dia > lim && c.origem !== 'Lista de espera') s.add(zp8(c.alvo_tel)); return s; };
+const zpBase = () => emBase(true), zpSelL = () => { const B = zpBase(); return [...zpSel].map(e => B.porE.get(e)).filter(Boolean); };
+const zpPl = p => p.pc || (p.plano === 'Outros' || p.plano === 'Planos antigos' ? '' : p.plano || '');
+const zpTxt = (m, p) => window.VM_EMAIL.troca(m.texto, p).trim() + (m.link ? '\n\n' + window.VM_EMAIL.linkDe(m.link, p) : '');
+// adapta o texto do tipo de e-mail para uma conversa no WhatsApp
+function zpAdapta(m){
+  let t = m.texto.replace(/responda este e-mail ou chame no WhatsApp que/g, 'responda por aqui que').replace(/responda este e-mail/g, 'responda por aqui').replace(/desconsiderar este e-mail/g, 'desconsiderar esta mensagem').replace(/é só chamar no WhatsApp/g, 'é só responder por aqui').replace(/fale com a gente no WhatsApp ou na recepção/g, 'responda por aqui ou fale na recepção');
+  if(!/^Olá, \{nome\}![^\n]*\n\n[^\n]*VM BARBEARIA/.test(t)) t = t.replace(/^(Olá|Aí sim), \{nome\}!( Tudo bem\?)?/, '$& Aqui é da VM BARBEARIA.');
+  if(m.g !== 'Boas-vindas' && m.k !== 'aberto') t += '\n\nSe preferir não receber mensagens, é só avisar.';
+  return { texto: t, link: !m.botao || m.link === EM_ZAP ? '' : m.link || linkAg() || 'https://barbeariavm.com.br/links' };
+}
+async function zpCarrega(){
+  const [c, e, s] = await Promise.all([tudo('zap_campanhas', '*', 'criado_em'), tudo('zap_envios', '*', 'id'), tudo('zap_saidas', '*', 'id')]), er = c.error || e.error || s.error;
+  if(er){ zpOk = false; if(!/zap_|schema cache|does not exist/i.test(er.message)) toast('Erro no WhatsApp: ' + er.message); return; }
+  zpOk = true; zpC = c.data; zpE = e.data.map(x => ({ ...x, status: x.status || 'pendente' })); zpSai = s.data;
+}
+const zpDoGrupo = () => zpBase().l.filter((ZP_G.find(x => x[0] === zpGrupo) || ZP_G[0])[2]);
+function zpLista(){ const s = (EM_SIT.find(x => x[0] === zpSit) || EM_SIT[0])[2], ja = zpJa(), fila = zpNaFila(), q = normCab(zpBusca), qd = soDig(zpBusca); return zpDoGrupo().filter(p => s(p, ja, fila) && (!q || normCab(p.nome).includes(q) || (qd.length >= 3 && p.e.includes(qd)))); }
+function zpMarca(l){ const rec = zpRec(), fila = zpNaFila(); let pulou = 0; for(const p of l){ if(fila.has(p.e) || (rec.has(zp8(p.e)) && !zpRepete)) pulou++; else zpSel.add(p.e); } return pulou; }
+function zpItens(){
+  const l = zpLista(), ja = zpJa(), fila = zpNaFila(), rec = zpRec();
+  return `<p class="count">${emAvulso(l.length)} nesta lista${l.length > 200 ? '. Mostrando os 200 primeiros, use a busca para achar os outros' : ''}.</p><div class="list em-list">${l.slice(0, 200).map(p => `<label class="em-p"><input type="checkbox" data-zpp="${esc(p.e)}" ${zpSel.has(p.e) ? 'checked' : ''}><span><b>${esc(p.nome || fmtTel(p.e))}</b><small>${esc(fmtTel(p.e))}</small></span><em>${fila.has(p.e) ? '<i class="em-rec">na fila para receber</i>' : ja.has(p.e) ? `<i class="em-rec">recebeu em ${esc(fmtData(ja.get(p.e)))}</i>` : rec.has(zp8(p.e)) ? '<i class="em-rec">recebeu outra mensagem há menos de 7 dias</i>' : ''}${p.club ? esc(p.plano === 'Outros' ? 'VM Club' : p.plano) : p.ex ? 'ex-assinante' : p.uv ? 'veio ' + esc(fmtData(p.uv)) : ''}</em></label>`).join('') || '<div class="empty">Ninguém nesta lista.</div>'}</div>`;
+}
+const zpBarra = () => { const n = zpSelL().length, c = Math.max(0, zpCabe() - zpPend().length); return `<span><b>${n.toLocaleString('pt-BR')}</b> ${n === 1 ? 'selecionado' : 'selecionados'}${n > c ? `<small class="em-div">${c} ${c === 1 ? 'cabe' : 'cabem'} hoje, ${(n - c).toLocaleString('pt-BR')} nos próximos dias</small>` : ''}</span><span class="em-bb">${n ? '<button type="button" class="btn g" data-zp="limpa">Desmarcar todos</button>' : ''}<button type="button" class="btn pr" data-zp="revisar" ${n && zpM.texto.trim() ? '' : 'disabled'}>Revisar e montar a fila</button></span>`; };
+const zpExemplo = () => zpSelL()[0] || { nome: 'Carlos', pc: (/Start|Prime|Black/.exec((EM_MODELOS.find(x => x.k === zpMod) || { n: '' }).n) || ['Prime'])[0] + ' Corte' };
+const zpPrevia = () => { const p = zpExemplo(); return zpTxt(zpM, { nome: p.nome, plano: zpPl(p) }); };
+function zpSaldo(){
+  const c = zpCabe(), u = zpUsados(), f = zpPend().length;
+  return `<div class="em-saldo"><div class="em-sn"><strong>${c.toLocaleString('pt-BR')}</strong><span>${c === 1 ? 'mensagem que você ainda pode' : 'mensagens que você ainda pode'} enviar hoje</span></div>
+  <div class="em-sb"><div class="em-trilho" role="img" aria-label="${u} de ${zpLim()} usadas hoje"><i style="width:${Math.min(100, Math.round(u / zpLim() * 100))}%"></i></div><p><b>${u}</b> de ${zpLim()} já ${u === 1 ? 'enviada' : 'enviadas'}. O saldo volta ao total à meia-noite. <button class="lnk" type="button" data-zp="ajustes">Mudar limite</button></p>${f ? `<p><b>${f.toLocaleString('pt-BR')}</b> na fila. O app guarda onde você parou.</p>` : ''}</div></div>`;
+}
+function viewWhats(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Disparo pelo WhatsApp</p><h1><em>WhatsApp</em></h1></div></div>${brush}`;
+  if(!zpCarr) return cab + carregandoHTML('Juntando os clientes');
+  if(!zpOk) return cab + `<div class="empty">Falta preparar o banco para o WhatsApp.<br>Rode o arquivo <b>schema-emails-e-whatsapp.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  const abas = `<div class="filt">${[['escrever', 'Escrever'], ['fila', `Fila (${zpPend().length})`], ['historico', `Enviados (${zpC.length})`], ['fora', `Fora da lista (${zpSai.length})`]].map(([k, t]) => `<button data-zpaba="${k}" aria-pressed="${zpAba === k}">${t}</button>`).join('')}</div>`;
+  return cab + zpSaldo() + abas + (zpAba === 'fila' ? zpFila() : zpAba === 'historico' ? zpHist() : zpAba === 'fora' ? zpFora() : zpEscrever());
+}
+function zpEscrever(){
+  const B = zpBase(), m = EM_MODELOS.find(x => x.k === zpMod), n = m && m.pra ? B.l.filter(m.pra[1]).length : 0, G = zpDoGrupo(), ja = zpJa(), fila = zpNaFila();
+  return `<h2 class="s">1. Tipo de mensagem</h2><div class="chart ds-box"><label>Escolha o tipo e o app preenche tudo<select id="zpModelo"><option value="">Escolha…</option>${[...new Set(EM_MODELOS.map(x => x.g))].map(g => `<optgroup label="${esc(g)}">${EM_MODELOS.filter(x => x.g === g).map(x => `<option value="${x.k}" ${zpMod === x.k ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    ${!m ? '<p class="count">Depois você pode mudar o texto como quiser.</p>' : m.pra ? `<div class="em-pra"><span><small>Combina com</small><b>${esc(m.pra[0])}</b><small>${emAvulso(n)}</small></span><button type="button" class="btn t" data-zp="pra" ${n ? '' : 'disabled'}>Marcar só estes clientes</button></div>` : '<p class="count">Complete o que está entre [colchetes] no texto e escolha os clientes abaixo.</p>'}</div>
+  <h2 class="s">2. Para quem</h2>
+  <div class="ds-cats">${ZP_G.map(([k, t, f]) => `<button type="button" class="ds-cat" data-zpg="${k}" aria-pressed="${zpGrupo === k}"><b>${t}</b><small>${emAvulso(B.l.filter(f).length)}</small></button>`).join('')}</div>
+  <div class="chart ds-box"><div class="filt em-sit" aria-label="Separar por quem já recebeu">${EM_SIT.map(([k, t, f]) => `<button type="button" data-zpsit="${k}" aria-pressed="${zpSit === k}">${t} (${G.filter(p => f(p, ja, fila)).length.toLocaleString('pt-BR')})</button>`).join('')}</div>
+    <div class="em-top"><input id="zpBusca" type="search" placeholder="Buscar por nome ou telefone" value="${esc(zpBusca)}" aria-label="Buscar cliente"><button type="button" class="btn t" data-zp="marca">Marcar todos desta lista</button><button type="button" class="btn g" data-zp="desmarca">Desmarcar esta lista</button></div>
+    <label class="em-ck"><input type="checkbox" id="zpRepete" ${zpRepete ? 'checked' : ''}> Ao marcar todos, incluir quem já recebeu WhatsApp nosso nos últimos 7 dias</label>
+    ${B.menores ? `<label class="em-ck"><input type="checkbox" id="zpMenores" ${zpMenores ? 'checked' : ''}> Incluir ${emAvulso(B.menores)} com menos de 18 anos no cadastro</label>` : ''}
+    <div id="zpLista">${zpItens()}</div>${B.semMail ? `<p class="count">${emAvulso(B.semMail)} sem celular válido no cadastro ficaram de fora.</p>` : ''}</div>
+  <h2 class="s">3. O que vai escrito</h2>
+  <div class="em-duas"><div class="chart ds-box"><label>Texto<textarea data-zpm="texto" rows="11" maxlength="2000">${esc(zpM.texto)}</textarea></label><p class="count">O app troca {nome} pelo primeiro nome e {plano} pelo plano do cliente.</p>
+    <label>Link no fim da mensagem (opcional)<input data-zpm="link" type="url" maxlength="400" value="${esc(zpM.link)}" placeholder="https://"></label></div>
+  <div class="chart"><h3>Como chega para o cliente</h3><div class="zp-tela"><p class="zp-balao" id="zpPrev">${esc(zpPrevia())}</p></div></div></div>
+  <div class="em-barra" id="zpBarra">${zpBarra()}</div>`;
+}
+function zpFila(){
+  const P = zpPend(), camps = zpC.filter(c => P.some(x => x.campanha === c.id)), id = camps.some(c => c.id === zpCamp) ? zpCamp : (camps[0] || {}).id, l = P.filter(x => x.campanha === id), x = l[0], c = zpC.find(k => k.id === id);
+  const desf = zpUlt ? `<p class="count">Última: ${esc(zpUlt.nome || fmtTel(zpUlt.tel))}. <button type="button" class="lnk" data-zp="desfaz">Não enviei, voltar para a fila</button></p>` : '';
+  if(!x) return `<div class="empty">A fila está vazia.<br>Escolha a mensagem e os clientes na aba Escrever.</div>${desf}`;
+  const esc1 = camps.length > 1 ? `<div class="filt">${camps.map(k => `<button type="button" data-zpcamp="${esc(k.id)}" aria-pressed="${k.id === id}">${esc(k.nome || 'Mensagem')} (${P.filter(y => y.campanha === k.id).length})</button>`).join('')}</div>` : '';
+  if(!zpCabe()) return esc1 + `<div class="chart ds-box"><h3>Por hoje chega</h3><p style="margin:0">As ${zpLim()} mensagens de hoje já foram. ${l.length === 1 ? 'Falta 1 cliente' : `Faltam ${l.length.toLocaleString('pt-BR')} clientes`}. Amanhã é só abrir esta página que ela continua de onde parou, começando por <b>${esc(x.nome || fmtTel(x.tel))}</b>.</p></div>${desf}`;
+  const t = zpE.filter(y => y.campanha === id && y.status !== 'cancelado' && y.status !== 'saiu').length, txt = zpTxt(c, x);
+  return esc1 + `<div class="chart ds-box zp-vez"><p class="eyebrow">${(t - l.length + 1).toLocaleString('pt-BR')} de ${t.toLocaleString('pt-BR')}</p><h3>${esc(x.nome || 'Sem nome')}</h3><p class="count">${esc(fmtTel(x.tel))}${x.plano ? ' · ' + esc(x.plano) : ''}</p><div class="zp-tela"><p class="zp-balao">${esc(txt)}</p></div>
+    <div class="ds-acts"><a class="btn pr" id="zpVai" href="${esc(waTxt({ telefone: x.tel }, txt))}" target="_blank" rel="noopener" data-zpenv="${esc(x.id)}" ${lg('WhatsApp', c.nome || 'Disparo', x.nome, x.tel)}>Abrir no WhatsApp e ir para o próximo</a><button type="button" class="btn g" data-zppula="${esc(x.id)}">Pular</button><button type="button" class="btn g" data-zpsai="${esc(x.id)}">Não quer receber</button></div>
+    <p class="count">O WhatsApp abre com o texto pronto. Toque em enviar lá e volte para cá: o próximo já estará na tela.</p>${desf}</div>
+  ${l.length > 1 ? `<h2 class="s">Próximos</h2><div class="list em-list">${l.slice(1, 11).map(y => `<div class="em-p"><span><b>${esc(y.nome || fmtTel(y.tel))}</b><small>${esc(fmtTel(y.tel))}</small></span></div>`).join('')}</div>${l.length > 11 ? `<p class="count">e mais ${(l.length - 11).toLocaleString('pt-BR')}.</p>` : ''}` : ''}`;
+}
+function zpHist(){
+  return `<div class="list">${[...zpC].reverse().map(c => { const l = zpE.filter(x => x.campanha === c.id), n = s => l.filter(x => x.status === s).length, foi = n('enviado'), falta = n('pendente'), dia = new Date(c.criado_em);
+    return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(c.nome || 'Mensagem')}</h3><div class="meta"><span>${dia.toLocaleDateString('pt-BR')} às ${dia.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>${c.por_nome ? `<span>por ${esc(c.por_nome)}</span>` : ''}<span><b>${foi}</b> já receberam</span>${falta ? `<span class="t-mid"><b>${falta}</b> faltam receber</span>` : ''}${n('pulado') ? `<span>${n('pulado')} pulados</span>` : ''}${n('saiu') ? `<span>${n('saiu')} não querem receber</span>` : ''}${n('cancelado') ? `<span>${n('cancelado')} cancelados</span>` : ''}</div>${falta ? `<div class="em-trilho" role="img" aria-label="${foi} de ${foi + falta}"><i style="width:${Math.round(foi / (foi + falta) * 100)}%"></i></div>` : ''}</div>
+    <div class="cli-acts"><button type="button" class="btn g" data-zpver="${esc(c.id)}">Quem recebeu e quem falta</button>${falta ? `<button type="button" class="btn g" data-zpcanc="${esc(c.id)}">Cancelar a fila</button><button type="button" class="btn t" data-zpcamp="${esc(c.id)}">Continuar envio</button>` : ''}</div></div>`; }).join('') || '<div class="empty">Nenhuma mensagem enviada ainda.</div>'}</div>`;
+}
+function zpFora(){
+  return `<div class="chart ds-box"><h3>Tirar alguém da lista</h3><p class="count">Quando o cliente pedir para não receber mais mensagens. Vale só para os disparos desta página.</p><div class="em-top"><input id="zpTira" type="tel" placeholder="Celular do cliente, com DDD" aria-label="Celular do cliente"><button type="button" class="btn t" data-zp="tira">Tirar da lista</button></div></div>
+  <h2 class="s">Não querem receber (${zpSai.length})</h2><div class="list">${zpSai.map(x => `<div class="pessoa"><span><b>${esc(x.nome || fmtTel(x.tel))}</b> <small class="count">${esc(fmtTel(x.tel))}</small></span><button type="button" class="btn g" data-zpvolta="${esc(x.tel)}">Voltar para a lista</button></div>`).join('') || '<div class="empty">Ninguém saiu da lista.</div>'}</div>`;
+}
+function zpVer(id){
+  const c = zpC.find(x => x.id === id) || {}, l = zpE.filter(x => x.campanha === id).sort((a, b) => a.nome.localeCompare(b.nome)), st = { pulado: 'pulado', saiu: 'não quer receber', cancelado: 'cancelado' }; cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>${esc(c.nome || 'Mensagem')}</h2><p style="margin:0;white-space:pre-line">${esc(c.texto || '')}</p>${[['Já receberam', x => x.status === 'enviado'], ['Faltam receber', x => x.status === 'pendente'], ['Não vão receber', x => st[x.status]]].map(([n, f]) => { const x = l.filter(f); return x.length ? `<h3 class="em-gh">${n} (${x.length.toLocaleString('pt-BR')})</h3><div class="list em-list">${x.slice(0, 500).map(p => `<div class="em-p"><span><b>${esc(p.nome || fmtTel(p.tel))}</b><small>${esc(fmtTel(p.tel))}</small></span><em>${st[p.status] || ''}${p.status === 'enviado' ? new Date(p.enviado_em).toLocaleDateString('pt-BR') : ''}</em></div>`).join('')}</div>${x.length > 500 ? `<p class="count">Mostrando 500 de ${x.length}.</p>` : ''}` : ''; }).join('')}<div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  $('#dlg').showModal();
+}
+function zpRevisar(){
+  const L = zpSelL(), n = L.length, cabe = Math.max(0, zpCabe() - zpPend().length), falta = emFalta({ texto: zpM.texto, link: zpM.link }), rec = zpRec(), rep = L.filter(p => rec.has(zp8(p.e))).length; if(!n) return;
+  if(falta) return toast('Complete antes de enviar: ' + falta); if(zpM.link.trim() && !window.VM_EMAIL.linkOk(zpM.link.trim())) return toast('O link precisa começar com https://');
+  cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>Montar a fila para ${emAvulso(n)}?</h2><div class="zp-tela"><p class="zp-balao">${esc(zpPrevia())}</p></div><p style="margin:0">${L.slice(0, 5).map(p => esc(p.nome || fmtTel(p.e))).join(', ')}${n > 5 ? ` e mais ${(n - 5).toLocaleString('pt-BR')}` : ''}.</p>
+  ${n > cabe ? `<div class="aviso">No limite de ${zpLim()} por dia, leva ${(cabe ? 1 : 0) + Math.ceil((n - cabe) / zpLim())} dias. O app guarda onde você parou e continua no dia seguinte.</div>` : ''}${rep ? `<div class="aviso">${emAvulso(rep)} já ${rep === 1 ? 'recebeu' : 'receberam'} WhatsApp nosso nos últimos 7 dias.</div>` : ''}
+  <p class="count">Nada é enviado agora. Na aba Fila, você abre uma conversa por vez, com o texto pronto.</p>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Voltar</button><button type="button" class="btn t" id="zpMonta">Montar a fila</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function zpMonta(btn){
+  if(zpOcup) return; zpOcup = true; btn.disabled = true; btn.textContent = 'Montando…';
+  try{
+    const s = await tudo('zap_saidas', '*', 'id'); if(s.error) throw s.error; zpSai = s.data; const L = zpSelL(); if(!L.length) throw new Error('ninguém selecionado'); // confere de novo quem saiu
+    const m = EM_MODELOS.find(x => x.k === zpMod), c = await sb.from('zap_campanhas').insert({ nome: m ? m.n.replace(/ \(complete os colchetes\)/, '') : zpM.texto.trim().split('\n')[0].slice(0, 60), texto: zpM.texto.trim(), link: zpM.link.trim(), por: eu.id, por_nome: eu.nome || '' }).select().single(); if(c.error) throw c.error;
+    for(let i = 0; i < L.length; i += 500){ const r = await sb.from('zap_envios').insert(L.slice(i, i + 500).map(p => ({ campanha: c.data.id, tel: p.e, nome: p.nome.slice(0, 120), plano: zpPl(p) }))); if(r.error){ await sb.from('zap_envios').update({ status: 'cancelado' }).eq('campanha', c.data.id); throw r.error; } }
+    zpSel = new Set(); zpMod = ''; zpM = { texto: '', link: '' }; zpCamp = c.data.id; zpAba = 'fila'; $('#dlg').close(); await zpCarrega(); render(); toast(`Fila pronta: ${emAvulso(L.length)}.`);
+  }catch(x){ toast('Não montou a fila: ' + x.message); btn.disabled = false; btn.textContent = 'Montar a fila'; }
+  zpOcup = false;
+}
+async function zpMuda(id, o){ // grava e só então conta; se falhar, a pessoa continua na fila
+  const x = zpE.find(y => y.id === id); if(!x) return false; const r = await sb.from('zap_envios').update(o).eq('id', id);
+  if(r.error){ toast('Não consegui gravar: ' + r.error.message); return false; } Object.assign(x, o); return x;
+}
+document.addEventListener('input', e => {
+  if(e.target.id === 'zpBusca'){ zpBusca = e.target.value; $('#zpLista').innerHTML = zpItens(); return; }
+  const k = e.target.dataset && e.target.dataset.zpm; if(k){ zpM[k] = e.target.value; $('#zpBarra').innerHTML = zpBarra(); $('#zpPrev').textContent = zpPrevia(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(t.dataset && t.dataset.zpp){ if(t.checked) zpSel.add(t.dataset.zpp); else zpSel.delete(t.dataset.zpp); $('#zpBarra').innerHTML = zpBarra(); const s = $('[data-zpg=sel] small'); if(s) s.textContent = emAvulso(zpSelL().length); $('#zpPrev').textContent = zpPrevia(); }
+  else if(t.id === 'zpRepete') zpRepete = t.checked;
+  else if(t.id === 'zpMenores'){ zpMenores = t.checked; render(); }
+  else if(t.id === 'zpModelo'){ const m = EM_MODELOS.find(x => x.k === t.value); if(m){ zpMod = m.k; zpM = zpAdapta(m); render(); } }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-zp],[data-zpg],[data-zpsit],[data-zpaba],[data-zpver],[data-zpcanc],[data-zpcamp],[data-zpvolta],[data-zpenv],[data-zppula],[data-zpsai],#zpMonta,#zpAjOk'); if(!b || !admin()) return; const d = b.dataset;
+  if(d.zpenv){ if(b.classList.contains('zp-off')){ e.preventDefault(); return; } setTimeout(() => b.classList.add('zp-off'), 0); const x = await zpMuda(d.zpenv, { status: 'enviado', enviado_em: new Date().toISOString() }); if(x) zpUlt = x; setTimeout(render, 600); return; }
+  if(d.zppula){ b.disabled = true; const x = await zpMuda(d.zppula, { status: 'pulado' }); if(x) zpUlt = x; return render(); }
+  if(b.id === 'zpMonta') return zpMonta(b);
+  if(b.id === 'zpAjOk'){ const n = Math.round(Number($('#zpLim').value)); if(!(n >= 1 && n <= 300)) return toast('O limite vai de 1 a 300.'); const r = await sb.from('config').upsert({ chave: 'zap_limite_dia', valor: String(n) }, { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.zap_limite_dia = String(n); $('#dlg').close(); render(); return toast('Limite salvo.'); }
+  if(d.zpaba){ zpAba = d.zpaba; return render(); }
+  if(d.zpg){ zpGrupo = d.zpg; zpBusca = ''; return render(); }
+  if(d.zpsit !== undefined){ zpSit = d.zpsit; return render(); }
+  if(d.zpver) return zpVer(d.zpver);
+  if(d.zpcamp){ zpCamp = d.zpcamp; zpAba = 'fila'; return render(); }
+  if(d.zpcanc){ const r = await sb.from('zap_envios').update({ status: 'cancelado' }).eq('campanha', d.zpcanc).eq('status', 'pendente'); if(r.error) return toast('Não consegui: ' + r.error.message); for(const x of zpE) if(x.campanha === d.zpcanc && x.status === 'pendente') x.status = 'cancelado'; render(); return toast('Fila cancelada. Quem já recebeu continua no histórico.'); }
+  if(d.zpvolta){ const r = await sb.from('zap_saidas').delete().eq('tel', d.zpvolta); if(r.error) return toast('Não consegui: ' + r.error.message); zpSai = zpSai.filter(x => x.tel !== d.zpvolta); return render(); }
+  if(d.zpsai || d.zp === 'tira'){ const x = d.zpsai ? zpE.find(y => y.id === d.zpsai) : null, tel = x ? x.tel : zpTel($('#zpTira').value); if(!tel) return toast('Digite o celular com DDD.'); if(!zpSai.some(y => y.tel === tel)){ const nome = x ? x.nome : (zpBase().porE.get(tel) || {}).nome || '', r = await sb.from('zap_saidas').insert({ tel, nome }).select().single(); if(r.error) return toast('Não consegui: ' + r.error.message); zpSai = [...zpSai, r.data]; }
+    const r2 = await sb.from('zap_envios').update({ status: 'saiu' }).eq('tel', tel).eq('status', 'pendente'); if(r2.error) return toast('Não consegui tirar da fila: ' + r2.error.message); for(const y of zpE) if(y.tel === tel && y.status === 'pendente') y.status = 'saiu'; zpSel.delete(tel); render(); return toast('Tirado da lista.'); }
+  if(d.zp === 'desfaz'){ const u = zpUlt; if(!u) return; zpUlt = null; await zpMuda(u.id, { status: 'pendente', enviado_em: null }); return render(); }
+  if(d.zp === 'pra'){ const m = EM_MODELOS.find(x => x.k === zpMod); if(!m || !m.pra) return; zpSel = new Set(); const pulou = zpMarca(zpBase().l.filter(m.pra[1])); zpGrupo = 'sel'; zpSit = ''; zpBusca = ''; render(); return toast(`${emAvulso(zpSelL().length)} na lista.${pulou ? ` ${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias ou já estão na fila.` : ''}`); }
+  if(d.zp === 'marca' || d.zp === 'desmarca'){ let pulou = 0; if(d.zp === 'marca') pulou = zpMarca(zpLista()); else for(const p of zpLista()) zpSel.delete(p.e); render(); if(pulou) toast(`${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias ou já estão na fila.`); return; }
+  if(d.zp === 'limpa'){ zpSel = new Set(); return render(); }
+  if(d.zp === 'revisar') return zpRevisar();
+  if(d.zp === 'ajustes'){ cliAtual = null; atual = null; $('#frm').innerHTML = `<h2>Limite por dia</h2><label>Mensagens de WhatsApp por dia<input id="zpLim" type="number" min="1" max="300" value="${zpLim()}"></label><p class="count">Muitas mensagens iguais no mesmo dia, para quem não tem o seu número salvo, podem fazer o WhatsApp bloquear a barbearia. Comece com 40 e suba aos poucos.</p><div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="zpAjOk">Salvar</button></div></div>`; $('#dlg').showModal(); }
 });
 /* ================= IMPORTAÇÃO MANUAL DO BOLD PERFORMANCE (11/12: robô desligado; mesmas contas do robô) ================= */
 // O que baixar no Cash Barber (checklist com link e situação)
@@ -4718,7 +4889,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', emails: 'E-mails', boasvindas: 'Boas-vindas', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Gestão de assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', emails: 'E-mails', whats: 'WhatsApp', boasvindas: 'Boas-vindas', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Gestão de assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';

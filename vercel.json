@@ -1,7 +1,16 @@
 {
+  "crons": [
+    {
+      "path": "/api/email-fila",
+      "schedule": "0 12 * * *"
+    }
+  ],
   "functions": {
     "api/cartao.js": {
       "includeFiles": "{fonts/*.ttf,legendarios/cartao-base.jpg}"
+    },
+    "api/email-fila.js": {
+      "maxDuration": 60
     }
   },
   "redirects": [

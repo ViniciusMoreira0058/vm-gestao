@@ -19,13 +19,13 @@
     const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(assunto)}</title></head>
 <body style="margin:0;padding:0;background:#FAFAFA"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FAFAFA"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border:1px solid #E5E5E5">
-<tr><td style="padding:28px 28px 20px;border-bottom:1px solid #E5E5E5"><img src="${SITE}/logo-preto.png" width="96" alt="VM BARBEARIA" style="display:block;border:0;width:96px;height:auto"></td></tr>
+<tr><td style="padding:28px 28px 20px;border-bottom:1px solid #E5E5E5"><img src="${SITE}/logo-preto.png" width="96" alt="VM BARBEARIA" style="display:block;border:0;width:96px;height:auto;${F}font-size:16px;font-weight:700;color:#0A0A0A"></td></tr>
 <tr><td style="padding:28px 28px 12px">${titulo ? `<h1 style="margin:0 0 16px;${F}font-size:26px;line-height:1.2;font-weight:700;color:#0A0A0A">${esc(titulo)}</h1>` : ''}${par}${bot ? `<p style="margin:8px 0 20px"><a href="${esc(link)}" style="display:inline-block;background:#0A0A0A;color:#FFFFFF;text-decoration:none;${F}font-size:16px;font-weight:600;padding:14px 24px;border-radius:4px">${esc(c.botao)}</a></p>` : ''}</td></tr>
 <tr><td style="padding:18px 28px 26px;border-top:1px solid #E5E5E5;${F}font-size:12px;line-height:1.6;color:#737373"><b style="color:#404040">VM BARBEARIA</b> · CNPJ 46.867.713/0001-58<br>Av. Adhemar Pereira de Barros, 2051, Brasilândia, Franca-SP<br>WhatsApp <a href="https://wa.me/5516988139242" style="color:#404040">(16) 98813-9242</a><br><br>Você recebeu este e-mail porque tem cadastro na VM BARBEARIA. <a href="${esc(sair)}" style="color:#404040">Não quero mais receber e-mails</a>.</td></tr>
 </table></td></tr></table></body></html>`;
     const text = [titulo, texto, bot ? c.botao + ': ' + link : '', 'VM BARBEARIA · CNPJ 46.867.713/0001-58\nAv. Adhemar Pereira de Barros, 2051, Brasilândia, Franca-SP\nWhatsApp (16) 98813-9242', 'Você recebeu este e-mail porque tem cadastro na VM BARBEARIA. Para não receber mais: ' + sair].filter(Boolean).join('\n\n');
     return { assunto, html, text };
   }
-  const M = { montar, troca, linkOk };
+  const M = { montar, troca, linkOk, linkDe };
   if(typeof module !== 'undefined' && module.exports) module.exports = M; else raiz.VM_EMAIL = M;
 })(typeof window !== 'undefined' ? window : globalThis);
