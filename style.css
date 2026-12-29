@@ -1469,3 +1469,14 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .fb-ver .lg{display:grid;gap:3px}
 .fb-ver dt{color:var(--mut);font-size:13px}
 .fb-ver dd{margin:0;font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
+
+/* Gestão de assinantes (fila do dia) */
+.ga-topo{align-items:center;justify-content:space-between}.ga-topo .lead{margin:0}
+.ga-aviso{margin:0 0 12px;padding:10px 12px;background:#FFF8E1;border:1px solid #E7CE7A;border-left:4px solid #D9A400;color:#3D3000;font-size:13.5px}
+.hj-t .ga-m{color:var(--L-tx);font-size:14px}.hj-t .ga-pl{font-size:12.5px}
+.ga-semtel{color:var(--L-mut)!important;font-weight:500!important}
+.ga-sts{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.ga-st{border:1px solid var(--L-bd);padding:2px 8px;font-size:12px;color:var(--L-mut)}.ga-st.ok{border-color:var(--c-up);color:#0B5E38;background:#EEF7F1}.ga-st.ag{border-color:#0A0A0A;color:#0A0A0A;font-weight:600}
+.ga-txts{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}.ga-txts label{display:grid;gap:4px}.ga-txts small{color:var(--L-mut)}.ga-txts textarea{width:100%}
+.ga-fc{grid-column:1/-1}.ga-reg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#ga-envia{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}#ga-envia[aria-disabled=true]{opacity:.45}
