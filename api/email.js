@@ -10,11 +10,11 @@ async function mandar(lista, chave){
   let ult = 'sem resposta';
   for(let i = 0; i < 2; i++){
     try{
-      const r = await fetch('https://api.resend.com/emails/batch', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json', 'Idempotency-Key': chave }, body: JSON.stringify(lista) });
+      const r = await fetch('https://api.resend.com/emails/batch', { method: 'POST', headers: { Authorization: 'Bearer ' + String(process.env.RESEND_API_KEY).trim(), 'Content-Type': 'application/json', 'Idempotency-Key': chave }, body: JSON.stringify(lista) });
       if(r.ok) return { r: 'ok' };
       const j = await r.json().catch(() => ({})); ult = String(j.message || j.name || 'erro ' + r.status).slice(0, 200);
       if(r.status < 500 && r.status !== 409) return { r: 'recusado', erro: ult, status: r.status };
-    }catch(x){ ult = 'sem resposta do serviço de envio'; }
+    }catch(x){ ult = 'sem resposta do serviço de envio'; console.error('resend', x && x.name, x && x.cause && x.cause.code); } // sem a mensagem: ela poderia trazer a chave
     await new Promise(ok => setTimeout(ok, 800));
   }
   return { r: 'duvida', erro: ult };
@@ -30,16 +30,17 @@ module.exports = async (req, res) => {
   try{
     if(await rpc('eh_dono') !== true) return res.status(403).json({ ok: false, erro: 'Só o dono e os administradores enviam e-mails.' });
     let b = req.body; if(typeof b === 'string'){ try{ b = JSON.parse(b); }catch(x){ b = {}; } } b = b || {};
-    const ligado = !!process.env.RESEND_API_KEY;
+    const chave = String(process.env.RESEND_API_KEY || '').trim(), ligado = !!chave;
     if(b.acao === 'status') return res.status(200).json({ ok: true, ligado });
     if(!ligado) return res.status(503).json({ ok: false, erro: 'O serviço de envio ainda não foi ligado.' });
+    if(!/^re_[A-Za-z0-9_]{12,}$/.test(chave)) return res.status(503).json({ ok: false, erro: 'A chave do Resend foi guardada incompleta na Vercel. Copie de novo pelo ícone de copiar.' });
     const cr = await fetch(SB + '/rest/v1/config?chave=eq.email_resposta&select=valor', { headers: h }), cj = cr.ok ? await cr.json() : [];
     const resp = String((cj[0] && cj[0].valor) || '').trim(), extra = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(resp) ? { reply_to: resp } : {};
 
     if(b.acao === 'teste'){ // vai só para o e-mail de quem está logado
       const u = await fetch(SB + '/auth/v1/user', { headers: h }).then(r => r.json()), c = b.campanha || {};
       if(!u.email) return res.status(400).json({ ok: false, erro: 'Seu login não tem e-mail.' });
-      const m = montar({ assunto: String(c.assunto || '').slice(0, 150), titulo: String(c.titulo || '').slice(0, 150), texto: String(c.texto || '').slice(0, 5000), botao: String(c.botao || '').slice(0, 40), link: String(c.link || '').slice(0, 500) }, { nome: b.nome, plano: 'VM Club', sair: SITE + '/sair?t=teste' });
+      const m = montar({ assunto: String(c.assunto || '').slice(0, 150), titulo: String(c.titulo || '').slice(0, 150), texto: String(c.texto || '').slice(0, 5000), botao: String(c.botao || '').slice(0, 40), link: String(c.link || '').slice(0, 500) }, { nome: b.nome, plano: String(b.plano || 'VM Club').slice(0, 60), sair: SITE + '/sair?t=teste' });
       const r = await mandar([{ from: DE(), to: [u.email], subject: '[Teste] ' + m.assunto, html: m.html, text: m.text, ...extra }], 'teste-' + u.id + '-' + Date.now());
       return res.status(r.r === 'ok' ? 200 : 502).json({ ok: r.r === 'ok', para: u.email, erro: r.erro });
     }
