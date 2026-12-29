@@ -1481,3 +1481,4 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .ga-fc{grid-column:1/-1}.ga-reg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 #ga-envia{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}#ga-envia[aria-disabled=true]{opacity:.45}
 .cel-fora{border:1px solid var(--L-bd,#ddd);padding:10px 12px;display:grid;gap:6px}.cel-fora small{color:var(--mut)}.cel-fora label{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500}.cel-fora label input{width:auto;flex:none}.cel-fora label span{color:var(--mut);font-size:12.5px}
+.ga-bts{display:flex;flex-wrap:wrap;gap:8px}
