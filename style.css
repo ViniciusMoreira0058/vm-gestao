@@ -1456,3 +1456,16 @@ button.ag-sh,.ag-sc{cursor:pointer;font:inherit}
 .ar-sem{grid-template-columns:170px 1fr}.ar-t{margin:0;font-size:14px;color:var(--L-mut,#666)}
 .ar-bt{display:block;width:100%}.ar-bt:hover .ar{background:#FAFAFA}
 @media(max-width:600px){.cp-bt .btn{flex:1 1 100%}.ar{grid-template-columns:1fr auto}.ar-b{grid-column:1/-1}.ar-n{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}}
+
+/* Feedback do dia (novo) */
+.fb-h{margin:8px 0 0;font-size:15px;border-top:1px solid var(--line);padding-top:14px}
+#fbCancs{display:grid;gap:10px}
+#fbCancs:empty{display:none}
+.fb-canc{display:grid;gap:10px;border:1px solid var(--line);border-left:3px solid #FFDE59;padding:12px}
+.fb-total{display:flex;justify-content:space-between;align-items:baseline;margin:0;font-size:14px}
+.fb-total b{font-size:20px}
+.fb-ver{margin:0;display:grid}
+.fb-ver div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
+.fb-ver .lg{display:grid;gap:3px}
+.fb-ver dt{color:var(--mut);font-size:13px}
+.fb-ver dd{margin:0;font-weight:600;white-space:pre-line;overflow-wrap:anywhere}

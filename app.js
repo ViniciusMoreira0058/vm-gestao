@@ -31,6 +31,7 @@ const ICONES = {
   espera:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
   clientes:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-1.8-5.6-4.5-6.6"/>',
   vmclub:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+  feedback:'<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M9 12l2.5 2.5L16 10"/>',
   rotina:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   comprar:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.6-.4-.4-2.6z"/>',
   indicacoes:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7 1.6 0 3 .5 4.2 1.4"/><path d="M19 14v6M16 17h6"/>',
@@ -72,7 +73,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios'];
+const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios'];
 let items = [], perfis = [], eu = null, tab = 'hoje', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -228,6 +229,7 @@ function tabs(){
   G('Dia a dia');
   if(gestao()) add('agenda', 'Agenda', 0);
   const r = gestao() && rotinaOk && tarefas.length ? resumoDia(hoje()) : null; add('rotina', 'Rotina da recepção', r ? r.total - r.feitas : 0);
+  add('feedback', 'Feedback', gestao() && rotinaOk ? (admin() ? feedbacks.filter(f => !f.lido_em).length : fbDe(hoje()) ? 0 : 1) : 0);
   add('comprar', 'Comprar e consertar', compOk && admin() ? comprasAbertas().length : 0);
   add(ORDER, 'Ideias e reuniões', items.filter(x => ORDER.includes(x.secao) && pode(x.secao) && x.secao !== 'mensagens' && aberto(x)).length, 'ideias');
   G('Gestão');
@@ -340,8 +342,8 @@ function render(){
   if(tab==='vmclub' && filtroClub !== 'uso' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = listaClub(); return; }
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== sitePadrao()){ siteP = sitePadrao(); siteRes = null; siteAp = null; }
   siteTabAnt = tab;
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -864,15 +866,13 @@ const semTabelaRotina = () => `<div class="empty">Falta criar as tabelas da roti
 function viewRotina(){
   const cab = `<div class="hd"><h1>Rotina da <em>recepção</em></h1></div>${brush}`;
   if(!rotinaOk) return cab + semTabelaRotina();
-  const sub = `<div class="filt"><button data-modorot="tarefas" aria-pressed="${modoRot==='tarefas'}">Tarefas do dia</button><button data-modorot="feedbacks" aria-pressed="${modoRot==='feedbacks'}">Feedbacks${admin() && feedbacks.some(f => !f.lido_em) ? ` (${feedbacks.filter(f => !f.lido_em).length} novos)` : ''}</button>${admin() ? `<button data-modorot="editar" aria-pressed="${modoRot==='editar'}">Editar tarefas</button>` : ''}</div>`;
-  if(modoRot === 'feedbacks') return cab + sub + viewFeedbacks();
+  const sub = !admin() ? '' : `<div class="filt"><button data-modorot="tarefas" aria-pressed="${modoRot==='tarefas'}">Tarefas do dia</button>${admin() ? `<button data-modorot="editar" aria-pressed="${modoRot==='editar'}">Editar tarefas</button>` : ''}</div>`;
   if(modoRot === 'editar' && admin()) return cab + sub + viewEditarTarefas();
-  const d = diaRot, l = tarefasDoDia(d), r = resumoDia(d), fb = fbDe(d), ehHoje = d === hoje();
+  const d = diaRot, l = tarefasDoDia(d), r = resumoDia(d), ehHoje = d === hoje();
   const pct = r.total ? Math.round(r.feitas / r.total * 100) : 0;
   return cab + sub + `<div class="dianav"><button class="btn g" type="button" data-diarot="-1" aria-label="Dia anterior">‹</button><div><b>${ehHoje ? 'Hoje' : d === addDias(hoje(), -1) ? 'Ontem' : esc(diaLongo(d).split(',')[0])}</b><span>${esc(diaLongo(d))}</span></div><button class="btn g" type="button" data-diarot="1" ${ehHoje ? 'disabled' : ''} aria-label="Próximo dia">›</button></div>
   <div class="prog"><div class="prog-t"><b>${r.feitas} de ${r.total} feitas</b><span>${pct}%</span></div><div class="pl-bar"><i style="width:${pct}%"></i></div></div>
-  <div class="fbcard ${fb ? 'ok' : ''}">${fb ? `<div><b>Feedback enviado</b><span>por ${esc(fb.autor_nome)} às ${esc(new Date(fb.enviado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))} · nota ${fb.nota}/5</span></div><span class="foot-btns"><button class="btn g" type="button" data-fbver="${esc(d)}">Ver${ehHoje ? ' / editar' : ''}</button><button class="btn y" type="button" data-pdfdia="${esc(d)}" data-pdfpessoa="${esc(fb.autor || '')}">PDF do feedback</button></span>`
-    : `<div><b>Feedback do dia</b><span>${ehHoje ? 'Ao fechar o dia: preencha, gere o PDF e envie no grupo da equipe.' : 'Não foi enviado.'}</span></div>${ehHoje || admin() ? `<button class="btn y" type="button" data-fbnovo="${esc(d)}">Gerar feedback</button>` : ''}`}</div>
+  ${fbAmanha(d) ? `<div class="fbcard ok"><div><b>Pendências do dia anterior</b><span>${esc(fbAmanha(d).dados.amanha)}</span></div></div>` : ''}
   ${!l.length ? `<div class="empty">Nenhuma tarefa para este dia.${admin() ? ' Cadastre em “Editar tarefas”.' : ''}</div>` : TURNOS.map(tu => { const g = l.filter(t => t.turno === tu); if(!g.length) return '';
     return `<h2 class="s">${tu} <small>${g.filter(t => feitaDe(t.id, d)).length}/${g.length}</small></h2><div class="tars">${g.map(t => { const f = feitaDe(t.id, d);
       return `<button class="tar ${f ? 'on' : ''}" type="button" data-tar="${esc(t.id)}" aria-pressed="${!!f}"><span class="box">${f ? '✓' : ''}</span><span class="tt">${esc(t.titulo)}${t.dia_semana!=null ? ` <em>só ${DIAS_SEM[t.dia_semana]}</em>` : ''}${f ? `<small>${esc(f.por_nome)} · ${esc(new Date(f.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</small>` : ''}</span></button>`; }).join('')}</div>`; }).join('')}`;
@@ -920,51 +920,126 @@ const FB_CAMPOS = [
   ['ideia','Ideia do dia','Vira uma Ideia no app']
 ];
 const FB_NUM = [['atendimentos','Atendimentos'],['faltas','Faltas (não vieram)'],['encaixes','Encaixes da lista de espera'],['planos','Planos VM Club vendidos'],['produtos','Produtos vendidos']];
+// Feedback novo (29/12): números do dia, cancelamentos com motivo e caixa por forma de pagamento ficam em feedbacks.dados (schema-feedback-novo.sql).
+// "Ocorreu tudo bem?" também grava a nota (5, 3 ou 2), para os gráficos e médias antigos continuarem valendo.
+const FB_BEM = [[5,'Sim, tudo bem'],[3,'Teve problema, já resolvido'],[2,'Não, precisa de atenção']];
+const FB_CX = [['debito','Débito'],['pix','Pix'],['dinheiro','Dinheiro']];
+const FB_MOTIVOS = ['Financeiro','Não estava usando','Mudou de cidade','Não gostou do atendimento','Problema no cartão ou na cobrança','Foi para outra barbearia','Barbeiro dele saiu','Não quis dizer','Outro'];
+const fbBem = f => (FB_BEM.find(x => x[0] === f.nota) || [])[1] || 'Nota ' + f.nota + '/5';
+const fbSelo = f => f.dados ? fbBem(f) : 'Nota ' + f.nota + '/5';
+const fbCaixa = f => f?.dados?.caixa ? FB_CX.reduce((t, [k]) => t + Number(f.dados.caixa[k] || 0), 0) : null;
+const fbCanc = f => f?.dados?.cancelamentos || [];
+const fbMotivo = c => c.motivo === 'Outro' && c.detalhe ? c.detalhe : c.motivo + (c.detalhe ? ` (${c.detalhe})` : '');
+const fbAmanha = d => { const f = feedbacks.filter(x => x.dia < d).sort((a, b) => b.dia.localeCompare(a.dia))[0]; return f && diasEntre(f.dia, d) <= 4 && f.dados?.amanha ? f : null; };
+// "1.250,50", "1250.5" e "1250" viram número; vazio = null; texto inválido = NaN
+const lerRS = v => { v = String(v).replace(/[R$\s]/g, ''); if(!v) return null; if(v.includes(',')) v = v.replace(/\./g, '').replace(',', '.'); else if(/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ''); return /^\d+(\.\d+)?$/.test(v) ? Math.round(Number(v) * 100) / 100 : NaN; };
+const fmtRS = v => v === null || v === undefined ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fbLinhaCanc = (c, i) => `<div class="fb-canc"><b>${i + 1}º cancelamento</b><label>Quem cancelou<input class="fbc-nome" maxlength="120" value="${esc(c.nome || '')}" placeholder="Nome do cliente"></label>
+  <label>Motivo<select class="fbc-mot"><option value="">Escolha</option>${FB_MOTIVOS.map(m => `<option ${c.motivo === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label><label>Detalhe do motivo<input class="fbc-det" maxlength="300" value="${esc(c.detalhe || '')}" placeholder="O que o cliente falou"></label></div>`;
+const fbLeCanc = () => [...$('#frm').querySelectorAll('.fb-canc')].map(x => ({ nome: x.querySelector('.fbc-nome').value.trim(), motivo: x.querySelector('.fbc-mot').value, detalhe: x.querySelector('.fbc-det').value.trim() }));
+function fbSoma(){ const t = $('#fbTotal'); if(t) t.textContent = moeda(FB_CX.reduce((s, [k]) => s + (lerRS($('#fb-cx-' + k).value) || 0), 0)); }
+document.addEventListener('input', e => {
+  if(e.target.id === 'fb-ncanc'){ const l = fbLeCanc(), n = Math.min(20, Math.max(0, Math.round(Number(e.target.value) || 0))); $('#fbCancs').innerHTML = Array.from({ length: n }, (_, i) => fbLinhaCanc(l[i] || {}, i)).join(''); }
+  else if(/^fb-cx-/.test(e.target.id)) fbSoma();
+});
 function abrirFeedback(d){
-  const fb = fbDe(d) || {}, r = resumoDia(d); fbDia = d; atual = null; cliAtual = null; cliMsg = null;
+  const fb = fbDe(d) || {}, D = fb.dados || {}, cx = D.caixa || {}, cs = fbCanc(fb), r = resumoDia(d); fbDia = d; atual = null; cliAtual = null; cliMsg = null;
   const pend = tarefasDoDia(d).filter(t => !feitaDe(t.id, d));
-  const pode = d === hoje() || admin();
+  const pode = d === hoje() || admin(), num = (id, l, v) => `<label>${l}<input type="number" min="0" inputmode="numeric" id="fb-${id}" value="${v ?? ''}"></label>`;
+  const antigo = [['deu_certo','O que deu certo'],['faltou','O que faltou'],['precisa_dono','O que precisa do Vinicius'],['ideia','Ideia do dia'],['caixa_dif','Diferença do caixa']].filter(([k]) => fb[k]);
   $('#frm').innerHTML = `<h2>Feedback <span style="color:var(--teal)">do dia</span></h2>
   <p style="margin:0;color:var(--mut);font-size:13px">${esc(diaLongo(d))} · tarefas: ${r.feitas} de ${r.total} feitas${fb.autor_nome ? ' · enviado por '+esc(fb.autor_nome) : ''}</p>
   ${pend.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">Ficaram sem marcar: ${esc(pend.map(t => t.titulo).join('; '))}.</p>` : ''}
-  <label>Como foi o dia?</label><div class="notas">${[1,2,3,4,5].map(n => `<button type="button" class="nota ${fb.nota===n?'on':''}" data-nota="${n}">${n}</button>`).join('')}<span>1 = muito ruim · 5 = excelente</span></div>
-  <div class="nums">${FB_NUM.map(([k,l]) => `<label>${l}<input type="number" min="0" inputmode="numeric" id="fb-${k}" value="${fb[k] ?? ''}"></label>`).join('')}</div>
-  <div class="two"><label>O caixa bateu?<select id="fb-caixa"><option value="">-</option>${['Bateu','Não bateu'].map(x => `<option ${fb.caixa===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Diferença e motivo<input id="fb-caixa_dif" value="${esc(fb.caixa_dif||'')}" placeholder="Ex.: faltou R$ 10 de troco"></label></div>
-  ${FB_CAMPOS.map(([k,l,ph]) => `<label>${l}<textarea id="fb-${k}" rows="2" placeholder="${esc(ph)}">${esc(fb[k]||'')}</textarea></label>`).join('')}
-  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">${pode ? 'Cancelar' : 'Fechar'}</button>${pode ? `<button type="button" class="btn t" id="fbOk">${fb.id ? 'Salvar e gerar PDF' : 'Gerar feedback'}</button>` : ''}</div></div>`;
+  <h3 class="fb-h">Clientes e VM Club</h3>
+  <div class="nums">${num('novos_clientes', 'Novos clientes', D.novos_clientes)}${num('planos', 'Novos assinantes', fb.planos)}${num('ncanc', 'Cancelamentos', D.cancelamentos ? cs.length : null)}</div>
+  <div id="fbCancs">${cs.map(fbLinhaCanc).join('')}</div>
+  <h3 class="fb-h">Faturamento do caixa</h3>
+  <div class="nums">${FB_CX.map(([k, l]) => `<label>${l} (R$)<input inputmode="decimal" autocomplete="off" id="fb-cx-${k}" value="${fmtRS(cx[k])}" placeholder="0,00"></label>`).join('')}</div>
+  <p class="fb-total"><span>Total do caixa</span><b id="fbTotal">${moeda(fbCaixa(fb) || 0)}</b></p>
+  <h3 class="fb-h">Ocorreu tudo bem?</h3>
+  <div class="notas tipos">${FB_BEM.map(([n, l]) => `<button type="button" class="nota ${fb.nota===n || (fb.nota===4 && n===5) || (fb.nota===1 && n===2) ?'on':''}" data-nota="${n}">${l}</button>`).join('')}</div>
+  <label>Se teve problema, o que aconteceu?<textarea id="fb-deu_errado" rows="2" placeholder="Ex.: barbeiro atrasou 20 min; remarcamos 1 cliente">${esc(fb.deu_errado||'')}</textarea></label>
+  <label>Reclamações ou elogios<textarea id="fb-clientes" rows="2" placeholder="Ex.: cliente elogiou o corte; reclamaram da espera">${esc(fb.clientes||'')}</textarea></label>
+  <label>Pendências para amanhã<textarea id="fb-amanha" rows="2" placeholder="Aparece aqui e na Rotina no dia seguinte">${esc(D.amanha||'')}</textarea></label>
+  <label>Observação geral<textarea id="fb-obs" rows="3" placeholder="Ex.: se algo estragou, se está faltando alguma coisa, qualquer recado">${esc(D.obs||'')}</textarea></label>
+  ${antigo.map(([k, l]) => `<p style="margin:0;font-size:13px"><b>${l}:</b> ${esc(fb[k])}</p>`).join('')}
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">${pode ? 'Cancelar' : 'Fechar'}</button>${pode ? `<button type="button" class="btn t" id="fbOk">${fb.id ? 'Salvar' : 'Salvar feedback'}</button>` : ''}</div></div>`;
   if(!pode) $('#frm').querySelectorAll('input,textarea,select,.nota').forEach(x => x.disabled = true);
   $('#dlg').showModal();
   if(admin() && fb.id && !fb.lido_em){ sb.from('feedbacks').update({ lido_em: new Date().toISOString() }).eq('id', fb.id).select().then(x => { if(!x.error && x.data?.[0]) Object.assign(fb, x.data[0]); }); }
 }
 async function enviarFeedback(btn){
   const d = fbDia, antes = fbDe(d), nota = Number($('#frm .nota.on')?.dataset.nota || 0);
-  if(!nota){ toast('Escolha a nota do dia (1 a 5).'); return; }
-  const r0 = resumoDia(d), o = { dia: d, nota, tarefas_feitas: r0.feitas, tarefas_total: r0.total };
-  for(const [k] of FB_NUM){ const v = $('#fb-'+k).value; o[k] = v === '' ? null : Math.max(0, Math.round(Number(v))); }
-  o.caixa = $('#fb-caixa').value; o.caixa_dif = $('#fb-caixa_dif').value.trim().slice(0,300);
-  for(const [k] of FB_CAMPOS) o[k] = $('#fb-'+k).value.trim().slice(0,2000);
+  const falta = (id, t) => { toast(t); const el = $(id); if(el) el.focus(); }, int = id => { const v = $('#fb-' + id).value; return v === '' ? null : Math.max(0, Math.round(Number(v))); };
+  for(const [id, l] of [['novos_clientes','os novos clientes'],['planos','os novos assinantes'],['ncanc','os cancelamentos']]) if(int(id) === null) return falta('#fb-' + id, `Preencha ${l}. Se não teve, coloque 0.`);
+  const cancs = fbLeCanc(), ic = cancs.findIndex(c => !c.nome || !c.motivo || (c.motivo === 'Outro' && !c.detalhe));
+  if(int('ncanc') > 20) return falta('#fb-ncanc', 'Confira o número de cancelamentos (máximo 20).');
+  if(ic >= 0){ const c = cancs[ic], q = !c.nome ? ['.fbc-nome', 'quem cancelou'] : !c.motivo ? ['.fbc-mot', 'o motivo'] : ['.fbc-det', 'o detalhe do motivo']; toast(`${ic + 1}º cancelamento: preencha ${q[1]}.`); $('#frm').querySelectorAll(q[0])[ic].focus(); return; }
+  const caixa = {};
+  for(const [k, l] of FB_CX){ const v = lerRS($('#fb-cx-' + k).value); if(Number.isNaN(v)) return falta('#fb-cx-' + k, `Confira o valor de ${l}. Ex.: 1.250,50`); if(v === null) return falta('#fb-cx-' + k, `Preencha ${l}. Se não teve, coloque 0.`); caixa[k] = v; }
+  if(!nota) return falta('#frm .nota', 'Responda se ocorreu tudo bem.');
+  if(nota < 5 && !$('#fb-deu_errado').value.trim()) return falta('#fb-deu_errado', 'Conte o que aconteceu.');
+  const r0 = resumoDia(d), o = { dia: d, nota, tarefas_feitas: r0.feitas, tarefas_total: r0.total, planos: int('planos') };
+  for(const k of ['deu_errado','clientes']) o[k] = $('#fb-'+k).value.trim().slice(0,2000);
+  o.dados = { novos_clientes: int('novos_clientes'), cancelamentos: cancs, caixa, obs: $('#fb-obs').value.trim().slice(0,2000), amanha: $('#fb-amanha').value.trim().slice(0,2000) };
   if(!antes){ o.autor = eu.id; o.autor_nome = primeiro(eu.nome); o.enviado_em = new Date().toISOString(); }
   btn.disabled = true;
   const r = await sb.from('feedbacks').upsert(o, { onConflict: 'dia' }).select();
-  if(r.error){ toast('Não consegui enviar: '+r.error.message); btn.disabled = false; return; }
+  if(r.error){ toast(/dados/.test(r.error.message) ? 'Falta rodar o schema-feedback-novo.sql no Supabase.' : 'Não consegui enviar: '+r.error.message); btn.disabled = false; return; }
   feedbacks = feedbacks.filter(x => x.dia !== d).concat(r.data).sort((a,b) => b.dia.localeCompare(a.dia));
-  const quem = primeiro(eu.nome), quando = fmtData(d), extra = [];
-  try{
-    if(o.precisa_dono && o.precisa_dono !== (antes?.precisa_dono || '')){ await salvar(null, { secao:'pendencias', titulo: o.precisa_dono.split('\n')[0].slice(0,150), detalhe: `Do feedback de ${quando} (${quem}):\n${o.precisa_dono}`, status:'Aberta', levar:false }); extra.push('pendência criada'); }
-    if(compOk && o.faltou && o.faltou !== (antes?.faltou || '')){ const r2 = await sb.from('compras').insert({ tipo:'Comprar', descricao: o.faltou.slice(0,500), urgencia:'Importante', criado_por: eu.id, criado_nome: quem }).select(); if(!r2.error && r2.data?.[0]){ compras.unshift(r2.data[0]); extra.push('anotado em Comprar e consertar'); } }
-    if(o.ideia && o.ideia !== (antes?.ideia || '')){ await salvar(null, { secao:'ideias', titulo: o.ideia.split('\n')[0].slice(0,150), detalhe: `Do feedback de ${quando} (${quem}):\n${o.ideia}`, status:'Nova' }); extra.push('ideia criada'); }
-  }catch(x){}
-  $('#dlg').close(); const dFb = fbDia, autorFb = r.data[0].autor || eu.id; fbDia = null; toast('Feedback enviado' + (extra.length ? ' · ' + extra.join(' e ') : '')); render();
-  try{ await gerarRelatorio('Dia', dFb, null, 'Feedback de ' + (r.data[0].autor_nome || quem) + ' + dados do dia'); }catch(x){ toast('Feedback salvo, mas o PDF falhou: ' + (x.message || x)); }
+  fbDia = null; toast('Feedback salvo'); render(); verFeedback(d, true);
+}
+// Texto do feedback: é o que aparece ao abrir um dia e o que vai pronto para o WhatsApp
+function fbLinhas(f){
+  const D = f.dados, l = [], sec = (t, x) => { if(x) l.push([t, String(x)]); };
+  if(D){ sec('Novos clientes', String(D.novos_clientes ?? 0)); sec('Novos assinantes', String(f.planos ?? 0)); sec('Cancelamentos', String(fbCanc(f).length)); sec('Quem cancelou e motivo', fbCanc(f).map(c => `${c.nome}: ${fbMotivo(c)}`).join('\n'));
+    if(D.caixa){ for(const [k, n] of FB_CX) sec(n, moeda(D.caixa[k])); sec('Total do caixa', moeda(fbCaixa(f))); } }
+  else for(const [k, n] of FB_NUM) if(f[k] != null) sec(n, String(f[k]));
+  sec('Ocorreu tudo bem?', fbSelo(f)); sec(D ? 'O que aconteceu' : 'O que deu errado', f.deu_errado);
+  if(f.caixa) sec('Caixa', f.caixa + (f.caixa_dif ? ` (${f.caixa_dif})` : ''));
+  sec('Reclamações ou elogios', f.clientes); sec('Pendências para amanhã', D?.amanha); sec('Observação geral', D?.obs);
+  for(const [k, n] of [['deu_certo','O que deu certo'],['faltou','O que faltou'],['precisa_dono','O que precisa do Vinicius'],['ideia','Ideia do dia']]) sec(n, f[k]);
+  return l;
+}
+const fbZap = f => `*FEEDBACK DO DIA · VM BARBEARIA*\n${diaLongo(f.dia)}${f.autor_nome ? '\n*Feito por:* ' + f.autor_nome : ''}\n\n` + fbLinhas(f).map(([t, x]) => x.includes('\n') || x.length > 40 ? `*${t.replace(/\?$/, '')}:*\n${x}` : `*${t.replace(/\?$/, '')}:* ${x}`).join('\n');
+function verFeedback(d, novo){
+  const f = fbDe(d); if(!f) return; atual = null; cliAtual = null; cliMsg = null;
+  $('#frm').innerHTML = `<h2>Feedback ${novo ? '<span style="color:var(--teal)">salvo</span>' : '<span style="color:var(--teal)">do dia</span>'}</h2>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(diaLongo(d))}${f.autor_nome ? ' · feito por <b>' + esc(f.autor_nome) + '</b>' : ''}</p>
+  ${novo ? '<p style="margin:0">Agora toque em <b>Enviar no WhatsApp</b> e escolha o contato. O texto já vai pronto.</p>' : ''}
+  <dl class="fb-ver">${fbLinhas(f).map(([t, x]) => `<div${x.includes('\n') || x.length > 40 ? ' class="lg"' : ''}><dt>${esc(t)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
+  <div class="acts"><div>${d === hoje() || admin() ? `<button type="button" class="btn g" data-fbedita="${esc(d)}">Editar</button>` : ''}<button type="button" class="btn g" data-pdfdia="${esc(d)}" data-pdfpessoa="${esc(f.autor || '')}">PDF</button></div><div><button type="button" class="btn g" id="cancel">Fechar</button><a class="btn t" id="fbZap" href="${esc('https://wa.me/?text=' + encodeURIComponent(fbZap(f)))}" target="_blank" rel="noopener">Enviar no WhatsApp</a></div></div>`;
+  if(!$('#dlg').open) $('#dlg').showModal(); $('#dlg').scrollTop = 0;
+  if(admin() && !f.lido_em){ sb.from('feedbacks').update({ lido_em: new Date().toISOString() }).eq('id', f.id).select().then(x => { if(!x.error && x.data?.[0]){ Object.assign(f, x.data[0]); render(); } }); }
+}
+async function irDiaFeedback(d){
+  if(!d) return;
+  if(!fbDe(d)){ const r = await sb.from('feedbacks').select('*').eq('dia', d); if(r.error){ toast('Não consegui buscar: ' + r.error.message); return; } if(!r.data.length){ toast(`Não tem feedback em ${fmtData(d)}.`); return; } feedbacks = feedbacks.concat(r.data).sort((a, b) => b.dia.localeCompare(a.dia)); }
+  verFeedback(d);
+}
+document.addEventListener('change', e => { if(e.target.id === 'fbIr') irDiaFeedback(e.target.value); });
+function viewFeedback(){
+  const cab = `<div class="hd"><h1>Feed<em>back</em></h1></div>${brush}`; if(!rotinaOk) return cab + semTabelaRotina();
+  const h = hoje(), f = fbDe(h), am = fbAmanha(h);
+  return cab + `<div class="fbcard ${f ? 'ok' : ''}"><div><b>${f ? 'Feedback de hoje salvo' : 'Feedback de hoje'}</b><span>${f ? `por ${esc(f.autor_nome)} às ${esc(new Date(f.enviado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))} · ${esc(fbSelo(f))}` : esc(diaLongo(h)) + ' · preencha ao fechar o dia e envie no WhatsApp.'}</span></div>${f ? `<button class="btn y" type="button" data-fbver="${esc(h)}">Ver e enviar no WhatsApp</button>` : `<button class="btn y" type="button" data-fbnovo="${esc(h)}">+ Novo feedback</button>`}</div>
+  ${am ? `<div class="fbcard ok"><div><b>Pendências do dia anterior</b><span>${esc(am.dados.amanha)}</span></div></div>` : ''}` + viewFeedbacks();
+}
+function resumoFbMes(){
+  const l = feedbacks.filter(f => f.dados && f.dia.slice(0, 7) === hoje().slice(0, 7)); if(!l.length) return '';
+  const t = g => l.reduce((s, f) => s + Number(g(f) || 0), 0), mot = {}; for(const f of l) for(const c of fbCanc(f)) mot[c.motivo] = (mot[c.motivo] || 0) + 1;
+  return `<h2 class="s">Este mês, pelos feedbacks <small>${l.length} dia${l.length > 1 ? 's' : ''}</small></h2>
+  <div class="flow"><div><strong>${t(f => f.dados.novos_clientes)}</strong><span>novos clientes</span></div><div><strong>${t(f => f.planos)}</strong><span>novos assinantes</span></div><div><strong>${t(f => fbCanc(f).length)}</strong><span>cancelamentos</span></div>${admin() ? `<div style="grid-column:1/-1"><strong>${moeda(t(fbCaixa))}</strong><span>caixa da recepção · ${FB_CX.map(([k, n]) => `${n} ${moeda(t(f => f.dados.caixa?.[k]))}`).join(' · ')}</span></div>` : ''}</div>
+  ${Object.keys(mot).length ? `<div class="chart"><h3>Motivos dos cancelamentos</h3>${hbarras(Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([rotulo, v]) => ({ rotulo, v, c: 'mid' })))}</div>` : ''}
+  `;
 }
 function viewFeedbacks(){
   if(!feedbacks.length) return `<div class="empty">Nenhum feedback enviado ainda.</div>`;
-  const ult = feedbacks.slice(0, 30), media = (ult.reduce((s,f) => s + (f.nota||0), 0) / ult.length).toFixed(1).replace('.', ',');
-  const faltando = []; for(let i = 1; i <= 14; i++){ const d = addDias(hoje(), -i); const w = new Date(d+'T12:00').getDay(); if(w !== 0 && w !== 1 && !fbDe(d)) faltando.push(d); }
-  return `<div class="flow"><div><strong>${media}</strong><span>nota média (últimos ${ult.length})</span></div><div><strong>${faltando.length}</strong><span>dias sem feedback (14 dias, sem dom/seg)</span></div><div><strong>${ult.filter(f => f.caixa === 'Não bateu').length}</strong><span>dias com caixa que não bateu</span></div></div>
-  <div class="list">${ult.map(f => `<button class="item" type="button" data-fbver="${esc(f.dia)}"><div class="row"><h3>${esc(diaLongo(f.dia))}</h3><span class="chip s-${f.nota>=4?'ok':f.nota>=3?'and':'novo'}">Nota ${f.nota}/5</span></div>
-    <div class="meta"><span>${esc(f.autor_nome)}</span>${f.atendimentos!=null?`<span>${f.atendimentos} atendimentos</span>`:''}${f.faltas?`<span>${f.faltas} faltas</span>`:''}${f.planos?`<span>${f.planos} planos</span>`:''}${f.tarefas_total?`<span>tarefas ${f.tarefas_feitas}/${f.tarefas_total}</span>`:''}${f.caixa==='Não bateu'?'<span style="color:var(--yel)">caixa não bateu</span>':''}${admin() && !f.lido_em ? '<span style="color:var(--teal)">novo</span>' : ''}</div>
-    ${f.deu_errado ? `<p class="dt"><b>Deu errado:</b> ${esc(f.deu_errado)}</p>` : ''}${f.faltou ? `<p class="dt"><b>Faltou:</b> ${esc(f.faltou)}</p>` : ''}</button>`).join('')}</div>`;
+  const ult = [...feedbacks].sort((a, b) => b.dia.localeCompare(a.dia));
+  return `${resumoFbMes()}<h2 class="s">Feedbacks salvos</h2>
+  <div class="f relf"><label>Ver um dia<input type="date" id="fbIr" max="${hoje()}"></label></div>
+  <div class="list">${ult.map(f => `<button class="item" type="button" data-fbver="${esc(f.dia)}"><div class="row"><h3>${esc(diaLongo(f.dia))}</h3><span class="chip s-${f.nota>=4?'ok':f.nota>=3?'and':'novo'}">${esc(fbSelo(f))}</span></div>
+    <div class="meta"><span>${f.autor_nome ? 'Feito por ' + esc(f.autor_nome) : ''}</span>${f.dados ? `<span>Novos clientes: ${f.dados.novos_clientes}</span><span>Novos assinantes: ${f.planos}</span><span>Cancelamentos: ${fbCanc(f).length}</span>${admin() ? `<span>caixa ${moeda(fbCaixa(f))}</span>` : ''}` : ''}${f.atendimentos!=null?`<span>${f.atendimentos} atendimentos</span>`:''}${f.faltas?`<span>${f.faltas} faltas</span>`:''}${f.planos && !f.dados?`<span>${f.planos} planos</span>`:''}${f.tarefas_total?`<span>tarefas ${f.tarefas_feitas}/${f.tarefas_total}</span>`:''}${f.caixa==='Não bateu'?'<span style="color:var(--yel)">caixa não bateu</span>':''}${admin() && !f.lido_em ? '<span style="color:var(--teal)">novo</span>' : ''}</div>
+    ${fbCanc(f).length ? `<p class="dt"><b>Cancelaram:</b> ${esc(fbCanc(f).map(c => `${c.nome}: ${fbMotivo(c)}`).join('; '))}</p>` : ''}${f.dados && f.clientes ? `<p class="dt"><b>Reclamações ou elogios:</b> ${esc(f.clientes)}</p>` : ''}${f.dados?.amanha ? `<p class="dt"><b>Para amanhã:</b> ${esc(f.dados.amanha)}</p>` : ''}${f.dados?.obs ? `<p class="dt"><b>Observação geral:</b> ${esc(f.dados.obs)}</p>` : ''}${f.deu_errado ? `<p class="dt"><b>Deu errado:</b> ${esc(f.deu_errado)}</p>` : ''}${f.faltou ? `<p class="dt"><b>Faltou:</b> ${esc(f.faltou)}</p>` : ''}</button>`).join('')}</div>`;
 }
 
 /* ================= COMPRAR E CONSERTAR ================= */
@@ -1302,7 +1377,7 @@ function painelDash(){
   add(nh, `aniversariante${nh>1?'s':''} hoje`, 'clientes', 'data-dfc="niver"');
   add(comp - urgC, 'para comprar ou consertar', 'comprar');
   if(rotinaOk && r.total && r.feitas < r.total) add(r.total - r.feitas, 'tarefas da recepção abertas', 'rotina');
-  if(rotinaOk && !fb) fazer.push(`<button class="todo" type="button" data-tab="rotina"><b>!</b><span>feedback do dia pendente</span></button>`);
+  if(rotinaOk && !fb) fazer.push(`<button class="todo" type="button" data-tab="feedback"><b>!</b><span>feedback do dia pendente</span></button>`);
   add(pendA, 'pendências em aberto', 'pendencias');
   const nSemB = novosOk ? novos.filter(n => !n.barbeiro).length : 0; add(nSemB, `cliente${nSemB>1?'s':''} novo${nSemB>1?'s':''} sem barbeiro`, 'novos', 'data-dfnovos="sembarbeiro"');
   const nMes = novosOk ? novosDoMes() : [], nAss = nMes.filter(assinDeNovo).length, nConv = nMes.length ? Math.round(nAss / nMes.length * 100) : 0;
@@ -1366,7 +1441,7 @@ function ultimoContatoTxt(tel){
 function analisaDia(S, per){
   let pts = 50; const bom = [], melhorar = [];
   const um = per === 'Dia', f = um ? S.fbs[S.fbs.length - 1] : null, nota = S.nota;
-  if(nota !== null){ pts += (nota - 3) * 14; if(nota >= 4) bom.push(um ? `Dia avaliado com nota ${f.nota}/5.` : `Nota média ${String(Math.round(nota*10)/10).replace('.',',')}/5.`); if(nota <= 2) melhorar.push('Dia difícil. Registre com detalhe o que aconteceu e combine com o Vinicius como evitar que se repita.'); }
+  if(nota !== null){ pts += (nota - 3) * 14; if(nota >= 4) bom.push(um ? (f.dados ? 'Ocorreu tudo bem no dia.' : `Dia avaliado com nota ${f.nota}/5.`) : `Nota média ${String(Math.round(nota*10)/10).replace('.',',')}/5.`); if(nota <= 2) melhorar.push('Dia difícil. Registre com detalhe o que aconteceu e combine com o Vinicius como evitar que se repita.'); }
   else { pts -= 10; melhorar.push(um ? 'O feedback do dia não foi enviado. Ele é obrigatório ao fechar o dia.' : 'Faltaram feedbacks em vários dias. Envie todos os dias ao fechar.'); }
   if(S.pct !== null){ pts += Math.max(-20, Math.min(10, (S.pct - 80) / 2)); if(S.pct >= 90) bom.push(`${S.pct}% das tarefas feitas.`); else if(S.pct < 70) melhorar.push(`Só ${S.pct}% das tarefas foram marcadas. Use a lista ao longo do dia, não só no fim.`); }
   if(um){ const naoFeitas = tarefasDoDia(S.ini).filter(t => !S.tf.some(x => x.tarefa_id === t.id)); if(naoFeitas.length && naoFeitas.length <= 6) melhorar.push('Ficaram sem marcar: ' + naoFeitas.map(t => t.titulo).join('; ') + '.'); }
@@ -1376,13 +1451,16 @@ function analisaDia(S, per){
   if(pl){ pts += 8; bom.push(`${pl} plano${pl>1?'s':''} VM Club vendido${pl>1?'s':''}.`); }
   if(en){ pts += 4; bom.push(`${en} encaixe${en>1?'s':''} feito${en>1?'s':''} com a lista de espera.`); }
   if(pr) bom.push(`${pr} produto${pr>1?'s':''} vendido${pr>1?'s':''}.`);
+  const nv = fbs.reduce((s,x) => s + (Number(x.dados?.novos_clientes) || 0), 0), nc = fbs.reduce((s,x) => s + fbCanc(x).length, 0);
+  if(nv) bom.push(`${nv} cliente${nv>1?'s':''} novo${nv>1?'s':''}.`);
+  if(nc){ pts -= Math.min(10, nc * 3); melhorar.push(`${nc} cancelamento${nc>1?'s':''} do VM Club. Veja o motivo e tente recuperar com uma mensagem.`); }
   const nb = fbs.filter(x => x.caixa === 'Não bateu').length;
   if(nb){ pts -= 15; melhorar.push(`Caixa não bateu${um ? '' : ` em ${nb} dia(s)`}. Registre cada pagamento na hora e confira o caixa no meio do dia.`); } else if(fbs.some(x => x.caixa === 'Bateu')) bom.push('Caixa conferido e bateu.');
   const txt = k => fbs.map(x => x[k] || '').join(' ').toLowerCase();
   if(/reclam|demor|atras|ruim|insatisf/.test(txt('clientes'))){ pts -= 8; melhorar.push('Teve reclamação de cliente. Leve o caso ao Vinicius e combine uma resposta para o cliente.'); }
   if(/elogi|gost|ador|amou|parab/.test(txt('clientes'))){ pts += 5; bom.push('Cliente elogiou o atendimento.'); }
   if(txt('deu_errado').trim()) pts -= 4;
-  if(!txt('deu_certo').trim() && !txt('deu_errado').trim() && fbs.length) melhorar.push('O feedback veio sem detalhes. Conte o que deu certo e o que deu errado, isso ajuda a melhorar a casa.');
+  if(!txt('deu_certo').trim() && !txt('deu_errado').trim() && fbs.length && !fbs.some(x => x.dados)) melhorar.push('O feedback veio sem detalhes. Conte o que deu certo e o que deu errado, isso ajuda a melhorar a casa.');
   const m = S.msgs.length;
   if(m >= 5){ pts += 5; bom.push(`${m} mensagens enviadas pelo app.`); } else if(m === 0) { pts -= 5; }
   const atr = assin.filter(a => /atras/i.test(a.status)).length, cobr = S.msgs.filter(x => x.origem === 'Assinante').length;
@@ -1475,6 +1553,7 @@ function subPeriodos(per, ini, fim){
   else if(per !== 'Dia'){ let d = ini; while(d <= fim && d <= hoje()){ const [a, b] = intervalo('Mês', d); r.push([a, b, new Date(a+'T12:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','')]); d = addDias(b, 1); } }
   return r;
 }
+// Valores do caixa só saem no PDF gerado pelo dono/admin. O da recepção vai para o grupo da equipe, então sai sem R$.
 async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
   const [ini, fim] = intervalo(per, dataRef), pessoa = pessoaId ? perfis.find(p => p.id === pessoaId) : null, nomeP = rotulo || (pessoa ? pessoa.nome : 'Equipe toda');
   toast('Gerando o PDF…');
@@ -1519,7 +1598,13 @@ async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
   y = 62; doc.setFont('P','bold'); doc.setFontSize(12); doc.setTextColor(...INK); doc.text(nomeP, M, y);
   y += 6; doc.setFont('P','normal'); doc.setFontSize(10); doc.setTextColor(...MUT); doc.text(rotIntervalo(ini, fim) + (per !== 'Dia' && S.dias.length ? ` · ${S.dias.length} dia${S.dias.length>1?'s':''} com registro` : ''), M, y);
   y += 8;
-  kpis([
+  const FN = per === 'Dia' && S.fbs[0]?.dados ? S.fbs[0] : null, valores = !!FN && admin();
+  kpis(FN ? [
+    [FN.dados.novos_clientes, 'novos clientes', ''], [FN.planos, 'novos assinantes', ''], [fbCanc(FN).length, 'cancelamentos', ''],
+    [FN.nota >= 4 ? 'Sim' : 'Não', 'ocorreu tudo bem?', FN.nota === 3 ? 'problema já resolvido' : FN.nota < 3 ? 'precisa de atenção' : '', FN.nota >= 4 ? GRN : FN.nota === 3 ? YELT : RED],
+    [S.pct === null ? '-' : S.pct + '%', 'tarefas feitas', S.esperadas ? `${S.tf.length} de ${S.esperadas}` : ''],
+    [S.msgs.length, 'mensagens enviadas', delta(S.msgs.length, P.msgs.length)]
+  ] : [
     [S.pct === null ? '-' : S.pct + '%', 'tarefas feitas', S.esperadas ? `${S.tf.length} de ${S.esperadas}` + (per !== 'Dia' && P.pct !== null && S.pct !== null ? ' · ' + delta(S.pct, P.pct) : '') : ''],
     [S.msgs.length, 'mensagens enviadas', delta(S.msgs.length, P.msgs.length)],
     [fmtNota(S.nota), 'nota do feedback', S.fbs.length ? `${S.fbs.length} feedback${S.fbs.length>1?'s':''}` + (P.nota !== null && S.nota !== null ? ' · ' + delta(S.nota, P.nota) : '') : 'sem feedback'],
@@ -1527,6 +1612,14 @@ async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
     [S.sairam, 'cancelamentos', S.voltaram || S.recuperados ? `${Math.max(S.voltaram, S.recuperados)} voltaram` : delta(S.sairam, P.sairam), S.voltaram || S.recuperados ? GRN : null, true],
     [`${S.indFech.length}/${S.indReg.length}`, 'indicações fechadas / vieram', '']
   ]);
+  if(FN){
+    const bloco = (l, t) => { if(!t) return; y += 1.5; texto(l, { b: true, s: 9.5, c: TEAL }); texto(t, { s: 9.5 }); };
+    titulo('Feedback do', 'dia');
+    if(fbCanc(FN).length){ texto('Quem cancelou e por quê', { b: true, s: 9.5, c: TEAL }); for(const c of fbCanc(FN)) texto(`${c.nome}  ·  ${fbMotivo(c)}`, { s: 9.5 }); }
+    else texto('Nenhum cancelamento no dia.', { s: 9.5 });
+    if(valores){ y += 1.5; texto('Faturamento do caixa', { b: true, s: 9.5, c: TEAL }); for(const [k, l] of FB_CX) texto(`${l}: ${moeda(FN.dados.caixa[k])}`, { s: 9.5 }); texto(`Total: ${moeda(fbCaixa(FN))}`, { b: true, s: 9.5 }); }
+    bloco('O que aconteceu', FN.deu_errado); bloco('Reclamações ou elogios', FN.clientes); bloco('Pendências para amanhã', FN.dados.amanha); bloco('Observação geral', FN.dados.obs);
+  }
   // Análise
   const AN = analisaDia(S, per), corAn = AN.cls === 'Positivo' ? GRN : AN.cls === 'Médio' ? YEL : RED;
   titulo('Análise do', per === 'Dia' ? 'feedback' : 'período');
@@ -1559,8 +1652,9 @@ async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
     for(const m of [...S.msgs].sort((a,b) => a.em.localeCompare(b.em)).slice(0, 80)) texto(`${new Date(m.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}  ${m.alvo_nome}  ·  ${m.tipo}`, { s: 9 }); }
   else if(per !== 'Dia'){ const sp = subPeriodos(per, ini, fim); if(sp.length > 1){ y += 2; texto('Mensagens por ' + (per === 'Trimestre' || per === 'Semestre' || per === 'Ano' ? 'mês' : 'dia'), { b: true, s: 9.5, c: MUT }); vbars(sp.map(([a, b, r]) => ({ r, v: S.msgs.filter(m => m.dia >= a && m.dia <= b).length }))); } }
   // Feedback
-  titulo('Feedback do', per === 'Dia' ? 'dia' : 'período');
-  if(per === 'Dia'){
+  if(!FN) titulo('Feedback do', per === 'Dia' ? 'dia' : 'período');
+  if(FN){ /* já saiu no começo do PDF */ }
+  else if(per === 'Dia'){
     const f = S.fbs[0] || (!pessoaId ? null : fbDe(ini));
     if(!f) texto('Feedback não enviado.', { c: MUT });
     else { espaco(10); selo('Nota ' + f.nota + '/5', M, y, f.nota >= 4 ? GRN : f.nota >= 3 ? YEL : RED, f.nota === 3 ? [0,0,0] : [255,255,255]); y += 7;
@@ -1569,20 +1663,23 @@ async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
       for(const [k, l] of FB_CAMPOS) if(f[k]){ y += 1.5; texto(l, { b: true, s: 9.5, c: TEAL }); texto(f[k], { s: 9.5 }); } }
   } else {
     texto(`${S.fbs.length} feedback${S.fbs.length===1?'':'s'} enviado${S.fbs.length===1?'':'s'} · nota média ${fmtNota(S.nota)}${S.fbs.filter(f => f.caixa === 'Não bateu').length ? ' · caixa não bateu em ' + S.fbs.filter(f => f.caixa === 'Não bateu').length + ' dia(s)' : ''}.`, { s: 9.5 });
+    const fd = S.fbs.filter(f => f.dados); if(fd.length){ const cs = fd.flatMap(f => fbCanc(f).map(c => ({ ...c, dia: f.dia })));
+      texto(`Informado pela recepção em ${fd.length} dia${fd.length > 1 ? 's' : ''}: ${fd.reduce((s, f) => s + (f.dados.novos_clientes || 0), 0)} novos clientes · ${fd.reduce((s, f) => s + (f.planos || 0), 0)} novos assinantes · ${cs.length} cancelamentos.`, { s: 9.5 });
+      if(cs.length){ y += 1.5; texto('Quem cancelou e por quê', { b: true, s: 9.5, c: TEAL }); for(const c of cs.slice(-40)) texto(`${fmtData(c.dia).slice(0,5)}  ${c.nome}  ·  ${fbMotivo(c)}`, { s: 9 }); } }
     const sp = subPeriodos(per, ini, fim); if(sp.length > 1 && S.fbs.length){ y += 2; texto('Nota média', { b: true, s: 9.5, c: MUT }); vbars(sp.map(([a, b, r]) => { const l = S.fbs.filter(f => f.dia >= a && f.dia <= b && f.nota); const v = l.length ? Math.round(l.reduce((s,f) => s + f.nota, 0) / l.length * 10) / 10 : null; return { r, v, c: v === null ? '' : v >= 4 ? 'up' : v >= 3 ? 'mid' : 'down' }; }), fmtNota); }
     for(const [k, l] of [['deu_errado','O que deu errado'],['clientes','Reclamações e elogios'],['precisa_dono','O que precisou do Vinicius']]){ const it = S.fbs.filter(f => f[k]).slice(-25); if(!it.length) continue; y += 1.5; texto(l, { b: true, s: 9.5, c: TEAL }); for(const f of it) texto(`${fmtData(f.dia).slice(0,5)}  ${f[k]}`, { s: 9 }); }
   }
   // VM Club
   titulo('Assinantes', 'VM Club');
   texto(`Assinantes ativos: ${S.ativos ?? '-'}${S.atrasados != null ? ` · clientes inadimplentes: ${S.atrasados}` : ''}`, { s: 9.5 });
-  texto(`Novos: ${S.entraram} · cancelamentos: ${S.sairam} · cancelados que voltaram: ${Math.max(S.voltaram, S.recuperados)}`, { s: 9.5 });
-  if(!hist.some(h => h.dia >= ini && h.dia <= fim)) texto('Os números de novos e cancelamentos vêm das importações de contratos feitas no período.', { s: 8.5, c: MUT });
+  if(!FN) texto(`Novos: ${S.entraram} · cancelamentos: ${S.sairam} · cancelados que voltaram: ${Math.max(S.voltaram, S.recuperados)}`, { s: 9.5 });
+  if(!FN && !hist.some(h => h.dia >= ini && h.dia <= fim)) texto('Os números de novos e cancelamentos vêm das importações de contratos feitas no período.', { s: 8.5, c: MUT });
   // Indicações
   titulo('Indicações', 'VM Club');
   texto(`${S.indReg.length} convidado${S.indReg.length===1?'':'s'} registrado${S.indReg.length===1?'':'s'} · ${S.indFech.length} fechou${S.indFech.length===1?'':'ram'} plano.`, { s: 9.5 });
   if(S.indReg.length && S.indReg.length <= 40) for(const i of S.indReg) texto(`${fmtData(i.dia).slice(0,5)}  ${i.convidado_nome}  ·  trazido por ${i.assinante_nome}  ·  ${i.status}`, { s: 9 });
   // Clientes novos
-  if(novosOk){ titulo('Clientes', 'novos'); const nv = S.novosCli, na = nv.filter(assinDeNovo);
+  if(novosOk && !(FN && !S.novosCli.length)){ titulo('Clientes', FN ? 'novos já no sistema' : 'novos'); const nv = S.novosCli, na = nv.filter(assinDeNovo);
     texto(`${nv.length} cliente${nv.length===1?'':'s'} novo${nv.length===1?'':'s'} · ${na.length} virou${na.length===1?'':'ram'} assinante${nv.length ? ` (${Math.round(na.length / nv.length * 100)}%)` : ''}.`, { s: 9.5 });
     const pb = {}; for(const n of nv){ const k = n.barbeiro || 'Sem barbeiro'; pb[k] = (pb[k] || 0) + 1; } const l = Object.entries(pb).sort((a,b) => b[1] - a[1]);
     if(l.length){ y += 1; const mx = l[0][1]; for(const [k, v] of l) hbar(k, v, mx, k === 'Sem barbeiro' ? YEL : null); }
@@ -1609,9 +1706,10 @@ async function gerarRelatorio(per, dataRef, pessoaId, rotulo){
   $('#frm').innerHTML = `<h2>PDF <span style="color:var(--teal)">pronto</span></h2>
   <p style="margin:0;color:#cfcfcf">Relatório ${esc(NOME_PER[per])} · ${esc(rotIntervalo(ini, fim))} · ${esc(nomeP)}</p>
   ${relUltimoAn ? `<div class="anl"><span class="chip s-${relUltimoAn.cls==='Positivo'?'ok':relUltimoAn.cls==='Médio'?'novo':'urg'}">${relUltimoAn.cls}</span><span>Pontuação ${relUltimoAn.pts}/100</span></div>${relUltimoAn.melhorar.length ? `<ul class="anl-l">${relUltimoAn.melhorar.slice(0,3).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}` : ''}
-  <p style="margin:0;font-size:13px;color:var(--mut)">${navigator.canShare ? 'Toque em <b>Enviar no grupo</b> e escolha o grupo da equipe no WhatsApp.' : 'Baixe o PDF e anexe no grupo da equipe no WhatsApp.'} Uma cópia fica salva para o Vinicius.</p>
-  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button><button type="button" class="btn g" id="relBaixar">Baixar</button>${navigator.canShare ? '<button type="button" class="btn wa" id="relShare">Enviar no grupo</button>' : '<a class="btn wa" href="https://web.whatsapp.com/" target="_blank" rel="noopener">Abrir WhatsApp</a>'}</div></div>`;
-  $('#dlg').showModal(); render();
+  ${FN ? `<p style="margin:0;font-size:13px;color:var(--yel)">${valores ? 'Este PDF tem os valores do caixa. Não envie no grupo da equipe.' : 'Os valores do caixa não saem neste PDF. O Vinicius vê no app.'}</p>` : ''}
+  <p style="margin:0;font-size:13px;color:var(--mut)">${valores ? 'Baixe para guardar.' : navigator.canShare ? 'Toque em <b>Enviar no grupo</b> e escolha o grupo da equipe no WhatsApp.' : 'Baixe o PDF e anexe no grupo da equipe no WhatsApp.'} Uma cópia fica salva para o Vinicius.</p>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button><button type="button" class="btn g" id="relBaixar">Baixar</button>${valores ? '' : navigator.canShare ? '<button type="button" class="btn wa" id="relShare">Enviar no grupo</button>' : '<a class="btn wa" href="https://web.whatsapp.com/" target="_blank" rel="noopener">Abrir WhatsApp</a>'}</div></div>`;
+  if(!$('#dlg').open) $('#dlg').showModal(); render();
 }
 function baixarUltimo(){ if(!relUltimo) return; const u = URL.createObjectURL(relUltimo.blob), a = document.createElement('a'); a.href = u; a.download = relUltimo.nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 async function compartilharUltimo(){
@@ -2258,6 +2356,7 @@ function pode(k){
   if(k === 'nps') return pode('pesquisa') && gestao();
   if(k === 'boasvindas') return pode('novos') && gestao();
   if(k === 'todoslinks') return gestao();
+  if(k === 'feedback') return pode('rotina') && gestao();
   if(k === 'meudesempenho') return !!meuBarb();
   return acessosDe(eu).includes(k);
 }
@@ -2619,9 +2718,9 @@ function viewDono(){
   if(sai > entr) dicas.push(['down', `Saíram mais assinantes (${sai}) do que entraram (${entr}) este mês. Reforce a oferta do VM Club para os clientes novos.`, 'novos']);
   if(nov >= 5 && conv / nov < 0.1) dicas.push(['mid', `Só ${conv} de ${nov} clientes novos viraram assinante. Combine com os barbeiros de oferecer o plano no fim do corte.`, 'novos']);
   if(tar !== null && tar < 0.8) dicas.push(['mid', `A recepção fez ${Math.round(tar * 100)}% das tarefas nos últimos 7 dias. Vale conversar na reunião de quinta.`, 'rotina']);
-  if(nota !== null && nota < 3.5) dicas.push(['down', `A nota média do feedback está em ${nota.toFixed(1).replace('.', ',')}. Leia o que deu errado nos últimos dias.`, 'rotina']);
-  const caixa = feedbacks.filter(f => f.dia >= addDias(hoje(), -29) && /n[aã]o/i.test(f.caixa)).length; if(caixa) dicas.push(['down', `O caixa não bateu em ${caixa} dia${caixa > 1 ? 's' : ''} no último mês.`, 'rotina']);
-  const precisa = feedbacks.filter(f => f.dia >= addDias(hoje(), -6) && (f.precisa_dono || '').trim()); if(precisa.length) dicas.push(['mid', `A recepção pediu sua ajuda em ${precisa.length} dia${precisa.length > 1 ? 's' : ''} desta semana.`, 'rotina']);
+  if(nota !== null && nota < 3.5) dicas.push(['down', `A nota média do feedback está em ${nota.toFixed(1).replace('.', ',')}. Leia o que deu errado nos últimos dias.`, 'feedback']);
+  const caixa = feedbacks.filter(f => f.dia >= addDias(hoje(), -29) && /n[aã]o/i.test(f.caixa)).length; if(caixa) dicas.push(['down', `O caixa não bateu em ${caixa} dia${caixa > 1 ? 's' : ''} no último mês.`, 'feedback']);
+  const precisa = feedbacks.filter(f => f.dia >= addDias(hoje(), -6) && (f.precisa_dono || '').trim()); if(precisa.length) dicas.push(['mid', `A recepção pediu sua ajuda em ${precisa.length} dia${precisa.length > 1 ? 's' : ''} desta semana.`, 'feedback']);
   if(metasOk && metaDe(m)) for(const x of METAS){ const d = metaDe(m); if(d[x.k] === undefined) continue; const a = avalia(x, Number(d[x.k]), realMeta(x.k, m), m); if(a.c === 'down') dicas.push(['down', `Meta "${x.nome}": ${a.txt}.`, 'metas']); }
   else if(metasOk && admin()) dicas.push(['mid', 'Defina as metas do mês para acompanhar o ritmo da equipe.', 'metas']);
   const sum = clientes.filter(sumido).length; if(sum) dicas.push(['mid', `${sum.toLocaleString('pt-BR')} clientes sumidos há mais de 60 dias. Uma campanha de volta pode encher a agenda dos dias fracos.`, 'clientes']);
@@ -3959,7 +4058,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', boasvindas: 'Boas-vindas VM Club', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', boasvindas: 'Boas-vindas VM Club', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
@@ -6780,7 +6879,9 @@ document.addEventListener('click', async e => {
   if(b.dataset.taredit){ abrirTarefa(b.dataset.taredit); return; }
   if(b.id==='tarOk'){ await salvarTarefa(b); return; }
   if(b.id==='tarDel' && tarAtual){ if(!b.dataset.conf){ b.dataset.conf = 1; b.textContent = 'Toque de novo para apagar'; return; } const r = await sb.from('tarefas').delete().eq('id', tarAtual.id); if(r.error){ toast('Erro: '+r.error.message); return; } tarefas = tarefas.filter(x => x.id !== tarAtual.id); tarAtual = null; $('#dlg').close(); toast('Tarefa apagada'); render(); return; }
-  if(b.dataset.fbnovo || b.dataset.fbver){ abrirFeedback(b.dataset.fbnovo || b.dataset.fbver); return; }
+  if(b.dataset.fbver){ verFeedback(b.dataset.fbver); return; }
+  if(b.dataset.fbnovo){ abrirFeedback(b.dataset.fbnovo); return; }
+  if(b.dataset.fbedita){ $('#dlg').close(); abrirFeedback(b.dataset.fbedita); return; }
   if(b.dataset.nota){ $('#frm').querySelectorAll('.nota').forEach(x => x.classList.toggle('on', x === b)); return; }
   if(b.id==='fbOk'){ await enviarFeedback(b); return; }
   if(b.dataset.find){ filtroInd = b.dataset.find; render(); return; }
