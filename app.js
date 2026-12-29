@@ -1223,8 +1223,8 @@ function gaAssin(D){
 }
 const gaNovosL = (D, t = 'novos') => D.pess.filter(p => gaRange(t).tudo ? gaAcomp(p) : gaNoPer(t, gaIni(p))).sort((a, b) => gaIni(b).localeCompare(gaIni(a)) || a.nome.localeCompare(b.nome));
 function gaNovos(D){
-  const P = gaRange('novos'), rec = npsCarr && npsOk ? npsRecentes() : null, falta = new Map(D.pess.map(p => [p, !p.naoChamar && !!p.tel && (gaEtapas(p).some(e => e.agora) || ga60(p, rec))])), l = gaNovosL(D).sort((a, b) => falta.get(b) - falta.get(a)), nv = l.filter(gaEhNovo).length;
-  return `<p class="lead">Toque na etapa para abrir o WhatsApp com a mensagem pronta. O cliente fica em acompanhamento até completar 75 dias de plano e depois continua só em Assinantes. Quem tem mensagem para receber aparece primeiro.</p>${ga60Aviso()}${gaPerBar('novos')}
+  const P = gaRange('novos'), rec = npsCarr && npsOk ? npsRecentes() : null, l = gaNovosL(D), nv = l.filter(gaEhNovo).length;
+  return `<p class="lead">Toque na etapa para abrir o WhatsApp com a mensagem pronta. O cliente fica em acompanhamento até completar 75 dias de plano e depois continua só em Assinantes. Os mais recentes aparecem primeiro, e o botão preto é a mensagem da vez.</p>${ga60Aviso()}${gaPerBar('novos')}
   <p class="count"><b>${l.length}</b> ${P.rot ? `${l.length === 1 ? 'assinou' : 'assinaram'} ${P.rot}` : `${l.length === 1 ? 'assinante' : 'assinantes'} em acompanhamento, ${nv} com até 30 dias de plano`}.</p>
   <div class="hj-l">${l.map(p => { const i = gaPasso(p), n = diasEntre(gaIni(p), hoje()), veio = p.dias.some(d => d >= p.ini) || (p.ult && p.ult >= p.ini), E = gaEtapas(p);
     return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))} · assinou em ${esc(fmtData(gaIni(p)))}, ${n ? `há ${n} dia${n === 1 ? '' : 's'}` : 'hoje'}${p.ini ? veio ? ' · já veio' : ' · ainda não veio' : ''}</span>${E.length ? `<span class="ga-sts">${E.map(e => gaEtBtn(p, e)).join('')}${ga60Et(p, rec)}</span>` : ''}</div><div class="hj-acts">${i && evOk ? gaBtn(i) : gaZap(p)}</div></div>`; }).join('') || `<div class="empty">${P.tudo ? 'Nenhum assinante em acompanhamento.' : `Ninguém assinou ${P.rot}.`}</div>`}</div>`;
