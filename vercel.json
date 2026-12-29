@@ -62,6 +62,10 @@
       "destination": "/api/sair"
     },
     {
+      "source": "/nps/assinante",
+      "destination": "/nps/assinante.html"
+    },
+    {
       "source": "/nps",
       "destination": "/nps/index.html"
     }
