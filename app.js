@@ -339,7 +339,7 @@ function render(){
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!entCarr && !entIndo && (tab === 'entrevista' || tab === 'formularios') && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
   if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'nps' || tab === 'formularios' || tab === 'disparos' || tab === 'site') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
-  if(!npsCarr && !npsIndo && (tab === 'nps' || tab === 'formularios' || tab === 'disparos' || ((tab === 'hoje' || tab === 'site') && admin())) && pode('nps')){ npsIndo = true; carregarNps().then(() => { npsCarr = true; npsIndo = false; render(); }); }
+  if(!npsCarr && !npsIndo && (tab === 'vmclub' || tab === 'nps' || tab === 'formularios' || tab === 'disparos' || ((tab === 'hoje' || tab === 'site') && admin())) && pode('nps')){ npsIndo = true; carregarNps().then(() => { npsCarr = true; npsIndo = false; render(); }); }
   if(!cbCarr && tab === 'nps' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
@@ -750,7 +750,7 @@ function listaClub(){
   if(FAM_ORDEM.includes(filtroClub)) l = l.filter(a => familia(a.plano) === filtroClub);
   const q = buscaClub.trim().toLowerCase(), qd = soDig(q);
   if(q) l = l.filter(a => (a.nome||'').toLowerCase().includes(q) || (a.plano + ' ' + plTela(a.plano)).toLowerCase().includes(q) || (qd.length >= 3 && soDig(a.telefone).includes(qd)));
-  const D = gaPronto() ? gaDados() : null, m30 = new Map(l.map(a => [a, D ? gaFalta30(D.por.get(chaveAssin(a))) : ''])); // quem ainda não recebeu a mensagem de 30 dias vem primeiro
+  const D = gaPronto() ? gaDados() : null, rec = D && npsCarr && npsOk ? npsRecentes() : null, m30 = new Map(l.map(a => { const p = D && D.por.get(chaveAssin(a)); return [a, p ? gaFalta30(p) || ga60Btn(p, rec) : '']; })); // quem ainda não recebeu a mensagem de 30 dias ou a pesquisa de 60 dias vem primeiro
   l = [...l].sort((a,b) => !!m30.get(b) - !!m30.get(a) || (a.vencimento||'').localeCompare(b.vencimento||''));
   if(!l.length) return `<div class="empty">Nenhum contrato encontrado.</div>`;
   return l.slice(0,120).map(a => {
@@ -1089,6 +1089,15 @@ function gaEtapas(p){
 }
 const gaEhNovo = p => !!p.ini && p.dIni <= GA_NOVO_ATE && !p.fez('nov30|' + p.ini);
 const gaFalta30 = p => { if(!p || !p.ini || p.dIni <= GA_NOVO_ATE || !p.tel || p.naoChamar || !evOk) return ''; const e = gaEtapas(p).find(e => e.k === 'nov30' && e.agora); return e ? gaEtBtn(p, { ...e, n: 'Mensagem de 30 dias' }) : ''; };
+// 60 dias de plano (pedido dele, 29/12): botão com o link pessoal da pesquisa NPS. O envio fica em nps_convites, então conta também na lista da NPS
+const GA_60 = 60, GA_60_ATE = 89, npsRecentes = () => { const d = addDias(hoje(), -90); return new Set(npsConv.filter(c => npsDia(c.criado_em) >= d || npsDia(c.respondido_em) >= d).map(c => tel9(c.telefone))); };
+const ga60 = (p, rec) => npsClubOk && !!rec && !!p.ini && p.dIni >= GA_60 && p.dIni <= GA_60_ATE && tel9(p.tel).length >= 8 && !p.naoChamar && !p.quer && !p.vai && !p.reclam && !rec.has(tel9(p.tel));
+const ga60Btn = (p, rec) => { if(!ga60(p, rec)) return ''; const t = tel9(p.tel), tk = npsTok[t] = npsTok[t] || pesqNovoToken();
+  return `<a class="ga-st ga-stb ag" href="${esc(waTxt({ telefone: tel55(p.tel) }, npsMsg(p.nome, tk, 'assinante')))}" target="_blank" rel="noopener" data-ga60="${esc(tk)}" data-gak="${esc(p.k)}" title="Abrir o WhatsApp com o link da pesquisa de satisfação" ${lg('Pesquisa NPS', 'Convite', p.nome, tel55(p.tel))}>60 dias: pesquisa</a>`; };
+document.addEventListener('click', async e => { const x = e.target.closest('a[data-ga60]'); if(!x) return; const tk = x.dataset.ga60, p = gaDados().por.get(x.dataset.gak); if(!p || npsConv.some(c => c.token === tk)) return;
+  const r = await sb.from('nps_convites').insert({ token: tk, nome: p.nome, telefone: tel55(p.tel), barbeiro: p.barb || '', grupo: 'assinante', ultima_visita: p.ult || null }).select();
+  if(r.error){ toast('O WhatsApp abriu, mas não registrei o envio: ' + r.error.message); return; }
+  if(r.data?.[0]) npsConv.unshift(r.data[0]); toast('Anotado na Pesquisa NPS. Se não chegou a enviar, use "Enviar de novo" em Formulários > Pesquisa NPS > Enviar > Enviadas.'); setTimeout(render, 300); });
 const gaEtItem = (p, e) => ({ p, pri: 5, cor: 'up', passo: e.k + '|' + p.ini, msg: e.k, t: e.k === 'bv' ? `Assinou em ${fmtData(p.ini)}` : `Completou ${e.n} de plano`, s: e.k === 'bv' ? 'Enviar as boas-vindas com a página do plano.' : 'Perguntar o que está achando.' });
 const gaEtBtn = (p, e) => { const t = (e.ok ? '✓ ' : '') + e.n;
   if(!e.abre) return `<span class="ga-st">${t} · em ${esc(fmtData(e.dia).slice(0, 5))}</span>`;
@@ -2714,14 +2723,15 @@ const npsGrupoDe = x => { if(x.grupo) return x.grupo; const t = tel9(x.telefone)
 // Quem recebe: veio nos últimos 60 dias (não hoje), tem telefone, não respondeu nem recebeu nos últimos 90 dias e não é cliente novo na 1ª visita.
 // Ordem: assinantes, avulsos com 3+ visitas em 90 dias, quem veio 1 ou 2 vezes; dentro de cada grupo, a visita mais recente primeiro.
 function npsFila(){
-  const h = hoje(), d60 = addDias(h, -60), d90 = addDias(h, -90), V = {}, F = { novos: 0, semTel: 0, recentes: 0 };
+  const h = hoje(), d60 = addDias(h, -60), d90 = addDias(h, -90), V = {}, F = { jovens: 0, novos: 0, semTel: 0, recentes: 0 };
   let ate = '';
   for(const a of agsFin()){ if(a.dia > h) continue; if(a.dia > ate) ate = a.dia; if(a.dia < d90) continue; const k = nomeN(a.cli); if(!k) continue;
     const v = V[k] = V[k] || { dias: new Set(), ult: '', prof: '', club: false }; v.dias.add(a.dia); if(a.dia >= v.ult){ v.ult = a.dia; v.prof = a.prof; } if(a.club) v.club = true; }
   const porNome = {}; for(const c of clientes){ const k = nomeN(c.nome || ''); if(!k) continue; const o = porNome[k]; if(!o || (c.ultima_visita || '') > (o.ultima_visita || '')) porNome[k] = c; if((c.ultima_visita || '') > ate && c.ultima_visita <= h) ate = c.ultima_visita; }
   const assN = new Map(), assT = new Set(); for(const a of assin){ const k = nomeN(a.nome || ''), t = tel9(a.telefone); if(k) assN.set(k, a); if(t.length >= 8) assT.add(t); }
   const novT = new Set(), novC = new Set(); for(const n of novos){ if((n.primeiro_atendimento || '') < d60) continue; const t = tel9(n.telefone); if(t.length >= 8) novT.add(t); if(n.codigo) novC.add(n.codigo); }
-  const rec = new Set(npsConv.filter(c => npsDia(c.criado_em) >= d90 || npsDia(c.respondido_em) >= d90).map(c => tel9(c.telefone)));
+  const rec = npsRecentes();
+  const jovT = new Set(); if(movPronto()){ const B = clubBase(); for(const o of B.P.values()){ const i = B.comeco(o.a.nome || '').ini, t = tel9(o.a.telefone); if(i && diasEntre(i, h) < GA_60 && t.length >= 8) jovT.add(t); } } // assinante novo só recebe com 60 dias de plano
   const pesq30 = new Set(pesqConv.filter(c => npsDia(c.criado_em) >= addDias(h, -30)).map(c => tel9(c.telefone)));
   const vis = new Set(), out = [];
   for(const k of new Set([...Object.keys(V), ...Object.keys(porNome)])){
@@ -2733,6 +2743,7 @@ function npsFila(){
     const ass = !!a || assT.has(t) || !!(v && v.club);
     if((n <= 1 && (novT.has(t) || (c && novC.has(c.codigo)))) || pesq30.has(t)){ F.novos++; continue; }
     if(rec.has(t)){ F.recentes++; continue; }
+    if(jovT.has(t) || (a && jovT.has(tel9(a.telefone)))){ F.jovens++; continue; }
     out.push({ id: t, nome: (c && c.nome) || (a && a.nome) || k, tel, n, ult, barb: (v && v.prof) || (c && c.barbeiro) || '', grupo: ass ? 'assinante' : n >= 3 ? 'frequente' : 'eventual' });
   }
   const O = { assinante: 0, frequente: 1, eventual: 2 };
@@ -2819,7 +2830,7 @@ function npsViewEnviar(){
       || `<div class="empty">${l.length ? 'Meta de hoje feita. 👏 Amanhã tem mais.' : 'Ninguém para enviar agora. A lista vem das planilhas importadas.'}</div>`;
   return topo + sub + `<div class="list">${lista}</div>
     ${npsEnvAba === 'fila' && l.length > falta ? `<button type="button" class="btn g" id="npsTodos" style="margin:10px 0 0">${npsTodos ? 'Mostrar só os de hoje' : `Ver a fila inteira (${l.length})`}</button>` : ''}
-    <p class="count" style="margin:14px 0">Fora da lista: ${F.recentes} que receberam ou responderam nos últimos 90 dias, ${F.novos} clientes novos (têm a pesquisa deles), ${F.semTel} sem telefone, quem veio hoje (entra amanhã) e quem não vem há mais de 60 dias.</p>
+    <p class="count" style="margin:14px 0">Fora da lista: ${F.recentes} que receberam ou responderam nos últimos 90 dias, ${F.novos} clientes novos (têm a pesquisa deles), ${F.jovens} assinantes com menos de 60 dias de plano, ${F.semTel} sem telefone, quem veio hoje (entra amanhã) e quem não vem há mais de 60 dias.</p>
     ${npsClubOk ? `<div class="chart ds-box"><h3>Mensagem para assinantes</h3>${admin() ? `<label>Texto <small style="color:#737373">({nome} e {link} o app troca sozinho; deixe o {link} no fim)</small><textarea id="npsTxtC" rows="7" maxlength="1000">${esc(npsModeloC())}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-npssalvac="1">Salvar este texto</button>${npsModeloC() !== NPS_TXTC0 ? '<button type="button" class="btn g" data-npssalvac="0">Voltar ao texto padrão</button>' : ''}</div>` : `<p>${esc(npsMsg('João', 'exemplo', 'assinante')).replace(/\n/g, '<br>')}</p>`}<p class="count" style="margin:10px 0 0">O link pessoal do assinante abre as perguntas sobre o plano. Link geral dos assinantes, que pede nome e WhatsApp: <code>${esc(npsLinkClub())}</code> <button type="button" class="btn g" data-fmcopiar="npsclub">Copiar link</button> <a class="btn g" href="${esc((window.VM_DEMO ? location.origin + '/nps/assinante.html' : NPS_URL + '/assinante') + '?previa=1&nome=Carlos')}" target="_blank" rel="noopener">Ver como o assinante vê</a></p></div>` : admin() ? npsClubeAviso() : ''}
     <div class="chart ds-box"><h3>Mensagem${npsClubOk ? ' para avulsos' : ''}</h3>${admin() ? `<label>Texto <small style="color:#737373">({nome} e {link} o app troca sozinho; deixe o {link} no fim)</small><textarea id="npsTxt" rows="8" maxlength="1000">${esc(npsModelo())}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-npssalva="1">Salvar este texto</button>${npsModelo() !== NPS_TXT0 ? '<button type="button" class="btn g" data-npssalva="0">Voltar ao texto padrão</button>' : ''}</div>` : ''}<div style="margin-top:12px">${npsPreviaMsg()}</div></div>
     <div class="pq-link"><div><b>Link geral</b><code>${esc(link)}</code><small>Para quem não recebeu o link pessoal. Pede nome e WhatsApp antes de enviar.</small></div><div class="pq-bts"><button type="button" class="btn t" data-fmcopiar="nps">Copiar link</button><a class="btn g" href="${esc((window.VM_DEMO ? location.origin + '/nps/index.html' : NPS_URL) + '?previa=1&nome=Carlos')}" target="_blank" rel="noopener">Ver como o cliente vê</a></div></div>`;
