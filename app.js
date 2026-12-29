@@ -218,11 +218,12 @@ function tabs(){
   add(admin() ? ['painel','gestaodono','metas'] : ['painel','metas'], 'Dashboard', 0, 'painel');
   G('Clientes');
   add(['clientes','espera','novos'], 'Clientes', clientes.filter(c => c.aguardando).length + (novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0));
+  add('vmclub', 'Gestão de assinantes', gaConta());
   add(['formularios','pesquisa','nps','entrevista'], 'Formulários', formPend(), 'formularios');
   add('disparos', 'Mensagens', 0);
   add('ausentes', 'Clientes ausentes', 0);
   add('possiveis', 'Possíveis assinantes', 0);
-  add(['vmclub','boasvindas','indicacoes'], 'VM Club', gaConta() + (indOk ? indic.filter(i => i.status === 'Veio').length : 0));
+  add(['boasvindas','indicacoes'], 'Boas-vindas e indicações', indOk ? indic.filter(i => i.status === 'Veio').length : 0, 'boasvindas');
   add('todoslinks', 'Todos os links', 0);
   if(admin()) add('site', 'Site e links', 0);
   G('Dia a dia');
@@ -1015,7 +1016,7 @@ function gaFila(D){
 }
 const gaPronto = () => evCarr && cbCarr && cbEmMem;
 const gaMinha = i => !i.dono || admin();
-const gaConta = () => evOk && gaPronto() ? gaDados().fila.filter(gaMinha).length : assin.filter(gaAtras).length;
+const gaConta = () => evOk && gaPronto() ? gaDados().fila.filter(gaMinha).length : 0; // sem os dados carregados, não mostra número (senão não bate com a aba Hoje)
 const gaMsg = i => i.msg === 'bv' ? msgAssinante({ dados: { nome: i.p.nome, plano: i.p.a.plano } }) : gaFill(i.msg, i.p);
 const gaLg = i => i.msg === 'bv' ? lg('Mensagens', 'Novos assinantes', i.p.nome, i.p.tel) : /^cob/.test(i.msg) ? lg('Mensagens', 'Inadimplentes', i.p.nome, i.p.tel) : lg('Assinantes', GA_TXT[i.msg].n, i.p.nome, i.p.tel);
 const gaBtn = i => {
@@ -4379,7 +4380,7 @@ document.addEventListener('input', e => { if(e.target.id === 'buscaG'){ buscaG =
 const GRUPOS_SUB = [
   ['clientes', 'espera', 'novos'],
   ['formularios', 'pesquisa', 'nps', 'entrevista'],
-  ['vmclub', 'boasvindas', 'indicacoes'],
+  ['boasvindas', 'indicacoes'],
   ['painel', 'gestaodono', 'metas'],
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
@@ -4395,7 +4396,7 @@ function barraCel(){
   const l = [['hoje', 'Hoje']];
   if(pode('clientes')) l.push(['clientes', 'Clientes']);
   if(pode('rotina')) l.push(['rotina', 'Rotina']); else if(pode('comprar')) l.push(['comprar', 'Compras']);
-  if(admin()) l.push(['painel', 'Números']); else if(pode('vmclub')) l.push(['vmclub', 'VM Club']); else l.push(['ideias', 'Anotações']);
+  if(admin()) l.push(['painel', 'Números']); else if(pode('vmclub')) l.push(['vmclub', 'Assinantes']); else l.push(['ideias', 'Anotações']);
   const grupoDe = k => (GRUPOS_SUB.find(g => g.includes(k)) || [k])[0];
   return l.map(([k, n]) => `<button type="button" data-tab="${k}" ${grupoDe(tab) === grupoDe(k) || tab === k ? 'aria-current="page"' : ''}>${IC(ICONES[k] || ICONES.painel || '')}<span>${n}</span></button>`).join('') + `<button type="button" id="barraMais">${IC('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')}<span>Mais</span></button>`;
 }
