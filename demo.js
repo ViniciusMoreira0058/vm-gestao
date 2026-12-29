@@ -50,3 +50,28 @@ return{auth:{getSession:async()=>({data:{session:{user:{id:'u1'}}}}),onAuthState
 document.addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'demo-faixa'; b.innerHTML = 'MODO DEMONSTRAÇÃO · dados fictícios, nada vai para o app real · <a href="#" id="demoZera">zerar dados</a>'; document.body.prepend(b);
   document.getElementById('demoZera').onclick = e => { e.preventDefault(); try{ localStorage.removeItem('vm-demo-db'); localStorage.removeItem('vm-demo-cli'); }catch(x){} location.reload(); }; });
 })();
+// Demonstração dos E-mails: endereços inventados (example.com) e envio de mentira. Nada sai do navegador.
+(function(){
+if(!window.VM_DEMO) return;
+const cria = window.supabase.createClient;
+window.supabase.createClient = function(){
+  const c = cria(), D = window.__db, rpc0 = c.rpc, agora = () => new Date().toISOString(), salva = () => { try{ localStorage.setItem('vm-demo-db', JSON.stringify(D)); }catch(e){} };
+  if(!D.email_saidas){
+    const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '.');
+    D.clientes.forEach((x, i) => { x.email = slug(x.nome) + '@' + (i === 5 ? 'gmal.com' : 'example.com'); if(i === 8) x.email = 'sememail@example.com'; if(i === 11) x.nascimento = (new Date().getFullYear() - 12) + '-05-10'; x.atualizado_em = agora(); });
+    D.assinaturas.forEach(x => { x.email = x.email || slug(x.nome) + '@example.com'; }); D.cancelados.forEach(x => { x.email = x.email || slug(x.nome) + '@example.com'; });
+    const sai = D.clientes[14]; D.email_saidas = [{ id: 'es1', email: sai.email, origem: 'link', criado_em: agora() }]; D.email_extras = [];
+    const t = new Date(Date.now() - 3 * 864e5).toISOString(); D.email_campanhas = [{ id: 'ec1', assunto: 'Horário especial de fim de ano', titulo: 'Aviso aos clientes', texto: 'Olá, {nome}!\n\nNo dia 31 atendemos até as 14h.', botao: '', link: '', por: 'u1', por_nome: 'Vinicius Moreira', criado_em: t }];
+    D.email_envios = D.clientes.slice(15, 25).map((x, i) => ({ id: 'ee' + i, campanha: 'ec1', email: x.email, nome: x.nome, plano: '', status: 'enviado', enviado_em: t }));
+  }
+  const usados = () => D.email_envios.filter(x => x.status === 'enviado' && (x.enviado_em || '').slice(0, 10) === agora().slice(0, 10)).length, limite = () => Number((D.config.find(x => x.chave === 'email_limite_dia') || {}).valor) || 90;
+  const F = {
+    email_resumo: () => ({ limite: limite(), usados: usados(), campanhas: D.email_campanhas.map(x => ({ ...x, n: D.email_envios.filter(e => e.campanha === x.id).reduce((o, e) => { const s = e.status || 'pendente'; o[s] = (o[s] || 0) + 1; return o; }, {}) })).sort((a, b) => b.criado_em.localeCompare(a.criado_em)), recentes: D.email_envios.filter(e => e.status === 'enviado' && Date.now() - new Date(e.enviado_em) < 7 * 864e5).map(e => e.email) }),
+    email_cancelar: a => { D.email_envios.forEach(e => { if(e.campanha === a.c && (e.status || 'pendente') === 'pendente') e.status = 'cancelado'; }); salva(); return null; },
+    email_demo_api: a => { if(a.acao === 'status') return { ok: true, ligado: true }; if(a.acao === 'teste') return { ok: true, para: 'demo' };
+      const p = D.email_envios.filter(e => e.campanha === a.campanha && (e.status || 'pendente') === 'pendente'), l = p.slice(0, Math.min(50, Math.max(0, limite() - usados()))); l.forEach(e => { e.status = 'enviado'; e.enviado_em = agora(); }); salva(); return { ok: true, enviados: l.length, faltam: p.length - l.length }; }
+  };
+  c.rpc = async (f, a) => F[f] ? { data: F[f](a || {}), error: null } : rpc0(f, a);
+  return c;
+};
+})();
