@@ -3923,7 +3923,8 @@ function emItens(){
 const emBarra = () => { const n = emSelL().length; return `<span><b>${n.toLocaleString('pt-BR')}</b> ${n === 1 ? 'selecionado' : 'selecionados'}</span><span class="em-bb">${n ? '<button type="button" class="btn g" data-em="limpa">Desmarcar todos</button>' : ''}<button type="button" class="btn pr" data-em="revisar" ${n && emC.assunto.trim() && emC.texto.trim() && !emEnv ? '' : 'disabled'}>Revisar e enviar</button></span>`; };
 const emExemplo = () => emSelL()[0] || { nome: 'Carlos', pc: (/Start|Prime|Black/.exec((EM_MODELOS.find(x => x.k === emMod) || { n: '' }).n) || ['Prime'])[0] + ' Corte' };
 const emPrevia = () => { const p = emExemplo(); return window.VM_EMAIL.montar(emC, { nome: p.nome, plano: p.pc || (p.plano === 'Outros' || p.plano === 'Planos antigos' ? '' : p.plano), sair: 'https://barbeariavm.com.br/sair?t=teste' }); };
-function emPoePrevia(){ const f = $('#emPrev'); if(!f) return; const m = emPrevia(); f.srcdoc = m.html; $('#emPrevA').textContent = m.assunto || '(sem assunto)'; }
+function emPoePrevia(){ const f = $('#emPrev'); if(!f) return; const m = emPrevia(); f.srcdoc = m.html.replace('https://barbeariavm.com.br/logo-preto.png', location.origin + '/logo-preto.png'); // na prévia, a logo vem do próprio app: há navegador que barra imagem de outro endereço
+  $('#emPrevA').textContent = m.assunto || '(sem assunto)'; }
 function viewEmails(){
   const cab = `<div class="hd"><div><p class="eyebrow">Envio por e-mail</p><h1><em>E-mails</em></h1></div></div>${brush}`;
   if(!emCarr) return cab + carregandoHTML('Juntando os clientes');
