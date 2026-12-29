@@ -26,6 +26,6 @@
     const text = [titulo, texto, bot ? c.botao + ': ' + link : '', 'VM BARBEARIA · CNPJ 46.867.713/0001-58\nAv. Adhemar Pereira de Barros, 2051, Brasilândia, Franca-SP\nWhatsApp (16) 98813-9242', 'Você recebeu este e-mail porque tem cadastro na VM BARBEARIA. Para não receber mais: ' + sair].filter(Boolean).join('\n\n');
     return { assunto, html, text };
   }
-  const M = { montar, troca, linkOk };
+  const M = { montar, troca, linkOk, linkDe };
   if(typeof module !== 'undefined' && module.exports) module.exports = M; else raiz.VM_EMAIL = M;
 })(typeof window !== 'undefined' ? window : globalThis);
