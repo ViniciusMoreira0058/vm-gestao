@@ -55,6 +55,7 @@ const ICONES = {
   boasvindas:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   possiveis:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   ausentes:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 11-5.7M17 14v4l2.5 1.5"/><circle cx="18" cy="18" r="4.5"/>',
+  emails:'<path d="M3 5h18v14H3z"/><path d="M3 6l9 7 9-7"/>',
   disparos:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/><path d="M9 10h6M9 13h4"/>',
   servicos:'<path d="M6 3l6 9 6-9"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 15l3-3 3 3"/>',
   caixa:'<path d="M3 7h14l-3-3M21 17H7l3 3"/>',
@@ -73,7 +74,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios'];
+const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios','emails'];
 let items = [], perfis = [], eu = null, tab = 'hoje', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -221,6 +222,7 @@ function tabs(){
   add('vmclub', 'Gestão de assinantes', gaConta());
   add(['formularios','pesquisa','nps','entrevista'], 'Formulários', formPend(), 'formularios');
   add('disparos', 'Mensagens', 0);
+  if(admin()) add('emails', 'E-mails', 0);
   add('ausentes', 'Clientes ausentes', 0);
   add('possiveis', 'Possíveis assinantes', 0);
   add(['boasvindas','indicacoes'], 'Boas-vindas e indicações', indOk ? indic.filter(i => i.status === 'Veio').length : 0, 'boasvindas');
@@ -329,6 +331,7 @@ function render(){
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
   if(tab === 'possiveis' && gestao() && !cbCarr){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
+  if(!emCarr && !emIndo && tab === 'emails' && admin()){ emIndo = true; emCarrega().then(() => { emCarr = true; emIndo = false; render(); }); }
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!entCarr && !entIndo && (tab === 'entrevista' || tab === 'formularios') && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
   if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'nps' || tab === 'formularios' || tab === 'disparos' || tab === 'site') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
@@ -342,8 +345,8 @@ function render(){
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = gaAba === 'saidas' ? gaListaSai(gaDados()) : listaClub(); return; }
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== sitePadrao()){ siteP = sitePadrao(); siteRes = null; siteAp = null; }
   siteTabAnt = tab;
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -2792,7 +2795,7 @@ const PADRAO_ACESSO = {
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
 function pode(k){
   if(!eu) return false; if(admin()) return true;
-  if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
+  if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista' || k === 'emails') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
   if(k === 'nps') return pode('pesquisa') && gestao();
   if(k === 'boasvindas') return pode('novos') && gestao();
   if(k === 'todoslinks') return gestao();
@@ -3206,12 +3209,12 @@ function viewDono(){
 }
 
 /* ================= ADMINISTRAÇÃO ================= */
-const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes','barbeiros','bold_comandos','assin_eventos'];
+const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes','barbeiros','bold_comandos','assin_eventos','email_campanhas','email_saidas','email_extras'];
 const SQLS = [
   ['schema-supabase.sql','Base do app (equipe e 6 seções)','perfis'], ['schema-clientes.sql','Clientes e lista de espera','clientes'], ['schema-vmclub.sql','Assinantes VM Club','assinaturas'],
   ['schema-cancelados.sql','Cancelados do VM Club','cancelados'], ['schema-rotina.sql','Rotina da recepção e feedback','feedbacks'], ['schema-comprar-consertar.sql','Comprar e consertar','compras'],
   ['schema-indicacoes-painel.sql','Indicações e gráficos','indicacoes'], ['schema-relatorios.sql','Relatórios em PDF e histórico de mensagens','relatorios'],
-  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros'], ['schema-bold.sql','Diário do robô Bold','bold_execucoes'], ['schema-bold-atualizar.sql','Botão Atualizar planilhas agora','bold_comandos'], ['schema-nps.sql','Pesquisa NPS dos clientes','nps_convites'], ['schema-gestao-assinantes.sql','Gestão de assinantes (fila e histórico)','assin_eventos']
+  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros'], ['schema-bold.sql','Diário do robô Bold','bold_execucoes'], ['schema-bold-atualizar.sql','Botão Atualizar planilhas agora','bold_comandos'], ['schema-nps.sql','Pesquisa NPS dos clientes','nps_convites'], ['schema-gestao-assinantes.sql','Gestão de assinantes (fila e histórico)','assin_eventos'], ['schema-emails.sql','E-mails aos clientes','email_campanhas']
 ];
 let adm = null, admCarregando = false, restaura = null;
 async function carregarAdmin(){
@@ -3818,6 +3821,199 @@ document.addEventListener('click', e => {
   if(b.dataset.dsalva || b.dataset.dpadrao){ if(!admin()) return; let o = {}; try{ o = JSON.parse(cfg.msg_disparo || '{}'); }catch(x){}
     const c = DISP.find(x => x.k === dispCat), v = ($('#dsTxt') ? $('#dsTxt').value : c.txt).trim().slice(0, 1000); if(b.dataset.dpadrao || v === c.txt) delete o[dispCat]; else o[dispCat] = v;
     const val = JSON.stringify(o); sb.from('config').upsert({ chave: 'msg_disparo', valor: val }, { onConflict: 'chave' }).then(r => { if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_disparo = val; delete dispTxt[dispCat]; toast(b.dataset.dpadrao ? 'Voltou ao texto padrão.' : 'Texto salvo para todos.'); render(); }); }
+});
+/* ================= E-MAILS AOS CLIENTES (pedido 29/12): escolher quem recebe, escrever, testar e enviar ================= */
+// Quem recebe = base de clientes + assinantes + ex-assinantes + planilha da Cel Cash, uma vez por pessoa.
+// O envio é no servidor (api/email.js). Limite por dia e quem saiu da lista são conferidos no banco.
+let emCarr = false, emIndo = false, emOk = true, emR = null, emSai = [], emExt = [], emLigado = null, emAba = 'escrever', emGrupo = 'todos', emBusca = '', emSel = new Set(), emMenores = false, emEnv = null, emRepete = false;
+let emC = { assunto: '', titulo: '', texto: '', botao: '', link: '' }, emMod = '', emMemo = null;
+const EM_MODELOS = [
+  { k: 'falta', n: 'Sentimos sua falta', assunto: '{nome}, faz tempo que você não aparece', titulo: 'Sentimos sua falta', texto: 'Olá, {nome}! Tudo bem?\n\nFaz um tempo que você não vem na VM. Que tal marcar um horário esta semana e deixar o visual em dia?\n\nEscolha o melhor dia e horário pelo link abaixo.', botao: 'Marcar meu horário' },
+  { k: 'club', n: 'Conhecer o VM Club', assunto: 'Já conhece o VM Club?', titulo: 'Seu visual em dia o mês inteiro', texto: 'Olá, {nome}!\n\nO VM Club é a assinatura da VM BARBEARIA: você paga um valor fixo por mês e vem com frequência, sem se preocupar a cada corte.\n\nSem fidelidade: você cancela quando quiser, avisando antes da cobrança do mês.', botao: 'Ver os planos', link: 'https://barbeariavm.com.br/p' },
+  { k: 'volta', n: 'Volte para o Club', assunto: '{nome}, seu lugar no VM Club continua aqui', titulo: 'Quer voltar para o Club?', texto: 'Olá, {nome}!\n\nVocê já fez parte do VM Club e a gente gostaria de ter você de volta. Dá para escolher o plano que combina com a sua rotina de agora e trocar quando quiser.', botao: 'Ver os planos', link: 'https://barbeariavm.com.br/p' },
+  { k: 'niver', n: 'Aniversário', assunto: 'Feliz aniversário, {nome}!', titulo: 'Feliz aniversário!', texto: 'Olá, {nome}!\n\nA VM BARBEARIA te deseja um feliz aniversário. Que seu novo ano seja incrível.\n\nVem comemorar com o visual em dia, a casa é sua.', botao: 'Marcar meu horário' },
+  { k: 'aviso', n: 'Aviso aos clientes', assunto: 'Um aviso da VM BARBEARIA', titulo: 'Aviso aos clientes', texto: 'Olá, {nome}!\n\nEscreva aqui o aviso, por exemplo o horário de funcionamento no feriado.', botao: '' }
+];
+const EM_DOM = { 'gmail.con': 'gmail.com', 'gmail.comm': 'gmail.com', 'gmail.comh': 'gmail.com', 'gmail.vom': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.com.br': 'gmail.com', 'gmal.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gamail.com': 'gmail.com', 'gmaio.com': 'gmail.com', 'gmial.com': 'gmail.com', 'hotmaill.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'hotmail.ciom': 'hotmail.com', 'hotamil.com': 'hotmail.com', 'hormail.com': 'hotmail.com', 'hotmal.com': 'hotmail.com', 'outlook.con': 'outlook.com', 'outlok.com': 'outlook.com', 'iclud.com': 'icloud.com', 'incloud.com': 'icloud.com', 'icloud.com.br': 'icloud.com', 'yahoo.com.vr': 'yahoo.com.br', 'iahool.com': 'yahoo.com', 'yaho.com': 'yahoo.com' };
+function emProblema(e){ // '' = pode receber
+  if(!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e) || /\.\.|^\.|\.@/.test(e)) return 'endereço incompleto';
+  const [u, d] = e.split('@'); if(EM_DOM[d]) return `escrito errado, deve ser ${u}@${EM_DOM[d]}`;
+  if(/^(sem|nao|n)[._-]?(tem|possui|tenho)?[._-]?e?-?mail\d*$|^naotem|^teste?\d*$|^(asdf|qwer|xxx)/.test(u)) return 'e-mail inventado no cadastro';
+  return '';
+}
+const emIdade = n => { if(!n) return null; const h = hoje(); return +h.slice(0, 4) - +n.slice(0, 4) - (h.slice(5) < n.slice(5) ? 1 : 0); };
+function emBase(){
+  const chave = [clientes, assin, canc, novos, emExt, emSai, emMenores];
+  if(emMemo && emMemo.chave.every((x, i) => x === chave[i])) return emMemo;
+  const P = new Map(), porTel = new Map(), porNome = new Map(), ruins = [], sairam = new Set(emSai.map(x => x.email)), nN = s => normCab(s || '').replace(/\s+/g, ' '), t9 = t => { const d = soDig(t || '').slice(-8); return d.length === 8 ? d : ''; };
+  const novo = (e, nome, tel, o) => { const p = { e, nome: String(nome || '').trim(), tel: tel || '', plano: '', ...o }; P.set(e, p); if(t9(tel) && !porTel.has(t9(tel))) porTel.set(t9(tel), p); const k = nN(nome); if(k) porNome.set(k, porNome.has(k) ? null : p); return p; };
+  const mail = x => String(x.email || '').trim().toLowerCase();
+  const cods = new Set(novos.filter(n => (n.primeiro_atendimento || '') >= addDias(hoje(), -30)).map(n => n.codigo));
+  let semMail = 0, menores = 0;
+  for(const c of clientes){ const e = mail(c); if(!e){ semMail++; continue; } if(P.has(e)) continue;
+    const id = emIdade(c.nascimento); novo(e, c.nome, c.telefone, { uv: c.ultima_visita || '', nasc: c.nascimento || '', cad: c.cadastro || '', novo: cods.has(c.codigo), menor: id !== null && id >= 0 && id < 18 }); }
+  // assinante e ex-assinante: acha a pessoa pelo e-mail, telefone ou nome (se o nome não se repete); só cria outra se não achar
+  const acha1 = x => P.get(mail(x)) || (t9(x.telefone) && porTel.get(t9(x.telefone))) || porNome.get(nN(x.nome));
+  for(const a of assin){ const p = acha1(a) || (mail(a) ? novo(mail(a), a.nome, a.telefone) : null); if(p){ p.club = true; if(!p.plano){ p.plano = familia(a.plano); p.antigo = ehAntigo(a.plano); } } }
+  for(const a of canc){ if(a.status === 'Voltou') continue; const p = acha1(a) || (mail(a) ? novo(mail(a), a.nome, a.telefone) : null); if(p && !p.club) p.ex = true; }
+  for(const x of emExt) if(!P.has(x.email) && !porNome.get(nN(x.nome))) novo(x.email, x.nome, '', {});
+  const l = [];
+  for(const p of P.values()){ const pr = emProblema(p.e); if(pr){ ruins.push({ ...p, pr }); continue; } if(sairam.has(p.e)) continue; if(p.menor){ menores++; if(!emMenores) continue; } l.push(p); }
+  l.sort((a, b) => a.nome.localeCompare(b.nome));
+  return emMemo = { chave, l, ruins, semMail, menores, porE: new Map(l.map(p => [p.e, p])) };
+}
+const EM_G = [
+  ['todos', 'Toda a base', () => true], ['fora', 'Não são do Club', p => !p.club], ['club', 'Assinantes', p => p.club], ['Start', 'Plano Start', p => p.plano === 'Start'], ['Prime', 'Plano Prime', p => p.plano === 'Prime'], ['Black', 'Plano Black', p => p.plano === 'Black'],
+  ['ex', 'Ex-assinantes', p => p.ex], ['novos', 'Novos (30 dias)', p => p.novo || (p.cad && p.cad >= addDias(hoje(), -30))], ['v90', 'Vieram nos últimos 90 dias', p => p.uv && diasAte(p.uv) <= 90], ['a90', 'Sem vir de 3 meses a 1 ano', p => p.uv && diasAte(p.uv) > 90 && diasAte(p.uv) <= 365], ['a365', 'Sem vir há mais de 1 ano', p => p.uv && diasAte(p.uv) > 365],
+  ['nunca', 'Sem visita registrada', p => !p.uv && !p.club], ['niver', 'Aniversário este mês', p => p.nasc && p.nasc.slice(5, 7) === hoje().slice(5, 7)], ['sel', 'Selecionados', p => emSel.has(p.e)]
+];
+const emRec = () => new Set((emR && emR.recentes) || []);
+function emListaAtual(){ const g = EM_G.find(x => x[0] === emGrupo) || EM_G[0], q = normCab(emBusca); return emBase().l.filter(p => g[2](p) && (!q || normCab(p.nome).includes(q) || p.e.includes(q))); }
+const emSelL = () => { const B = emBase(); return [...emSel].map(e => B.porE.get(e)).filter(Boolean); };
+const emAvulso = n => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'cliente' : 'clientes'}`;
+
+async function emCarrega(){
+  const r = await sb.rpc('email_resumo'); emOk = !r.error || !/email_|schema cache|does not exist/i.test(r.error.message); if(r.error){ if(emOk) toast('Erro nos e-mails: ' + r.error.message); emR = null; return; }
+  emR = r.data; const [s, x] = await Promise.all([tudo('email_saidas'), tudo('email_extras')]); if(!s.error) emSai = s.data; if(!x.error) emExt = x.data;
+  if(s.error){ emOk = false; toast('Não consegui ler quem saiu da lista. Recarregue antes de enviar.'); return; }
+  try{ emLigado = (await emApi({ acao: 'status' })).ligado; }catch(e){ emLigado = false; }
+}
+async function emApi(b){
+  if(window.VM_DEMO) return (await sb.rpc('email_demo_api', b)).data; // demonstração: não chama o servidor e não envia nada
+  const s = (await sb.auth.getSession()).data.session, r = await fetch('/api/email', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: window.VM_CONFIG.key, Authorization: 'Bearer ' + (s ? s.access_token : '') }, body: JSON.stringify(b) });
+  const j = await r.json().catch(() => ({})); if(!r.ok || !j.ok) throw new Error(j.erro || 'erro ' + r.status); return j;
+}
+function emItens(){
+  const l = emListaAtual(), rec = emRec();
+  return `<p class="count">${emAvulso(l.length)} nesta lista${l.length > 200 ? '. Mostrando os 200 primeiros, use a busca para achar os outros' : ''}.</p><div class="list em-list">${l.slice(0, 200).map(p => `<label class="em-p"><input type="checkbox" data-emp="${esc(p.e)}" ${emSel.has(p.e) ? 'checked' : ''}><span><b>${esc(p.nome || p.e)}</b><small>${esc(p.e)}</small></span><em>${rec.has(p.e) ? '<i class="em-rec">recebeu há menos de 7 dias</i>' : ''}${p.club ? esc(p.plano === 'Outros' ? 'VM Club' : p.plano) : p.ex ? 'ex-assinante' : p.uv ? 'veio ' + esc(fmtData(p.uv)) : ''}</em></label>`).join('') || '<div class="empty">Ninguém nesta lista.</div>'}</div>`;
+}
+const emBarra = () => { const n = emSelL().length; return `<span><b>${n.toLocaleString('pt-BR')}</b> ${n === 1 ? 'selecionado' : 'selecionados'}</span><span class="em-bb">${n ? '<button type="button" class="btn g" data-em="limpa">Desmarcar todos</button>' : ''}<button type="button" class="btn pr" data-em="revisar" ${n && emC.assunto.trim() && emC.texto.trim() && !emEnv ? '' : 'disabled'}>Revisar e enviar</button></span>`; };
+const emExemplo = () => emSelL()[0] || { nome: 'Carlos', plano: 'Prime' };
+const emPrevia = () => { const p = emExemplo(); return window.VM_EMAIL.montar(emC, { nome: p.nome, plano: p.antigo ? '' : p.plano, sair: 'https://barbeariavm.com.br/sair?t=teste' }); };
+function emPoePrevia(){ const f = $('#emPrev'); if(!f) return; const m = emPrevia(); f.srcdoc = m.html; $('#emPrevA').textContent = m.assunto || '(sem assunto)'; }
+function viewEmails(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Envio por e-mail</p><h1><em>E-mails</em></h1></div></div>${brush}`;
+  if(!emCarr) return cab + carregandoHTML('Juntando os clientes');
+  if(!emOk) return cab + `<div class="empty">Falta preparar o banco para os e-mails.<br>Rode o arquivo <b>schema-emails.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</div>`;
+  if(!emR) return cab + '<div class="empty">Não consegui carregar os e-mails. Recarregue a página.</div>';
+  const B = emBase(), abas = `<div class="filt">${[['escrever', 'Escrever'], ['historico', `Enviados (${emR.campanhas.length})`], ['fora', `Fora da lista (${B.ruins.length + emSai.length})`]].map(([k, t]) => `<button data-emaba="${k}" aria-pressed="${emAba === k}">${t}</button>`).join('')}</div>`;
+  const aviso = emLigado ? '' : '<div class="aviso">O serviço de envio ainda não foi ligado. Você já pode escolher os clientes e escrever, mas o app ainda não envia.</div>';
+  setTimeout(emPoePrevia, 0);
+  return cab + abas + aviso + (emAba === 'historico' ? emHist() : emAba === 'fora' ? emFora() : emEscrever(B));
+}
+function emEscrever(B){
+  return `<h2 class="s">1. Para quem</h2>
+  <div class="ds-cats">${EM_G.map(([k, n, f]) => `<button type="button" class="ds-cat" data-emg="${k}" aria-pressed="${emGrupo === k}"><b>${n}</b><small>${emAvulso(B.l.filter(f).length)}</small></button>`).join('')}</div>
+  <div class="chart ds-box"><div class="em-top"><input id="emBusca" type="search" placeholder="Buscar por nome ou e-mail" value="${esc(emBusca)}" aria-label="Buscar cliente"><button type="button" class="btn t" data-em="marca">Marcar todos desta lista</button><button type="button" class="btn g" data-em="desmarca">Desmarcar esta lista</button></div>
+    ${emR.recentes.length ? `<label class="em-ck"><input type="checkbox" id="emRepete" ${emRepete ? 'checked' : ''}> Ao marcar todos, incluir quem já recebeu e-mail nos últimos 7 dias</label>` : ''}
+    ${B.menores ? `<label class="em-ck"><input type="checkbox" id="emMenores" ${emMenores ? 'checked' : ''}> Incluir ${emAvulso(B.menores)} com menos de 18 anos no cadastro</label>` : ''}
+    <div id="emLista">${emItens()}</div></div>
+  <h2 class="s">2. O que escrever</h2>
+  <div class="em-duas"><div class="chart ds-box"><label>Começar de um texto pronto<select id="emModelo"><option value="">Escolha…</option>${EM_MODELOS.map(m => `<option value="${m.k}" ${emMod === m.k ? 'selected' : ''}>${esc(m.n)}</option>`).join('')}</select></label>
+    <label>Assunto<input data-emc="assunto" maxlength="120" value="${esc(emC.assunto)}" placeholder="O que aparece na caixa de entrada"></label>
+    <label>Título dentro do e-mail<input data-emc="titulo" maxlength="120" value="${esc(emC.titulo)}"></label>
+    <label>Texto<textarea data-emc="texto" rows="9" maxlength="5000">${esc(emC.texto)}</textarea></label><p class="count">O app troca {nome} pelo primeiro nome e {plano} pelo plano do cliente.</p>
+    <div class="two"><label>Botão (opcional)<input data-emc="botao" maxlength="40" value="${esc(emC.botao)}" placeholder="Ex.: Marcar meu horário"></label><label>Link do botão<input data-emc="link" type="url" maxlength="400" value="${esc(emC.link)}" placeholder="https://"></label></div>
+    <div class="ds-acts"><button type="button" class="btn g" data-em="teste">Enviar um teste para mim</button></div></div>
+  <div class="chart em-prev"><h3>Como chega para o cliente</h3><p class="em-ass"><small>Assunto</small><b id="emPrevA"></b></p><iframe id="emPrev" title="Prévia do e-mail" sandbox=""></iframe></div></div>
+  <div class="em-barra" id="emBarra">${emBarra()}</div>`;
+}
+function emHist(){
+  const n = (c, k) => c.n[k] || 0;
+  return `<div class="flow"><div><strong>${emR.usados}</strong><span>enviados hoje</span></div><div><strong>${Math.max(0, emR.limite - emR.usados)}</strong><span>ainda cabem hoje</span></div><div><strong>${emR.limite}</strong><span>limite por dia <button class="lnk" type="button" data-em="ajustes">mudar</button></span></div></div>
+  <div class="list">${emR.campanhas.map(c => { const falta = n(c, 'pendente'), dia = new Date(c.criado_em);
+    return `<div class="cli"><div class="cli-main" style="cursor:default"><h3>${esc(c.assunto)}</h3><div class="meta"><span>${dia.toLocaleDateString('pt-BR')} às ${dia.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>${c.por_nome ? `<span>por ${esc(c.por_nome)}</span>` : ''}<span><b>${n(c, 'enviado') + n(c, 'enviando')}</b> enviados</span>${falta ? `<span class="t-mid"><b>${falta}</b> na fila</span>` : ''}${n(c, 'conferir') ? `<span class="t-down"><b>${n(c, 'conferir')}</b> para conferir no serviço de envio</span>` : ''}${n(c, 'saiu') ? `<span>${n(c, 'saiu')} saíram da lista antes</span>` : ''}${n(c, 'cancelado') ? `<span>${n(c, 'cancelado')} cancelados</span>` : ''}</div></div>
+    <div class="cli-acts"><button type="button" class="btn g" data-emver="${esc(c.id)}">Ver quem recebeu</button>${falta ? `<button type="button" class="btn g" data-emcanc="${esc(c.id)}">Cancelar a fila</button><button type="button" class="btn t" data-emcont="${esc(c.id)}" ${emEnv ? 'disabled' : ''}>Continuar envio</button>` : ''}</div></div>`; }).join('') || '<div class="empty">Nenhum e-mail enviado ainda.</div>'}</div>`;
+}
+function emFora(){
+  const B = emBase();
+  return `<div class="chart ds-box"><h3>Tirar alguém da lista</h3><p class="count">Quando o cliente pedir por WhatsApp ou no balcão. Quem sai pelo link do e-mail entra aqui sozinho.</p><div class="em-top"><input id="emTira" type="email" placeholder="e-mail do cliente" aria-label="E-mail do cliente"><button type="button" class="btn t" data-em="tira">Tirar da lista</button></div></div>
+  <h2 class="s">Não querem receber (${emSai.length})</h2><div class="list">${emSai.map(x => `<div class="pessoa"><span><b>${esc(x.email)}</b> <small class="count">${x.origem === 'link' ? 'pediu pelo link do e-mail' : 'tirado pelo app'}</small></span>${x.origem === 'app' ? `<button type="button" class="btn g" data-emvolta="${esc(x.email)}">Voltar para a lista</button>` : ''}</div>`).join('') || '<div class="empty">Ninguém saiu da lista.</div>'}</div>
+  <h2 class="s">E-mail com problema (${B.ruins.length})</h2><p class="count">Não recebem até o e-mail ser corrigido no cadastro do Cash Barber e a planilha de clientes ser importada de novo.${B.semMail ? ` Outros ${B.semMail} clientes não têm e-mail no cadastro.` : ''}</p>
+  <div class="list">${B.ruins.slice(0, 200).map(p => `<div class="pessoa"><span><b>${esc(p.nome || 'Sem nome')}</b> <small class="count">${esc(p.e)}: ${esc(p.pr)}</small></span></div>`).join('') || '<div class="empty">Nenhum e-mail com problema.</div>'}</div>
+  <div class="chart ds-box" style="margin-top:16px"><h3>Juntar a planilha "todos os clientes" da Cel Cash</h3><p class="count">Entra só quem ainda não está na base. ${emExt.length ? `${emAvulso(emExt.length)} já juntados.` : ''} O CPF não é guardado.</p><div class="ds-acts"><label class="btn g" style="margin:0">Escolher a planilha<input type="file" id="emArq" accept=".csv,.xlsx,.xls" hidden></label></div></div>`;
+}
+async function emJunta(arq){
+  await carregaSheetJS(); const wb = await abrePlanilha(arq), L = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false }), cabs = Object.keys(L[0] || {});
+  const cE = acha(cabs, h => h.includes('mail')), cN = acha(cabs, h => h.includes('nome') || h.includes('cliente')), cT = acha(cabs, h => h.includes('telefone') || h.includes('celular')); if(!cE || !cN) throw new Error('não achei as colunas de nome e e-mail nessa planilha');
+  const k = s => normCab(s || '').replace(/\s+/g, ' '), t8 = t => { const d = soDig(t || '').slice(-8); return d.length === 8 ? d : ''; }, todos = [...clientes, ...assin, ...canc];
+  const ES = new Set([...todos.map(c => String(c.email || '').trim().toLowerCase()), ...emExt.map(x => x.email)]), NS = new Set(todos.map(c => k(c.nome))), TS = new Set(todos.map(c => t8(c.telefone)).filter(Boolean)), reg = [];
+  for(const l of L){ const email = String(l[cE]).trim().toLowerCase(), nome = String(l[cN]).trim().slice(0, 120); if(!email || ES.has(email) || NS.has(k(nome)) || (cT && TS.has(t8(l[cT]))) || emProblema(email)) continue; ES.add(email); reg.push({ email, nome }); }
+  if(reg.length){ const r = await sb.from('email_extras').insert(reg); if(r.error) throw r.error; }
+  await emCarrega(); render(); toast(reg.length ? `${emAvulso(reg.length)} a mais na base.` : 'Todos dessa planilha já estão na base.');
+}
+function emRevisar(){
+  const L = emSelL(), n = L.length, cabe = Math.max(0, emR.limite - emR.usados), m = emPrevia(); if(!n) return;
+  if(emC.botao.trim() && !window.VM_EMAIL.linkOk(emC.link.trim())) return toast('O link do botão precisa começar com https://');
+  if(/escreva aqui/i.test(emC.texto)) return toast('Troque o texto de exemplo antes de enviar.');
+  const rec = emRec(), rep = L.filter(p => rec.has(p.e)).length, dias = cabe >= n ? 1 : 1 + Math.ceil((n - cabe) / Math.max(1, emR.limite));
+  cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>Enviar para ${emAvulso(n)}?</h2><p style="margin:0"><small class="count">Assunto</small><br><b>${esc(m.assunto)}</b></p>
+  <p style="margin:0">${L.slice(0, 5).map(p => esc(p.nome || p.e)).join(', ')}${n > 5 ? ` e mais ${(n - 5).toLocaleString('pt-BR')}` : ''}.</p>
+  ${n > cabe ? `<div class="aviso">Hoje cabem ${cabe}. Os outros ${(n - cabe).toLocaleString('pt-BR')} ficam na fila: abra "Enviados" nos próximos dias e toque em "Continuar envio". No limite atual de ${emR.limite} por dia, leva ${dias} dias.</div>` : ''}${rep ? `<div class="aviso">${emAvulso(rep)} já ${rep === 1 ? 'recebeu' : 'receberam'} e-mail nos últimos 7 dias.</div>` : ''}${emLigado ? '' : '<div class="aviso">O serviço de envio ainda não foi ligado. Ainda não dá para enviar.</div>'}
+  <label class="em-ck"><input type="checkbox" id="emLi"> Conferi o texto e a lista. Depois de enviado não dá para desfazer.</label>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Voltar</button><button type="button" class="btn t" id="emVai" disabled>Enviar agora</button></div></div>`;
+  $('#dlg').showModal();
+}
+async function emDispara(btn){
+  if(emEnv) return; btn.disabled = true; btn.textContent = 'Preparando…'; emEnv = 'novo';
+  try{
+    const r0 = await tudo('email_saidas'); if(r0.error) throw r0.error; emSai = r0.data; // confere de novo quem saiu
+    const L = emSelL(); if(!L.length) throw new Error('ninguém selecionado');
+    const c = await sb.from('email_campanhas').insert({ assunto: emC.assunto.trim(), titulo: emC.titulo.trim(), texto: emC.texto.trim(), botao: emC.botao.trim(), link: emC.botao.trim() ? emC.link.trim() : '', por: eu.id, por_nome: eu.nome || '' }).select().single(); if(c.error) throw c.error;
+    for(let i = 0; i < L.length; i += 500){ const r = await sb.from('email_envios').insert(L.slice(i, i + 500).map(p => ({ campanha: c.data.id, email: p.e, nome: p.nome.slice(0, 120), plano: p.antigo || p.plano === 'Outros' ? '' : p.plano || '' }))); if(r.error){ await sb.rpc('email_cancelar', { c: c.data.id }); throw r.error; } }
+    emSel = new Set(); emC = { assunto: '', titulo: '', texto: '', botao: '', link: '' }; emMod = ''; emEnv = null; $('#dlg').close(); emAba = 'historico'; await emContinua(c.data.id);
+  }catch(x){ emEnv = null; toast('Não enviou: ' + x.message); btn.disabled = false; btn.textContent = 'Enviar agora'; }
+}
+async function emContinua(id){
+  if(emEnv) return; emEnv = id; let tot = 0, msg = ''; render();
+  try{ while(true){ const r = await emApi({ acao: 'enviar', campanha: id }); tot += r.enviados; if(r.enviados) toast(`${tot} enviados…`); if(!r.enviados || !r.faltam){ msg = r.faltam ? `${tot} enviados. ${r.faltam} ficaram na fila para amanhã, por causa do limite do dia.` : `Pronto: ${tot} enviados.`; break; } } }
+  catch(x){ msg = x.message; }
+  emEnv = null; await emCarrega(); if(tab === 'emails') render(); toast(msg);
+}
+async function emVerQuem(id){
+  const st = { enviado: 'enviado', enviando: 'enviando', pendente: 'na fila', conferir: 'conferir', saiu: 'saiu da lista', cancelado: 'cancelado' }, l = []; 
+  for(let i = 0; ; i += 1000){ const r = await sb.from('email_envios').select('nome,email,status,enviado_em').eq('campanha', id).order('nome').range(i, i + 999); if(r.error) return toast('Erro: ' + r.error.message); l.push(...r.data); if(r.data.length < 1000) break; }
+  const c = emR.campanhas.find(x => x.id === id) || {}; cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>${esc(c.assunto || 'E-mail')}</h2><p style="margin:0;white-space:pre-line">${esc(c.texto || '')}</p><div class="list em-list">${l.slice(0, 500).map(p => `<div class="em-p"><span><b>${esc(p.nome || p.email)}</b><small>${esc(p.email)}</small></span><em>${st[p.status] || esc(p.status)}${p.enviado_em ? ' ' + new Date(p.enviado_em).toLocaleDateString('pt-BR') : ''}</em></div>`).join('')}</div>${l.length > 500 ? `<p class="count">Mostrando 500 de ${l.length}.</p>` : ''}<div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  $('#dlg').showModal();
+}
+function emAjustes(){
+  cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>Ajustes do envio</h2><label>Limite de e-mails por dia<input id="emLim" type="number" min="1" max="5000" value="${emR.limite}"></label><p class="count">No plano grátis do serviço de envio, deixe 90. Só aumente depois de contratar o plano pago, e suba aos poucos.</p>
+  <label>E-mail que recebe as respostas dos clientes<input id="emResp" type="email" maxlength="120" value="${esc(cfg.email_resposta || '')}"></label><div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="emAjOk">Salvar</button></div></div>`;
+  $('#dlg').showModal();
+}
+document.addEventListener('input', e => {
+  if(e.target.id === 'emBusca'){ emBusca = e.target.value; $('#emLista').innerHTML = emItens(); return; }
+  const k = e.target.dataset && e.target.dataset.emc; if(k){ emC[k] = e.target.value; $('#emBarra').innerHTML = emBarra(); clearTimeout(emPoePrevia.t); emPoePrevia.t = setTimeout(emPoePrevia, 250); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(t.dataset && t.dataset.emp){ if(t.checked) emSel.add(t.dataset.emp); else emSel.delete(t.dataset.emp); $('#emBarra').innerHTML = emBarra(); const s = $('[data-emg=sel] small'); if(s) s.textContent = emAvulso(emSelL().length); emPoePrevia(); }
+  else if(t.id === 'emRepete') emRepete = t.checked;
+  else if(t.id === 'emMenores'){ emMenores = t.checked; render(); }
+  else if(t.id === 'emLi') $('#emVai').disabled = !t.checked || !emLigado;
+  else if(t.id === 'emModelo'){ const m = EM_MODELOS.find(x => x.k === t.value); if(m){ emMod = m.k; emC = { assunto: m.assunto, titulo: m.titulo, texto: m.texto, botao: m.botao, link: m.botao ? m.link || linkAg() || 'https://barbeariavm.com.br/links' : '' }; render(); } }
+  else if(t.id === 'emArq' && t.files[0]) emJunta(t.files[0]).catch(x => toast('Não deu certo: ' + x.message));
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-em],[data-emg],[data-emaba],[data-emver],[data-emcanc],[data-emcont],[data-emvolta],#emVai,#emAjOk'); if(!b || !admin()) return; const d = b.dataset;
+  if(b.id === 'emVai') return emDispara(b);
+  if(b.id === 'emAjOk'){ const lim = Math.round(Number($('#emLim').value)), resp = $('#emResp').value.trim(); if(!(lim >= 1 && lim <= 5000)) return toast('O limite vai de 1 a 5.000.'); if(resp && emProblema(resp.toLowerCase())) return toast('Confira o e-mail das respostas.');
+    const r = await sb.from('config').upsert([{ chave: 'email_limite_dia', valor: String(lim) }, { chave: 'email_resposta', valor: resp }], { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.email_limite_dia = String(lim); cfg.email_resposta = resp; $('#dlg').close(); await emCarrega(); render(); return toast('Ajustes salvos.'); }
+  if(d.emaba){ emAba = d.emaba; return render(); }
+  if(d.emg){ emGrupo = d.emg; emBusca = ''; return render(); }
+  if(d.emver) return emVerQuem(d.emver);
+  if(d.emcont) return emContinua(d.emcont);
+  if(d.emcanc){ const r = await sb.rpc('email_cancelar', { c: d.emcanc }); if(r.error) return toast('Não consegui: ' + r.error.message); await emCarrega(); render(); return toast('Fila cancelada. Quem já recebeu continua no histórico.'); }
+  if(d.emvolta){ const r = await sb.from('email_saidas').delete().eq('email', d.emvolta); if(r.error) return toast('Não consegui: ' + r.error.message); await emCarrega(); return render(); }
+  if(d.em === 'marca' || d.em === 'desmarca'){ const rec = emRec(); let pulou = 0; for(const p of emListaAtual()){ if(d.em === 'desmarca') emSel.delete(p.e); else if(rec.has(p.e) && !emRepete) pulou++; else emSel.add(p.e); } render(); if(pulou) toast(`${emAvulso(pulou)} ficaram de fora: receberam há menos de 7 dias.`); return; }
+  if(d.em === 'limpa'){ emSel = new Set(); return render(); }
+  if(d.em === 'revisar') return emRevisar();
+  if(d.em === 'ajustes') return emAjustes();
+  if(d.em === 'tira'){ const v = $('#emTira').value.trim().toLowerCase(); if(!/^\S+@\S+\.\S+$/.test(v)) return toast('Digite o e-mail do cliente.'); if(emSai.some(x => x.email === v)) return toast('Esse e-mail já está fora da lista.'); const r = await sb.from('email_saidas').insert({ email: v, origem: 'app' }); if(r.error) return toast('Não consegui: ' + r.error.message); emSel.delete(v); await emCarrega(); render(); return toast('Tirado da lista.'); }
+  if(d.em === 'teste'){ if(!emC.assunto.trim() || !emC.texto.trim()) return toast('Escreva o assunto e o texto antes.'); if(!emLigado) return toast('O serviço de envio ainda não foi ligado.'); b.disabled = true; try{ const r = await emApi({ acao: 'teste', campanha: emC, nome: eu.nome }); toast(window.VM_DEMO ? 'Demonstração: nenhum e-mail foi enviado.' : 'Teste enviado para ' + r.para); }catch(x){ toast('Não enviou: ' + x.message); } b.disabled = false; }
 });
 /* ================= IMPORTAÇÃO MANUAL DO BOLD PERFORMANCE (11/12: robô desligado; mesmas contas do robô) ================= */
 // O que baixar no Cash Barber (checklist com link e situação)
@@ -4504,7 +4700,7 @@ const GRUPOS_SUB = [
   ['ideias', 'estrategias', 'mensagens', 'pendencias', 'reunioes', 'melhorias'],
   ['importar', 'bold', 'admin']
 ];
-const NOME_SUB = { agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', boasvindas: 'Boas-vindas', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Gestão de assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', emails: 'E-mails', boasvindas: 'Boas-vindas', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Gestão de assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const g = GRUPOS_SUB.find(l => l.includes(tab)); if(!g) return '';
   const l = g.filter(k => pode(k)); if(l.length < 2) return '';
