@@ -2689,7 +2689,7 @@ const NPS_DIA = 15, NPS_COMECO = '2027-01-06', NPS_URL = 'https://barbeariavm.co
 const NPS_GRUPO = { assinante: 'Assinante VM Club', frequente: 'Avulso que vem sempre', eventual: 'Veio 1 ou 2 vezes' };
 const NPS_TXT0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nDe 0 a 10, quanto você indicaria a VM para um amigo? Sua opinião nos ajuda a evoluir a VM em 2027.\n\nÉ só tocar na nota, leva menos de 1 minuto:\n{link}';
 // Assinante tem perguntas próprias, sobre o plano (29/12, pedido dele): o link pessoal com grupo "assinante" abre essa versão
-const NPS_TXTC0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nO que você está achando do seu plano no VM Club? Queremos melhorar cada vez mais, e a sua resposta ajuda muito.\n\nÉ rapidinho pra responder, leva 1 minuto. É só tocar nas respostas:\n{link}';
+const NPS_TXTC0 = 'Oi, {nome}! Aqui é da VM BARBEARIA.\n\nComo está sendo sua experiência no VM Club? Quero ouvir você para deixar o plano cada vez melhor.\n\nÉ rapidinho pra responder:\n{link}';
 const npsLink = (tok, club) => (window.VM_DEMO ? location.origin + (club ? '/nps/assinante.html?' : '/nps/index.html?') + (tok ? 'c=' + tok + '&' : '') + 'demo=1' : NPS_URL + (club ? '/assinante' : '') + (tok ? '?c=' + tok : ''));
 const npsModelo = () => { if(npsTxt !== null) return npsTxt; try{ return JSON.parse((cfg && cfg.msg_disparo) || '{}').nps || NPS_TXT0; }catch(x){ return NPS_TXT0; } };
 const npsLinkClub = () => npsLink('', true);
