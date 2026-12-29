@@ -483,7 +483,7 @@ function cardCli(c, tipo){
   else {
     if(c.aguardando) m.push('<span class="flag">Na lista de espera</span>');
     if(c.ultima_visita){ if(sumido(c)) m.push('<span class="flag">Sumido</span>'); m.push({ cls: 'ult', h: 'Última visita '+esc(fmtData(c.ultima_visita)) }); }
-    const as = assinDe(c); if(as) m.push(`<span class="flag">${esc(familia(as.plano)==='Planos antigos' ? 'VM Club antigo' : 'VM Club '+familia(as.plano))}${/atras/i.test(as.status)?' · inadimplente':''}</span>`);
+    const as = assinDe(c); if(as) m.push(`<span class="flag">${esc('VM Club '+familia(as.plano))}${/atras/i.test(as.status)?' · inadimplente':''}</span>`);
     else if(c.vm_club==='assinante') m.push('<span class="flag">VM Club</span>'); else if(c.vm_club==='convidado') m.push('Convidado pro VM Club');
     if(c.corte) m.push('Corte: '+esc(c.corte));
     if(aniversariante(c)) m.push('<span class="flag">Aniversário '+esc(fmtData(c.nascimento).slice(0,5))+'</span>');
@@ -669,12 +669,12 @@ const ACESSO_GESTAO = ['agenda','vmclub','indicacoes','rotina','novos','pesquisa
 const gestao = () => !!eu && (admin() || eu.papel === 'recepcao' || (Array.isArray(eu.acessos) && eu.acessos.some(k => ACESSO_GESTAO.includes(k))));
 const moeda0 = v => 'R$ ' + Math.round(Number(v||0)).toLocaleString('pt-BR');
 const moeda = v => Number(v||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
-// Planos antigos: o dono marca um por um em qual grupo entram (só organização na tela; contrato, valor e benefícios não mudam). Sem marcação, ficam em "Planos antigos".
+// Planos antigos: o dono marcou um por um em qual grupo entram (só organização na tela; contrato, valor e benefícios não mudam).
 const ehAntigo = p => /antigo/i.test(p || '');
-const GRUPO_ANTIGO = {}; // nome guardado em a.plano -> 'Start' | 'Prime' | 'Black'
-const familia = p => ehAntigo(p) ? GRUPO_ANTIGO[p] || 'Planos antigos' : /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outros';
-const FAM_ORDEM = ['Start','Prime','Black','Planos antigos','Outros'];
-const plTela = p => String(p || '').split(/ \+ (?=VM Club|VIP|Plano|Club)/).map(x => !ehAntigo(x) || !GRUPO_ANTIGO[x] ? x : `Plano ${familia(x)} - ${tipoPlano(x)}`).filter((x, i, l) => l.indexOf(x) === i).join(' + ');
+const GRUPO_ANTIGO = p => !ehAntigo(p) ? '' : /\bone\b/i.test(p) ? 'ONE' : /\bvip\b/i.test(p) ? 'Black' : 'Prime'; // marcado por ele em 29/12, plano por plano; ONE = plano de um corte só
+const familia = p => ehAntigo(p) ? GRUPO_ANTIGO(p) : /\bone\b/i.test(p) ? 'ONE' : /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outros';
+const FAM_ORDEM = ['Start','Prime','Black','ONE','Outros'];
+const plTela = p => String(p || '').split(/ \+ (?=VM Club|VIP|Plano|Club)/).map(x => !ehAntigo(x) ? x : familia(x) === 'ONE' ? 'Plano ONE - 1 corte' : `Plano ${familia(x)} - ${tipoPlano(x)}`).filter((x, i, l) => l.indexOf(x) === i).join(' + ');
 const assinPorTel = () => { const m = new Map(); for(const a of assin) if(a.telefone) m.set(a.telefone, a); return m; };
 let _mapa = null, _mapaRef = null;
 function assinDe(c){ if(!c.telefone || !assin.length) return null; if(_mapaRef !== assin){ _mapa = assinPorTel(); _mapaRef = assin; } return _mapa.get(c.telefone) || null; }
@@ -1136,7 +1136,7 @@ function gaAssin(D){
   return `${rc.length ? `<h2 class="s">Reclamações em aberto (${rc.length})</h2><div class="hj-l">${rc.map(p => gaCard(p.c ? gaPassoSaiu(p) : gaPasso(p))).join('')}</div>` : ''}<div class="planos">${fam.map(x => `<div class="pl"><span class="pl-n">${esc(x.f)}</span><span class="pl-bar"><i style="width:${(x.n / maxV * 100).toFixed(1)}%"></i></span><span class="pl-v">${x.n}</span></div>`).join('')}</div>
   <div class="filt">${F.map(([k, t, n]) => `<button type="button" data-fclub="${esc(k)}" aria-pressed="${filtroClub === k}">${esc(t)}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>
   ${filtroClub === 'uso' ? `<div id="clublist">${listaUso()}</div>` : `<div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off"></div>
-  <p class="count">São ${assin.length} contratos de ${nAssin()} pessoas.${assin.some(a => GRUPO_ANTIGO[a.plano]) ? ` ${assin.filter(a => GRUPO_ANTIGO[a.plano]).length} são de planos antigos, já somados nos grupos.` : ''} Toque no nome para ver a ficha com o histórico.</p><div class="list" id="clublist">${listaClub()}</div>`}`;
+  <p class="count">São ${assin.length} contratos de ${nAssin()} pessoas.${assin.some(a => ehAntigo(a.plano)) ? ` ${assin.filter(a => ehAntigo(a.plano)).length} são de planos antigos, já somados nos grupos.` : ''} Toque no nome para ver a ficha com o histórico.</p><div class="list" id="clublist">${listaClub()}</div>`}`;
 }
 function gaNovos(D){
   const l = D.pess.filter(p => p.dIni <= 104).sort((a, b) => a.dIni - b.dIni);
@@ -4964,7 +4964,7 @@ function fichaHTML(nome, tel){
     <div class="fc-b"><h3>Visitas</h3><div class="fc-meses">${meses.map(m => `<div><i style="height:${Math.round((porMes[m] || 0) / maxM * 100)}%"></i><b>${porMes[m] || 0}</b><span>${esc(nomeMes(m))}</span></div>`).join('')}</div>
       <div class="fc-p">${linha('Última visita', esc(fmtData(c?.ultima_visita || ultAg?.dia || '')))}${linha('Barbeiro que mais atende', profTop ? esc(profTop[0]) + ` (${profTop[1]}x)` : (c?.barbeiro ? esc(c.barbeiro) : ''))}${linha('Faltas', falt.length ? `<b class="t-down">${falt.length}</b>` : '0')}${linha('Cancelou agendamento', canc_.length || '0')}</div>
       ${!ag.length ? '<p class="count">Sem agendamentos nos relatórios dos últimos meses.</p>' : ''}</div>
-    <div class="fc-b"><h3>VM Club</h3><div class="fc-p">${a ? linha('Plano', esc(plTela(a.plano))) + (GRUPO_ANTIGO[a.plano] ? linha('Nome no contrato', esc(a.plano.replace(/\s*\(ANTIGO\)/i, ''))) : '') + linha('Vencimento', esc(fmtData(a.vencimento))) + linha('Usou este mês', usoMes + (/start/i.test(a.plano) ? ' de 4' : '')) : linha('Plano', cc ? esc(cc.plano) + ' (cancelado)' : 'Não é assinante')}
+    <div class="fc-b"><h3>VM Club</h3><div class="fc-p">${a ? linha('Plano', esc(plTela(a.plano))) + (ehAntigo(a.plano) ? linha('Nome no contrato', esc(a.plano.replace(/\s*\(ANTIGO\)/i, ''))) : '') + linha('Vencimento', esc(fmtData(a.vencimento))) + linha('Usou este mês', usoMes + (/start/i.test(a.plano) ? ' de 4' : '')) : linha('Plano', cc ? esc(cc.plano) + ' (cancelado)' : 'Não é assinante')}
       ${cm ? linha('Motivo do cancelamento', esc(cm.dados.motivo)) : cc?.obs ? linha('Anotação', esc(cc.obs)) : ''}${ind.length ? linha('Indicou', ind.map(i => esc(primeiro(i.convidado_nome)) + (/fechou/i.test(i.status) ? ' ✓' : '')).join(', ')) : ''}${indPor ? linha('Veio indicado por', esc(indPor.assinante_nome)) : ''}</div></div>
     ${pessoal ? `<div class="fc-b"><h3>Pessoal</h3><div class="fc-p">${linha('Aniversário', c?.nascimento ? esc(fmtData(c.nascimento).slice(0, 5)) : '')}${linha('Corte preferido', esc(c?.corte || ''))}${linha('Horário preferido', esc(c?.preferencia || ''))}${linha('Recompra', rec.map(r => esc(r.dados.item)).join(', '))}${linha('Aguardando horário', c?.aguardando ? 'Sim' : '')}</div>
       ${c?.obs ? `<p class="fc-obs">${esc(c.obs)}</p>` : ''}</div>` : ''}
