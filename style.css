@@ -1494,3 +1494,4 @@ label.em-ck,.ds-box label.em-ck{display:flex;gap:8px;align-items:center;font-siz
 .demo-faixa~#app .em-barra{bottom:34px}
 @media(max-width:860px){.em-barra{bottom:calc(66px + env(safe-area-inset-bottom))}.demo-faixa~#app .em-barra{bottom:112px}}
 .cel-fora{border:1px solid var(--L-bd,#ddd);padding:10px 12px;display:grid;gap:6px}.cel-fora small{color:var(--mut)}.cel-fora label{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500}.cel-fora label input{width:auto;flex:none}.cel-fora label span{color:var(--mut);font-size:12.5px}
+.ga-bts{display:flex;flex-wrap:wrap;gap:8px}
