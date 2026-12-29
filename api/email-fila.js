@@ -1,8 +1,7 @@
 // Continua sozinho a fila de e-mails: a Vercel chama 1 vez por dia, entre 9h e 10h de Brasília (vercel.json, 12h UTC).
 // Só manda o que o dono já mandou enviar e ficou na fila por causa do limite do dia; o banco confere o limite e quem saiu da lista.
 // Não recebe nada de fora: chamar este endereço só adianta a fila, dentro do mesmo limite.
-const { SB, segredo, chaveOk, respostaPara, mandaLote } = require('./email.js');
-const KEY = 'sb_publishable_bp8Zd89k3zsiGypeUZl6Ew_EQCMycoC'; // pública por natureza (a mesma do config.js)
+const { SB, KEY, segredo, chaveOk, respostaPara, mandaLote } = require('./email.js');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -17,6 +16,7 @@ module.exports = async (req, res) => {
       const r = await mandaLote(l, respostaPara(l.resposta));
       await rpc('email_fila_marcar', { l: l.lote, resultado: r.r, motivo: r.erro || '' });
       if(r.r !== 'ok'){ erro = r.r === 'duvida' ? 'um lote ficou para conferir' : 'o serviço de envio recusou: ' + r.erro; break; }
+      await rpc('email_medir', { l: l.lote }).catch(() => {});
       tot += l.pessoas.length;
     }
     if(tot || erro) await rpc('email_fila_fim', { msg: `${tot} ${tot === 1 ? 'enviado' : 'enviados'}${erro ? '. Parou: ' + erro : ''}` });

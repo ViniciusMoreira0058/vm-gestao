@@ -25,8 +25,12 @@ async function mandar(lista, chave){
 const segredo = () => crypto.createHmac('sha256', String(process.env.RESEND_API_KEY || '').trim()).update('vm-email-fila').digest('hex');
 const chaveOk = () => /^re_[A-Za-z0-9_]{12,}$/.test(String(process.env.RESEND_API_KEY || '').trim());
 const respostaPara = v => { const e = String(v || '').trim(); return /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(e) ? { reply_to: e } : {}; };
+// abertura e cliques: os botões passam por api/e.js, que registra e leva para o link assinado aqui
+const KEY = 'sb_publishable_bp8Zd89k3zsiGypeUZl6Ew_EQCMycoC'; // pública por natureza (a mesma do config.js)
+const assina = (t, b, u) => crypto.createHmac('sha256', segredo()).update(t + '|' + b + '|' + u).digest('hex').slice(0, 20);
+const mede = t => ({ px: SITE + '/api/e?t=' + t, lk: (u, b) => SITE + '/api/e?t=' + t + '&b=' + b + '&u=' + encodeURIComponent(u) + '&s=' + assina(t, b, u) });
 function mandaLote(l, extra){
-  return mandar(l.pessoas.map(p => { const sair = SITE + '/sair?t=' + p.token, m = montar(l.campanha, { nome: p.nome, plano: p.plano, sair });
+  return mandar(l.pessoas.map(p => { const sair = SITE + '/sair?t=' + p.token, m = montar(l.campanha, { nome: p.nome, plano: p.plano, sair, ...mede(p.token) });
     return { from: DE(), to: [p.email], subject: m.assunto, html: m.html, text: m.text, ...extra, headers: { 'List-Unsubscribe': '<' + sair + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }; }), 'lote-' + l.lote);
 }
 
@@ -62,9 +66,10 @@ module.exports = async (req, res) => {
       const r = await mandaLote(l, extra);
       await rpc('email_marcar', { l: l.lote, resultado: r.r, motivo: r.erro || '' });
       if(r.r !== 'ok') return res.status(502).json({ ok: false, erro: r.r === 'duvida' ? 'O serviço de envio não confirmou este lote. Ele ficou marcado como "conferir" e não será reenviado sozinho.' : 'O serviço de envio recusou: ' + r.erro + '. Ninguém deste lote recebeu.' });
+      await rpc('email_medir', { l: l.lote }).catch(() => {}); // sem o SQL de abertura, segue sem medir
       return res.status(200).json({ ok: true, enviados: l.pessoas.length, faltam: l.faltam });
     }
     return res.status(400).json({ ok: false, erro: 'pedido inválido' });
   }catch(x){ return res.status(500).json({ ok: false, erro: String(x.message || x).slice(0, 200) }); }
 };
-Object.assign(module.exports, { SB, segredo, chaveOk, respostaPara, mandaLote });
+Object.assign(module.exports, { SB, KEY, assina, segredo, chaveOk, respostaPara, mandaLote });
