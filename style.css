@@ -1495,3 +1495,4 @@ label.em-ck,.ds-box label.em-ck{display:flex;gap:8px;align-items:center;font-siz
 @media(max-width:860px){.em-barra{bottom:calc(66px + env(safe-area-inset-bottom))}.demo-faixa~#app .em-barra{bottom:112px}}
 .cel-fora{border:1px solid var(--L-bd,#ddd);padding:10px 12px;display:grid;gap:6px}.cel-fora small{color:var(--mut)}.cel-fora label{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500}.cel-fora label input{width:auto;flex:none}.cel-fora label span{color:var(--mut);font-size:12.5px}
 .ga-bts{display:flex;flex-wrap:wrap;gap:8px}
+.em-pra{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-top:4px;padding:12px 14px;border:1px solid #E5E5E5;border-radius:4px;background:#FAFAFA}.em-pra span{flex:1 1 220px;min-width:0}.em-pra b{display:block;font-weight:600}.em-pra small{display:block;color:#737373}
