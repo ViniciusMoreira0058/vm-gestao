@@ -704,20 +704,20 @@ function listaCanc(){
   if(!cancOk) return `<div class="empty">Falta criar a tabela de cancelados no banco.<br>Rode o arquivo <b>schema-cancelados.sql</b> no SQL Editor do Supabase.</div>`;
   if(!l.length) return `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém cancelou ainda. Quando você importar um relatório novo, quem sumiu da lista entra aqui.'}</div>`;
   return l.slice(0,120).map(a => `<div class="cli"><button class="cli-main" type="button" data-canc="${esc(a.id)}"><h3>${esc(a.nome || 'Sem nome')}</h3>
-    <div class="meta"><span>${esc(plTela(a.plano))}</span><span>Saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</span>${a.motivo ? `<span>Motivo: ${esc(a.motivo)}</span>` : ''}${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div>
+    <div class="meta"><span>${esc(plTela(a.plano))}</span><span>Cancelou em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</span>${a.motivo ? `<span>Motivo: ${esc(a.motivo)}</span>` : ''}${a.telefone?`<span class="tel">${esc(fmtTel(a.telefone))}</span>`:''}</div>
     ${a.obs ? `<p class="obs">${esc(a.obs)}</p>` : ''}</button>
     <div class="cli-acts">${chip(a.status)}${a.telefone && a.status !== 'Voltou' ? `<button class="btn wa" type="button" data-msgcanc="${esc(a.id)}">WhatsApp</button>` : ''}</div></div>`).join('')
     + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
 }
 const MODELOS_CANC = [
-  {id:'volta', nome:'Convite para voltar', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você saiu do VM Club e sentimos sua falta por aqui. Aconteceu alguma coisa? Se quiser voltar, a gente prepara uma condição especial pra você.'},
+  {id:'volta', nome:'Convite para voltar', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você cancelou o VM Club e sentimos sua falta por aqui. Aconteceu alguma coisa? Se quiser voltar, a gente prepara uma condição especial pra você.'},
   {id:'feedback', nome:'Perguntar o motivo', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Notamos que seu plano do VM Club foi cancelado. Pode contar pra gente o que motivou? Sua opinião ajuda muito a melhorar.'},
   {id:'planos', nome:'Apresentar os planos novos', txt:'Olá, {nome}! Aqui é da VM BARBEARIA. Agora o VM Club tem os planos Start, Prime e Black, com opções pra todo bolso e descontos em produtos e serviços extras. Quer que eu te mostre qual combina com você?'}
 ];
 function abrirMsgCanc(id){
   const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
   $('#frm').innerHTML = `<h2>Recuperar <span style="color:var(--teal)">${esc(primeiro(a.nome) || 'cliente')}</span></h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">${esc(plTela(a.plano))} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(plTela(a.plano))} · cancelou em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}</p>
   ${ultimoContatoTxt(a.telefone)}<div class="msgs">${MODELOS_CANC.map(m => `<a class="msg" href="${esc(waTxt(a, preenche(m.txt, a)))}" target="_blank" rel="noopener" data-fecha="1" data-canccont="${esc(a.id)}" ${lg('Cancelado', m.nome, a.nome, a.telefone)}><b>${esc(m.nome)}</b><span>${esc(preenche(m.txt, a))}</span></a>`).join('')}</div>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal();
@@ -725,9 +725,9 @@ function abrirMsgCanc(id){
 function abrirCanc(id){
   const a = canc.find(x => x.id === id); if(!a) return; cliMsg = null; cliAtual = null; atual = null; cancAtual = a;
   $('#frm').innerHTML = `<h2>${esc(a.nome || 'Cancelado')}</h2>
-  <p style="margin:0;color:var(--mut);font-size:13px">${esc(plTela(a.plano))} · saiu em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}${a.telefone?' · '+esc(fmtTel(a.telefone)):''}${a.voltou_em?' · voltou em '+esc(new Date(a.voltou_em).toLocaleDateString('pt-BR')):''}</p>
+  <p style="margin:0;color:var(--mut);font-size:13px">${esc(plTela(a.plano))} · cancelou em ${esc(new Date(a.cancelado_em).toLocaleDateString('pt-BR'))}${a.telefone?' · '+esc(fmtTel(a.telefone)):''}${a.voltou_em?' · voltou em '+esc(new Date(a.voltou_em).toLocaleDateString('pt-BR')):''}</p>
   <label>Situação<select id="c-st">${ST_CANC.map(x => `<option ${x===a.status?'selected':''}>${x}</option>`).join('')}</select></label>
-  <label>Anotações<textarea id="c-obs" rows="4" placeholder="Ex.: saiu porque mudou de bairro; ligar em março">${esc(a.obs)}</textarea></label>
+  <label>Anotações<textarea id="c-obs" rows="4" placeholder="Ex.: cancelou porque mudou de bairro; ligar em março">${esc(a.obs)}</textarea></label>
   <div class="acts"><div>${admin()?'<button type="button" class="btn g" id="canc-del">Apagar</button>':''}</div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="canc-ok">Salvar</button></div></div>`;
   $('#dlg').showModal();
 }
@@ -797,9 +797,9 @@ function telaContratos(lista, nomeArq, lm, cel, avisos = '', fora = []){
   $('#frm').innerHTML = `<h2>Importar <span style="color:var(--teal)">contratos</span></h2>
   <p style="margin:0;color:var(--mut)">${esc(nomeArq)}</p>
   <div class="flow" style="margin:0"><div><strong>${lista.length}</strong><span>contratos</span></div><div><strong>${new Set(lista.map(chaveAssin)).size}</strong><span>assinantes</span></div><div><strong>${atr}</strong><span>inadimplentes</span></div></div>
-  ${assin.length ? `<div class="flow" style="margin:0"><div><strong>${saidas.length}</strong><span>saíram (vão para Cancelados)</span></div><div><strong>${voltas.length}</strong><span>cancelados que voltaram</span></div><div><strong>${lista.filter(a => !velhas.has(chaveAssin(a))).length}</strong><span>assinantes novos</span></div></div>` : ''}
+  ${assin.length ? `<div class="flow" style="margin:0"><div><strong>${saidas.length}</strong><span>cancelaram (vão para Cancelados)</span></div><div><strong>${voltas.length}</strong><span>cancelados que voltaram</span></div><div><strong>${lista.filter(a => !velhas.has(chaveAssin(a))).length}</strong><span>assinantes novos</span></div></div>` : ''}
   ${saidas.length && saidas.length > assin.length / 2 ? `<p style="margin:0;font-size:13px;color:var(--yel)">Atenção: mais da metade dos assinantes sumiu nesse relatório. Confira se é o relatório completo de contratos ativos antes de importar.</p>` : ''}
-  ${!cancOk && saidas.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">A lista de cancelados ainda não existe no banco (rode schema-cancelados.sql). Sem ela, quem saiu não será guardado.</p>` : ''}
+  ${!cancOk && saidas.length ? `<p style="margin:0;font-size:13px;color:var(--yel)">A lista de cancelados ainda não existe no banco (rode schema-cancelados.sql). Sem ela, quem cancelou não será guardado.</p>` : ''}
   ${avisos}${fora.length ? `<div class="cel-fora"><b>Pagam fora da Cel Cash?</b><small>Estavam na lista com cobrança manual e não estão nos arquivos. Deixe marcado quem continua assinante.</small>${fora.map((a, i) => `<label class="ck"><input type="checkbox" data-celfora="${i}" ${lista.includes(a) ? 'checked' : ''}> ${esc(a.nome)} <span>${esc(a.plano)}</span></label>`).join('')}</div>` : ''}
   <p style="margin:0;font-size:13px;color:var(--mut)">Isso <b>substitui</b> a lista atual de assinantes (${assin.length}) por esta. Linhas de total são ignoradas.</p>
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="club-ok" ${lista.length?'':'disabled'}>Importar ${lista.length}</button></div></div>`;
@@ -855,14 +855,14 @@ const GA_TXT = { // dá para mudar em VM Club > Textos
   nov30: { n: '1 mês de plano', q: '30 dias depois de assinar', t: 'Oi, {nome}! Um mês de VM Club. O que você está achando? Tem algo que a gente possa melhorar?' },
   nov90: { n: '3 meses de plano', q: '90 dias depois de assinar', t: 'Oi, {nome}! Três meses de VM Club. Obrigado pela confiança!' },
   semvir: { n: 'Sem vir', q: '14 dias sem vir e sem horário marcado', t: 'Oi, {nome}! Separei um horário para você{com barbeiro}: {dia e hora}. Posso confirmar?' },
-  can0: { n: 'Cancelou', q: 'No dia em que o app percebe a saída', t: 'Oi, {nome}! Seu plano foi cancelado, está tudo certo. Obrigado por ter feito parte do VM Club. O que faltou para você ficar?' },
+  can0: { n: 'Cancelou', q: 'No dia em que o app percebe o cancelamento', t: 'Oi, {nome}! Seu plano foi cancelado, está tudo certo. Obrigado por ter feito parte do VM Club. O que faltou para você ficar?' },
   canmud: { n: 'Cancelou porque mudou de cidade', q: 'No mesmo dia, e para', t: 'Oi, {nome}! Seu plano foi cancelado, está tudo certo. Que essa mudança seja ótima! Quando estiver por Franca, a cadeira está aqui.' },
-  cancart: { n: 'Saiu porque não pagou', q: '3 dias depois da saída', t: 'Oi, {nome}! Seu plano do VM Club foi encerrado porque a mensalidade ficou em aberto. Quer que eu te ajude a assinar de novo?' },
-  can30: { n: 'Convite de volta', q: '30 dias depois da saída', t: 'Oi, {nome}, tudo bem? Aqui é da VM. Quer que eu separe um horário para você esta semana? Pode vir sem plano mesmo.' },
-  can90: { n: 'Último convite', q: '90 dias depois da saída', t: 'Oi, {nome}! Passando para dizer que você continua bem-vindo aqui. Se quiser voltar, me chama que eu cuido de tudo. Um abraço!' }
+  cancart: { n: 'Cancelado porque não pagou', q: '3 dias depois do cancelamento', t: 'Oi, {nome}! Seu plano do VM Club foi encerrado porque a mensalidade ficou em aberto. Quer que eu te ajude a assinar de novo?' },
+  can30: { n: 'Convite de volta', q: '30 dias depois do cancelamento', t: 'Oi, {nome}, tudo bem? Aqui é da VM. Quer que eu separe um horário para você esta semana? Pode vir sem plano mesmo.' },
+  can90: { n: 'Último convite', q: '90 dias depois do cancelamento', t: 'Oi, {nome}! Passando para dizer que você continua bem-vindo aqui. Se quiser voltar, me chama que eu cuido de tudo. Um abraço!' }
 };
 const GA_SEMVIR = 14; // dias sem vir
-const GA_EV = { assinou: 'Assinou', saiu: 'Saiu da lista de contratos', voltou: 'Voltou a assinar', reapareceu: 'Voltou para a lista (era falha do relatório)', mudou_plano: 'Mudou de plano', atrasou: 'Mensalidade em aberto', pagou: 'Pagou', enviada: 'Mensagem', resolvido: 'Marcado como resolvido', pediu_cancelar: 'Pediu para cancelar', ficou: 'Decidiu ficar', vai_cancelar: 'Vai cancelar', motivo: 'Motivo da saída', reclamou: 'Reclamou', reclamacao_ok: 'Reclamação resolvida', nao_chamar: 'Pediu para não receber mensagens', pode_chamar: 'Pode receber mensagens de novo' };
+const GA_EV = { assinou: 'Assinou', saiu: 'Cancelou', voltou: 'Voltou a assinar', reapareceu: 'Voltou para a lista (era falha do relatório)', mudou_plano: 'Mudou de plano', atrasou: 'Mensalidade em aberto', pagou: 'Pagou', enviada: 'Mensagem', resolvido: 'Marcado como resolvido', pediu_cancelar: 'Pediu para cancelar', ficou: 'Decidiu ficar', vai_cancelar: 'Vai cancelar', motivo: 'Motivo do cancelamento', reclamou: 'Reclamou', reclamacao_ok: 'Reclamação resolvida', nao_chamar: 'Pediu para não receber mensagens', pode_chamar: 'Pode receber mensagens de novo' };
 const gaAtras = a => /atras/i.test(a.status || '');
 const gaTextos = () => { try{ return JSON.parse((cfg && cfg.msg_assinantes) || '{}') || {}; }catch(x){ return {}; } };
 const gaTxt = k => gaTextos()[k] || GA_TXT[k].t;
@@ -1079,7 +1079,7 @@ function gaPassoSaiu(p){ // o próximo passo de quem saiu
   const b = iso(new Date(p.c.cancelado_em)), item = o => ({ p, saiu: true, ...o }), d = p.dSai, x = n => `${n}|${b}`, falou = p.fez(x('can0')) || (p.c.contatado_em && iso(new Date(p.c.contatado_em)) >= b);
   if(p.reclam) return item({ pri: 1, cor: 'down', passo: 'reclam|' + p.reclam.id, ac: 'reclam', t: 'Reclamação em aberto', s: p.reclam.detalhe || 'Resolver antes de mandar qualquer outra mensagem.' });
   if(p.fim) return null;
-  const quando = `${p.exata ? 'Cancelou' : 'Saiu da lista'} ${d ? `em ${fmtData(p.emSai)}, há ${d} dia${d > 1 ? 's' : ''}` : 'hoje'}`;
+  const quando = `${p.exata ? 'Cancelou' : 'Cancelamento visto'} ${d ? `em ${fmtData(p.emSai)}, há ${d} dia${d > 1 ? 's' : ''}` : 'hoje'}`;
   if(p.causa === 'atend'){ // saída por atendimento: quem fala é o dono
     for(const [n, i, f] of [['lig0', 0, 6], ['lig7', 7, 20], ['lig30', 30, 44]]) if(d >= i && d <= f && !p.fez(x(n))) return item({ pri: 4, cor: 'down', dono: true, passo: x(n), ac: 'ligar', t: `${quando}: ${p.motivo.toLowerCase()}`, s: n === 'lig0' ? 'O Vinicius liga, pede desculpas e já leva uma solução.' : 'O Vinicius liga de novo e conta o que mudou.' });
     return null; }
@@ -1153,16 +1153,16 @@ function gaCobranca(D){
 }
 function gaSaidas(D){
   const q = D.pess.filter(p => p.quer || p.vai), m = D.sai.filter(p => p.dSai <= 30 && !p.motivo && !p.fim).length;
-  return `<p class="lead">Quem pediu para sair e quem já saiu. O cancelamento continua sendo feito no sistema de hoje; aqui fica o motivo e o próximo contato.</p>
+  return `<p class="lead">Quem pediu para cancelar e quem já cancelou. O cancelamento continua sendo feito no sistema de hoje; aqui fica o motivo e o próximo contato.</p>
   ${evOk ? '<div class="busca"><button class="btn y" type="button" data-ga="novopedido">+ Cadastrar pedido de cancelamento</button></div>' : ''}
-  ${q.length ? `<h2 class="s">Querem cancelar (${q.length})</h2><div class="hj-l">${q.map(p => { const i = gaPasso(p); return i && evOk ? gaCard(i) : `<div class="hj hj-mid"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${p.vai ? 'Vai cancelar: ' + esc(p.vai.motivo || 'sem motivo') : 'Pediu para cancelar'}</span><span>${p.vai ? 'Cancele no sistema. Quando sair dos contratos, passa para a lista de baixo.' : ''}</span></div></div>`; }).join('')}</div>` : ''}
-  <h2 class="s">Já saíram (${D.sai.length})</h2>${m ? `<p class="count">Falta o motivo de ${m} cancelamento${m > 1 ? 's' : ''} dos últimos 30 dias.</p>` : ''}
+  ${q.length ? `<h2 class="s">Querem cancelar (${q.length})</h2><div class="hj-l">${q.map(p => { const i = gaPasso(p); return i && evOk ? gaCard(i) : `<div class="hj hj-mid"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${p.vai ? 'Vai cancelar: ' + esc(p.vai.motivo || 'sem motivo') : 'Pediu para cancelar'}</span><span>${p.vai ? 'Cancele no sistema. Quando o contrato for cancelado, passa para a lista de baixo.' : ''}</span></div></div>`; }).join('')}</div>` : ''}
+  <h2 class="s">Cancelamentos (${D.sai.length})</h2>${m ? `<p class="count">Falta o motivo de ${m} cancelamento${m > 1 ? 's' : ''} dos últimos 30 dias.</p>` : ''}
   ${!cancOk ? listaCanc() : `<div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off"></div><div class="hj-l" id="clublist">${gaListaSai(D)}</div>`}`;
 }
 function gaListaSai(D){
   const q = buscaClub.trim().toLowerCase(), qd = soDig(q), l = D.sai.filter(p => !q || p.nome.toLowerCase().includes(q) || (p.plano + ' ' + plTela(p.plano)).toLowerCase().includes(q) || (qd.length >= 3 && soDig(p.tel).includes(qd)));
   return (l.slice(0, 120).map(p => { const i = evOk ? gaPassoSaiu(p) : null, com = i && gaMinha(i) && i.ac !== 'motivo';
-    return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))} · ${p.exata ? 'cancelou' : 'saiu da lista'} em ${esc(fmtData(p.emSai))}</span><span class="ga-m">${p.motivo ? 'Motivo: ' + esc(p.motivo) : '<span class="t-down">Falta o motivo</span>'}</span>${p.c.obs ? `<span>${esc(p.c.obs)}</span>` : ''}</div><div class="hj-acts">${chip(p.c.status)}${com ? gaBtn(i) : p.tel && !p.fim && !p.naoChamar ? `<button class="btn g" type="button" data-msgcanc="${esc(p.c.id)}">Mensagem</button>` : ''}${evOk && (!p.motivo || !com) ? `<button type="button" class="btn g" data-ga="motivo" data-gak="${esc(p.k)}">${p.motivo ? 'Mudar motivo' : 'Anotar motivo'}</button>` : ''}<button type="button" class="btn g" data-canc="${esc(p.c.id)}">Situação</button></div></div>`; }).join('') || `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém saiu ainda.'}</div>`) + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
+    return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))} · ${p.exata ? 'cancelou' : 'cancelamento visto'} em ${esc(fmtData(p.emSai))}</span><span class="ga-m">${p.motivo ? 'Motivo: ' + esc(p.motivo) : '<span class="t-down">Falta o motivo</span>'}</span>${p.c.obs ? `<span>${esc(p.c.obs)}</span>` : ''}</div><div class="hj-acts">${chip(p.c.status)}${com ? gaBtn(i) : p.tel && !p.fim && !p.naoChamar ? `<button class="btn g" type="button" data-msgcanc="${esc(p.c.id)}">Mensagem</button>` : ''}${evOk && (!p.motivo || !com) ? `<button type="button" class="btn g" data-ga="motivo" data-gak="${esc(p.k)}">${p.motivo ? 'Mudar motivo' : 'Anotar motivo'}</button>` : ''}<button type="button" class="btn g" data-canc="${esc(p.c.id)}">Situação</button></div></div>`; }).join('') || `<div class="empty">${q ? 'Ninguém encontrado.' : 'Nenhum cancelamento ainda.'}</div>`) + (l.length > 120 ? `<p class="count">Mostrando 120 de ${l.length}. Use a busca.</p>` : '');
 }
 function gaNumeros(D){
   const m = anoMes(), ma = addMes(m, -1), H = (x, c) => hist.filter(h => h.dia.slice(0, 7) === x).reduce((t, h) => t + (h[c] || 0), 0), kpi = (v, t, s) => `<div class="kpi"><strong>${v}</strong><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
@@ -1172,9 +1172,9 @@ function gaNumeros(D){
   const pg = [...cob.values()].filter(e => evs.some(x => x.chave === e.chave && x.tipo === 'pagou' && x.passo === e.passo.split('|')[1])).length;
   const mot = {}; for(const p of D.sai) if(p.dSai <= 90) mot[p.motivo || 'Sem motivo anotado'] = (mot[p.motivo || 'Sem motivo anotado'] || 0) + 1;
   return `<p class="lead">Só você e os administradores veem esta parte.</p>
-  <div class="kpis">${kpi(H(m, 'entraram'), 'entraram neste mês', `${H(ma, 'entraram')} no mês passado`)}${kpi(H(m, 'sairam'), 'saíram neste mês', `${H(ma, 'sairam')} no mês passado`)}${kpi(evM(m, 'mudou_plano'), 'trocaram de plano', 'não conta como saída')}${kpi(D.pess.filter(p => p.quer || p.vai).length, 'querem cancelar', '')}</div>
+  <div class="kpis">${kpi(H(m, 'entraram'), 'entraram neste mês', `${H(ma, 'entraram')} no mês passado`)}${kpi(H(m, 'sairam'), 'cancelaram neste mês', `${H(ma, 'sairam')} no mês passado`)}${kpi(evM(m, 'mudou_plano'), 'trocaram de plano', 'não conta como cancelamento')}${kpi(D.pess.filter(p => p.quer || p.vai).length, 'querem cancelar', '')}</div>
   <div class="kpis">${kpi(brl(tot, 0), 'mensalidades ativas', `${assin.length} contratos`)}${kpi(brl(abV, 0), 'em aberto agora', `${ab.length} contrato${ab.length === 1 ? '' : 's'}`)}${kpi(cob.size ? `${pg} de ${cob.size}` : '–', 'pagaram depois da mensagem', 'últimos 60 dias')}${kpi(D.pess.filter(p => p.quer || p.vai).length, 'querem cancelar', '')}</div>
-  <div class="chart"><h3>Por que saíram (90 dias)</h3>${Object.keys(mot).length ? hbarras(Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([rotulo, v]) => ({ rotulo, v, c: rotulo === 'Sem motivo anotado' ? 'mid' : '' }))) : '<p class="vazio">Ninguém saiu nos últimos 90 dias.</p>'}</div>
+  <div class="chart"><h3>Por que cancelaram (90 dias)</h3>${Object.keys(mot).length ? hbarras(Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([rotulo, v]) => ({ rotulo, v, c: rotulo === 'Sem motivo anotado' ? 'mid' : '' }))) : '<p class="vazio">Nenhum cancelamento nos últimos 90 dias.</p>'}</div>
   <p class="count">Trocas de plano e pagamentos começam a ser contados na primeira importação de contratos depois desta página entrar no ar.</p>`;
 }
 function gaTextosV(){
@@ -1197,7 +1197,7 @@ function gaForm(tipo, p){
     : tipo === 'reclamou' ? '<label>O que aconteceu<textarea id="ga-det" rows="4" maxlength="500" placeholder="O que o cliente contou e o que foi prometido"></textarea></label><p class="count">Enquanto estiver em aberto, o app não sugere cobrança nem convite para este cliente.</p>'
     : tipo === 'desfecho' ? `<label>Como terminou<select id="ga-fim"><option value="">Escolha</option><option value="ficou">Decidiu ficar</option><option value="trocou">Ficou e trocou de plano</option><option value="vai_cancelar">Vai cancelar</option></select></label><div id="ga-motbox" hidden>${mot}</div>` : mot;
   if(tipo === 'hora') gaIt.i = i;
-  $('#frm').innerHTML = `<h2>${{ hora: 'Oferecer um horário', reclamou: 'Anotar a reclamação', desfecho: 'Pedido de cancelamento', motivo: 'Por que saiu?' }[tipo]}</h2><p style="margin:0;color:var(--mut);font-size:13px">${esc(p.nome)} · ${esc(plTela(p.plano))}</p>${corpo}
+  $('#frm').innerHTML = `<h2>${{ hora: 'Oferecer um horário', reclamou: 'Anotar a reclamação', desfecho: 'Pedido de cancelamento', motivo: 'Por que cancelou?' }[tipo]}</h2><p style="margin:0;color:var(--mut);font-size:13px">${esc(p.nome)} · ${esc(plTela(p.plano))}</p>${corpo}
   <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button>${tipo === 'hora' ? `<a class="btn t" id="ga-envia" href="#" target="_blank" rel="noopener" aria-disabled="true" ${gaLg(i)}>Abrir WhatsApp</a>` : '<button type="button" class="btn t" id="ga-ok">Salvar</button>'}</div></div>`;
   if(!$('#dlg').open) $('#dlg').showModal();
 }
@@ -1205,7 +1205,7 @@ function gaForm(tipo, p){
 let gaPedP = null;
 function gaPedido(p){
   gaIt = null; gaPedP = p || null; cliMsg = null; cliAtual = null; atual = null; const D = gaDados();
-  $('#frm').innerHTML = `<h2>Pediu para <span style="color:var(--teal)">cancelar</span></h2><p style="margin:0;color:var(--mut);font-size:13px">O pedido entra na aba Cancelamento e aparece em destaque para o Vinicius. O contato vem antes; se a pessoa quiser sair mesmo assim, o cancelamento é feito antes da próxima cobrança.</p>
+  $('#frm').innerHTML = `<h2>Pediu para <span style="color:var(--teal)">cancelar</span></h2><p style="margin:0;color:var(--mut);font-size:13px">O pedido entra na aba Cancelamento e aparece em destaque para o Vinicius. O contato vem antes; se a pessoa quiser cancelar mesmo assim, o cancelamento é feito antes da próxima cobrança.</p>
   <label>Assinante<input id="gp-nome" list="gp-l" maxlength="120" autocomplete="off" placeholder="Comece a digitar o nome" value="${esc(p ? p.nome : '')}"></label><datalist id="gp-l">${[...new Set(D.pess.map(x => x.nome))].sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">`).join('')}</datalist><p class="count" id="gp-quem" style="margin:0"></p>
   <label>Motivo<select id="gp-mot"><option value="">Escolha</option>${FB_MOTIVOS.map(m => `<option>${m}</option>`).join('')}</select></label>
   <label>O que a pessoa contou<textarea id="gp-det" rows="3" maxlength="500" placeholder="Com as palavras dela, se der"></textarea></label>
@@ -1832,8 +1832,8 @@ function painelDash(){
   </div>
   <div class="charts">
     <div class="chart"><h3>Assinantes por plano</h3>${fam.length ? hbarras(fam) : '<p class="vazio">Importe os contratos para ver.</p>'}</div>
-    <div class="chart"><h3>Assinantes ativos por mês</h3>${pm.length ? barras(pm.map((x, k) => ({ c: k === 0 ? '' : x.ativos > pm[k-1].ativos ? 'up' : x.ativos < pm[k-1].ativos ? 'down' : 'mid', rotulo: x.rot, v: x.ativos, dica: `${x.rot}: ${x.ativos} ativos · ${x.entraram} entraram · ${x.sairam} saíram` })), 'Assinantes ativos por mês') : '<p class="vazio">O gráfico começa na próxima importação de contratos. Cada importação guarda uma foto do mês.</p>'}</div>
-    <div class="chart"><h3>Entradas e saídas por mês</h3>${pm.length ? `<div class="io">${pm.map(x => `<div title="${esc(x.rot)}: ${x.entraram} entraram, ${x.sairam} saíram"><span>${esc(x.rot)}</span><b class="in">+${x.entraram}</b><b class="out">−${x.sairam}</b></div>`).join('')}</div>` : '<p class="vazio">Aparece a partir da próxima importação.</p>'}</div>
+    <div class="chart"><h3>Assinantes ativos por mês</h3>${pm.length ? barras(pm.map((x, k) => ({ c: k === 0 ? '' : x.ativos > pm[k-1].ativos ? 'up' : x.ativos < pm[k-1].ativos ? 'down' : 'mid', rotulo: x.rot, v: x.ativos, dica: `${x.rot}: ${x.ativos} ativos · ${x.entraram} entraram · ${x.sairam} cancelaram` })), 'Assinantes ativos por mês') : '<p class="vazio">O gráfico começa na próxima importação de contratos. Cada importação guarda uma foto do mês.</p>'}</div>
+    <div class="chart"><h3>Novos e cancelamentos por mês</h3>${pm.length ? `<div class="io">${pm.map(x => `<div title="${esc(x.rot)}: ${x.entraram} entraram, ${x.sairam} cancelaram"><span>${esc(x.rot)}</span><b class="in">+${x.entraram}</b><b class="out">−${x.sairam}</b></div>`).join('')}</div>` : '<p class="vazio">Aparece a partir da próxima importação.</p>'}</div>
     <div class="chart"><h3>Funil das indicações</h3>${indic.length ? hbarras([{rotulo:'Vieram', v: indic.length}, {rotulo:'Contatados', v: indic.filter(i => i.status !== 'Veio').length, c:'mid'}, {rotulo:'Fecharam', v: indic.filter(i => i.status === 'Fechou plano').length, c:'up'}]) : '<p class="vazio">Registre os convidados em Indicações.</p>'}</div>
     ${novosOk ? `<div class="chart"><h3>Clientes novos por barbeiro (mês)</h3>${nMes.length ? hbarras(Object.entries(nPorB).sort((a,b) => b[1].n - a[1].n).map(([k, v]) => ({ rotulo: k + (v.a ? ` · ${v.a} assinou` : ''), v: v.n, c: k === 'Sem barbeiro' ? 'mid' : '' }))) : '<p class="vazio">Aparece quando a planilha de clientes trouxer clientes novos.</p>'}</div>` : ''}
     <div class="chart"><h3>Nota do dia (14 dias)</h3>${feedbacks.length ? barras(notas, 'Nota do feedback por dia') : '<p class="vazio">Aparece quando a recepção enviar os feedbacks.</p>'}</div>
@@ -3131,7 +3131,7 @@ function viewDono(){
   if(nota !== null) partes.push(['Feedback do dia', (nota - 1) / 4, 20]);
   if(assin.length) partes.push(['Inadimplência', Math.max(0, 1 - atr / assin.length * 5), 20]);
   if(rm && rm.n) partes.push(['Metas no ritmo', rm.ok / rm.n, 20]);
-  if(entr || sai) partes.push(['Entradas x saídas do VM Club', entr + sai ? entr / (entr + sai) : 0.5, 15]);
+  if(entr || sai) partes.push(['Novos x cancelamentos do VM Club', entr + sai ? entr / (entr + sai) : 0.5, 15]);
   const pesoT = partes.reduce((s, p) => s + p[2], 0), score = pesoT ? Math.round(partes.reduce((s, p) => s + p[1] * p[2], 0) / pesoT * 100) : null;
   const cor = score === null ? '' : score >= 75 ? 'up' : score >= 55 ? 'mid' : 'down';
   const comp = (v, a, inv, dec) => { if(v === null || a === null || v === undefined || a === undefined) return ''; const d = Math.round((v - a) * (dec ? 10 : 1)) / (dec ? 10 : 1); if(!d) return 'igual ao mês passado'; const bom = (d > 0) !== !!inv; return `<span class="${bom ? 't-up' : 't-down'}">${d > 0 ? '+' : ''}${String(d).replace('.', ',')} vs mês passado</span>`; };
@@ -3140,7 +3140,7 @@ function viewDono(){
   const dicas = [];
   if(atr) dicas.push(['down', `${atr} assinante${atr > 1 ? 's' : ''} inadimplente${atr > 1 ? 's' : ''}. Cobre hoje pelo WhatsApp antes que vire cancelamento.`, 'vmclub']);
   if(cancA) dicas.push(['mid', `${cancA} cancelado${cancA > 1 ? 's' : ''} ainda sem contato. Uma mensagem de reconquista recupera parte deles.`, 'vmclub']);
-  if(sai > entr) dicas.push(['down', `Saíram mais assinantes (${sai}) do que entraram (${entr}) este mês. Reforce a oferta do VM Club para os clientes novos.`, 'novos']);
+  if(sai > entr) dicas.push(['down', `Mais assinantes cancelaram (${sai}) do que entraram (${entr}) este mês. Reforce a oferta do VM Club para os clientes novos.`, 'novos']);
   if(nov >= 5 && conv / nov < 0.1) dicas.push(['mid', `Só ${conv} de ${nov} clientes novos viraram assinante. Combine com os barbeiros de oferecer o plano no fim do corte.`, 'novos']);
   if(tar !== null && tar < 0.8) dicas.push(['mid', `A recepção fez ${Math.round(tar * 100)}% das tarefas nos últimos 7 dias. Vale conversar na reunião de quinta.`, 'rotina']);
   if(nota !== null && nota < 3.5) dicas.push(['down', `A nota média do feedback está em ${nota.toFixed(1).replace('.', ',')}. Leia o que deu errado nos últimos dias.`, 'feedback']);
