@@ -1612,9 +1612,9 @@ button.hb-i{cursor:pointer}button.hb-i:hover{background:#F6F6F6}.hb-i.on{backgro
 .rl-i{display:flex;gap:14px;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--L-bd);border-radius:4px;padding:14px 16px}.rl-i>div{min-width:0}.rl-i b{font-size:15px;color:#0A0A0A}.rl-i p{margin:3px 0 4px;font-size:13px;color:#525252}.rl-i small{font-size:12px;color:#737373}.rl-i .btn{flex:none}
 .rl-tudo{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.rl-tudo svg{flex:none}
 /* Etapas de relacionamento (Gestão de assinantes) */
-.ge-ks{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0}.ge-k{align-content:start}.ge-k b{font-size:16px}.ge-k small{font-size:12.5px;color:var(--L-mut)}.ge-k strong{margin-top:6px}.ge-k .ge-v{color:var(--L-tx);font-weight:600}.ge-k[aria-pressed=true]{border-left-color:#0A0A0A;outline:2px solid #0A0A0A;outline-offset:-2px}
+.ge-ks{grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 0}.ge-k{align-content:start}.ge-k b{font-size:16px}.ge-k small{font-size:12.5px;color:var(--L-mut)}.ge-k strong{margin-top:6px}.ge-k .ge-v{color:var(--L-tx);font-weight:600}.ge-k[aria-pressed=true]{border-left-color:#0A0A0A;outline:2px solid #0A0A0A;outline-offset:-2px}
 .ge-info ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;font-size:14px}.ge-info .count{margin:10px 0 0}.hj-t .ge-gosta b{font-size:13px}
-@media(max-width:760px){.ge-ks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.ge-ks{grid-template-columns:repeat(2,minmax(0,1fr))}.ge-ks .ge-k:last-child{grid-column:1/-1}}
 .ge-info{margin-bottom:12px}
 .ge-aviso{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:0 0 12px}.ge-aviso b{display:block;font-size:14.5px}.ge-aviso span{font-size:13px;color:var(--L-mut)}.ge-aviso .btn{flex:none}
 @media(max-width:560px){.ge-aviso{flex-direction:column;align-items:stretch}}
