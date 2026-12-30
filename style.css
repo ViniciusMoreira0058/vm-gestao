@@ -1616,3 +1616,6 @@ button.hb-i{cursor:pointer}button.hb-i:hover{background:#F6F6F6}.hb-i.on{backgro
 .ge-info ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;font-size:14px}.ge-info .count{margin:10px 0 0}.hj-t .ge-gosta b{font-size:13px}
 @media(max-width:760px){.ge-ks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ge-info{margin-bottom:12px}
+.ge-aviso{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:0 0 12px}.ge-aviso b{display:block;font-size:14.5px}.ge-aviso span{font-size:13px;color:var(--L-mut)}.ge-aviso .btn{flex:none}
+@media(max-width:560px){.ge-aviso{flex-direction:column;align-items:stretch}}
+.count.ge-tx{margin:0 0 12px}

@@ -849,7 +849,7 @@ async function confirmaContratos(btn){
 /* ================= GESTÃO DE ASSINANTES (29/12, pedido dele): fila do dia + histórico de cada assinante ================= */
 // Junta contratos, vendas, cancelados, visitas e mensagens. O app nunca cobra nem cancela ninguém: só mostra quem chamar.
 let cbEmMem = false, evs = [], evOk = true, evCarr = false, evIndo = false, gaAba = 'assinantes', gaFam = 'todos', gaIt = null, gaMemo = null, gaMemoK = [];
-const GA_TXT = { // dá para mudar em VM Club > Textos
+const GA_TXT = { // dá para mudar em Gestão de assinantes > Textos. Textos revisados por ele em 30/12: não mudar sem ele pedir
   cob1: { n: 'Cobrança: 1º aviso', q: 'No dia do vencimento', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. A mensalidade do seu VM Club ainda não aparece como paga. Pode ser só o cartão. Quer ajuda para trocar?' },
   cobsaldo: { n: 'Cobrança: 1º aviso, sem saldo ou limite', q: 'Quando a Cel Cash informa saldo ou limite', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. A mensalidade do seu VM Club não passou no cartão. Quer usar outro cartão ou prefere que a gente combine um dia melhor para tentar de novo?' },
   cobcartao: { n: 'Cobrança: 1º aviso, problema no cartão', q: 'Quando a Cel Cash informa senha vencida ou cartão inválido', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. O cartão da sua mensalidade do VM Club precisa ser cadastrado de novo, o banco não aceitou os dados. Quer que eu te ajude a atualizar?' },
@@ -858,11 +858,21 @@ const GA_TXT = { // dá para mudar em VM Club > Textos
   quer: { n: 'Quer cancelar', q: 'Na hora em que pedir', t: 'Claro, {nome}, eu te ajudo com isso. Antes, posso saber o que aconteceu?' },
   quer2: { n: 'Quer cancelar, motivo já anotado', q: 'Quando a recepção cadastrou o pedido', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. Recebi seu pedido para cancelar o VM Club e queria entender melhor o que aconteceu. Posso te ligar ou prefere me contar por aqui? Se decidir sair mesmo assim, eu cuido do cancelamento.' },
   nov10: { n: '10 dias de plano', q: '10 dias depois de assinar', t: 'Olá, {nome}! Já faz 10 dias que você faz parte do VM Club. Me fala aí, o que você está achando? Está gostando? Conseguiu ver o link que te mandei aquele dia? Está conseguindo agendar seus horários? Qualquer dúvida que tiver, estou à disposição 😊' },
-  nov30: { n: '30 dias de plano', q: '30 dias depois de assinar. Depois dela vem a pesquisa, aos 60 dias', t: 'Uau, {nome}! 🤩 Já faz 30 dias que você faz parte do VM Club, e estamos muito felizes de ter você aqui! Esperamos que esteja tudo nos conformes e que você esteja tendo uma experiência incrível na nossa barbearia. Me fala aí, o que você está achando?' },
-  mes3: { n: '3 meses de plano', q: 'Etapas: 90 dias depois de assinar', t: 'Fala, {nome}! Você já completou 3 meses de VM Club, e eu queria te agradecer pela parceria. Tem alguma coisa que a gente pode fazer para o seu atendimento ficar ainda melhor?' },
-  mes4: { n: '4 meses de plano', q: 'Etapas: 120 dias depois de assinar, perto dos meses em que mais gente cancela', t: 'Fala, {nome}! Passando para saber se o seu plano continua do jeito que você precisa. Se quiser ajustar horário, barbeiro ou plano, me chama que eu resolvo com você.' },
-  mes6: { n: '6 meses de plano', q: 'Etapas: 180 dias depois de assinar', t: 'Fala, {nome}! Já são 6 meses de VM Club, obrigado pela confiança! Se tiver um amigo ou alguém da família que também gosta de andar alinhado, me passa o contato, que vou cuidar dele como a gente cuida de você.' },
-  aniv: { n: 'Aniversário de VM Club', q: 'Etapas: todo ano, na data em que assinou. O app escreve quantos anos em {tempo}', t: '{nome}, você completou {tempo} de VM Club! 🎉 Obrigado por confiar o seu visual à VM BARBEARIA esse tempo todo. É cliente como você que faz esta casa ser o que é. Conte sempre com a gente!' },
+  nov30: { n: '30 dias de plano, com a pesquisa geral', q: '30 dias depois de assinar. O {link} abre a pesquisa curta', t: 'Uau, {nome}! 🤩 Já faz 30 dias que você faz parte do VM Club, e estamos muito felizes de ter você aqui! Esperamos que esteja tudo nos conformes e que você esteja tendo uma experiência incrível na nossa barbearia. Me fala aí, o que você está achando?\n\nÉ só tocar na nota, leva menos de 1 minuto:\n{link}' },
+  sabStart: { n: '45 dias: você sabia, plano Start', q: '45 dias depois de assinar', t: 'Fala, {nome}! Você sabia que, com o seu plano Start, você tem 8% de desconto em produtos e serviços extras, como hidratação, limpeza facial e sobrancelha? É só agendar o serviço extra e ganhar o seu desconto! 😊' },
+  sabPrime: { n: '45 dias: você sabia, plano Prime', q: '45 dias depois de assinar', t: 'Fala, {nome}! Você sabia que, com o seu plano Prime, você tem 10% de desconto em produtos e serviços extras, como hidratação, limpeza facial e sobrancelha? É só agendar o serviço extra e ganhar o seu desconto! 😊' },
+  sabBlack: { n: '45 dias: você sabia, plano Black', q: '45 dias depois de assinar', t: 'Fala, {nome}! Você sabia que, com o seu plano Black, você pode deixar até 4 horários agendados de uma vez? E ainda tem 10% de desconto em produtos e serviços extras. Se quiser, já te ajudo a marcar os próximos 😊' },
+  dia60: { n: '60 dias: a história da VM', q: '60 dias depois de assinar, para todos os planos', t: 'Fala, {nome}! Você já faz parte da VM, então queria te contar como tudo começou. A nossa barbearia nasceu de um sonho de pai que se tornou realidade! 🖤 Dá uma olhada na nossa história:\nhttps://barbeariavm.com.br/historia' },
+  mes3: { n: '3 meses de plano, com a pesquisa do assinante', q: '90 dias depois de assinar. O {link} abre a pesquisa do plano', t: 'Fala, {nome}! Você já completou 3 meses de VM Club, e eu queria te agradecer pela parceria. Como está sendo a sua experiência? Quero ouvir você para deixar os nossos planos cada vez melhores.\n\nÉ rapidinho para responder, clique nesse link:\n{link}' },
+  mes4: { n: '4 meses de plano', q: '120 dias depois de assinar, perto dos meses em que mais gente cancela', t: 'Fala, {nome}! 4 meses com a gente no VM Club! 👊 Passando só para agradecer e dizer que, precisando de qualquer coisa ou qualquer dúvida, é só me chamar aqui, estou à disposição!' },
+  mes6: { n: '6 meses de plano, com pedido de indicação', q: '180 dias depois de assinar', t: 'Fala, {nome}! Já são 6 meses de VM Club, obrigado pela confiança! Se tiver um amigo ou alguém da família que também gosta de andar sempre com o visual alinhado, me passa o contato, que vamos cuidar dele como a gente cuida de você.' },
+  aniv: { n: 'Aniversário de VM Club, com a pesquisa do assinante', q: 'Todo ano, na data em que assinou. O app escreve quantos anos em {tempo}', t: '{nome}, você completou {tempo} de VM Club! 🎉 Obrigado por confiar o seu visual à VM BARBEARIA esse tempo todo. É cliente como você que faz esta casa ser o que é.\n\nMe conta como está sendo a sua experiência? É rapidinho:\n{link}' },
+  meio: { n: 'Embaixador: tudo certo por aí?', q: '6 meses depois de cada aniversário de VM Club', t: 'Fala, {nome}! Tudo certo por aí? Você é um dos clientes mais antigos do nosso Club, e eu queria saber se está tudo nos conformes! Se tiver qualquer coisa que a gente possa melhorar, me fala aqui! 😊' },
+  upone: { n: 'Upgrade: ONE para Start', q: 'Aba Upgrade. Se a conta for do mês anterior, o app troca "este mês" por "no mês passado"', t: 'Fala, {nome}! Vi que você veio mais de uma vez este mês. No plano Start você tem 4 serviços por mês, de segunda a quarta, e ainda ganha 8% de desconto em produtos e serviços extras. Quer que eu te explique como mudar?' },
+  upstart: { n: 'Upgrade: Start para Prime', q: 'Aba Upgrade. O app escreve o valor a mais em {diferença}', t: 'Fala, {nome}! Vi que você usou os 4 serviços do seu plano Start este mês. No Prime não tem limite e você pode vir em qualquer dia, de segunda a sábado, por {diferença} a mais por mês. Quer que eu mude para você?' },
+  upprime: { n: 'Upgrade: Prime para Black', q: 'Aba Upgrade. O app escreve o valor a mais em {diferença}', t: 'Fala, {nome}! Você sabia que no plano Black dá para deixar até 4 horários agendados de uma vez? Assim você organiza o mês inteiro sem se preocupar com a agenda. São {diferença} a mais por mês. Quer que eu te explique?' },
+  upmenor: { n: 'Plano menor, para quem usa pouco', q: 'Aba Upgrade, só quando houver sinal de que o cliente vai cancelar', t: 'Fala, {nome}! Quero que o seu plano combine com a sua rotina. Se estiver vindo menos, temos uma opção com um valor menor por mês. Quer que eu te mostre?' },
+  nota: { n: 'Nota de 0 a 6 na pesquisa', q: 'Quando a resposta chega', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. Vi a sua resposta na pesquisa e quero resolver isso com você. Posso te ligar agora ou prefere me contar por aqui?' },
   semvir: { n: 'Sem vir', q: '14 dias sem vir e sem horário marcado', t: 'Oi, {nome}! Separei um horário para você{com barbeiro}: {dia e hora}. Posso confirmar?' },
   can0: { n: 'Cancelou', q: 'No dia em que o app percebe o cancelamento', t: 'Oi, {nome}! Seu plano foi cancelado, está tudo certo. Obrigado por ter feito parte do VM Club. O que faltou para você ficar?' },
   canmud: { n: 'Cancelou porque mudou de cidade', q: 'No mesmo dia, e para', t: 'Oi, {nome}! Seu plano foi cancelado, está tudo certo. Que essa mudança seja ótima! Quando estiver por Franca, a cadeira está aqui.' },
@@ -871,7 +881,7 @@ const GA_TXT = { // dá para mudar em VM Club > Textos
   can90: { n: 'Último convite', q: '90 dias depois do cancelamento', t: 'Oi, {nome}! Passando para dizer que você continua bem-vindo aqui. Se quiser voltar, me chama que eu cuido de tudo. Um abraço!' }
 };
 const GA_SEMVIR = 14; // dias sem vir
-const GA_EV = { assinou: 'Assinou', saiu: 'Cancelou', voltou: 'Voltou a assinar', reapareceu: 'Voltou para a lista (era falha do relatório)', mudou_plano: 'Mudou de plano', atrasou: 'Mensalidade em aberto', pagou: 'Pagou', enviada: 'Mensagem', resolvido: 'Marcado como resolvido', pediu_cancelar: 'Pediu para cancelar', ficou: 'Decidiu ficar', vai_cancelar: 'Vai cancelar', motivo: 'Motivo do cancelamento', reclamou: 'Reclamou', reclamacao_ok: 'Reclamação resolvida', nao_chamar: 'Pediu para não receber mensagens', pode_chamar: 'Pode receber mensagens de novo', gosta: 'Do que gosta' };
+const GA_EV = { assinou: 'Assinou', saiu: 'Cancelou', voltou: 'Voltou a assinar', reapareceu: 'Voltou para a lista (era falha do relatório)', mudou_plano: 'Mudou de plano', atrasou: 'Mensalidade em aberto', pagou: 'Pagou', enviada: 'Mensagem', resolvido: 'Marcado como resolvido', pediu_cancelar: 'Pediu para cancelar', ficou: 'Decidiu ficar', vai_cancelar: 'Vai cancelar', motivo: 'Motivo do cancelamento', reclamou: 'Reclamou', reclamacao_ok: 'Reclamação resolvida', nao_chamar: 'Pediu para não receber mensagens', pode_chamar: 'Pode receber mensagens de novo', gosta: 'Do que gosta', up_quer: 'Quer mudar de plano', up_aceitou: 'Aceitou mudar de plano', up_pensar: 'Vai pensar na mudança de plano', up_nao: 'Não quis mudar de plano' };
 const gaAtras = a => /atras/i.test(a.status || '');
 const gaTextos = () => { try{ return JSON.parse((cfg && cfg.msg_assinantes) || '{}') || {}; }catch(x){ return {}; } };
 const gaTxt = k => gaTextos()[k] || GA_TXT[k].t;
@@ -1085,36 +1095,36 @@ const pedVale = (nome, dia) => !(dia && celAtivo(nome) > dia);
 const gaPrazo = e => (String(e.passo || '').match(/^prazo\|(\d{4}-\d{2}-\d{2})$/) || [])[1] || '';
 const gaPrazoTxt = d => { if(!d) return ''; const n = diasEntre(hoje(), d); return n > 1 ? `Próxima cobrança em ${fmtData(d)}, faltam ${n} dias.` : n === 1 ? 'Próxima cobrança amanhã.' : n === 0 ? 'A cobrança é hoje.' : `A cobrança era em ${fmtData(d)}.`; };
 const gaUrg = d => d && diasEntre(hoje(), d) <= 2;
-// novo assinante (pedido dele, 29/12): boas-vindas no dia, depois 10 e 30 dias. É novo só durante 30 dias (pedido dele), mas fica em acompanhamento até 75 dias de plano (pedido dele, 29/12), com a pesquisa aos 60; depois segue só em Assinantes
-const GA_ETAPAS = [['bv', 0, 'Boas-vindas'], ['nov10', 10, '10 dias'], ['nov30', 30, '30 dias']], GA_NOVO_ATE = 30, GA_ACOMP_ATE = 75, GA_MSG30_ATE = 59;
+// novo assinante (pedidos dele, 29 e 30/12): boas-vindas no dia, 10 dias, 30 dias com a pesquisa geral, 45 dias com o "Você sabia" e 60 dias com a história da VM. É novo só durante 30 dias, mas fica em acompanhamento até 75 dias de plano; depois segue em Etapas
+const GA_ETAPAS = [['bv', 0, 'Boas-vindas'], ['nov10', 10, '10 dias'], ['nov30', 30, '30 dias'], ['dia45', 45, '45 dias'], ['dia60', 60, '60 dias']], GA_NOVO_ATE = 30, GA_ACOMP_ATE = 75, GA_MSG30_ATE = 80, GA_MES3 = 90;
+const gaSab = p => ehAntigo(p.plano) ? '' : { Start: 'sabStart', Prime: 'sabPrime', Black: 'sabBlack' }[familia(p.plano)] || '', gaTK = (k, p) => k === 'dia45' ? gaSab(p) : k; // plano antigo e ONE não têm o "Você sabia"
 function gaEtapas(p){
   if(!p.ini) return [];
-  const l = GA_ETAPAS.map(([k, d, n]) => ({ k, n, dia: addDias(p.ini, d), abre: p.dIni >= d, ok: !!p.fez(k + '|' + p.ini) || (k === 'bv' && gaJa(p, /novos assinantes|boas-vindas do plano/i, p.ini)) }));
+  const l = GA_ETAPAS.filter(([k]) => k !== 'dia45' || gaSab(p)).map(([k, d, n]) => ({ k, n, dia: addDias(p.ini, d), abre: p.dIni >= d, ok: !!p.fez(k + '|' + p.ini) || (k === 'bv' && gaJa(p, /novos assinantes|boas-vindas do plano/i, p.ini)) }));
   const u = l.filter(e => e.abre).pop(); if(u && !u.ok && p.dIni <= GA_MSG30_ATE) u.agora = true; return l;
 }
 const gaEhNovo = p => !!p.ini && p.dIni <= GA_NOVO_ATE, gaAcomp = p => !!p.ini && p.dIni <= GA_ACOMP_ATE;
-// 60 dias de plano (pedido dele, 29/12): botão com o link pessoal da pesquisa NPS. O envio fica em nps_convites, então conta também na lista da NPS
-const GA_60 = 60, GA_60_ATE = GA_ACOMP_ATE, npsRecentes = () => { const d = addDias(hoje(), -90); return new Set(npsConv.filter(c => npsDia(c.criado_em) >= d || npsDia(c.respondido_em) >= d).map(c => tel9(c.telefone))); };
-const ga60 = (p, rec) => npsClubOk && !!rec && !!p.ini && p.dIni >= GA_60 && p.dIni <= GA_60_ATE && tel9(p.tel).length >= 8 && !p.naoChamar && !p.quer && !p.vai && !p.reclam && !rec.has(tel9(p.tel));
-const ga60Btn = (p, rec) => { if(!ga60(p, rec)) return ''; const t = tel9(p.tel), tk = npsTok[t] = npsTok[t] || pesqNovoToken();
-  return `<a class="ga-st ga-stb ag" href="${esc(waTxt({ telefone: tel55(p.tel) }, npsMsg(p.nome, tk, 'assinante')))}" target="_blank" rel="noopener" data-ga60="${esc(tk)}" data-gak="${esc(p.k)}" title="Abrir o WhatsApp com o link da pesquisa de satisfação" ${lg('Pesquisa NPS', 'Convite', p.nome, tel55(p.tel))}>60 dias: pesquisa</a>`; };
-// já enviada: segue verde e abre o WhatsApp de novo com o MESMO link pessoal, sem novo registro (pedido dele, 30/12). Quem respondeu não precisa receber de novo
-const ga60De = (p, l, txt) => { if(l.some(c => c.respondido_em)) return `<span class="ga-st ok">${txt} · respondeu</span>`;
-  const c = l.filter(x => x.canal !== 'geral' && x.token)[0]; if(!c || p.naoChamar || p.quer || p.vai || p.reclam) return `<span class="ga-st ok">${txt}</span>`;
-  return `<a class="ga-st ga-stb ok" href="${esc(waTxt({ telefone: tel55(p.tel) }, npsMsg(p.nome, c.token, c.grupo)))}" target="_blank" rel="noopener" data-ga60re="1" title="Já enviada. Toque para enviar de novo" ${lg('Pesquisa NPS', 'Convite', p.nome, tel55(p.tel))}>${txt}</a>`; };
-// na aba Novos (pedido dele, 29/12): a etapa de 60 dias fica ao lado das outras, com a data em que libera
-const ga60Et = (p, rec) => { if(!p.ini) return ''; const d = addDias(p.ini, GA_60);
-  if(p.dIni < GA_60) return `<span class="ga-st">60 dias · em ${esc(fmtData(d).slice(0, 5))}</span>`;
-  const t = tel9(p.tel), cv = t.length >= 8 ? npsConv.filter(c => tel9(c.telefone) === t) : [], desde = x => cv.filter(c => npsDia(c.criado_em) >= x || npsDia(c.respondido_em) >= x);
-  if(desde(d).length) return ga60De(p, desde(d), '✓ 60 dias');
-  if(rec && rec.has(t)) return ga60De(p, desde(addDias(hoje(), -90)), '✓ 60 dias · já recebeu a pesquisa');
-  return ga60Btn(p, rec) || (p.dIni <= GA_60_ATE && !npsClubOk ? '<span class="ga-st">60 dias · falta liberar</span>' : ''); };
-const ga60Aviso = () => npsCarr && !npsClubOk && admin() ? `<p class="nps-av velho">O botão de 60 dias ainda não envia. Para liberar, rode o arquivo <b>schema-nps.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</p>` : '';
-document.addEventListener('click', async e => { const x = e.target.closest('a[data-ga60]'); if(!x) return; const tk = x.dataset.ga60, p = gaDados().por.get(x.dataset.gak); if(!p || npsConv.some(c => c.token === tk)) return;
-  const r = await sb.from('nps_convites').insert({ token: tk, nome: p.nome, telefone: tel55(p.tel), barbeiro: p.barb || '', grupo: 'assinante', ultima_visita: p.ult || null }).select();
-  if(r.error){ toast('O WhatsApp abriu, mas não registrei o envio: ' + r.error.message); return; }
-  if(r.data?.[0]) npsConv.unshift(r.data[0]); toast('Anotado. Se não chegou a enviar, toque de novo no botão verde de 60 dias.'); setTimeout(render, 300); });
-const gaEtItem = (p, e) => ({ p, pri: 5, cor: 'up', passo: e.k + '|' + p.ini, msg: e.k, t: e.k === 'bv' ? `Assinou em ${fmtData(p.ini)}` : `Completou ${e.n} de plano`, s: e.k === 'bv' ? 'Enviar as boas-vindas com a página do plano.' : 'Perguntar o que está achando.' });
+const npsRecentes = () => { const d = addDias(hoje(), -90); return new Set(npsConv.filter(c => npsDia(c.criado_em) >= d || npsDia(c.respondido_em) >= d).map(c => tel9(c.telefone))); };
+// Pesquisa dentro da mensagem (30/12, pedido dele): a geral aos 30 dias; a do assinante aos 3 meses e em cada aniversário. O link é pessoal e o envio fica em nps_convites.
+// Quem já respondeu a mesma pesquisa há menos de 90 dias recebe a mensagem sem o convite. Quem recebeu e não respondeu recebe o mesmo link.
+const GA_PESQ = { nov30: 'geral', mes3: 'assinante', aniv: 'assinante' };
+function gaPesq(k, p){
+  const t = tel9(p.tel), clube = GA_PESQ[k] === 'assinante'; if(!GA_PESQ[k] || t.length < 8 || !npsCarr || !npsOk || (clube && !npsClubOk)) return null;
+  const d = addDias(hoje(), -90), c = npsConv.filter(c => tel9(c.telefone) === t && (c.grupo === 'assinante') === clube && (npsDia(c.criado_em) >= d || npsDia(c.respondido_em) >= d));
+  if(c.some(x => x.respondido_em)) return null; const tk = c[0] ? c[0].token : npsTok[k + t] = npsTok[k + t] || pesqNovoToken();
+  return { tk, clube, novo: !c[0], link: npsLink(tk, clube) };
+}
+function gaPoeLink(k, p, t){ const z = gaPesq(k, p); if(!/\{link\}/i.test(t)) t += '\n\n' + GA_TXT[k].t.split('\n\n').pop(); return z ? t.replace(/\{link\}/gi, () => z.link) : t.split(/\n\s*\n/).filter(x => !/\{link\}/i.test(x)).join('\n\n'); }
+async function gaPesqGrava(k, p){ const z = gaPesq(k, p); if(!z || !z.novo || npsConv.some(c => c.token === z.tk)) return;
+  const r = await sb.from('nps_convites').insert({ token: z.tk, nome: p.nome, telefone: tel55(p.tel), barbeiro: p.barb || '', grupo: z.clube ? 'assinante' : '', ultima_visita: p.ult || null }).select();
+  if(r.error) return toast('A mensagem abriu, mas não registrei a pesquisa: ' + r.error.message); if(r.data?.[0]) npsConv.unshift(r.data[0]); }
+const gaPesqAviso = () => npsCarr && !npsClubOk && admin() ? `<p class="nps-av velho">A pesquisa do assinante ainda não está liberada, e as mensagens saem sem o link. Para liberar, rode o arquivo <b>schema-nps.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</p>` : '';
+// nota de 0 a 6 na pesquisa, ainda sem resposta. Só dono e administradores veem as notas; para a recepção cuidar, o dono passa para ela
+let gaBxM = null, gaBxN = -1, gaBxR = null;
+function gaBaixa(p){ const l = npsCarr && admin() ? npsBaixas() : []; if(gaBxR !== npsResp || gaBxN !== l.length){ gaBxR = npsResp; gaBxN = l.length; gaBxM = new Map(); const d = addDias(hoje(), -60); for(const x of l) if(npsDia(x.criado_em) >= d && tel9(x.telefone).length >= 8 && !gaBxM.has(tel9(x.telefone))) gaBxM.set(tel9(x.telefone), x); }
+  const x = gaBxM.get(tel9(p.tel)); return x && !p.fez('nota|' + x.id) ? x : null; }
+const gaBxTxt = x => x.comentario || (x.escrito && (x.escrito.problema || x.escrito.falta || x.escrito.acha)) || (x.motivos || []).join(', ') || '';
+const gaEtItem = (p, e) => ({ p, pri: 5, cor: 'up', passo: e.k + '|' + p.ini, msg: e.k, t: e.k === 'bv' ? `Assinou em ${fmtData(p.ini)}` : `Completou ${e.n} de plano`, s: { bv: 'Enviar as boas-vindas com a página do plano.', nov30: 'Perguntar o que está achando, com a pesquisa curta.', dia45: 'Lembrar uma vantagem do plano dele.', dia60: 'Contar a história da VM.' }[e.k] || 'Perguntar o que está achando.' });
 const gaEtBtn = (p, e) => { const t = (e.ok ? '✓ ' : '') + e.n;
   if(!e.abre) return `<span class="ga-st">${t} · em ${esc(fmtData(e.dia).slice(0, 5))}</span>`;
   if(!p.tel || p.naoChamar || !evOk) return `<span class="ga-st${e.ok ? ' ok' : ''}">${t}</span>`;
@@ -1122,10 +1132,10 @@ const gaEtBtn = (p, e) => { const t = (e.ok ? '✓ ' : '') + e.n;
 // ---- Etapas de relacionamento (30/12, pedido dele): onde cada assinante está pelo tempo de Club e qual é a próxima conversa ----
 // Os cortes seguem os cancelamentos de 2026: quem tem menos de 1 ano sai cerca de 2 vezes mais. O tempo recomeça se a pessoa ficou mais de 30 dias fora.
 const GA_ET = [
-  { k: 'encantamento', n: 'Encantamento', ate: 30, r: 'Até 30 dias', alvo: 'Fazer o cliente sentir que acertou em assinar.', faz: ['Boas-vindas no dia, com a página do plano', 'Receber pelo nome e apresentar o barbeiro', 'Perguntar aos 10 e aos 30 dias o que está achando', 'Anotar do que ele gosta'] },
-  { k: 'conexao', n: 'Conexão', ate: 89, r: 'De 31 a 89 dias', alvo: 'Virar hábito: um barbeiro de confiança e um horário que funciona.', faz: ['Sair da cadeira com o próximo horário marcado', 'Usar o que foi anotado: a bebida, o assunto, o corte', 'Pesquisa de satisfação aos 60 dias', 'Nota baixa: o Vinicius liga no mesmo dia'] },
-  { k: 'fidelizacao', n: 'Fidelização', ate: 364, r: 'De 3 meses a 1 ano', alvo: 'Manter o plano valendo a pena no primeiro ano, quando o risco de cancelar é maior.', faz: ['Agradecer aos 3 meses', 'Aos 4 meses, conferir se plano, horário e barbeiro ainda servem', 'Aos 6 meses, pedir a indicação de um amigo', 'Usa pouco: oferecer um plano que combine mais, antes que cancele'] },
-  { k: 'embaixador', n: 'Embaixador', ate: 1e9, r: 'Mais de 1 ano', alvo: 'Reconhecer quem está na casa há mais tempo.', faz: ['Mensagem no aniversário de VM Club, todo ano', 'Agradecer pessoalmente na próxima visita', 'Ser o primeiro a saber das novidades', 'Convidar para indicar amigos e avaliar no Google'] }
+  { k: 'encantamento', n: 'Encantamento', ate: 30, r: 'Até 30 dias', alvo: 'Fazer o cliente sentir que acertou em assinar.', faz: ['Boas-vindas no dia, com a página do plano', '10 dias: perguntar o que está achando', '30 dias: mensagem com a pesquisa geral, de menos de 1 minuto', 'Receber pelo nome e anotar do que ele gosta'] },
+  { k: 'conexao', n: 'Conexão', ate: 89, r: 'De 31 a 89 dias', alvo: 'Virar costume e lembrar o que o plano dá.', faz: ['45 dias: "Você sabia que...", com as vantagens do plano dele', '60 dias: contar a história da VM', 'Usar o que foi anotado quando ele chegar', 'Start e Prime marcam 1 horário por vez, só o Black marca até 4. Não existe horário fixo'] },
+  { k: 'fidelizacao', n: 'Fidelização', ate: 364, r: 'De 3 meses a 1 ano', alvo: 'Manter o plano valendo a pena no primeiro ano, quando o risco de cancelar é maior.', faz: ['3 meses: agradecer, com a pesquisa do assinante', '4 meses: agradecer e se colocar à disposição', '6 meses: agradecer e pedir a indicação de um amigo', 'Usou todo o plano no mês: ver a aba Upgrade'] },
+  { k: 'embaixador', n: 'Embaixador', ate: 1e9, r: 'Mais de 1 ano', alvo: 'Reconhecer e ouvir quem está na casa há mais tempo.', faz: ['Aniversário de VM Club: parabéns, com a pesquisa do assinante', '6 meses depois: perguntar se está tudo certo', 'Ser o primeiro a saber das novidades'] }
 ];
 const GA_MARCOS = [['mes3', 90, '3 meses'], ['mes4', 120, '4 meses'], ['mes6', 180, '6 meses']], GA_MARCO_VALE = 20, GA_CALMA = 7; // a mensagem vale por 20 dias; nunca duas na mesma semana
 let geF = 'encantamento', geQ = '', geMais = 60;
@@ -1143,26 +1153,26 @@ const gaAnos = d => +hoje().slice(0, 4) - +d.slice(0, 4) - (gaAnivEm(d, +hoje().
 const gaTempo = p => { const d = (p.rel || {}).d || gaIni(p); if(!d) return 'mais um ano'; const a = gaAnos(d), n = diasEntre(d, hoje()); return a >= 1 ? `${a} ano${a > 1 ? 's' : ''}` : n >= 60 ? `${Math.floor(n / 30.4)} meses` : `${n} dia${n === 1 ? '' : 's'}`; };
 function gaMarcos(p){
   const d = p.rel.d; if(!d) return []; const h = hoje(), a = gaAnos(d), y = +h.slice(0, 4), ja = gaAnivEm(d, y) <= h ? y : y - 1;
-  return [...GA_MARCOS.map(([k, n, t]) => ({ k, t, dia: addDias(d, n) })), ...(a >= 1 ? [{ k: 'aniv', t: `${a} ano${a > 1 ? 's' : ''} de Club`, dia: gaAnivEm(d, ja) }] : []), { k: 'aniv', t: `${a + 1} ano${a ? 's' : ''} de Club`, dia: gaAnivEm(d, ja + 1) }]
+  return [...GA_MARCOS.map(([k, n, t]) => ({ k, t, dia: addDias(d, n) })), ...(a >= 1 ? [{ k: 'aniv', t: `${a} ano${a > 1 ? 's' : ''} de Club`, dia: gaAnivEm(d, ja) }, { k: 'meio', t: 'Tudo certo por aí?', dia: addDias(gaAnivEm(d, ja), 182) }] : []), { k: 'aniv', t: `${a + 1} ano${a ? 's' : ''} de Club`, dia: gaAnivEm(d, ja + 1) }]
     .map(m => { const n = diasEntre(m.dia, h); return { ...m, passo: m.k + '|' + m.dia, ok: !!p.fez(m.k + '|' + m.dia), abre: n >= 0, vale: n >= 0 && n <= GA_MARCO_VALE }; });
 }
 // por que a pessoa precisa de cuidado antes de qualquer mensagem de relacionamento
 function gaCuidado(p, visOk){
-  if(p.reclam) return 'Reclamação em aberto'; if(p.quer) return 'Pediu para cancelar'; if(p.vai) return 'Vai cancelar'; if(p.atras) return 'Mensalidade em aberto';
+  if(p.reclam) return 'Reclamação em aberto'; if(p.quer) return 'Pediu para cancelar'; if(p.vai) return 'Vai cancelar'; if(p.atras) return 'Mensalidade em aberto'; const nb = gaBaixa(p); if(nb) return `Deu nota ${nb.nota} na pesquisa`;
   const i = visOk ? gaPasso(p) : null; return i && i.msg === 'semvir' ? i.t : '';
 }
 let geMemo = null, geMemoD = null, geMemoN = null;
 function geLinhas(D){ // uma linha por pessoa, a mesma conta de Assinantes
-  if(geMemo && geMemoD === D && geMemoN === npsConv && geMemo.nps === npsConv.length) return geMemo.L;
-  const visOk = !!D.ate && diasEntre(D.ate, hoje()) <= GA_CALMA, rec = npsCarr && npsOk ? npsRecentes() : null, ja = new Set(), L = [];
+  const kN = npsConv.length + '|' + npsResp.length + '|' + (admin() && npsCarr ? npsBaixas().length : 0); if(geMemo && geMemoD === D && geMemoN === npsConv && geMemo.nps === kN) return geMemo.L;
+  const visOk = !!D.ate && diasEntre(D.ate, hoje()) <= GA_CALMA, ja = new Set(), L = [];
   const poe = (p, junto) => { const k = nomeK(p.nome); if(ja.has(k)) return; ja.add(k);
     p = { ...p, rel: gaRel(p.nome, D.comeco, D.saiu), junto }; const n = p.rel.d ? Math.max(0, diasEntre(p.rel.d, hoje())) : null, et = n === null ? null : gaEtDe(n);
     const cuida = junto ? '' : gaCuidado(p, visOk), livre = !junto && !cuida && !p.naoChamar && !!p.tel && evOk, M = junto ? [] : gaMarcos(p);
-    const e = livre && gaEtapas(p).find(x => x.agora), s60 = livre && ga60(p, rec), m = livre && M.filter(x => x.vale && !x.ok).pop();
-    L.push({ p, n, et: et ? et.k : 'semdata', cuida, M, e, s60, m: m && p.dMsg >= GA_CALMA ? m : null, espera: m && p.dMsg < GA_CALMA ? m : null, vez: !!(e || s60 || (m && p.dMsg >= GA_CALMA)) }); };
+    const e = livre && gaEtapas(p).find(x => x.agora), m = livre && M.filter(x => x.vale && !x.ok).pop();
+    L.push({ p, n, et: et ? et.k : 'semdata', cuida, M, e, m: m && p.dMsg >= GA_CALMA ? m : null, espera: m && p.dMsg < GA_CALMA ? m : null, vez: !!(e || (m && p.dMsg >= GA_CALMA)) }); };
   for(const p of D.pess) poe({ ...p, plano: [...new Set(p.todos.filter(a => nomeK(a.nome) === nomeK(p.nome)).map(a => a.plano))].join(' + ') || p.plano }, '');
   for(const p of D.pess) for(const a of p.todos) if(nomeK(a.nome) !== nomeK(p.nome)) poe({ ...p, nome: a.nome || 'Sem nome', a, plano: p.todos.filter(x => nomeK(x.nome) === nomeK(a.nome)).map(x => x.plano).join(' + '), ...D.comeco(a.nome), dVis: null, ult: '', barb: '', gosta: '' }, p.nome); // família com o mesmo WhatsApp: conta, mas a conversa é uma só
-  geMemoD = D; geMemoN = npsConv; geMemo = { L, nps: npsConv.length }; return L;
+  geMemoD = D; geMemoN = npsConv; geMemo = { L, nps: kN }; return L;
 }
 // Quem já cancelou, com o tempo de Club, o motivo e o que fez antes. Junta a Cel Cash (o ano todo) com os cancelamentos vistos pelo app.
 let ghMemo = null, ghMemoD = null;
@@ -1203,42 +1213,109 @@ function geProg(D){ // progressão: quantos avançam, quando e por que cancelam,
   <h2 class="s">O que fazem antes de cancelar</h2>${cv.length >= 5 && av.length >= 5 ? `${tb(['Visitas em 30 dias', '0 ou 1', '2 ou 3', '4 ou mais', 'Média'], [[`Quem cancelou (${cv.length})`, ...faixa(cv.map(x => x.v)), geMed(cv.map(x => x.v))], [`Quem continua (${av.length})`, ...faixa(av), geMed(av)]])}<p class="count">${sv.length ? `Quem cancelou estava, em média, há ${Math.round(sv.reduce((t, x) => t + x, 0) / sv.length)} dias sem vir. ` : ''}Só entra quem saiu no período dos agendamentos importados. Isto mostra um sinal, não prova a causa.</p>` : '<div class="empty">Ainda há poucos cancelamentos dentro do período dos agendamentos importados. Os dados aparecem aqui conforme o app acumula.</div>'}
   <p class="count">Para guardar ou abrir no Excel, baixe a planilha "Etapas e progressão" na página Relatórios, no período que você escolher.</p>`;
 }
+async function gaAvisa(b){
+  b.disabled = true; b.textContent = 'Abrindo…'; if(!emCarr){ await Promise.all([emCarrega(), evCarr ? 0 : carregarEv()]); emCarr = true; }
+  const m = EM_MODELOS.find(x => x.k === 'aviso'); emAba = 'escrever'; emGrupo = 'club'; emBusca = ''; emSit = ''; emRepete = true; emMod = m.k; emC = { assunto: m.assunto, titulo: m.titulo, texto: m.texto, botao: '', link: '' }; emSel = new Set();
+  if(emOk && emR) emMarca(emDoGrupo()); tab = 'emails'; render(); scrollTo(0, 0); if(emOk && emR) toast(`${emSelL().length} assinantes marcados. Escreva o aviso e confira antes de enviar.`);
+}
 const geItem = (p, m) => ({ p, passo: m.passo, msg: m.k });
 const geChip = (p, m, vez, solta) => { const t = (m.ok ? '✓ ' : '') + m.t; if(!m.abre) return `<span class="ga-st">${t} · em ${esc(fmtData(m.dia).slice(0, m.k === 'aniv' ? 10 : 5))}</span>`;
   if(!m.ok && !vez) return ''; if(!solta) return `<span class="ga-st${m.ok ? ' ok' : ''}">${t}</span>`; const i = geItem(p, m);
   return `<a class="ga-st ga-stb ${m.ok ? 'ok' : 'ag'}" href="${esc(waTxt({ telefone: p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gamarco="${esc(m.passo)}" data-gak="${esc(p.k)}" title="${m.ok ? 'Já enviada. Toque para enviar de novo' : 'Abrir o WhatsApp com a mensagem pronta'}" ${gaLg(i)}>${t}</a>`; };
 const geProx = x => { const i = GA_ET.findIndex(e => e.k === x.et), e = GA_ET[i + 1]; return i >= 0 && e ? `Passa para ${e.n} em ${esc(fmtData(addDias(x.p.rel.d, GA_ET[i].ate + 1)))}` : ''; };
-function geCard(x, rec){
+function geCard(x){
   const { p, et, cuida, M } = x, solta = !cuida && !p.naoChamar && !!p.tel && evOk && !x.junto && !p.junto, novo = et === 'encantamento' || et === 'conexao', i = cuida ? gaPasso(p) : null, prox = M.find(m => !m.abre);
   const vis = p.dVis === null ? '' : p.dVis === 0 ? 'veio hoje' : `última visita há ${p.dVis} dia${p.dVis === 1 ? '' : 's'}`;
-  const st = p.junto || cuida ? '' : (novo && p.ini ? gaEtapas(p).map(e => gaEtBtn(p, e)).join('') + ga60Et(p, rec) : '') + M.filter(m => m.abre && (m.vale || m.ok) && (m.k !== 'aniv' || et === 'embaixador')).map(m => x.espera && x.espera.passo === m.passo ? `<span class="ga-st">${m.t} · esperar, recebeu mensagem há ${p.dMsg} dia${p.dMsg === 1 ? '' : 's'}</span>` : geChip(p, m, x.m && x.m.passo === m.passo, solta)).join('') + (prox && !(novo && p.dIni < GA_60) ? geChip(p, prox) : '');
-  return `<div class="hj${cuida ? ' hj-down' : x.vez ? ' hj-up' : ''}">${cuida || x.vez ? '<i class="hj-dot"></i>' : ''}<div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}${p.rel.d ? ` · ${p.rel.volta ? 'voltou' : 'no Club'} ${x.n ? 'há ' + gaTempo(p) : 'hoje'}` : ''}${p.barb ? ' · corta com ' + esc(primeiro(p.barb)) : ''}${vis ? ' · ' + vis : ''}</span>${geProx(x) ? `<span>${geProx(x)}</span>` : ''}${cuida ? `<span class="ga-m">${esc(cuida)}</span>` : ''}${p.junto ? `<span>Mesmo WhatsApp de ${esc(p.junto)}: a conversa é uma só.</span>` : ''}${p.naoChamar ? '<span>Pediu para não receber mensagens.</span>' : ''}${p.gosta ? `<span class="ge-gosta"><b>Gosta de:</b> ${esc(p.gosta)}</span>` : ''}${st ? `<span class="ga-sts">${st}</span>` : ''}</div>
+  const st = p.junto || cuida ? '' : (novo && p.ini ? gaEtapas(p).map(e => gaEtBtn(p, e)).join('') : '') + M.filter(m => m.abre && (m.vale || m.ok) && (!['aniv', 'meio'].includes(m.k) || et === 'embaixador')).map(m => x.espera && x.espera.passo === m.passo ? `<span class="ga-st">${m.t} · esperar, recebeu mensagem há ${p.dMsg} dia${p.dMsg === 1 ? '' : 's'}</span>` : geChip(p, m, x.m && x.m.passo === m.passo, solta)).join('') + (prox && !(novo && p.dIni < 60) ? geChip(p, prox) : '');
+  return `<div class="hj${cuida ? ' hj-down' : x.vez ? ' hj-up' : ''}">${cuida || x.vez ? '<i class="hj-dot"></i>' : ''}<div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}${p.rel.d ? ` · ${p.rel.volta ? 'voltou' : 'no Club'} ${x.n ? 'há ' + gaTempo(p) : 'hoje'}` : ''}${p.barb ? ' · corta com ' + esc(primeiro(p.barb)) : ''}${vis ? ' · ' + vis : ''}</span>${geProx(x) ? `<span>${geProx(x)}</span>` : ''}${cuida ? `<span class="ga-m">${esc(cuida)}</span>${i && (i.msg === 'nota' || i.ac === 'reclam') ? `<span>${esc(i.s)}</span>` : ''}` : ''}${p.junto ? `<span>Mesmo WhatsApp de ${esc(p.junto)}: a conversa é uma só.</span>` : ''}${p.naoChamar ? '<span>Pediu para não receber mensagens.</span>' : ''}${p.gosta ? `<span class="ge-gosta"><b>Gosta de:</b> ${esc(p.gosta)}</span>` : ''}${st ? `<span class="ga-sts">${st}</span>` : ''}</div>
   <div class="hj-acts">${p.junto ? '' : `${i && i.msg !== 'bv' ? gaBtn(i) : gaZap(p)}${evOk ? `<button type="button" class="btn g" data-ga="gosta" data-gak="${esc(p.k)}">${p.gosta ? 'Mudar anotação' : 'Do que gosta'}</button>` : ''}`}</div></div>`;
 }
 const geDe = L => geF === 'cuidado' ? L.filter(x => x.cuida) : L.filter(x => x.et === geF);
 function geLista(D){
-  const rec = npsCarr && npsOk ? npsRecentes() : null, q = nomeK(geQ), qd = soDig(geQ), ps = x => x.cuida && geF !== 'cuidado' ? 1 : x.vez ? 0 : 2;
+  const q = nomeK(geQ), qd = soDig(geQ), ps = x => x.cuida && geF !== 'cuidado' ? 1 : x.vez ? 0 : 2;
   const l = geDe(geLinhas(D)).filter(x => !q || nomeK(x.p.nome).includes(q) || (qd.length >= 3 && soDig(x.p.tel).includes(qd))).sort((a, b) => ps(a) - ps(b) || (a.n ?? 1e9) - (b.n ?? 1e9) || a.p.nome.localeCompare(b.p.nome));
-  return l.slice(0, geMais).map(x => geCard(x, rec)).join('') + (l.length > geMais ? `<button type="button" class="btn g" data-ge="mais">Mostrar mais (${l.length - geMais})</button>` : '') || `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém aqui agora.'}</div>`;
+  return l.slice(0, geMais).map(geCard).join('') + (l.length > geMais ? `<button type="button" class="btn g" data-ge="mais">Mostrar mais (${l.length - geMais})</button>` : '') || `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém aqui agora.'}</div>`;
 }
 function gaEtapasV(D){
   const L = geLinhas(D), c = L.filter(x => x.cuida).length, sd = L.filter(x => x.et === 'semdata').length, E = GA_ET.find(e => e.k === geF); if(!E && geF !== 'cuidado' && !(geF === 'prog' && admin()) && !(geF === 'semdata' && sd)){ geF = 'encantamento'; return gaEtapasV(D); }
   const foi = {}; for(const x of geHist(D).L) if(x.et && diasEntre(x.dia, hoje()) <= 90) foi[x.et] = (foi[x.et] || 0) + 1;
   const cx = e => { const l = L.filter(x => x.et === e.k), v = l.filter(x => x.vez).length; return `<button type="button" class="hj-k ge-k" data-gef="${e.k}" aria-pressed="${geF === e.k}"><b>${e.n}</b><small>${e.r}</small><strong>${l.length}</strong><span>${L.length ? Math.round(l.length / L.length * 100) : 0}% dos assinantes</span><span class="ge-v">${v ? `${v} para chamar` : 'Ninguém para chamar'}</span></button>`; };
   const info = E ? `<div class="chart ge-info"><h3>${E.n}: ${E.alvo.charAt(0).toLowerCase() + E.alvo.slice(1)}</h3><ul>${E.faz.map(f => `<li>${f}</li>`).join('')}</ul><p class="count">Nos últimos 90 dias, ${foi[E.k] ? `<b>${foi[E.k]}</b> ${foi[E.k] === 1 ? 'pessoa cancelou' : 'pessoas cancelaram'}` : 'ninguém cancelou'} nesta etapa.</p></div>` : '';
-  return `<p class="lead">Cada assinante fica em uma etapa, pelo tempo de VM Club, e muda sozinho. Toque na etapa para ver quem está nela e como cuidar dele.</p>
-  <div class="hj-kpis ge-ks">${GA_ET.map(cx).join('')}</div>
+  return `<p class="lead">Cada assinante fica em uma etapa, pelo tempo de VM Club, e muda sozinho. Toque na etapa para ver quem está nela e como cuidar dele.</p>${gaPesqAviso()}
+  <div class="hj-kpis ge-ks">${GA_ET.map(cx).join('')}</div>${admin() ? `<div class="chart ge-aviso"><div><b>Aviso para todos os assinantes</b><span>Feriado, mudança de horário ou novidade, por e-mail. Imprevisto do dia: chame no WhatsApp só quem tem horário.</span></div><button type="button" class="btn g" data-ge="aviso">Escrever aviso</button></div>` : ''}
   <div class="filt">${[['cuidado', 'Precisam de cuidado', c], ...(admin() ? [['prog', 'Progressão e dados', '']] : []), ...(sd ? [['semdata', 'Sem data de assinatura', sd]] : [])].map(([k, t, n]) => `<button type="button" data-gef="${k}" aria-pressed="${geF === k}">${t}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>
   ${geF === 'prog' ? geProg(D) : geCorpo(D, info)}`;
 }
-const geCorpo = (D, info) => `  ${info || (geF === 'cuidado' ? '<p class="count">Cliente com reclamação, pedido para cancelar, mensalidade em aberto ou 14 dias sem vir e sem horário. Resolva isto antes: enquanto estiver aqui, ele não recebe mensagem de relacionamento. Ele continua contado na etapa dele.</p>' : '<p class="count">Não estão no arquivo de contratos da Cel Cash, por isso o app não sabe quando assinaram.</p>')}
+const geCorpo = (D, info) => `  ${info || (geF === 'cuidado' ? '<p class="count">Cliente com reclamação, pedido para cancelar, mensalidade em aberto, nota baixa na pesquisa ou 14 dias sem vir e sem horário. Resolva isto antes: enquanto estiver aqui, ele não recebe mensagem de relacionamento. Ele continua contado na etapa dele.</p>' : '<p class="count">Não estão no arquivo de contratos da Cel Cash, por isso o app não sabe quando assinaram.</p>')}
   <div class="busca"><input id="geBusca" type="search" placeholder="Buscar nome ou telefone" value="${esc(geQ)}" autocomplete="off"></div>
   <div class="hj-l" id="geLista">${geLista(D)}</div>`;
 document.addEventListener('input', e => { if(e.target.id !== 'geBusca') return; geQ = e.target.value; geMais = 60; $('#geLista').innerHTML = geLista(gaDados()); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-gef],[data-ge],a[data-gamarco]'); if(!b) return;
   if(b.dataset.gef){ geF = b.dataset.gef; geMais = 60; geQ = ''; return render(); }
+  if(b.dataset.ge === 'aviso') return gaAvisa(b);
   if(b.dataset.ge){ geMais += 60; $('#geLista').innerHTML = geLista(gaDados()); return; }
   const p = gaDados().por.get(b.dataset.gak); if(p) gaEnviou({ p, passo: b.dataset.gamarco }); });
+// ---- Aba Upgrade (30/12, pedido dele): oferecer o plano acima pelo USO, e não pela data. Uma conta só: esta lista vale também para a ficha, a Dashboard e os relatórios.
+// Depois de 3 meses de plano (menos quem pediu), sem nada pendente e no máximo 1 vez a cada 6 meses.
+const UP = { ONE: { k: 'upone', para: 'Start', min: 2 }, Start: { k: 'upstart', para: 'Prime', min: 4 }, Prime: { k: 'upprime', para: 'Black', min: 5 } }, UP_MENOR = { Prime: 'Start', Black: 'Prime' }, UP_PAUSA = 180, UP_ESPERA = 60;
+const UP_PRECO = { Start: { 'Corte': 89.9, 'Corte e Barba': 159.9, 'Barba': 109.9 }, Prime: { 'Corte': 109.9, 'Corte e Barba': 179.9, 'Barba': 125.9 }, Black: { 'Corte': 149.9, 'Corte e Barba': 259.9, 'Barba': 159.9 } }; // iguais aos de planos/planos.js
+const upRs = v => 'R$ ' + v.toFixed(2).replace('.', ',').replace(',00', '');
+const gaUpTxt = (t, u) => { if(u.quer && !u.bateu) t = t.replace(/\s*Vi que [^.!?]*[.!?]/, ''); if(u.antes) t = t.replace(/este mês/g, 'no mês passado'); return u.dif > 0 ? t.replace(/\{diferença\}/gi, () => upRs(u.dif)) : t.replace(/,? por \{diferença\} a mais por mês| São \{diferença\} a mais por mês\./gi, ''); };
+let upMemo = null, upMemoL = null, upF = 'chamar', upMais = 60;
+function gaUpL(D){
+  const L = geLinhas(D); if(upMemo && upMemoL === L) return upMemo;
+  const U = usosClub(), m = anoMes(), ma = addMes(m, -1), out = []; let vDe = ''; for(const v of Object.values(D.vis)) for(const d of v.dias) if(!vDe || d < vDe) vDe = d;
+  const d60 = D.ate ? addDias(D.ate, -60) : '', cobre = !!vDe && vDe <= d60;
+  for(const x of L){ const p = x.p, ct = p.junto ? [] : p.todos.filter(a => nomeK(a.nome) === nomeK(p.nome)), fam = familia(p.plano), R = UP[fam]; if(ct.length !== 1 && !p.ev.some(e => /^up_/.test(e.tipo))) continue; if(!ct.length) continue;
+    const iu = p.ev.findIndex(e => /^up(one|start|prime|menor)\|/.test(e.passo) && (e.tipo === 'enviada' || /^up_/.test(e.tipo))), ult = iu < 0 ? null : p.ev[iu], iq = p.ev.findIndex(e => e.tipo === 'up_quer'), quer = iq >= 0 && (iu < 0 || iq < iu) ? p.ev[iq] : null, dU = ult ? diasEntre(ult.dia, hoje()) : 999;
+    const usa = q => { const u = U[q] && U[q][normCab(p.nome)]; return u ? u.dias.size : 0; }, b = { p, fam, n: x.n, tipoP: tipoPlano(p.plano), quer };
+    const alvoDe = k => k === 'upmenor' ? UP_MENOR[fam] : (Object.values(UP).find(z => z.k === k) || {}).para;
+    if(ult && !quer){ const k = ult.passo.split('|')[0], alvo = (ult.detalhe.match(/para (\w+)$/) || [])[1] || alvoDe(k);
+      if(ult.tipo === 'up_aceitou' && fam !== alvo && dU <= UP_ESPERA) out.push({ ...b, sit: 'aceitou', k, alvo, ult });
+      else if((ult.tipo === 'enviada' || ult.tipo === 'up_pensar') && dU <= UP_ESPERA) out.push({ ...b, sit: 'espera', k, alvo, ult });
+      if(dU < UP_PAUSA) continue; }
+    if(x.cuida || p.naoChamar || !p.tel || (!quer && !(x.n >= GA_MES3))) continue;
+    const a = usa(m), c = usa(ma), espera = p.dMsg < GA_CALMA && !quer;
+    if(R && (quer || a >= R.min || (c >= R.min && +hoje().slice(8) <= 15))){ const bateu = a >= R.min || c >= R.min, antes = a < R.min && c >= R.min, val = Number(ct[0].valor) || 0, novo = (UP_PRECO[R.para] || {})[b.tipoP] || 0, dif = Math.round((novo - (val || (UP_PRECO[fam] || {})[b.tipoP] || novo)) * 100) / 100;
+      out.push({ ...b, sit: 'chamar', k: R.k, alvo: R.para, bateu, antes, usou: antes ? c : a, dif, espera }); continue; }
+    if(UP_MENOR[fam] && cobre && !quer){ const v = D.vis[normCab(p.nome)], ds = v ? [...new Set(v.dias.filter(d => d > d60))] : [];
+      if(ds.length && ds.length <= 2 && (fam !== 'Prime' || !ds.some(d => [0, 4, 5, 6].includes(new Date(d + 'T12:00').getDay())))) out.push({ ...b, sit: 'menor', k: 'upmenor', alvo: UP_MENOR[fam], v60: ds.length, espera }); } }
+  upMemoL = L; return upMemo = out;
+}
+const gaUpPasso = u => `${u.k}|${hoje()}`, gaUpDet = u => `${u.fam} para ${u.alvo}`;
+const gaUpRespB = u => { const d = `data-gak="${esc(u.p.k)}"`; return `<button type="button" class="btn pr" data-ga="up_aceitou" ${d}>Aceitou</button>${u.ult.tipo === 'up_pensar' ? '' : `<button type="button" class="btn g" data-ga="up_pensar" ${d}>Vai pensar</button>`}<button type="button" class="btn g" data-ga="up_nao" ${d}>Não quis</button>`; };
+function gaUpCard(u){
+  const p = u.p, i = { p, msg: u.k, up: u }, d = `data-gak="${esc(p.k)}"`, vz = n => `${n} ${n === 1 ? 'vez' : 'vezes'}`;
+  const pq = u.sit === 'aceitou' ? `Aceitou em ${fmtData(u.ult.dia)}. Falta mudar o plano na Cel Cash: some daqui quando a planilha nova for importada.` : u.sit === 'espera' ? `${u.ult.tipo === 'up_pensar' ? 'Disse que vai pensar' : 'Mensagem enviada'} em ${fmtData(u.ult.dia)}. O que ele respondeu?`
+    : u.sit === 'menor' ? `Veio ${vz(u.v60)} em 60 dias${u.fam === 'Prime' ? ', sempre de segunda a quarta' : ''}.` : [u.quer ? `Pediu para mudar de plano em ${fmtData(u.quer.dia)}.` : '', u.bateu ? `Veio ${vz(u.usou)} ${u.antes ? 'no mês passado' : 'neste mês'}.` : ''].filter(Boolean).join(' ');
+  const bt = u.sit === 'aceitou' ? '' : u.sit === 'espera' ? gaUpRespB(u) : u.espera ? '' : `<a class="btn wa" href="${esc(waTxt({ telefone: p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gaup="${esc(u.k)}" ${d} ${gaLg(i)}>WhatsApp</a>${u.sit === 'chamar' ? `<button type="button" class="btn g" data-ga="up_nao" ${d}>Não oferecer</button>` : ''}`;
+  return `<div class="hj${u.sit === 'chamar' && !u.espera ? ' hj-up' : ''}">${u.sit === 'chamar' && !u.espera ? '<i class="hj-dot"></i>' : ''}<div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}${p.rel.d ? ` · no Club há ${gaTempo(p)}` : ''}${p.barb ? ' · corta com ' + esc(primeiro(p.barb)) : ''}</span><span class="ga-m">${u.fam} para ${u.alvo}</span><span>${esc(pq)}${u.dif > 0 ? ` Diferença de ${upRs(u.dif)} por mês.` : ''}</span>${u.espera ? `<span>Recebeu mensagem há ${p.dMsg} dia${p.dMsg === 1 ? '' : 's'}: espere completar uma semana.</span>` : ''}</div><div class="hj-acts">${bt}</div></div>`;
+}
+function gaUpRes(){ // o que aconteceu com as ofertas, no período escolhido
+  const P = gaRange('upgrade'), E = evs.filter(e => /^up(one|start|prime|menor)\|/.test(e.passo) && (P.tudo || (e.dia >= P.ini && e.dia <= P.fim))), M = [...Object.entries(UP).map(([f, r]) => [r.k, `${f} para ${r.para}`]), ['upmenor', 'Plano menor']], q = (k, t) => new Set(E.filter(e => e.passo.startsWith(k + '|') && e.tipo === t).map(e => e.chave)).size;
+  return { P, E, L: M.map(([k, n]) => ({ n, env: q(k, 'enviada'), ok: q(k, 'up_aceitou'), pen: q(k, 'up_pensar'), nao: q(k, 'up_nao') })) };
+}
+function gaUpV(D){
+  if(!evOk) return '<div class="empty">Falta a tabela do histórico. Rode o arquivo <b>schema-gestao-assinantes.sql</b> no SQL Editor do Supabase.</div>';
+  const L = gaUpL(D), q = s => L.filter(u => u.sit === s), ch = q('chamar'), F = [['chamar', 'Para oferecer', ch.length], ['espera', 'Esperando resposta', q('espera').length], ['aceitou', 'Aceitaram', q('aceitou').length], ['menor', 'Usam pouco', q('menor').length], ...(admin() ? [['res', 'Resultado', '']] : [])]; if(!F.some(f => f[0] === upF)) upF = 'chamar';
+  const l = q(upF).sort((a, b) => (a.espera ? 1 : 0) - (b.espera ? 1 : 0) || (b.quer ? 1 : 0) - (a.quer ? 1 : 0) || (b.usou || 0) - (a.usou || 0) || a.p.nome.localeCompare(b.p.nome));
+  const tx = { chamar: 'Quem usou o plano inteiro no mês, ou pediu para mudar. Só entra quem tem mais de 3 meses de Club, sem mensalidade em aberto, reclamação ou pedido para cancelar. Cada cliente aparece no máximo 1 vez a cada 6 meses.', espera: 'Anote o que o cliente respondeu. "Não quis" tira da lista por 6 meses.', aceitou: 'Disseram sim e ainda estão no plano antigo.', menor: 'Vieram 1 ou 2 vezes em 60 dias. <b>Não mande para todos:</b> ofereça o plano menor só a quem reclamar do valor ou falar em cancelar.' }[upF];
+  let corpo; if(upF === 'res'){ const R = gaUpRes(), T = R.L.reduce((t, x) => ({ env: t.env + x.env, ok: t.ok + x.ok, pen: t.pen + x.pen, nao: t.nao + x.nao }), { env: 0, ok: 0, pen: 0, nao: 0 });
+    corpo = `${gaPerBar('upgrade')}<div class="em-tres"><div><strong>${T.env}</strong><span>receberam a oferta</span></div><div><strong>${T.ok}</strong><span>aceitaram</span></div><div><strong>${T.nao}</strong><span>não quiseram</span></div></div><div class="nps-tab"><table><thead><tr><th>Mudança</th><th>Receberam</th><th>Aceitaram</th><th>Vão pensar</th><th>Não quiseram</th></tr></thead><tbody>${R.L.map(x => `<tr><th>${x.n}</th><td>${x.env}</td><td>${x.ok}</td><td>${x.pen}</td><td>${x.nao}</td></tr>`).join('')}</tbody></table></div><p class="count">"Não quiseram" conta também quem você tirou da lista sem oferecer. A lista completa está em Relatórios, planilha "Upgrade de plano".</p>`; }
+  else corpo = `<p class="count ge-tx">${tx}</p><div class="hj-l">${l.slice(0, upMais).map(gaUpCard).join('') || '<div class="empty">Ninguém aqui agora.</div>'}${l.length > upMais ? `<button type="button" class="btn g" data-upf="mais">Mostrar mais (${l.length - upMais})</button>` : ''}</div>`;
+  return `<p class="lead">Quem já aproveita o plano inteiro e pode ganhar com o de cima. A conta usa as visitas importadas do Cash Barber.</p>
+  <div class="em-tres">${Object.entries(UP).map(([f, r]) => `<div><strong>${ch.filter(u => u.fam === f).length}</strong><span>${f} para ${r.para}</span></div>`).join('')}</div>
+  <div class="filt" role="group" aria-label="Quem mostrar">${F.map(([k, t, n]) => `<button type="button" data-upf="${k}" aria-pressed="${upF === k}">${t}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>${corpo}`;
+}
+async function gaUpGrava(p, k, b){ b.disabled = true;
+  if(k === 'up_quer'){ if(!await gaGrava({ ...gaBase(p), tipo: k, detalhe: plTela(p.plano) })){ b.disabled = false; return; } if($('#dlg').open) $('#dlg').close(); toast('Anotado. Está na aba Upgrade.'); return render(); }
+  const u = gaUpL(gaDados()).find(u => u.p.k === p.k && (k === 'up_nao' ? u.sit !== 'aceitou' : u.sit === 'espera')); if(!u) return render();
+  if(!await gaGrava({ ...gaBase(p), nome: u.p.nome, tipo: k, passo: u.ult ? u.ult.passo : gaUpPasso(u), detalhe: gaUpDet(u) })){ b.disabled = false; return; }
+  toast({ up_aceitou: 'Que bom! Agora falta mudar o plano na Cel Cash.', up_pensar: 'Anotado.', up_nao: 'Anotado. Volta para a lista só daqui a 6 meses.' }[k]); render(); }
+document.addEventListener('click', async e => { const x = e.target.closest('[data-upf],a[data-gaup]'); if(!x) return;
+  if(x.dataset.upf){ if(x.dataset.upf === 'mais') upMais += 60; else { upF = x.dataset.upf; upMais = 60; } return render(); }
+  const u = gaUpL(gaDados()).find(u => u.p.k === x.dataset.gak && u.k === x.dataset.gaup && ['chamar', 'menor'].includes(u.sit)); if(!u) return;
+  if(await gaGrava({ ...gaBase(u.p), tipo: 'enviada', passo: gaUpPasso(u), detalhe: gaUpDet(u) })){ toast('Anotado em Esperando resposta. Se não enviou, abra a ficha e toque em Desfazer.'); setTimeout(render, 300); } });
 function gaPasso(p){ // o próximo passo de quem ainda assina
   const cob = n => `cob${n}|${p.a.vencimento || ''}`, item = o => ({ p, ...o });
   if(p.reclam) return item({ pri: 1, cor: 'down', passo: 'reclam|' + p.reclam.id, ac: 'reclam', t: 'Reclamação em aberto', s: p.reclam.detalhe || 'Resolver antes de mandar qualquer outra mensagem.' });
@@ -1254,6 +1331,7 @@ function gaPasso(p){ // o próximo passo de quem ainda assina
     if(!f[2]) return d >= 7 && g >= 2 && !p.naoChamar ? item({ pri: 2, cor: 'down', passo: cob(3), msg: 'cob3', t, s: 'Já recebeu dois avisos. Este é o último.' }) : null;
     return g >= 2 && !p.fez(cob('Lig')) ? item({ pri: 2, cor: 'down', passo: cob('Lig'), ac: 'ligar', t, s: 'Recebeu os três avisos. Ligar e entender o que houve.' }) : null;
   }
+  const nb = gaBaixa(p); if(nb) return item({ pri: 3, cor: 'down', passo: 'nota|' + nb.id, msg: 'nota', ...(p.naoChamar ? { ac: 'ligar' } : {}), t: `Deu nota ${nb.nota} na pesquisa`, s: gaBxTxt(nb).slice(0, 220) || 'Entender o que aconteceu ainda hoje.' });
   if(p.naoChamar) return null;
   if(p.dIni <= 104){
     const e = gaEtapas(p).find(e => e.agora); if(e) return gaEtItem(p, e);
@@ -1286,8 +1364,9 @@ const gaPronto = () => evCarr && cbCarr && cbEmMem;
 const gaMinha = i => !i.dono || admin();
 // número no menu: quem está com mensalidade em aberto ou pediu para cancelar
 const gaConta = () => evOk && gaPronto() ? gaDados().pess.filter(p => p.atras || p.quer || p.vai).length : 0;
-const gaMsg = i => i.msg === 'bv' ? msgAssinante({ dados: { nome: i.p.nome, plano: i.p.a.plano, tel: i.p.tel } }) : gaFill(i.msg, i.p);
-const gaLg = i => i.msg === 'bv' ? lg('Mensagens', 'Novos assinantes', i.p.nome, i.p.tel) : /^cob/.test(i.msg) ? lg('Mensagens', 'Inadimplentes', i.p.nome, i.p.tel) : lg('Assinantes', GA_TXT[i.msg].n, i.p.nome, i.p.tel);
+const gaMsg = i => { if(i.msg === 'bv') return msgAssinante({ dados: { nome: i.p.nome, plano: i.p.a.plano, tel: i.p.tel } });
+  let t = gaFill(gaTK(i.msg, i.p), i.p); if(GA_PESQ[i.msg]) t = gaPoeLink(i.msg, i.p, t); return i.up ? gaUpTxt(t, i.up) : t; };
+const gaLg = i => i.msg === 'bv' ? lg('Mensagens', 'Novos assinantes', i.p.nome, i.p.tel) : /^cob/.test(i.msg) ? lg('Mensagens', 'Inadimplentes', i.p.nome, i.p.tel) : lg('Assinantes', GA_TXT[gaTK(i.msg, i.p)].n, i.p.nome, i.p.tel);
 // WhatsApp sempre à mão, mesmo sem passo pendente (pedido dele, 29/12): abre a escolha da mensagem. Só não aparece para quem pediu para não ser chamado.
 const gaZap = p => !p.tel ? '<small class="ga-semtel">sem telefone</small>' : p.naoChamar || (p.c && p.fim) ? '' : p.c ? `<button class="btn wa" type="button" data-msgcanc="${esc(p.c.id)}">WhatsApp</button>` : `<button class="btn wa" type="button" data-msgassin="${esc(p.a.id)}" data-sug="${p.atras ? 'cobranca' : ehAntigo(p.a.plano) ? 'migrar' : 'geral'}">WhatsApp</button>`;
 const gaBtn = i => {
@@ -1298,13 +1377,13 @@ const gaBtn = i => {
   if(i.ac === 'reclam') return `${t}<button type="button" class="btn pr" data-ga="reclamok" ${d}>Resolvida</button>`;
   if(i.ac === 'ligar') return `${t}<button type="button" class="btn pr" data-ga="feito" ${d}>Já liguei</button>`;
   if(!i.p.tel) return `<small class="ga-semtel">sem telefone</small><button type="button" class="btn g" data-ga="feito" ${d}>Resolvido</button>`;
-  return `${/\{/.test(gaMsg(i)) ? `<button type="button" class="btn wa" data-ga="hora" ${d}>WhatsApp</button>` : `<a class="btn wa" href="${esc(waTxt({ telefone: i.p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gazap="${esc(i.p.k)}" ${gaLg(i)}>WhatsApp</a>`}<button type="button" class="btn g" data-ga="feito" ${d}>Resolvido</button>`;
+  return `${/\{/.test(gaMsg(i)) ? `<button type="button" class="btn wa" data-ga="hora" ${d}>WhatsApp</button>` : `<a class="btn wa" href="${esc(waTxt({ telefone: i.p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gazap="${esc(i.p.k)}" ${gaLg(i)}>WhatsApp</a>`}<button type="button" class="btn g" data-ga="feito" ${d}>Resolvido</button>${i.msg === 'nota' ? `<button type="button" class="btn g" data-ga="passanota" ${d}>Passar para a recepção</button>` : ''}`;
 };
 const gaNome = p => `<b class="fc-link" data-ficha="${esc(p.nome)}" data-fichatel="${esc(p.tel)}">${esc(p.nome)}</b>`;
 const gaCard = i => `<div class="hj hj-${i.cor}"><i class="hj-dot"></i><div class="hj-t">${gaNome(i.p)}<span class="ga-pl">${esc(plTela(i.p.plano))}</span><span class="ga-m">${esc(i.t)}${i.dono ? ' <em class="selo-up">com você</em>' : ''}</span><span>${esc(i.s)}</span></div><div class="hj-acts">${gaBtn(i)}</div></div>`;
-const gaIr = f => { gaAba = f === 'atrasados' ? 'cobranca' : f === 'cancelados' ? 'saidas' : 'assinantes'; if(f === 'atrasados' || f === 'cancelados') filtroClub = 'todos'; else filtroClub = f; };
+const gaIr = f => { gaAba = f === 'atrasados' ? 'cobranca' : f === 'cancelados' ? 'saidas' : f === 'upgrade' ? 'upgrade' : 'assinantes'; if(['atrasados', 'cancelados', 'upgrade'].includes(f)) filtroClub = 'todos'; else filtroClub = f; };
 // período (29/12, pedido dele): cada aba guarda o seu. A data que vale muda por aba.
-const gaPerC = {}, gaDatas = {}, GA_PER_ROT = { novos: 'Data da assinatura', assinantes: 'Data do vencimento', cobranca: 'Data do vencimento', saidas: 'Data do cancelamento', numeros: 'Período', painel: 'Data da assinatura' };
+const gaPerC = {}, gaDatas = {}, GA_PER_ROT = { novos: 'Data da assinatura', assinantes: 'Data do vencimento', cobranca: 'Data do vencimento', saidas: 'Data do cancelamento', numeros: 'Período', painel: 'Data da assinatura', upgrade: 'Data da conversa' };
 const gaPerDe = t => gaPerC[t] || (t === 'numeros' ? 'mes' : 'tudo');
 function gaRange(t){
   const h = hoje(), k = gaPerDe(t), m = anoMes(), ma = addMes(m, -1), fimMes = x => iso(new Date(+x.slice(0, 4), +x.slice(5, 7), 0, 12)), seg = addDias(h, -((new Date(h + 'T12:00').getDay() + 6) % 7));
@@ -1333,14 +1412,14 @@ function viewClub(){
   if(!gaPronto()) return cab + carregandoHTML('Juntando assinantes, visitas e mensagens');
   if(['painel', 'numeros', 'textos'].includes(gaAba) && !admin()) gaAba = 'assinantes';
   const D = gaDados(), em = assin[0]?.importado_em ? iso(new Date(assin[0].importado_em)) : '', velho = em ? diasEntre(em, hoje()) : 0, novosN = D.pess.filter(gaEhNovo).length, atr = D.pess.filter(p => p.atras).length;
-  const abas = [['assinantes', 'Assinantes', nAssin()], ['etapas', 'Etapas', ''], ['novos', 'Novos', novosN], ['cobranca', 'Cobrança', atr], ['saidas', 'Cancelamento', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['painel', 'Painel', ''], ['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
+  const abas = [['assinantes', 'Assinantes', nAssin()], ['etapas', 'Etapas', ''], ['upgrade', 'Upgrade', evOk ? gaUpL(D).filter(u => u.sit === 'chamar').length : ''], ['novos', 'Novos', novosN], ['cobranca', 'Cobrança', atr], ['saidas', 'Cancelamento', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['painel', 'Painel', ''], ['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
   const aviso = velho >= 1 ? `<p class="ga-aviso">Os contratos são de <b>${esc(fmtData(em))}</b>${velho > 1 ? `, ${velho} dias atrás` : ', ontem'}. Quem pagou depois disso ainda aparece em aberto: confira antes de cobrar.${admin() ? ' Importe os três arquivos da Cel Cash de hoje.' : ' Peça para o Vinicius importar as planilhas.'}</p>` : '';
-  const visV = D.ate && diasEntre(D.ate, hoje()) > 3 && ['novos', 'etapas'].includes(gaAba) ? `<p class="ga-aviso">As visitas vão só até <b>${esc(fmtData(D.ate))}</b>. Quem veio depois pode aparecer como "sem vir". Importe o Relatório 03 para atualizar.</p>` : '';
+  const visV = D.ate && diasEntre(D.ate, hoje()) > 3 && ['novos', 'etapas', 'upgrade'].includes(gaAba) ? `<p class="ga-aviso">As visitas vão só até <b>${esc(fmtData(D.ate))}</b>. Quem veio depois pode aparecer como "sem vir". Importe o Relatório 03 para atualizar.</p>` : '';
   return cab + `<div class="busca ga-topo"><p class="lead">${em ? `Última atualização: <b>${esc(fmtData(em))} às ${new Date(assin[0].importado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>` : ''}</p><div class="ga-bts">${evOk ? '<button class="btn g" type="button" data-ga="novopedido">Pediu para cancelar</button>' : ''}${imp}</div></div>
   <div class="filt ga-abas" role="group" aria-label="Partes da página">${abas.map(([k, t, n]) => `<button type="button" data-gaaba="${k}" aria-pressed="${gaAba === k}">${t}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>${aviso}${visV}
-  ${gaAba === 'etapas' ? gaEtapasV(D) : gaAba === 'novos' ? gaNovos(D) : gaAba === 'cobranca' ? gaCobranca(D) : gaAba === 'saidas' ? gaSaidas(D) : gaAba === 'painel' ? gaPainel(D) : gaAba === 'numeros' ? gaNumeros(D) : gaAba === 'textos' ? gaTextosV() : gaAssin(D)}`;
+  ${gaAba === 'etapas' ? gaEtapasV(D) : gaAba === 'upgrade' ? gaUpV(D) : gaAba === 'novos' ? gaNovos(D) : gaAba === 'cobranca' ? gaCobranca(D) : gaAba === 'saidas' ? gaSaidas(D) : gaAba === 'painel' ? gaPainel(D) : gaAba === 'numeros' ? gaNumeros(D) : gaAba === 'textos' ? gaTextosV() : gaAssin(D)}`;
 }
-const gaPassoNome = ps => { const k = String(ps || '').split('|')[0]; return k === 'bv' ? 'Boas-vindas' : k === 'cobLig' || /^lig/.test(k) ? 'Ligação' : GA_TXT[k] ? GA_TXT[k].n : k === 'nov7' ? 'Novo sem horário' : k === 'nov90' ? '3 meses de plano' : k === 'motivo' ? 'Motivo' : k === 'baixa' ? 'Cancelar na Cel Cash' : ''; };
+const gaPassoNome = ps => { const k = String(ps || '').split('|')[0]; return k === 'bv' ? 'Boas-vindas' : k === 'cobLig' || /^lig/.test(k) ? 'Ligação' : GA_TXT[k] ? GA_TXT[k].n : k === 'dia45' ? '45 dias de plano' : k === 'nov7' ? 'Novo sem horário' : k === 'nov90' ? '3 meses de plano' : k === 'motivo' ? 'Motivo' : k === 'baixa' ? 'Cancelar na Cel Cash' : ''; };
 const gaEvTxt = e => { const n = gaPassoNome(e.passo), b = GA_EV[e.tipo] || e.tipo; return (e.tipo === 'enviada' ? 'Mensagem: ' + (n || 'enviada') : e.tipo === 'resolvido' && n ? n + ': resolvido' : b) + (e.motivo ? ': ' + e.motivo : '') + (e.detalhe ? (e.motivo ? ' (' + e.detalhe + ')' : ': ' + e.detalhe) : ''); };
 const nAssin = (l = assin) => new Set(l.map(a => nomeK(a.nome))).size; // por nome: família pode dividir o mesmo telefone
 function gaAssin(D){
@@ -1354,11 +1433,11 @@ function gaAssin(D){
 }
 const gaNovosL = (D, t = 'novos') => D.pess.filter(p => gaRange(t).tudo ? gaAcomp(p) : gaNoPer(t, gaIni(p))).sort((a, b) => gaIni(b).localeCompare(gaIni(a)) || a.nome.localeCompare(b.nome));
 function gaNovos(D){
-  const P = gaRange('novos'), rec = npsCarr && npsOk ? npsRecentes() : null, l = gaNovosL(D), nv = l.filter(gaEhNovo).length;
-  return `<p class="lead">Toque na etapa para abrir o WhatsApp com a mensagem pronta. O cliente fica em acompanhamento até completar 75 dias de plano e depois continua só em Assinantes. Os mais recentes aparecem primeiro, e o botão preto é a mensagem da vez. O botão verde já foi enviado: se precisar, toque nele para enviar de novo.</p>${ga60Aviso()}${gaPerBar('novos')}
+  const P = gaRange('novos'), l = gaNovosL(D), nv = l.filter(gaEhNovo).length;
+  return `<p class="lead">Toque na etapa para abrir o WhatsApp com a mensagem pronta. O cliente fica em acompanhamento até completar 75 dias de plano e depois segue na aba Etapas. Os mais recentes aparecem primeiro, e o botão preto é a mensagem da vez. O botão verde já foi enviado: se precisar, toque nele para enviar de novo.</p>${gaPesqAviso()}${gaPerBar('novos')}
   <p class="count"><b>${l.length}</b> ${P.rot ? `${l.length === 1 ? 'assinou' : 'assinaram'} ${P.rot}` : `${l.length === 1 ? 'assinante' : 'assinantes'} em acompanhamento, ${nv} com até 30 dias de plano`}.</p>
   <div class="hj-l">${l.map(p => { const i = gaPasso(p), n = diasEntre(gaIni(p), hoje()), veio = p.dias.some(d => d >= p.ini) || (p.ult && p.ult >= p.ini), E = gaEtapas(p);
-    return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))} · assinou em ${esc(fmtData(gaIni(p)))}, ${n ? `há ${n} dia${n === 1 ? '' : 's'}` : 'hoje'}${p.ini ? veio ? ' · já veio' : ' · ainda não veio' : ''}</span>${E.length ? `<span class="ga-sts">${E.map(e => gaEtBtn(p, e)).join('')}${ga60Et(p, rec)}</span>` : ''}</div><div class="hj-acts">${i && evOk ? gaBtn(i) : gaZap(p)}</div></div>`; }).join('') || `<div class="empty">${P.tudo ? 'Nenhum assinante em acompanhamento.' : `Ninguém assinou ${P.rot}.`}</div>`}</div>`;
+    return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))} · assinou em ${esc(fmtData(gaIni(p)))}, ${n ? `há ${n} dia${n === 1 ? '' : 's'}` : 'hoje'}${p.ini ? veio ? ' · já veio' : ' · ainda não veio' : ''}</span>${E.length ? `<span class="ga-sts">${E.map(e => gaEtBtn(p, e)).join('')}</span>` : ''}</div><div class="hj-acts">${i && evOk ? gaBtn(i) : gaZap(p)}</div></div>`; }).join('') || `<div class="empty">${P.tudo ? 'Nenhum assinante em acompanhamento.' : `Ninguém assinou ${P.rot}.`}</div>`}</div>`;
 }
 function gaCobranca(D){
   const P = gaRange('cobranca'), l = D.pess.filter(p => p.atras && gaNoPer('cobranca', p.a.vencimento)).sort((a, b) => b.dAtr - a.dAtr);
@@ -1435,7 +1514,7 @@ function gpCard(x){
   const velho = cv && gpD.desde && cv.criado_em < gpD.desde;
   const ps = !cv ? '<b>Ainda não foi enviada</b>' : cv.respondido_em ? `<b class="gp-ok">Respondeu${rs ? `, nota ${rs.nota}` : ''}</b><small>${gpQd(cv.respondido_em)}${rs && rs.comentario ? ` · "${esc(rs.comentario.slice(0, 140))}"` : ''}</small>` : pa ? abriu(pa) + '<small>Abriu e ainda não respondeu.</small>' : velho ? '<b>Enviada, sem resposta</b><small>Saiu antes do Painel, não dá para saber se abriu.</small>' : '<b class="gp-nao">Ainda não abriu</b>';
   return `<div class="gp-c"><div class="gp-h">${gaNome(p)}<span>${esc(plTela(p.plano))}${gaIni(p) ? ` · assinou em ${esc(fmtData(gaIni(p)))}` : ''}</span></div>
-  ${x.E.length ? `<div class="ga-sts">${x.E.map(e => `<span class="ga-st${e.ok ? ' ok' : ''}">${e.ok ? '✓ ' : ''}${e.n}${e.ok ? (e.q ? ` · ${e.res ? 'resolvida ' : ''}${gpQd(e.q)}` : '') : e.abre ? ' · não enviada' : ' · em ' + esc(fmtData(e.dia).slice(0, 5))}</span>`).join('')}<span class="ga-st${cv ? ' ok' : ''}">${cv ? `✓ Pesquisa · ${gpQd(cv.criado_em)}` : p.dIni < GA_60 ? '60 dias · em ' + esc(fmtData(addDias(p.ini, GA_60)).slice(0, 5)) : 'Pesquisa · não enviada'}</span></div>` : ''}
+  ${x.E.length ? `<div class="ga-sts">${x.E.map(e => `<span class="ga-st${e.ok ? ' ok' : ''}">${e.ok ? '✓ ' : ''}${e.n}${e.ok ? (e.q ? ` · ${e.res ? 'resolvida ' : ''}${gpQd(e.q)}` : '') : e.abre ? ' · não enviada' : ' · em ' + esc(fmtData(e.dia).slice(0, 5))}</span>`).join('')}<span class="ga-st${cv ? ' ok' : ''}">${cv ? `✓ Pesquisa · ${gpQd(cv.criado_em)}` : p.dIni < 30 ? 'Pesquisa · em ' + esc(fmtData(addDias(p.ini, 30)).slice(0, 5)) : 'Pesquisa · não enviada'}</span></div>` : ''}
   <div class="gp-2"><div><em>Página de boas-vindas</em>${bv}</div><div><em>Pesquisa</em>${ps}</div></div></div>`;
 }
 function gpLista(D){
@@ -1463,7 +1542,7 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
   if(b.dataset.gp === 'mais'){ gpMais += 60; $('#gpLista').innerHTML = gpLista(gaDados()); return; }
   b.disabled = true; await carregarNps(); gpD = null; render(); });
 function gaTextosV(){
-  return `<p class="lead">As mensagens que a recepção envia. O app troca <b>{nome}</b>, <b>{plano}</b> e <b>{com barbeiro}</b> sozinho. <b>{tempo}</b> vira o tempo de Club. Em <b>{dia e hora}</b>, a recepção escreve o horário antes de enviar. As boas-vindas ficam em Mensagens, grupo Novos assinantes.</p>
+  return `<p class="lead">As mensagens que a recepção envia. O app troca <b>{nome}</b>, <b>{plano}</b> e <b>{com barbeiro}</b> sozinho. <b>{tempo}</b> vira o tempo de Club, <b>{link}</b> vira o link pessoal da pesquisa e <b>{diferença}</b>, o valor a mais do plano novo. Em <b>{dia e hora}</b>, a recepção escreve o horário antes de enviar. As boas-vindas ficam em Mensagens, grupo Novos assinantes.</p>
   <div class="ga-txts">${Object.entries(GA_TXT).map(([k, c]) => `<div class="chart ds-box"><label><b>${esc(c.n)}</b><small>${esc(c.q)}</small><textarea id="gat-${k}" rows="4" maxlength="700">${esc(gaTxt(k))}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-gatxt="${k}">Salvar texto</button>${gaTextos()[k] ? `<button type="button" class="lnk" data-gapadrao="${k}">Voltar ao texto original</button>` : ''}</div></div>`).join('')}</div>`;
 }
 // dentro da ficha do cliente: histórico e registros
@@ -1472,7 +1551,7 @@ function gaFicha(nome, tel){
   const n = normCab(nome || ''), D = gaDados(), p = [...D.pess, ...D.sai].find(p => (tel && p.tel === tel) || normCab(p.nome) === n); if(!p) return '';
   const b = (a, t) => `<button type="button" class="btn g" data-ga="${a}" data-gak="${esc(p.k)}">${t}</button>`;
   return `<div class="fc-b ga-fc"><h3>Histórico no VM Club</h3>${p.desde ? `<p class="count">Assinante desde ${esc(fmtData(p.desde))}${p.nCont > 1 ? `, com ${p.nCont} contratos na Cel Cash` : ''}.</p>` : ''}${p.c ? '' : (x => x ? `<p class="count">Etapa: <b>${x.n}</b>.</p>` : '')(GA_ET.find(e => e.k === (geLinhas(D).find(x => x.p.k === p.k && nomeK(x.p.nome) === nomeK(p.nome)) || {}).et))}${p.gosta ? `<p class="count">Gosta de: <b>${esc(p.gosta)}</b></p>` : ''}${p.ev.length ? `<div class="fc-p">${p.ev.slice(0, 12).map(e => `<div class="fc-pi"><span>${esc(fmtData(e.dia))}${e.por_nome ? ' · ' + esc(e.por_nome) : ''}</span><span>${esc(gaEvTxt(e))}${e.dia === hoje() && !['assinou', 'saiu', 'voltou', 'reapareceu', 'mudou_plano', 'atrasou', 'pagou'].includes(e.tipo) && (admin() || e.por === eu.id) ? ` <button type="button" class="lnk" data-gadesfaz="${esc(e.id)}">Desfazer</button>` : ''}</span></div>`).join('')}</div>` : '<p class="count">Nada registrado ainda. O histórico começa a partir de agora.</p>'}
-    <div class="ga-reg">${p.c ? b('motivo', p.motivo ? 'Mudar motivo' : 'Anotar motivo') : p.quer || p.vai ? b('desfecho', 'Como terminou o pedido') : b('pediu', 'Pediu para cancelar')}${p.reclam ? b('reclamok', 'Reclamação resolvida') : b('reclamou', 'Reclamou')}${b('gosta', p.gosta ? 'Mudar o que gosta' : 'Do que gosta')}${b(p.naoChamar ? 'podechamar' : 'naochamar', p.naoChamar ? 'Pode receber mensagens' : 'Não quer receber mensagens')}</div></div>`;
+    <div class="ga-reg">${p.c ? b('motivo', p.motivo ? 'Mudar motivo' : 'Anotar motivo') : p.quer || p.vai ? b('desfecho', 'Como terminou o pedido') : b('pediu', 'Pediu para cancelar')}${p.reclam ? b('reclamok', 'Reclamação resolvida') : b('reclamou', 'Reclamou')}${b('gosta', p.gosta ? 'Mudar o que gosta' : 'Do que gosta')}${!p.c && UP[familia(p.plano)] ? b('up_quer', 'Quer mudar de plano') : ''}${b(p.naoChamar ? 'podechamar' : 'naochamar', p.naoChamar ? 'Pode receber mensagens' : 'Não quer receber mensagens')}</div></div>`;
 }
 function gaForm(tipo, p){
   gaIt = { tipo, p }; cliMsg = null; cliAtual = null; atual = null;
@@ -1525,6 +1604,7 @@ async function gaSalva(btn){
   gaIt = null; $('#dlg').close(); toast('Anotado'); render();
 }
 async function gaEnviou(i){
+  await gaPesqGrava(String(i.passo).split('|')[0], i.p);
   if(!evOk || i.p.fez(i.passo)) return;
   if(await gaGrava({ ...gaBase(i.p), tipo: 'enviada', passo: i.passo }) && i.p.c && /^can/.test(i.passo)){ const c = i.p.c, up = { contatado_em: new Date().toISOString() }; if(c.status === 'A contatar') up.status = 'Contatado';
     const r = await sb.from('cancelados').update(up).eq('id', c.id).select(); if(!r.error && r.data?.[0]) Object.assign(c, r.data[0]); gaMemo = null; }
@@ -1549,6 +1629,8 @@ document.addEventListener('click', async e => {
   const p = gaDados().por.get(b.dataset.gak), k = b.dataset.ga; if(!p) return;
   if(['motivo', 'desfecho', 'hora', 'reclamou', 'gosta'].includes(k)) return gaForm(k, p);
   if(k === 'pediu') return gaPedido(p);
+  if(k === 'passanota'){ const x = gaBaixa(p); if(!x) return render(); b.disabled = true; if(!await gaGrava([{ ...gaBase(p), tipo: 'reclamou', detalhe: `Nota ${x.nota} na pesquisa. ${gaBxTxt(x)}`.trim() }, { ...gaBase(p), tipo: 'resolvido', passo: 'nota|' + x.id }])){ b.disabled = false; return; } toast('Agora a recepção também vê este caso.'); return render(); }
+  if(k.startsWith('up_')) return gaUpGrava(p, k, b);
   const T = { reclamok: 'reclamacao_ok', naochamar: 'nao_chamar', podechamar: 'pode_chamar' }; b.disabled = true;
   const i = k === 'feito' ? (p.c ? gaPassoSaiu(p) : gaPasso(p)) : null; if(k === 'feito' && !i) return render();
   const ok = await gaGrava({ ...gaBase(p), tipo: i ? 'resolvido' : T[k], passo: i ? i.passo : '' }); if(!ok){ b.disabled = false; return; }
@@ -2953,7 +3035,7 @@ function npsFila(){
   const assN = new Map(), assT = new Set(); for(const a of assin){ const k = nomeN(a.nome || ''), t = tel9(a.telefone); if(k) assN.set(k, a); if(t.length >= 8) assT.add(t); }
   const novT = new Set(), novC = new Set(); for(const n of novos){ if((n.primeiro_atendimento || '') < d60) continue; const t = tel9(n.telefone); if(t.length >= 8) novT.add(t); if(n.codigo) novC.add(n.codigo); }
   const rec = npsRecentes();
-  const jovT = new Set(); if(movPronto()){ const B = clubBase(); for(const o of B.P.values()){ const i = B.comeco(o.a.nome || '').ini, t = tel9(o.a.telefone); if(i && diasEntre(i, h) < GA_60 && t.length >= 8) jovT.add(t); } } // assinante novo só recebe com 60 dias de plano
+  const jovT = new Set(); if(movPronto()){ const B = clubBase(); for(const o of B.P.values()){ const i = B.comeco(o.a.nome || '').ini, t = tel9(o.a.telefone); if(i && diasEntre(i, h) < GA_MES3 && t.length >= 8) jovT.add(t); } } // a do assinante começa aos 3 meses de plano (30/12, pedido dele)
   const pesq30 = new Set(pesqConv.filter(c => npsDia(c.criado_em) >= addDias(h, -30)).map(c => tel9(c.telefone)));
   const vis = new Set(), out = [];
   for(const k of new Set([...Object.keys(V), ...Object.keys(porNome)])){
@@ -3050,7 +3132,7 @@ function npsViewEnviar(){
       || `<div class="empty">${l.length ? 'Meta de hoje feita. Amanhã tem mais.' : 'Ninguém para enviar agora. A lista vem das planilhas importadas.'}</div>`;
   return topo + sub + `<div class="list">${lista}</div>
     ${npsEnvAba === 'fila' && l.length > falta ? `<button type="button" class="btn g" id="npsTodos" style="margin:10px 0 0">${npsTodos ? 'Mostrar só os de hoje' : `Ver a fila inteira (${l.length})`}</button>` : ''}
-    <p class="count" style="margin:14px 0">Fora da lista: ${F.recentes} que receberam ou responderam nos últimos 90 dias, ${F.novos} clientes novos (têm a pesquisa deles), ${F.jovens} assinantes com menos de 60 dias de plano, ${F.semTel} sem telefone, quem veio hoje (entra amanhã) e quem não vem há mais de 60 dias.</p>
+    <p class="count" style="margin:14px 0">Fora da lista: ${F.recentes} que receberam ou responderam nos últimos 90 dias, ${F.novos} clientes novos (têm a pesquisa deles), ${F.jovens} assinantes com menos de 3 meses de plano, ${F.semTel} sem telefone, quem veio hoje (entra amanhã) e quem não vem há mais de 60 dias.</p>
     ${npsClubOk ? `<div class="chart ds-box"><h3>Mensagem para assinantes</h3>${admin() ? `<label>Texto <small style="color:#737373">({nome} e {link} o app troca sozinho; deixe o {link} no fim)</small><textarea id="npsTxtC" rows="7" maxlength="1000">${esc(npsModeloC())}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-npssalvac="1">Salvar este texto</button>${npsModeloC() !== NPS_TXTC0 ? '<button type="button" class="btn g" data-npssalvac="0">Voltar ao texto padrão</button>' : ''}</div>` : `<p>${esc(npsMsg('João', 'exemplo', 'assinante')).replace(/\n/g, '<br>')}</p>`}<p class="count" style="margin:10px 0 0">O link pessoal do assinante abre as perguntas sobre o plano. Link geral dos assinantes, que pede nome e WhatsApp: <code>${esc(npsLinkClub())}</code> <button type="button" class="btn g" data-fmcopiar="npsclub">Copiar link</button> <a class="btn g" href="${esc((window.VM_DEMO ? location.origin + '/nps/assinante.html' : NPS_URL + '/assinante') + '?previa=1&nome=Carlos')}" target="_blank" rel="noopener">Ver como o assinante vê</a></p></div>` : admin() ? npsClubeAviso() : ''}
     <div class="chart ds-box"><h3>Mensagem${npsClubOk ? ' para avulsos' : ''}</h3>${admin() ? `<label>Texto <small style="color:#737373">({nome} e {link} o app troca sozinho; deixe o {link} no fim)</small><textarea id="npsTxt" rows="8" maxlength="1000">${esc(npsModelo())}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-npssalva="1">Salvar este texto</button>${npsModelo() !== NPS_TXT0 ? '<button type="button" class="btn g" data-npssalva="0">Voltar ao texto padrão</button>' : ''}</div>` : ''}<div style="margin-top:12px">${npsPreviaMsg()}</div></div>
     <div class="pq-link"><div><b>Link geral</b><code>${esc(link)}</code><small>Para quem não recebeu o link pessoal. Pede nome e WhatsApp antes de enviar.</small></div><div class="pq-bts"><button type="button" class="btn t" data-fmcopiar="nps">Copiar link</button><a class="btn g" href="${esc((window.VM_DEMO ? location.origin + '/nps/index.html' : NPS_URL) + '?previa=1&nome=Carlos')}" target="_blank" rel="noopener">Ver como o cliente vê</a></div></div>`;
@@ -3891,25 +3973,16 @@ function viewBold(){
   <div class="list">${Object.keys(dias).sort().reverse().slice(0, 30).map(d => `<div class="chart"><h3>${esc(diaLongo(d).replace(/^./, c => c.toUpperCase()))}</h3>${dias[d].map(x => `<div class="bold-run"><div class="bold-top"><span class="bold-st"><i class="b-${COR[x.status]}"></i>${hora(x.inicio)}${x.turno ? ' · ' + esc(x.turno) : ''} · ${TXT[x.status]}</span><small>${dur(x)}${x.maquina ? ' · ' + esc(x.maquina) : ''}</small></div>${x.resumo ? `<p class="bold-res">${esc(x.resumo)}</p>` : ''}${itensH(x)}</div>`).join('')}</div>`).join('') || '<div class="empty">Nada por aqui ainda.</div>'}</div>`;
 }
 
-/* ================= VM CLUB: ASSINANTES QUE MAIS USAM (ranking + upgrade) ================= */
-// Regras de upgrade (fácil de mudar): plano atual, mínimo de usos no mês, plano sugerido
-const UPGRADE = [
-  { de: /\bone\b/i, min: 5, para: 'Prime ou Black', porque: 'plano antigo e usa muito (prioridade 1)' },
-  { de: /^(?!.*\bvip\b).*\(antigo\)/i, min: 5, para: 'Black', porque: 'plano antigo e usa muito (prioridade 1)' },
-  { de: /start/i, min: 4, para: 'Prime', porque: 'chegou ao limite de 4 serviços do Start' },
-  { de: /prime/i, min: 5, para: 'Black', porque: 'usa muito o Prime' }
-];
+/* ================= VM CLUB: ASSINANTES QUE MAIS USAM (ranking). A oferta de plano maior fica na aba Upgrade ================= */
 let usoMes = '';
-const nivelPlano = p => ehAntigo(p) ? 'do VM Club' : /black/i.test(p) ? 'Black' : /prime/i.test(p) ? 'Prime' : /start/i.test(p) ? 'Start' : 'Outro';
-const regraUp = (plano, n) => UPGRADE.find(r => r.de.test(plano || '') && n >= r.min);
 function usosClub(){
   // atendimentos finalizados com "Acesso ao clube = Sim", por mês e por nome
   const m = {};
   for(const x of cbDe('agendamentos')){
     if(!/finaliz/i.test(x.dados.status || '') || !/^s/i.test(x.dados.clube || '') || !x.dia) continue;
     const mes = x.dia.slice(0, 7), k = normCab(nomeAg(x.dados.cliente)); if(!k) continue;
-    const o = ((m[mes] = m[mes] || {})[k] = m[mes][k] || { nome: nomeAg(x.dados.cliente), n: 0, prof: {} });
-    o.n++; o.prof[x.dados.prof || '?'] = (o.prof[x.dados.prof || '?'] || 0) + 1;
+    const o = ((m[mes] = m[mes] || {})[k] = m[mes][k] || { nome: nomeAg(x.dados.cliente), n: 0, dias: new Set(), prof: {} });
+    o.n++; o.dias.add(x.dia); o.prof[x.dados.prof || '?'] = (o.prof[x.dados.prof || '?'] || 0) + 1;
   }
   return m;
 }
@@ -3924,28 +3997,23 @@ function listaUso(){
   const linhas = assin.map(a => { const u = doMes[normCab(a.nome)]; return { a, n: u ? u.n : 0, prof: u ? Object.entries(u.prof).sort((x, y) => y[1] - x[1])[0][0] : '' }; });
   // quem usou como assinante mas não está na lista de contratos atual
   for(const [k, u] of Object.entries(doMes)) if(!porNome[k]) linhas.push({ a: { nome: u.nome, plano: 'Plano não encontrado', telefone: '' }, n: u.n, prof: Object.entries(u.prof).sort((x, y) => y[1] - x[1])[0][0] });
-  const seguidos = a => { let c = 0; for(const mes of meses.filter(x => x <= usoMes)){ const u = U[mes][normCab(a.nome)]; if(u && regraUp(a.plano, u.n)) c++; else break; } return c; };
-  for(const l of linhas){ l.up = regraUp(l.a.plano, l.n); l.seg = l.up ? seguidos(l.a) : 0; }
-  const up = linhas.filter(l => l.up), zero = linhas.filter(l => !l.n && l.a.id);
+  const zero = linhas.filter(l => !l.n && l.a.id);
   const usaram = linhas.filter(l => l.n).sort((x, y) => y.n - x.n || x.a.nome.localeCompare(y.a.nome));
-  const sub = usoSub || 'ranking';
-  const lista = sub === 'upgrade' ? up.sort((x, y) => y.n - x.n) : sub === 'zero' ? zero : usaram;
-  const msgUp = l => `Olá, ${primeiro(l.a.nome)}! Aqui é da VM Barbearia. Vimos que você está aproveitando muito o seu plano ${nivelPlano(l.a.plano)}, que bom! Tenho uma condição especial para você passar para o ${l.up.para}, com mais vantagens. Posso te explicar?`;
+  const sub = usoSub === 'zero' ? 'zero' : 'ranking', lista = sub === 'zero' ? zero : usaram;
   const msgZero = l => `Olá, ${primeiro(l.a.nome)}! Aqui é da VM Barbearia. Sentimos sua falta este mês! Seu plano VM Club está ativo, quer que eu já reserve um horário para você?`;
   const item = (l, i) => `<div class="cli uso"><div class="cli-main" style="cursor:default"><h3>${sub === 'ranking' ? `<span class="uso-pos">${i + 1}º</span>` : ''}<span class="fc-link" data-ficha="${esc(l.a.nome || '')}" data-fichatel="${esc(l.a.telefone || '')}">${esc(l.a.nome || 'Sem nome')}</span></h3>
-    <div class="meta"><span>${esc(plTela(l.a.plano))}</span>${l.prof ? `<span>mais com ${esc(l.prof)}</span>` : ''}${l.up ? `<span class="selo-up">Oferecer upgrade: ${esc(l.up.para)}</span>${l.seg > 1 ? `<span>${l.seg} meses seguidos</span>` : ''}` : ''}</div>
-    ${l.up ? `<small class="uso-pq">${esc(l.up.porque)}</small>` : ''}</div>
-    <div class="cli-acts"><span class="uso-n"><b>${l.n}</b> uso${l.n === 1 ? '' : 's'}</span>${l.a.telefone && (l.up || !l.n) ? `<a class="btn wa" href="${esc(waTxt(l.a, l.up ? msgUp(l) : msgZero(l)))}" target="_blank" rel="noopener" ${lg('VM Club uso', l.up ? 'Upgrade' : 'Não usou', l.a.nome, l.a.telefone)}>WhatsApp</a>` : ''}</div></div>`;
-  return `<p class="count">Atendimentos finalizados com acesso ao clube (Relatório 03 do Cash Barber), comparados com a lista de contratos. Quem usa muito é sinal para oferecer um plano maior.</p>
+    <div class="meta"><span>${esc(plTela(l.a.plano))}</span>${l.prof ? `<span>mais com ${esc(l.prof)}</span>` : ''}</div></div>
+    <div class="cli-acts"><span class="uso-n"><b>${l.n}</b> uso${l.n === 1 ? '' : 's'}</span>${l.a.telefone && !l.n ? `<a class="btn wa" href="${esc(waTxt(l.a, msgZero(l)))}" target="_blank" rel="noopener" ${lg('VM Club uso', 'Não usou', l.a.nome, l.a.telefone)}>WhatsApp</a>` : ''}</div></div>`;
+  return `<p class="count">Atendimentos finalizados com acesso ao clube (Relatório 03 do Cash Barber), comparados com a lista de contratos. Quem pode subir de plano está na aba Upgrade.</p>
   <div class="filt uso-meses">${meses.slice(0, 4).map(m => `<button data-usomes="${m}" aria-pressed="${m === usoMes}">${esc(nomeMes(m, true))}</button>`).join('')}</div>
-  <div class="flow"><div><strong>${usaram.length}</strong><span>assinantes usaram no mês</span></div><div><strong>${up.length}</strong><span>para oferecer upgrade</span></div><div><strong>${zero.length}</strong><span>não usaram (risco de cancelar)</span></div></div>
-  <div class="filt"><button data-usosub="ranking" aria-pressed="${sub === 'ranking'}">Ranking (${usaram.length})</button><button data-usosub="upgrade" aria-pressed="${sub === 'upgrade'}">Para upgrade (${up.length})</button><button data-usosub="zero" aria-pressed="${sub === 'zero'}">Usaram 0 vezes (${zero.length})</button></div>
+  <div class="flow"><div><strong>${usaram.length}</strong><span>assinantes usaram no mês</span></div><div><strong>${zero.length}</strong><span>não usaram (risco de cancelar)</span></div></div>
+  <div class="filt"><button data-usosub="ranking" aria-pressed="${sub === 'ranking'}">Ranking (${usaram.length})</button><button data-usosub="zero" aria-pressed="${sub === 'zero'}">Usaram 0 vezes (${zero.length})</button></div>
   <div class="list">${(sub === 'ranking' ? lista.slice(0, 100) : lista.slice(0, 200)).map(item).join('') || '<div class="empty">Ninguém nesta lista.</div>'}</div>`;
 }
 let usoSub = 'ranking';
 /* ================= MENSAGENS: página só de disparo (WhatsApp pronto por grupo) ================= */
 let dispCat = 'niver', dispPerC = {}, dispDe = '', dispAte = '', dispFalta = false, dispTxt = {};
-const DISP_PER0 = { niver: 'hoje', novos: '7d', pesqnovos: '30d', cadastro: '30d', bvclub: '7d', upgrade: 'mes', naousou: 'mesant', inadimplentes: 'tudo', sumidos: 'tudo' };
+const DISP_PER0 = { niver: 'hoje', novos: '7d', pesqnovos: '30d', cadastro: '30d', bvclub: '7d', naousou: 'mesant', inadimplentes: 'tudo', sumidos: 'tudo' };
 const dispPerDe = k => dispPerC[k] || DISP_PER0[k] || 'tudo';
 function dispRange(k){
   const h = hoje(), per = dispPerDe(k), fut = k === 'niver', m = anoMes(), ma = addMes(m, -1), fimMes = x => iso(new Date(+x.slice(0, 4), +x.slice(5, 7), 0));
@@ -3963,7 +4031,6 @@ const DISP = [
   { k: 'pesqnovos', nome: 'Pesquisa do cliente novo', ic: IC(ICONES.formularios), pesq: true, d: 'Clientes novos que já vieram: peça para responder a pesquisa. Cada um recebe o link pessoal, e a resposta chega com o nome e o barbeiro.', txt: PESQ_TXT0 },
   { k: 'cadastro', nome: 'Só fizeram cadastro', ic: IC(ICONES.relatorio), link: true, d: 'Se cadastraram e ainda não vieram.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você fez seu cadastro com a gente, obrigado! Que tal marcar seu primeiro horário? Vai ser um prazer te receber.' },
   { k: 'bvclub', nome: 'Novos assinantes', ic: IC(ICONES.vmclub), link: false, d: 'Fecharam plano do VM Club. Boas-vindas com o link da página do plano de cada um.', txt: 'Aí sim, {nome}! 👊 Agora você faz parte do VM Club e vai manter seu visual sempre alinhado, pronto para qualquer ocasião. Preparamos uma página com tudo sobre o seu plano. É só abrir:\n{pagina}' },
-  { k: 'upgrade', nome: 'Upgrade de plano', ic: IC(ICONES.subir), link: false, d: 'Assinantes que usam muito o plano: oferecer o plano acima.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que você está aproveitando muito o seu plano {plano}, que bom! Tenho uma condição especial para você passar para o {novo}, com mais vantagens. Posso te explicar?' },
   { k: 'naousou', nome: 'Assinantes que não vieram', ic: IC(ICONES.ausentes), link: true, d: 'Têm plano ativo e não vieram no período. Risco de cancelar.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Sentimos sua falta este mês! Seu plano VM Club está ativo, quer que eu já reserve um horário para você?' },
   { k: 'inadimplentes', nome: 'Inadimplentes', ic: IC(ICONES.cartao), link: false, d: 'Mensalidade do VM Club em aberto. Cobre no mesmo dia, com jeito.', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Vimos que a mensalidade do seu {plano} com vencimento em {vencimento} ainda não aparece como paga. Pode ter sido só um problema no cartão. Se precisar de ajuda pra regularizar, é só chamar aqui. Obrigado!' },
   { k: 'sumidos', nome: 'Clientes sumidos', ic: IC(ICONES.disparos), link: true, d: 'Não vêm há muito tempo (relatório de ausentes e planilha de clientes).', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Faz tempo que você não aparece por aqui! Bora marcar um horário para deixar o visual em dia?' }
@@ -3993,14 +4060,12 @@ function dispLista(k){
       add({ nome: v.dados.nome, tel: v.dados.tel, info: 'fechou ' + fmtData(v.dia) + ' · ' + (v.dados.plano || ''), plano: BV_PLANOS.includes(f) && !ehAntigo(v.dados.plano) ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano, inclui: ehAntigo(v.dados.plano) ? '' : PLANO_INCLUI[f], planoOrig: v.dados.plano || '' }); }
     return L;
   }
-  if(k === 'upgrade' || k === 'naousou'){
+  if(k === 'naousou'){
     let ini = Rg.ini, fim = Rg.fim, rot = Rg.rot;
     if(Rg.tudo){ const ms = cbDe('agendamentos').map(x => (x.dia || '').slice(0, 7)).filter(Boolean).sort(), m = ms[ms.length - 1]; if(!m) return L; ini = m + '-01'; fim = m + '-31'; rot = 'em ' + nomeMes(m); }
     const doP = {}; for(const x of cbDe('agendamentos')){ if(!x.dia || x.dia < ini || x.dia > fim || !/finaliz/i.test(x.dados.status || '') || !/^s/i.test(x.dados.clube || '')) continue; const kk = normCab(nomeAg(x.dados.cliente)); if(kk) doP[kk] = (doP[kk] || 0) + 1; }
-    const esc30 = Math.max(1, Math.round((diasEntre(ini, fim > h ? h : fim) + 1) / 30));
     for(const a of assin){ const n = doP[normCab(a.nome)] || 0;
-      if(k === 'upgrade'){ const r = UPGRADE.find(u => u.de.test(a.plano || '') && n >= u.min * esc30); if(r) add({ nome: a.nome, tel: a.telefone, info: `${plTela(a.plano)} · usou ${n} vezes ${rot}`, plano: nivelPlano(a.plano), novo: r.para, ord: -n }); }
-      else if(!n && !/atras/i.test(a.status)) add({ nome: a.nome, tel: a.telefone, info: `${plTela(a.plano)} · não veio ${rot}` }); }
+      if(!n && !/atras/i.test(a.status)) add({ nome: a.nome, tel: a.telefone, info: `${plTela(a.plano)} · não veio ${rot}` }); }
     return L.sort((a, b) => (a.ord || 0) - (b.ord || 0));
   }
   if(k === 'inadimplentes'){
@@ -4130,7 +4195,7 @@ function viewDisparos(){
   const lista = dispLista(c.k), env = lista.filter(p => dispEnviado(c, p.tel)).length, mostra = dispFalta ? lista.filter(p => !dispEnviado(c, p.tel)) : lista;
   const modelo = dispModelo(c), txtDe = p => { if(c.pesq) return pesqMsg(primeiro(p.nome), pesqLink(pesqTok[p.nid] || 'exemplo'), modelo); if(c.k === 'bvclub') return msgAssinante({ dados: { nome: p.nome, plano: p.planoOrig, tel: p.tel } }); const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
   const cats = `<div class="ds-cats">${tudo.map(([x, l]) => { const n = l ? l.length : lista.length; return `<button type="button" class="ds-cat" data-dcat="${x.k}" aria-pressed="${x.k === c.k}"><span class="ds-ic">${x.ic}</span><b>${esc(x.nome)}</b><small>${n} ${n === 1 ? 'pessoa' : 'pessoas'}</small></button>`; }).join('')}${pode('nps') && npsOk && npsCarr && pesqCarr ? `<button type="button" class="ds-cat" data-tab="nps" data-npsir="1"><span class="ds-ic">${IC(ICONES.nps)}</span><b>Pesquisa NPS</b><small>${npsFila().l.length} para enviar</small></button>` : ''}</div>`;
-  const Rg = dispRange(c.k), pk = dispPerDe(c.k), rotP = { niver: 'Aniversário', novos: 'Primeira visita', pesqnovos: 'Primeira visita', cadastro: 'Data do cadastro', bvclub: 'Fechou o plano', upgrade: 'Uso do plano', naousou: 'Não veio', inadimplentes: 'Vencimento', sumidos: 'Última visita' }[c.k];
+  const Rg = dispRange(c.k), pk = dispPerDe(c.k), rotP = { niver: 'Aniversário', novos: 'Primeira visita', pesqnovos: 'Primeira visita', cadastro: 'Data do cadastro', bvclub: 'Fechou o plano', naousou: 'Não veio', inadimplentes: 'Vencimento', sumidos: 'Última visita' }[c.k];
   const per = `<div class="ds-per"><span>${esc(rotP)}:</span><div class="filt">${[['hoje', 'Hoje'], ['7d', c.k === 'niver' ? 'Próximos 7 dias' : 'Últimos 7 dias'], ...(c.k === 'niver' ? [] : [['30d', 'Últimos 30 dias']]), ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['datas', 'Escolher datas'], ['tudo', 'Tudo']].map(([k, t]) => `<button data-dper="${k}" aria-pressed="${pk === k}">${t}</button>`).join('')}</div>${pk === 'datas' ? `<div class="two"><label>De<input type="date" id="dsDe" value="${esc(Rg.ini)}"></label><label>Até<input type="date" id="dsAte" value="${esc(Rg.fim)}"></label></div>` : ''}</div>`;
   const vars = (c.txt.match(/\{\w+\}/g) || []).join(' ');
   return cab + `<p class="lead">Escolha o grupo, confira o texto e toque em <b>Enviar</b> em cada pessoa: o WhatsApp abre com a mensagem pronta e o app marca como enviado.</p>${cats}
@@ -5245,11 +5310,7 @@ function acoesHoje(){
     if(compOk && admin()){ const urg = comprasAbertas().filter(c => /urgente/i.test(c.urgencia || '')); for(const c of urg.slice(0, 3)) add({ k: 'cp|' + c.id, cor: 'down', t: c.descricao, s: `${c.tipo} · urgente${c.criado_nome ? ' · ' + c.criado_nome : ''}`, ver: ['comprar', 'Resolver'] }); }
     const atr = assin.filter(a => /atras/i.test(a.status)).length;
     if(atr) add({ k: 'inad|' + atr, cor: 'mid', t: `${atr} assinante${atr > 1 ? 's' : ''} com pagamento atrasado`, s: 'Mensagem de cobrança pronta no VM Club', ver: ['vmclub', 'Ver'], filtro: 'atrasados' });
-    if(assin.length){ const U = usosClub()[anoMes()] || {};
-      const up = assin.map(a => { const u = U[normCab(a.nome)]; const r = u && regraUp(a.plano, u.n); return r ? { a, n: u.n, r } : null; }).filter(Boolean).sort((x, y) => y.n - x.n);
-      for(const x of up.slice(0, 3)) add({ k: 'up|' + anoMes() + '|' + normCab(x.a.nome), cor: 'mid', t: `${primeiro(x.a.nome)}: oferecer upgrade para ${x.r.para}`, s: `${plTela(x.a.plano)} · usou ${x.n} vez${x.n > 1 ? 'es' : ''} este mês`, selo: 'Oferecer upgrade', nome: x.a.nome, tel: x.a.telefone, msg: `Olá, ${primeiro(x.a.nome)}! Aqui é da VM Barbearia. Vimos que você está aproveitando muito o seu plano ${nivelPlano(x.a.plano)}, que bom! Tenho uma condição especial para você passar para o ${x.r.para}, com mais vantagens. Posso te explicar?` });
-      if(up.length > 3) add({ k: 'upmais|' + anoMes() + up.length, cor: 'mid', t: `Mais ${up.length - 3} para oferecer upgrade`, s: 'Lista completa no VM Club', ver: ['vmclub', 'Ver todos'], filtro: 'uso' });
-    }
+    if(evOk && evCarr && gaPronto() && assin.length){ const n = gaUpL(gaDados()).filter(u => u.sit === 'chamar').length; if(n) add({ k: 'upmais|' + anoMes() + n, cor: 'mid', t: `${n} assinante${n > 1 ? 's' : ''} para oferecer upgrade`, s: 'Lista pronta na Gestão de assinantes, aba Upgrade', ver: ['vmclub', 'Ver'], filtro: 'upgrade' }); }
     const esp = clientes.filter(c => c.aguardando).length;
     if(esp) add({ k: 'esp|' + esp, cor: 'mid', t: `${esp} cliente${esp > 1 ? 's' : ''} aguardando horário`, s: 'Avise quando abrir uma vaga', ver: ['espera', 'Ver'] });
     if(novosOk){ const sb_ = novos.filter(n => !n.barbeiro).length; if(sb_) add({ k: 'novos|' + sb_, cor: 'mid', t: `${sb_} cliente${sb_ > 1 ? 's' : ''} novo${sb_ > 1 ? 's' : ''} sem barbeiro marcado`, s: 'Marque quem atendeu e mande a mensagem de boas-vindas', ver: ['novos', 'Ver'] }); }
@@ -5584,12 +5645,12 @@ function fichaHTML(nome, tel){
   const meses = []; for(let k = 5; k >= 0; k--) meses.push(addMes(anoMes(), -k));
   const maxM = Math.max(1, ...meses.map(m => porMes[m] || 0));
   const statusClub = a ? (pedAbertos().some(e => nomeK(e.nome) === nomeK(a.nome)) ? ['down', 'Quer cancelar'] : /atras/i.test(a.status) ? ['mid', 'Pagamento atrasado'] : ['up', 'Em dia']) : cc ? ['down', 'Cancelou'] : null;
-  const usoMes = a ? (porMes[anoMes()] || 0) : 0, up = a ? regraUp(a.plano, usoMes) : null;
+  const usoMes = a ? (porMes[anoMes()] || 0) : 0, up = a && evOk && evCarr && gaPronto() ? gaUpL(gaDados()).find(u => u.sit === 'chamar' && nomeK(u.p.nome) === nomeK(a.nome)) : null;
   const pessoal = [c?.nascimento, c?.corte, c?.preferencia, c?.aguardando, c?.obs].some(Boolean) || rec.length;
   const linha = (k, v) => v ? `<div class="fc-pi"><span>${k}</span><span>${v}</span></div>` : '';
   const zap = tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: tel }, `Olá, ${primeiro(nome)}! Aqui é da VM Barbearia.`))}" target="_blank" rel="noopener" ${lg('Ficha', 'Conversa', nome, tel)}>WhatsApp</a>` : '';
   return `<div class="fc-top"><div><h2>${esc(nome)}</h2><p class="count">${tel ? esc(fmtTel(tel)) : 'sem telefone'}${c?.cadastro ? ' · cliente desde ' + esc(fmtData(c.cadastro)) : ''}</p></div>${zap}</div>
-  ${statusClub || up ? `<div class="fc-selos">${statusClub ? `<span class="fc-s fc-${statusClub[0]}">VM Club: ${esc(statusClub[1])}</span>` : ''}${up ? `<span class="selo-up">Oferecer upgrade para ${esc(up.para)}</span>` : ''}${c && niverHoje(c) ? '<span class="fc-s fc-up">Aniversário hoje</span>' : ''}</div>` : ''}
+  ${statusClub || up ? `<div class="fc-selos">${statusClub ? `<span class="fc-s fc-${statusClub[0]}">VM Club: ${esc(statusClub[1])}</span>` : ''}${up ? `<span class="selo-up">Oferecer upgrade para ${esc(up.alvo)}</span>` : ''}${c && niverHoje(c) ? '<span class="fc-s fc-up">Aniversário hoje</span>' : ''}</div>` : ''}
   <div class="fc-grid">
     <div class="fc-b"><h3>Visitas</h3><div class="fc-meses">${meses.map(m => `<div><i style="height:${Math.round((porMes[m] || 0) / maxM * 100)}%"></i><b>${porMes[m] || 0}</b><span>${esc(nomeMes(m))}</span></div>`).join('')}</div>
       <div class="fc-p">${linha('Última visita', esc(fmtData(c?.ultima_visita || ultAg?.dia || '')))}${linha('Barbeiro que mais atende', profTop ? esc(profTop[0]) + ` (${profTop[1]}x)` : (c?.barbeiro ? esc(c.barbeiro) : ''))}${linha('Faltas', falt.length ? `<b class="t-down">${falt.length}</b>` : '0')}${linha('Cancelou agendamento', canc_.length || '0')}</div>
@@ -6437,9 +6498,8 @@ function casaMesa(mes){
   { const cs = canceladosAbertos().filter(c => c.status === 'A contatar'), v = cs.reduce((t, c) => t + Number(c.valor || 0), 0);
     if(cs.length) it.push({ k: 'cancClub', t: 'Assinantes que cancelaram (para chamar de volta)', q: `${cs.length} cancelado${cs.length > 1 ? 's' : ''}`, rs: v * 0.3, acao: 'Ligar ou mandar mensagem perguntando o motivo e oferecer 1 mês com desconto para voltar. Conta 30% voltando (por mês).', tab: 'vmclub', x: 'data-dfclub="cancelados"' }); }
   // 7) upgrade de plano (quem usa muito o plano mais barato)
-  { const U = usosClub(), m = U[mes] || U[addMes(mes, -1)] || {}, med = f => { const l = assin.filter(a => !ehAntigo(a.plano) && familia(a.plano) === f); return l.length ? l.reduce((t, a) => t + Number(a.valor || 0), 0) / l.length : 0; };
-    let n = 0, v = 0; for(const a of assin){ const u = m[normCab(a.nome)]; const r = u && regraUp(a.plano, u.n); if(!r) continue; n++; const alvo = /black/i.test(r.para) ? med('Black') : med('Prime'); v += Math.max(0, alvo - Number(a.valor || 0)); }
-    if(n) it.push({ k: 'upgrade', t: 'Assinantes para subir de plano', q: `${n} assinante${n > 1 ? 's' : ''} usando muito`, rs: v * 0.5, acao: 'Oferecer o upgrade na cadeira: "você já usa como Prime, pagando menos por serviço". Conta metade aceitando.', tab: 'vmclub', x: 'data-dfclub="uso"' }); }
+  if(evOk && evCarr && gaPronto()){ const l = gaUpL(gaDados()).filter(u => u.sit === 'chamar'), n = l.length, v = l.reduce((t, u) => t + Math.max(0, u.dif), 0);
+    if(n) it.push({ k: 'upgrade', t: 'Assinantes para subir de plano', q: `${n} assinante${n > 1 ? 's' : ''}`, rs: v * 0.5, acao: 'Oferecer o plano de cima a quem já usa o atual inteiro. A lista está na aba Upgrade. Conta metade aceitando.', tab: 'vmclub', x: 'data-dfclub="upgrade"' }); }
   // 8) produtos e extras abaixo do potencial (soma da equipe)
   { let ex = 0, pr = 0; for(const n of barbsPerf()){ const Z = mesaDe(n, mes); if(!Z) continue; for(const x of Z.L){ if(x.stretch || !(x.rs > 1)) continue; if(x.k === 'extras') ex += x.rs * Z.fator; if(x.k === 'prod') pr += x.rs * Z.fator; } }
     if(ex) it.push({ k: 'extras', t: 'Serviços extras abaixo do potencial', q: 'soma da equipe', rs: ex, acao: `Treinar a oferta de ${sugExtras()} na reunião de quinta. Meta: 30 extras a cada 100 atendimentos.`, tab: 'performance' });
@@ -7623,6 +7683,9 @@ const RL = [
     mud.sort((a, b) => b.Dia.localeCompare(a.Dia));
     return [['Resumo', GA_ET.map(e => ({ 'Etapa': e.n, 'Tempo de Club': e.r, 'Entraram no período': mud.filter(m => m['Entrou na etapa'] === e.n).length, 'Cancelaram no período': canc.filter(x => x.et === e.k).length, 'Assinantes hoje': geLinhas(D).filter(x => x.et === e.k).length }))], ['Mudaram de etapa', mud], ['Assinantes hoje', geLinhas(D).map(x => { const i = GA_ET.findIndex(e => e.k === x.et), p = x.p; return { 'Nome': p.nome, 'WhatsApp': numWa(p.tel), 'Plano': plTela(p.plano), 'Etapa': en(x.et), 'No Club desde': p.rel.d || '', 'Dias de Club': x.n ?? '', 'Próxima etapa': i >= 0 && GA_ET[i + 1] ? GA_ET[i + 1].n : '', 'Passa em': i >= 0 && GA_ET[i + 1] ? addDias(p.rel.d, GA_ET[i].ate + 1) : '', 'Visitas em 30 dias': p.junto ? '' : H.vis(p.nome) ?? '', 'Última visita': p.ult || '', 'Barbeiro': p.barb || '', 'Precisa de cuidado': x.cuida, 'Nota da pesquisa': nt(p) ?? '', 'Do que gosta': p.gosta || '' }; })],
       ['Quem cancelou', canc.map(x => ({ 'Nome': x.nome, 'Plano': plTela(x.plano), 'Assinou em': x.ini, 'Cancelou em': x.dia, 'Dias de Club': x.n ?? '', 'Etapa quando cancelou': en(x.et), 'Motivo': x.mot, 'Visitas nos 30 dias antes': x.v ?? '', 'Dias sem vir ao cancelar': x.semVir ?? '' }))]]; } },
+  { g: 'VM Club', k: 'upgrade', n: 'Upgrade de plano', d: 'Quem dá para chamar hoje e, no período, o que cada um respondeu à oferta.', p: 1, c: ['cb', 'ev', 'nps'], f: P => { const D = gaDados(), S = { enviada: 'Oferta enviada', up_aceitou: 'Aceitou', up_pensar: 'Vai pensar', up_nao: 'Não quis' }, SI = { chamar: 'Para oferecer', espera: 'Esperando resposta', aceitou: 'Aceitou, falta mudar', menor: 'Usa pouco' };
+    return [['Hoje', gaUpL(D).map(u => ({ 'Nome': u.p.nome, 'WhatsApp': numWa(u.p.tel), 'Plano': plTela(u.p.plano), 'Situação': SI[u.sit], 'Mudança': gaUpDet(u), 'Visitas no mês': u.usou ?? '', 'Visitas em 60 dias': u.v60 ?? '', 'Diferença por mês (R$)': u.dif > 0 ? rlN(u.dif) : '', 'Pediu para mudar': rlSN(!!u.quer), 'Dias de Club': u.n ?? '' }))],
+      ['Conversas no período', evs.filter(e => /^up(one|start|prime|menor)\|/.test(e.passo) && S[e.tipo] && (P.tudo || rlNo(e.dia, P))).map(e => ({ 'Dia': e.dia, 'Nome': e.nome, 'WhatsApp': numWa(e.telefone), 'Mudança': e.detalhe, 'O que aconteceu': S[e.tipo], 'Anotado por': e.por_nome || '' }))]]; } },
   { g: 'VM Club', k: 'inadimplentes', n: 'Inadimplentes', d: 'Mensalidades em aberto, com valor e dias de atraso.', c: ['cb', 'ev'], f: () => { const D = gaDados(); return [['Inadimplentes', assin.filter(gaAtras).sort((a, b) => (a.vencimento || '').localeCompare(b.vencimento || '')).map(a => ({ ...rlAssin(a, D), 'Dias de atraso': a.vencimento ? Math.max(0, diasEntre(a.vencimento, hoje())) : '' }))]]; } },
   { g: 'VM Club', k: 'cancelados', n: 'Cancelamentos', d: 'Quem cancelou, quando, o motivo e se já foi chamado.', p: 1, c: ['cb', 'ev'], f: P => [['Cancelamentos', gaDados().sai.filter(p => P.tudo || rlNo(gaSaiuDia(p), P)).map(p => ({ 'Nome': p.nome, 'WhatsApp': numWa(p.tel), 'E-mail': p.c.email || '', 'Plano': plTela(p.c.plano), 'Mensalidade (R$)': rlN(p.c.valor), 'Cancelou em': gaSaiuDia(p) || '', 'Motivo': p.motivo || '', 'Situação': p.c.status || '', 'Contatado em': rlDia(p.c.contatado_em), 'Última visita': p.ult || '', 'Barbeiro': p.barb || '', 'Observação': p.c.obs || '' }))]] },
   { g: 'VM Club', k: 'indicacoes', n: 'Indicações', d: 'Convidados, quem indicou e se fechou plano.', p: 1, c: ['cb'], f: P => [['Indicações', indNaoAssin().filter(x => P.tudo || rlNo(x.i.dia, P)).map(x => ({ 'Convidado': x.nome, 'WhatsApp': numWa(x.tel), 'Veio em': x.i.dia, 'Indicado por': x.i.assinante_nome || '', 'Plano de quem indicou': familia(x.i.assinante_plano || ''), 'Voltou (vezes)': x.voltou, 'Fechou plano': rlSN(x.fech), 'Situação': x.i.status || '' }))]] },
@@ -7634,7 +7697,7 @@ const RL = [
   { g: 'Dia a dia', k: 'compras', n: 'Comprar e consertar', d: 'Todos os pedidos, abertos e resolvidos.', f: async () => [['Comprar e consertar', (await rlPega('compras', '*', 'criado_em', { tudo: true }, 'criado_em')).map(c => ({ 'Pedido em': rlDia(c.criado_em), 'Tipo': c.tipo, 'O que é': c.descricao, 'Urgência': c.urgencia, 'Situação': c.status, 'Pedido por': c.criado_nome || '', 'Resolvido em': rlDia(c.resolvido_em), 'Observação': c.obs_dono || '' }))]] },
   { g: 'Dia a dia', k: 'ideias', n: 'Ideias e reuniões', d: 'Ideias, estratégias, mensagens, pendências, reuniões e melhorias.', f: () => [['Ideias e reuniões', items.map(i => ({ 'Seção': SEC[i.secao]?.nome || i.secao, 'Título': i.titulo, 'Detalhes': i.detalhe || '', 'Situação': i.status, 'Responsável': i.resp || '', 'Data': i.data || '', 'Hora': i.hora || '', 'Resultado': i.resultado || '', 'Decisões': i.decisoes || '' })).sort((a, b) => a['Seção'].localeCompare(b['Seção']))]] },
   { g: 'Pesquisas', k: 'pesquisa', n: 'Pesquisa do cliente novo', d: 'Respostas de cada cliente, pergunta por pergunta.', p: 1, c: ['pesq'], f: P => [['Cliente novo', pesqResp.filter(x => P.tudo || rlNo(rlDia(x.criado_em), P)).map(x => ({ 'Respondeu em': rlDia(x.criado_em), 'Nome': x.nome, 'WhatsApp': numWa(x.telefone), 'Barbeiro': x.barbeiro || '', ...rlResp(x.perguntas ? VM_PESQ.lerPerguntas(x.perguntas) : pesqPergDe(''), x.respostas), 'Já resolvido': rlSN(x.feito), 'Anotação': x.obs || '' }))]] },
-  { g: 'Pesquisas', k: 'nps', n: 'Pesquisa NPS', d: 'Nota de 0 a 10 e o que cada cliente escreveu.', p: 1, c: ['nps'], f: P => [['Pesquisa NPS', npsResp.filter(x => P.tudo || rlNo(rlDia(x.criado_em), P)).map(x => { const e = x.escrito || {}, L = Object.fromEntries(VM_NPS.CLUBE.map(q => [q.k, q.k === 'barbeiro' ? 'Sobre o barbeiro' : q.c])); return { 'Respondeu em': rlDia(x.criado_em), 'Nome': x.nome, 'WhatsApp': numWa(x.telefone), 'Grupo': x.grupo === 'assinante' ? 'Assinante' : 'Avulso', 'Plano': x.plano ? plTela(x.plano) : '', 'Barbeiro': x.barbeiro || '', 'Nota': x.nota, 'Motivos': (x.motivos || []).join(', '), 'Comentário': x.comentario || '', ...Object.fromEntries([...new Set([...Object.keys(L), ...Object.keys(e)])].map(k => [L[k] || k, e[k] || ''])), 'Já resolvido': rlSN(x.feito) }; })]] },
+  { g: 'Pesquisas', k: 'nps', n: 'Pesquisa NPS', d: 'Nota de 0 a 10 e o que cada cliente escreveu.', p: 1, c: ['nps'], f: P => [['Pesquisa NPS', npsResp.filter(x => P.tudo || rlNo(rlDia(x.criado_em), P)).map(x => { const e = x.escrito || {}, L = Object.fromEntries(VM_NPS.CLUBE.map(q => [q.k, q.k === 'barbeiro' ? 'Sobre o barbeiro' : q.c])); return { 'Respondeu em': rlDia(x.criado_em), 'Nome': x.nome, 'WhatsApp': numWa(x.telefone), 'Grupo': npsGrupoDe(x) === 'assinante' ? 'Assinante' : 'Avulso', 'Plano': x.plano ? plTela(x.plano) : '', 'Barbeiro': x.barbeiro || '', 'Nota': x.nota, 'Motivos': (x.motivos || []).join(', '), 'Comentário': x.comentario || '', ...Object.fromEntries([...new Set([...Object.keys(L), ...Object.keys(e)])].map(k => [L[k] || k, e[k] || ''])), 'Já resolvido': rlSN(x.feito) }; })]] },
   { g: 'Pesquisas', k: 'entrevista', n: 'Pré-entrevista de barbeiros', d: 'Ficha completa de cada candidato.', p: 1, c: ['ent'], f: P => [['Candidatos', entL.filter(x => P.tudo || rlNo(rlDia(x.criado_em), P)).map(x => ({ 'Enviou em': rlDia(x.criado_em), 'Nome': x.nome, 'WhatsApp': numWa(x.telefone), 'Instagram': x.instagram || '', 'Situação': VM_ENT.STATUS[x.status || 'novo']?.nome || x.status || '', ...rlResp(pesqPergDe('ent'), x.respostas), 'Anotação': x.obs || '' }))]] },
   { g: 'Gestão', k: 'faturamento', n: 'Faturamento', d: 'Cada lançamento do Cash Barber, mais os totais por dia e por barbeiro.', p: 1, so: () => pode('financeiro'), f: async P => { const l = (await rlPega('financeiro', '*', 'dia', P, 'id')).sort((a, b) => String(a.data_hora || a.dia).localeCompare(String(b.data_hora || b.dia))), S = kf => { const o = {}; for(const x of l){ const k = kf(x), y = o[k] = o[k] || { n: 0, v: 0 }; y.n++; y.v += Number(x.valor) || 0; } return Object.entries(o); }, prof = x => x.profissional ? canonBarb(x.profissional) : 'Sem profissional';
     return [['Lançamentos', l.map(x => ({ 'Dia': x.dia, 'Hora': String(x.data_hora || '').slice(11, 16), 'Tipo': x.tipo, 'Comanda': x.comanda || '', 'Cliente': x.cliente || '', 'Profissional': x.profissional ? canonBarb(x.profissional) : '', 'Valor (R$)': rlN(x.valor), 'Pagamento externo': rlSN(x.externo) }))],
