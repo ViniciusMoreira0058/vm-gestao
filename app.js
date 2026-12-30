@@ -1086,17 +1086,22 @@ const GA_60 = 60, GA_60_ATE = GA_ACOMP_ATE, npsRecentes = () => { const d = addD
 const ga60 = (p, rec) => npsClubOk && !!rec && !!p.ini && p.dIni >= GA_60 && p.dIni <= GA_60_ATE && tel9(p.tel).length >= 8 && !p.naoChamar && !p.quer && !p.vai && !p.reclam && !rec.has(tel9(p.tel));
 const ga60Btn = (p, rec) => { if(!ga60(p, rec)) return ''; const t = tel9(p.tel), tk = npsTok[t] = npsTok[t] || pesqNovoToken();
   return `<a class="ga-st ga-stb ag" href="${esc(waTxt({ telefone: tel55(p.tel) }, npsMsg(p.nome, tk, 'assinante')))}" target="_blank" rel="noopener" data-ga60="${esc(tk)}" data-gak="${esc(p.k)}" title="Abrir o WhatsApp com o link da pesquisa de satisfação" ${lg('Pesquisa NPS', 'Convite', p.nome, tel55(p.tel))}>60 dias: pesquisa</a>`; };
+// já enviada: segue verde e abre o WhatsApp de novo com o MESMO link pessoal, sem novo registro (pedido dele, 30/12). Quem respondeu não precisa receber de novo
+const ga60De = (p, l, txt) => { if(l.some(c => c.respondido_em)) return `<span class="ga-st ok">${txt} · respondeu</span>`;
+  const c = l.filter(x => x.canal !== 'geral' && x.token)[0]; if(!c || p.naoChamar || p.quer || p.vai || p.reclam) return `<span class="ga-st ok">${txt}</span>`;
+  return `<a class="ga-st ga-stb ok" href="${esc(waTxt({ telefone: tel55(p.tel) }, npsMsg(p.nome, c.token, c.grupo)))}" target="_blank" rel="noopener" data-ga60re="1" title="Já enviada. Toque para enviar de novo" ${lg('Pesquisa NPS', 'Convite', p.nome, tel55(p.tel))}>${txt}</a>`; };
 // na aba Novos (pedido dele, 29/12): a etapa de 60 dias fica ao lado das outras, com a data em que libera
 const ga60Et = (p, rec) => { if(!p.ini) return ''; const d = addDias(p.ini, GA_60);
   if(p.dIni < GA_60) return `<span class="ga-st">60 dias · em ${esc(fmtData(d).slice(0, 5))}</span>`;
-  const t = tel9(p.tel); if(t.length >= 8 && npsConv.some(c => tel9(c.telefone) === t && (npsDia(c.criado_em) >= d || npsDia(c.respondido_em) >= d))) return '<span class="ga-st ok">✓ 60 dias</span>';
-  if(rec && rec.has(t)) return '<span class="ga-st ok" title="Já recebeu a pesquisa nos últimos 90 dias">✓ 60 dias · já recebeu a pesquisa</span>';
+  const t = tel9(p.tel), cv = t.length >= 8 ? npsConv.filter(c => tel9(c.telefone) === t) : [], desde = x => cv.filter(c => npsDia(c.criado_em) >= x || npsDia(c.respondido_em) >= x);
+  if(desde(d).length) return ga60De(p, desde(d), '✓ 60 dias');
+  if(rec && rec.has(t)) return ga60De(p, desde(addDias(hoje(), -90)), '✓ 60 dias · já recebeu a pesquisa');
   return ga60Btn(p, rec) || (p.dIni <= GA_60_ATE && !npsClubOk ? '<span class="ga-st">60 dias · falta liberar</span>' : ''); };
 const ga60Aviso = () => npsCarr && !npsClubOk && admin() ? `<p class="nps-av velho">O botão de 60 dias ainda não envia. Para liberar, rode o arquivo <b>schema-nps.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a>.</p>` : '';
 document.addEventListener('click', async e => { const x = e.target.closest('a[data-ga60]'); if(!x) return; const tk = x.dataset.ga60, p = gaDados().por.get(x.dataset.gak); if(!p || npsConv.some(c => c.token === tk)) return;
   const r = await sb.from('nps_convites').insert({ token: tk, nome: p.nome, telefone: tel55(p.tel), barbeiro: p.barb || '', grupo: 'assinante', ultima_visita: p.ult || null }).select();
   if(r.error){ toast('O WhatsApp abriu, mas não registrei o envio: ' + r.error.message); return; }
-  if(r.data?.[0]) npsConv.unshift(r.data[0]); toast('Anotado na Pesquisa NPS. Se não chegou a enviar, use "Enviar de novo" em Formulários > Pesquisa NPS > Enviar > Enviadas.'); setTimeout(render, 300); });
+  if(r.data?.[0]) npsConv.unshift(r.data[0]); toast('Anotado. Se não chegou a enviar, toque de novo no botão verde de 60 dias.'); setTimeout(render, 300); });
 const gaEtItem = (p, e) => ({ p, pri: 5, cor: 'up', passo: e.k + '|' + p.ini, msg: e.k, t: e.k === 'bv' ? `Assinou em ${fmtData(p.ini)}` : `Completou ${e.n} de plano`, s: e.k === 'bv' ? 'Enviar as boas-vindas com a página do plano.' : 'Perguntar o que está achando.' });
 const gaEtBtn = (p, e) => { const t = (e.ok ? '✓ ' : '') + e.n;
   if(!e.abre) return `<span class="ga-st">${t} · em ${esc(fmtData(e.dia).slice(0, 5))}</span>`;
@@ -1218,7 +1223,7 @@ function gaAssin(D){
 const gaNovosL = (D, t = 'novos') => D.pess.filter(p => gaRange(t).tudo ? gaAcomp(p) : gaNoPer(t, gaIni(p))).sort((a, b) => gaIni(b).localeCompare(gaIni(a)) || a.nome.localeCompare(b.nome));
 function gaNovos(D){
   const P = gaRange('novos'), rec = npsCarr && npsOk ? npsRecentes() : null, l = gaNovosL(D), nv = l.filter(gaEhNovo).length;
-  return `<p class="lead">Toque na etapa para abrir o WhatsApp com a mensagem pronta. O cliente fica em acompanhamento até completar 75 dias de plano e depois continua só em Assinantes. Os mais recentes aparecem primeiro, e o botão preto é a mensagem da vez.</p>${ga60Aviso()}${gaPerBar('novos')}
+  return `<p class="lead">Toque na etapa para abrir o WhatsApp com a mensagem pronta. O cliente fica em acompanhamento até completar 75 dias de plano e depois continua só em Assinantes. Os mais recentes aparecem primeiro, e o botão preto é a mensagem da vez. O botão verde já foi enviado: se precisar, toque nele para enviar de novo.</p>${ga60Aviso()}${gaPerBar('novos')}
   <p class="count"><b>${l.length}</b> ${P.rot ? `${l.length === 1 ? 'assinou' : 'assinaram'} ${P.rot}` : `${l.length === 1 ? 'assinante' : 'assinantes'} em acompanhamento, ${nv} com até 30 dias de plano`}.</p>
   <div class="hj-l">${l.map(p => { const i = gaPasso(p), n = diasEntre(gaIni(p), hoje()), veio = p.dias.some(d => d >= p.ini) || (p.ult && p.ult >= p.ini), E = gaEtapas(p);
     return `<div class="hj"><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))} · assinou em ${esc(fmtData(gaIni(p)))}, ${n ? `há ${n} dia${n === 1 ? '' : 's'}` : 'hoje'}${p.ini ? veio ? ' · já veio' : ' · ainda não veio' : ''}</span>${E.length ? `<span class="ga-sts">${E.map(e => gaEtBtn(p, e)).join('')}${ga60Et(p, rec)}</span>` : ''}</div><div class="hj-acts">${i && evOk ? gaBtn(i) : gaZap(p)}</div></div>`; }).join('') || `<div class="empty">${P.tudo ? 'Nenhum assinante em acompanhamento.' : `Ninguém assinou ${P.rot}.`}</div>`}</div>`;
