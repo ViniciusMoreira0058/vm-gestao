@@ -1120,7 +1120,7 @@ const GA_ET = [
   { k: 'embaixador', n: 'Embaixador', ate: 1e9, r: 'Mais de 1 ano', alvo: 'Reconhecer quem está na casa há mais tempo.', faz: ['Mensagem no aniversário de VM Club, todo ano', 'Agradecer pessoalmente na próxima visita', 'Ser o primeiro a saber das novidades', 'Convidar para indicar amigos e avaliar no Google'] }
 ];
 const GA_MARCOS = [['mes3', 90, '3 meses'], ['mes4', 120, '4 meses'], ['mes6', 180, '6 meses']], GA_MARCO_VALE = 20, GA_CALMA = 7; // a mensagem vale por 20 dias; nunca duas na mesma semana
-let geF = 'encantamento', geQ = '', geMais = 60;
+let geF = 'cuidado', geQ = '', geMais = 60;
 const gaEtDe = n => GA_ET.find(e => n <= e.ate);
 // desde quando está no Club sem interrupção
 function gaRel(nome, comeco, saiu){
@@ -1176,9 +1176,9 @@ function gaEtapasV(D){
   const ja = new Set(), foi = {}; for(const p of D.sai){ const k = nomeK(p.nome); if(p.dSai > 90 || !p.emSai || ja.has(k)) continue; ja.add(k); const o = D.comeco(p.nome), b = o.ini || o.desde; if(b && b <= p.emSai){ const e = gaEtDe(diasEntre(b, p.emSai)).k; foi[e] = (foi[e] || 0) + 1; } }
   const cx = e => { const l = L.filter(x => x.et === e.k), v = l.filter(x => x.vez).length; return `<button type="button" class="hj-k ge-k" data-gef="${e.k}" aria-pressed="${geF === e.k}"><b>${e.n}</b><small>${e.r}</small><strong>${l.length}</strong><span>${L.length ? Math.round(l.length / L.length * 100) : 0}% dos assinantes</span><span class="ge-v">${v ? `${v} para chamar` : 'Ninguém para chamar'}</span></button>`; };
   const info = E ? `<div class="chart ge-info"><h3>${E.n}: ${E.alvo.charAt(0).toLowerCase() + E.alvo.slice(1)}</h3><ul>${E.faz.map(f => `<li>${f}</li>`).join('')}</ul><p class="count">Nos últimos 90 dias, ${foi[E.k] ? `<b>${foi[E.k]}</b> ${foi[E.k] === 1 ? 'pessoa cancelou' : 'pessoas cancelaram'}` : 'ninguém cancelou'} nesta etapa.</p></div>` : '';
-  return `<p class="lead">Cada assinante fica em uma etapa, pelo tempo de VM Club, e muda sozinho. O botão preto é a mensagem da vez.</p>
-  <div class="hj-kpis ge-ks">${GA_ET.map(cx).join('')}</div>
+  return `<p class="lead">Cada assinante fica em uma etapa, pelo tempo de VM Club, e muda sozinho. O botão preto é a mensagem da vez. Comece por quem precisa de cuidado.</p>
   <div class="filt">${[['cuidado', 'Precisam de cuidado', c], ...(sd ? [['semdata', 'Sem data de assinatura', sd]] : [])].map(([k, t, n]) => `<button type="button" data-gef="${k}" aria-pressed="${geF === k}">${t} (${n})</button>`).join('')}</div>
+  <div class="hj-kpis ge-ks">${GA_ET.map(cx).join('')}</div>
   ${info || (geF === 'cuidado' ? '<p class="count">Cliente com reclamação, pedido para cancelar, mensalidade em aberto ou 14 dias sem vir e sem horário. Resolva isto antes: enquanto estiver aqui, ele não recebe mensagem de relacionamento. Ele continua contado na etapa dele.</p>' : '<p class="count">Não estão no arquivo de contratos da Cel Cash, por isso o app não sabe quando assinaram.</p>')}
   <div class="busca"><input id="geBusca" type="search" placeholder="Buscar nome ou telefone" value="${esc(geQ)}" autocomplete="off"></div>
   <div class="hj-l" id="geLista">${geLista(D)}</div>`;
