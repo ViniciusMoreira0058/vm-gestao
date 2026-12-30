@@ -309,8 +309,15 @@ function equipeAntiga(){
   <h2 class="s" style="margin-top:22px">Com acesso</h2><div class="list">${ok.map(linha).join('')}</div>`;
 }
 let movTent = false, finCarr = false, cbCarr = false, comPedCarr = false;
+// Movimento dos gráficos e das barras (30/12, pedido dele): só ao ENTRAR na página. Redesenhar a tela (dados chegando, filtro, toque) não repete;
+// o que estava no meio do movimento continua de onde parou. Sair da página e voltar toca de novo.
+let movPag = null, movParado = false; const movIni = new Map();
+const movT = (k, dur) => { let t0 = movIni.get(k); if(t0 === undefined) movIni.set(k, t0 = movParado ? -1e9 : performance.now()); const t = performance.now() - t0; return t < dur ? t : -1; }; // -1 = já tocou
+const movEntrou = () => { if(tab !== movPag){ movPag = tab; movParado = false; movIni.clear(); rlQuando.clear(); } };
+const movChave = (el, sel) => { const c = el.closest('.dc'), l = c ? [...c.querySelectorAll(sel)] : [...$('#view').querySelectorAll(sel)].filter(x => !x.closest('.dc')); return `${c ? (c.querySelector('h3') || c).textContent.slice(0, 60) : ''}|${sel}|${l.indexOf(el)}`; };
+function movGraficos(){ if(tab !== 'painel') return; for(const sel of ['.gx', '.hb', '.pt']) for(const el of $('#view').querySelectorAll(sel)){ const t = movT(movChave(el, sel), 700); if(t >= 0){ el.style.setProperty('--an', `-${Math.round(t)}ms`); el.classList.add('an'); } } }
 function render(){
-  tab = saiuDoMenu(tab) || tab;
+  tab = saiuDoMenu(tab) || tab; movEntrou();
   if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono' || tab === 'painel') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
   if(!movPronto() && !movIndo && !movTent && ['painel', 'gestaodono', 'metas', 'performance'].includes(tab) && gestao()){ movTent = true; carregarMov().then(render); }
   if(!cbCarr && tab === 'importar' && gestao()){ cbCarr = true; carregarCB().then(render); }
@@ -343,6 +350,7 @@ function render(){
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== sitePadrao()){ siteP = sitePadrao(); siteRes = null; siteAp = null; }
   siteTabAnt = tab;
   $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='whats' ? (admin() ? viewWhats() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='relatorios' ? (admin() ? viewRelatorios() : '') : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  movGraficos();
   { const a = document.querySelector('.subabas [aria-pressed=true]'); if(a) a.parentNode.scrollLeft = a.offsetLeft - a.parentNode.offsetLeft - 24; }
   $('#fab').hidden = (tab === 'painel' && admin()) || tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'whats' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'relatorios' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
@@ -5927,9 +5935,12 @@ if(window.IntersectionObserver && window.MutationObserver){
   new MutationObserver(ms => { if(rlCalmo()) return; const novos = new Set();
     for(const m of ms) for(const x of m.addedNodes) if(x.nodeType === 1 && x.isConnected){ if(x.matches(RL_SEL)) novos.add(x); x.querySelectorAll(RL_SEL).forEach(e => novos.add(e)); }
     // a tela redesenhou no meio do movimento: continua de onde estava
-    for(const el of novos){ const t0 = rlQuando.get(el.dataset.rlk), t = performance.now() - t0; if(t0 !== undefined && t < RL_T){ rlQuadro(el, t); rlSegue(el, t0); } else { rlQuadro(el, 0); vis.observe(el.closest('.pf-tres > *') || el); } }
+    for(const el of novos){
+      const naTela = !!el.closest('#view');
+      if(naTela && tab === 'painel'){ const t = movT(movChave(el, RL_SEL), RL_T); if(t >= 0){ rlQuadro(el, t); rlSegue(el, performance.now() - t); } continue; } // Dashboard: uma vez por entrada
+      const t0 = rlQuando.get(el.dataset.rlk), t = performance.now() - t0; if(t0 !== undefined && t < RL_T){ rlQuadro(el, t); rlSegue(el, t0); } else if(naTela && t0 !== undefined) continue; else { rlQuadro(el, 0); vis.observe(el.closest('.pf-tres > *') || el); } }
   }).observe(document.documentElement, { childList: true, subtree: true });
-  document.addEventListener('click', e => { const c = e.target.closest('.pf-tres > *'); if(c && !rlCalmo()) c.querySelectorAll(RL_SEL).forEach(x => rlToca(x, 0)); });
+  document.addEventListener('click', e => { const c = e.target.closest('.pf-tres > *'); if(c && !rlCalmo() && !(tab === 'painel' && c.closest('#view'))) c.querySelectorAll(RL_SEL).forEach(x => rlToca(x, 0)); });
 }
 // barra "quanto da meta já foi": g = { v, m, fe (fração esperada até hoje) }; o risco marca o esperado para hoje
 const pctMeta = (v, m) => v >= m ? Math.floor(v / m * 100 + 1e-9) : Math.min(99, Math.round(v / m * 100));
@@ -7205,7 +7216,7 @@ async function expCaixa(fmt){
 }
 /* ================= DASHBOARD INTERATIVA (30/12, pedido dele): abas, período, gráficos que respondem ao toque =================
    Só dono e admin. Nenhuma conta nova: usa as mesmas funções do Financeiro, do Bold Performance e da Gestão de assinantes, para os números baterem. */
-let dsAba = 'resumo', dsPer = 'mes', dsInd = 'fat', dsBarb = '', dsAnim = true, dsTabela = {};
+let dsAba = 'resumo', dsPer = 'mes', dsInd = 'fat', dsBarb = '', dsTabela = {};
 const dsG = {}, DS_COR = { a: '#0A0A0A', b: '#11A765', n: '#B4B4B4', r: '#E5484D' };
 const DS_ABAS = [['resumo', 'Resumo'], ['dinheiro', 'Dinheiro'], ['equipe', 'Barbeiros'], ['clientes', 'Clientes'], ['clube', 'VM Club'], ['recepcao', 'Recepção'], ['mais', 'Ideias e reuniões']];
 const dsR = () => pode('financeiro') && finOk && fin.length > 0;
@@ -7248,7 +7259,7 @@ function dsGraf(id, cfg){
     corpo = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${S.map(s => { const d = s.v.map((v, i) => tem(v) ? `${px(i).toFixed(2)},${(100 - y(v)).toFixed(2)}` : null).filter(Boolean); return `${s.area && d.length > 1 ? `<polygon points="${d[0].split(',')[0]},100 ${d.join(' ')} ${d[d.length - 1].split(',')[0]},100" fill="${s.c}" opacity=".07"/>` : ''}<polyline points="${d.join(' ')}" stroke="${s.c}"${s.tr ? ' stroke-dasharray="5 5"' : ''}${s.f ? ' stroke-width="1.5"' : ''}/>`; }).join('')}</svg>`
       + S.filter(s => !s.f).map(s => { const k = ult(s); return k < 0 ? '' : `<u class="gx-pt" style="left:${px(k)}%;bottom:${y(s.v[k])}%;background:${s.c}"></u>`; }).join(''); }
   const leg = cfg.leg || S; const cx = i => col ? (i + .5) / n * 100 : n > 1 ? i / (n - 1) * 100 : 50;
-  return `<div class="gx${dsAnim ? ' an' : ''}" data-gx="${id}" tabindex="0" role="img" aria-label="${esc(cfg.rot || '')}. Use as setas para ver cada valor.">
+  return `<div class="gx" data-gx="${id}" tabindex="0" role="img" aria-label="${esc(cfg.rot || '')}. Use as setas para ver cada valor.">
     <div class="gx-p">${linhas.map(v => `<span class="gx-l${v === 0 ? ' z' : ''}" style="bottom:${y(v)}%"><b>${esc(fe(Math.abs(v)))}</b></span>`).join('')}${alvo ? `<span class="gx-al" style="bottom:${y(alvo.v)}%"><b>${esc(alvo.n)}</b></span>` : ''}${corpo}<span class="gx-cur" hidden></span><div class="gx-tip" hidden></div></div>
     <div class="gx-x${col ? ' c' : ''}">${x.map((o, i) => mostra(i) ? `<span style="left:${cx(i)}%">${esc(o.r)}</span>` : '').join('')}</div></div>
     ${leg.length > 1 ? `<p class="gx-leg">${leg.map(s => `<span><i class="${s.tr ? 'tr' : ''}" style="${s.tr ? `border-color:${s.c}` : `background:${s.c}`}"></i>${esc(s.n)}</span>`).join('')}</p>` : ''}`;
@@ -7266,10 +7277,10 @@ const dsOnde = (el, e) => { const p = el.querySelector('.gx-p'); if(!p) return -
 // barras deitadas: l = [{ n, v, t: texto do valor, s: detalhe, c: cor, a: atributos (vira botão), on }], marca = risco de referência
 function dsBarras(l, o = {}){
   const mx = o.max || Math.max(...l.map(x => x.v || 0), o.marca || 0, 1);
-  return `<div class="hb${dsAnim ? ' an' : ''}">${l.map(x => { const T = x.a ? 'button' : 'div'; return `<${T} ${x.a ? 'type="button" ' + x.a : ''} class="hb-i${x.on ? ' on' : ''}"><span class="hb-n">${esc(x.n)}${x.s ? `<small>${x.s}</small>` : ''}</span><span class="hb-v">${x.t ?? fmtNum(x.v)}</span><span class="hb-b"><i style="width:${Math.max(x.v ? 1 : 0, (x.v || 0) / mx * 100).toFixed(1)}%;background:${x.c || DS_COR.a}"></i>${o.marca ? `<u style="left:${(o.marca / mx * 100).toFixed(1)}%"></u>` : ''}</span></${T}>`; }).join('')}</div>`;
+  return `<div class="hb">${l.map(x => { const T = x.a ? 'button' : 'div'; return `<${T} ${x.a ? 'type="button" ' + x.a : ''} class="hb-i${x.on ? ' on' : ''}"><span class="hb-n">${esc(x.n)}${x.s ? `<small>${x.s}</small>` : ''}</span><span class="hb-v">${x.t ?? fmtNum(x.v)}</span><span class="hb-b"><i style="width:${Math.max(x.v ? 1 : 0, (x.v || 0) / mx * 100).toFixed(1)}%;background:${x.c || DS_COR.a}"></i>${o.marca ? `<u style="left:${(o.marca / mx * 100).toFixed(1)}%"></u>` : ''}</span></${T}>`; }).join('')}</div>`;
 }
 // uma barra só, dividida em partes
-const dsPartes = l => { const t = l.reduce((s, x) => s + x.v, 0); if(!t) return dsVazio('Sem valores no período.'); return `<div class="pt${dsAnim ? ' an' : ''}">${l.filter(x => x.v).map(x => `<i style="flex:${x.v};background:${x.c}"></i>`).join('')}</div><div class="pt-l">${l.map(x => `<p><i style="background:${x.c}"></i><span>${esc(x.n)}</span><b>${Math.round(x.v / t * 100)}%</b><em>${x.t ?? fmtNum(x.v)}</em></p>`).join('')}</div>`; };
+const dsPartes = l => { const t = l.reduce((s, x) => s + x.v, 0); if(!t) return dsVazio('Sem valores no período.'); return `<div class="pt">${l.filter(x => x.v).map(x => `<i style="flex:${x.v};background:${x.c}"></i>`).join('')}</div><div class="pt-l">${l.map(x => `<p><i style="background:${x.c}"></i><span>${esc(x.n)}</span><b>${Math.round(x.v / t * 100)}%</b><em>${x.t ?? fmtNum(x.v)}</em></p>`).join('')}</div>`; };
 const dsMi = v => brlK(v).replace(/^R\$\s*/, ''), dsBr = v => brl(v, 0);
 const dsRet = m => { const l = barbsPerf().map(n => rowMes(n, m)).filter(Boolean).map(retFech).filter(v => v !== null && v !== undefined).map(Number); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null; };
 const dsPerfOk = () => perfCarr && perfPronto && perf.length > 0;
@@ -7408,7 +7419,6 @@ function dsRecepcao(){
   ${dsCard('Precisou de você', 'O que a recepção pediu nos últimos 30 dias.', pr.length ? `<div class="precisa">${pr.map(f => `<p><b>${esc(fmtData(f.dia))}</b> ${esc(f.precisa_dono)}</p>`).join('')}</div>` : dsVazio('Nenhum pedido.'), { w: 6 })}</div>`;
 }
 function dashInterativa(mais){
-  if(dsAnim) setTimeout(() => { dsAnim = false; }, 1500);
   const P = dsP(), comP = !['recepcao', 'mais'].includes(dsAba), PER = [['mes', 'Este mês'], ['ant', 'Mês passado'], ['3m', '3 meses'], ['6m', '6 meses'], ['12m', '12 meses']], ms = [...new Set([...dsMesesFin().map(x => x.m), ...perf.map(r => r.mes)])].filter(m => m <= anoMes()).sort().reverse().slice(0, 24), outro = P.k.startsWith('m:'), ult = fin.reduce((x, f) => f.dia > x ? f.dia : x, '');
   const corpo = { resumo: dsResumo, dinheiro: dsDinheiro, equipe: dsEquipe, clientes: dsClientes, clube: dsClube, recepcao: dsRecepcao, mais }[dsAba](P);
   return `<div class="ds-barra"><div class="ds-abas" role="tablist">${DS_ABAS.filter(([k]) => k !== 'dinheiro' || pode('financeiro')).map(([k, n]) => `<button type="button" role="tab" data-dsaba="${k}" aria-selected="${dsAba === k}">${n}</button>`).join('')}</div>
@@ -7416,7 +7426,7 @@ function dashInterativa(mais){
   ${comP && ult && ult < addDias(hoje(), -2) ? `<p class="count">Faturamento com dados até ${esc(fmtData(ult))}. <button type="button" class="lnk" data-tab="importar">Importar planilhas</button></p>` : ''}
   <div class="ds-corpo">${corpo}</div>`;
 }
-const dsMuda = f => { f(); dsAnim = true; render(); setTimeout(() => { dsAnim = false; }, 700); };
+const dsMuda = f => { f(); movParado = true; render(); };
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-dsaba],[data-dsper],[data-dsind],[data-dsbarb],[data-dstab],[data-dscasa]');
   if(t){ const d = t.dataset;
@@ -8525,6 +8535,7 @@ async function iniciar(){
     if(!eu.aprovado){ telaAguardando(); return; }
     if(!pode(tab)) tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
+    { const falta = 1650 - performance.now(); if(falta > 0) setTimeout(() => { if(movParado) return; movPag = null; render(); }, falta); } // a tela de abertura cobre o app até 1,6 s: o movimento começa quando ela sai
     $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${' · ' + (PAPEIS[eu.papel] || 'Barbeiro').toLowerCase()}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
     await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarNovos(), carregarContatos(), carregarMetas(), gestao() ? carregarRelLista() : null]); render();
     if(!canal) canal = sb.channel('vm').on('postgres_changes', {event:'*', schema:'public', table:'itens'}, agendaRecarga).subscribe();
