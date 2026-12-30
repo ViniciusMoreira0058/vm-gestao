@@ -1035,7 +1035,9 @@ function clubBase(){
     return i === 0 && (saiu.get(k) || []).some(s => s.dia <= d[0] && diasEntre(s.dia, d[0]) <= 5) ? '' : d[i]; };
   // quem já teve contrato antes na Cel Cash não é novato
   const comeco = nome => { const c = cel[nomeK(nome)], o = { desde: c ? c[0] : '', nCont: c ? c[2] : 0, ini: inicio(normCab(nome)) };
-    if(c){ if(!o.ini && diasEntre(c[0], h) <= 104) o.ini = c[0]; else if(o.ini && diasEntre(c[0], o.ini) > 10) o.ini = ''; else if(o.ini && c[0] < o.ini) o.ini = c[0]; } return o; };
+    // regra dele (30/12): a data é sempre a da Cel Cash. A venda vista pelo app só vale para quem ainda não está na planilha da Cel Cash
+    if(c){ const at = (c.length > 3 ? c[3] : c[1]) || '', volta = at && (saiu.get(nomeK(nome)) || []).concat(saiu.get(normCab(nome)) || []).some(s => s.dia >= c[0] && s.dia <= at && diasEntre(s.dia, at) > 30);
+      o.ini = diasEntre(c[0], h) <= 104 && !volta ? c[0] : ''; } return o; };
   const P = new Map();
   for(const a of assin){ const k = chaveAssin(a), p = P.get(k); if(!p) P.set(k, { a, todos: [a] }); else { p.todos.push(a); if(gaAtras(a) && (!gaAtras(p.a) || (a.vencimento || '') < (p.a.vencimento || ''))) p.a = a; } }
   const nomes = new Set([...P.values()].map(o => normCab(o.a.nome || 'Sem nome')));
@@ -1076,6 +1078,7 @@ function gaDados(){
       gosta: (ev.find(e => e.tipo === 'gosta') || {}).detalhe || '', naoChamar: !!nc && nc.tipo === 'nao_chamar', reclam: rc && rc.tipo === 'reclamou' ? rc : null, fez: ps => ev.find(e => e.passo === ps && (e.tipo === 'enviada' || e.tipo === 'resolvido')) }; };
   const pess = [...P].map(([k, o]) => { const p = pessoa(k, o.a); p.plano = [...new Set(o.todos.map(a => a.plano))].join(' + '); p.todos = o.todos; { // com o histórico da Cel Cash: quem já teve contrato antes não é novato
       Object.assign(p, comeco(p.nome)); }
+    const rd = p.ini ? '' : gaRel(p.nome, comeco, saiu).d; p.eIni = p.ini || (rd && diasEntre(rd, h) < GA_MES3 ? rd : ''); p.dE = p.eIni ? diasEntre(p.eIni, h) : 999; // de onde contam as mensagens: quem voltou ao Club conta desde a volta
     p.dIni = p.ini ? diasEntre(p.ini, h) : 999; p.dVis = p.ult ? diasEntre(p.ult, h) : null; p.atras = gaAtras(p.a); p.rec = celRecusa(p.a); p.tRec = celTipoRec(p.rec); p.dAtr = p.atras && p.a.vencimento ? Math.max(0, diasEntre(p.a.vencimento, h)) : 0; return p; });
   // quem pediu para cancelar: só o pedido anotado no app. O pré-cancelado do Cash Barber não entra (29/12, pedido dele): vale o status da Cel Cash
   for(const p of pess){ const e = p.ev.find(e => ['pediu_cancelar', 'ficou', 'vai_cancelar'].includes(e.tipo) && (e.tipo === 'ficou' || pedVale(p.nome, e.dia)));
@@ -1093,6 +1096,7 @@ function gaDados(){
 const gaJa = (p, re, desde) => p.ct.some(c => re.test(c.tipo || '') && (!desde || c.dia >= desde));
 // pedido de cancelamento que ainda vale: sem contrato ativo assinado depois dele
 const celAtivo = nome => { const c = ((cbDe('celdesde')[0] || { dados: {} }).dados.pessoas || {})[nomeK(nome)]; return c ? (c.length > 3 ? c[3] : c[1]) || '' : ''; }; // importado antes desta versão: só tem o contrato mais novo
+const vendasCel = () => { const { comeco } = clubBase(), V = new Set(); return cbDe('vendas').map(v => { const n = v.dados.nome || '', d = comeco(n).ini || celAtivo(n); return d ? { ...v, dia: d } : v; }).filter(v => { const k = [nomeK(v.dados.nome || ''), v.dados.plano, v.dia].join('|'); return !V.has(k) && V.add(k); }); }; // vendas do Club com a data da Cel Cash
 const pedVale = (nome, dia) => !(dia && celAtivo(nome) > dia);
 const gaPrazo = e => (String(e.passo || '').match(/^prazo\|(\d{4}-\d{2}-\d{2})$/) || [])[1] || '';
 const gaPrazoTxt = d => { if(!d) return ''; const n = diasEntre(hoje(), d); return n > 1 ? `Próxima cobrança em ${fmtData(d)}, faltam ${n} dias.` : n === 1 ? 'Próxima cobrança amanhã.' : n === 0 ? 'A cobrança é hoje.' : `A cobrança era em ${fmtData(d)}.`; };
@@ -1100,10 +1104,12 @@ const gaUrg = d => d && diasEntre(hoje(), d) <= 2;
 // novo assinante (pedidos dele, 29 e 30/12): boas-vindas no dia, 10 dias, 30 dias com a pesquisa geral, 45 dias com o "Você sabia" e 60 dias com a história da VM. É novo só durante 30 dias, mas fica em acompanhamento até 75 dias de plano; depois segue em Etapas
 const GA_ETAPAS = [['bv', 0, 'Boas-vindas'], ['nov10', 10, '10 dias'], ['nov30', 30, '30 dias'], ['dia45', 45, '45 dias'], ['dia60', 60, '60 dias']], GA_NOVO_ATE = 30, GA_ACOMP_ATE = 75, GA_MSG30_ATE = 80, GA_MES3 = 90;
 const gaSab = p => ehAntigo(p.plano) ? '' : { Start: 'sabStart', Prime: 'sabPrime', Black: 'sabBlack' }[familia(p.plano)] || '', gaTK = (k, p) => k === 'dia45' ? gaSab(p) : k; // plano antigo e ONE não têm o "Você sabia"
+// a mensagem já marcada continua valendo quando a data de início foi acertada pela Cel Cash
+const gaFeita = (p, k) => p.fez(k + '|' + p.eIni) || p.ev.find(e => { const [n, d] = String(e.passo || '').split('|'); return n === k && /^\d{4}-\d{2}-\d{2}$/.test(d || '') && (e.tipo === 'enviada' || e.tipo === 'resolvido') && Math.abs(diasEntre(d, p.eIni)) <= 30; });
 function gaEtapas(p){
-  if(!p.ini) return [];
-  const l = GA_ETAPAS.filter(([k]) => k !== 'dia45' || gaSab(p)).map(([k, d, n]) => ({ k, n, dia: addDias(p.ini, d), abre: p.dIni >= d, ok: !!p.fez(k + '|' + p.ini) || (k === 'bv' && gaJa(p, /novos assinantes|boas-vindas do plano/i, p.ini)) }));
-  const u = l.filter(e => e.abre).pop(); if(u && !u.ok && p.dIni <= GA_MSG30_ATE) u.agora = true; return l;
+  if(!p.eIni) return [];
+  const l = GA_ETAPAS.filter(([k]) => k !== 'dia45' || gaSab(p)).map(([k, d, n]) => ({ k, n, dia: addDias(p.eIni, d), abre: p.dE >= d, ok: !!gaFeita(p, k) || (k === 'bv' && gaJa(p, /novos assinantes|boas-vindas do plano/i, p.eIni)) }));
+  const u = l.filter(e => e.abre).pop(); if(u && !u.ok && p.dE <= GA_MSG30_ATE) u.agora = true; return l;
 }
 const gaEhNovo = p => !!p.ini && p.dIni <= GA_NOVO_ATE, gaAcomp = p => !!p.ini && p.dIni <= GA_ACOMP_ATE;
 const npsRecentes = () => { const d = addDias(hoje(), -90); return new Set(npsConv.filter(c => npsDia(c.criado_em) >= d || npsDia(c.respondido_em) >= d).map(c => tel9(c.telefone))); };
@@ -1126,7 +1132,7 @@ let gaBxM = null, gaBxN = -1, gaBxR = null;
 function gaBaixa(p){ const l = npsCarr && admin() ? npsBaixas() : []; if(gaBxR !== npsResp || gaBxN !== l.length){ gaBxR = npsResp; gaBxN = l.length; gaBxM = new Map(); const d = addDias(hoje(), -60); for(const x of l) if(npsDia(x.criado_em) >= d && tel9(x.telefone).length >= 8 && !gaBxM.has(tel9(x.telefone))) gaBxM.set(tel9(x.telefone), x); }
   const x = gaBxM.get(tel9(p.tel)); return x && !p.fez('nota|' + x.id) ? x : null; }
 const gaBxTxt = x => x.comentario || (x.escrito && (x.escrito.problema || x.escrito.falta || x.escrito.acha)) || (x.motivos || []).join(', ') || '';
-const gaEtItem = (p, e) => ({ p, pri: 5, cor: 'up', passo: e.k + '|' + p.ini, msg: e.k, t: e.k === 'bv' ? `Assinou em ${fmtData(p.ini)}` : `Completou ${e.n} de plano`, s: { bv: 'Enviar as boas-vindas com a página do plano.', nov30: 'Perguntar o que está achando, com a pesquisa curta.', dia45: 'Lembrar uma vantagem do plano dele.', dia60: 'Contar a história da VM.' }[e.k] || 'Perguntar o que está achando.' });
+const gaEtItem = (p, e) => ({ p, pri: 5, cor: 'up', passo: e.k + '|' + p.eIni, msg: e.k, t: e.k === 'bv' ? `Assinou em ${fmtData(p.eIni)}` : `Completou ${e.n} de plano`, s: { bv: 'Enviar as boas-vindas com a página do plano.', nov30: 'Perguntar o que está achando, com a pesquisa curta.', dia45: 'Lembrar uma vantagem do plano dele.', dia60: 'Contar a história da VM.' }[e.k] || 'Perguntar o que está achando.' });
 const gaEtBtn = (p, e) => { const t = (e.ok ? '✓ ' : '') + e.n;
   if(!e.abre) return `<span class="ga-st">${t} · em ${esc(fmtData(e.dia).slice(0, 5))}</span>`;
   if(!p.tel || p.naoChamar || !evOk) return `<span class="ga-st${e.ok ? ' ok' : ''}">${t}</span>`;
@@ -1229,7 +1235,7 @@ const geProx = x => { const i = GA_ET.findIndex(e => e.k === x.et), e = GA_ET[i 
 function geCard(x){
   const { p, et, cuida, M } = x, solta = !cuida && !p.naoChamar && !!p.tel && evOk && !x.junto && !p.junto, novo = et === 'encantamento' || et === 'conexao', i = cuida ? gaPasso(p) : null, prox = M.find(m => !m.abre);
   const vis = p.dVis === null ? '' : p.dVis === 0 ? 'veio hoje' : `última visita há ${p.dVis} dia${p.dVis === 1 ? '' : 's'}`;
-  const st = p.junto || cuida ? '' : (novo && p.ini ? gaEtapas(p).map(e => gaEtBtn(p, e)).join('') : '') + M.filter(m => m.abre && (m.vale || m.ok) && (!['aniv', 'meio'].includes(m.k) || et === 'embaixador')).map(m => x.espera && x.espera.passo === m.passo ? `<span class="ga-st">${m.t} · esperar, recebeu mensagem há ${p.dMsg} dia${p.dMsg === 1 ? '' : 's'}</span>` : geChip(p, m, x.m && x.m.passo === m.passo, solta)).join('') + (prox && !(novo && p.dIni < 60) ? geChip(p, prox) : '');
+  const st = p.junto || cuida ? '' : (novo && p.eIni ? gaEtapas(p).map(e => gaEtBtn(p, e)).join('') : '') + M.filter(m => m.abre && (m.vale || m.ok) && (!['aniv', 'meio'].includes(m.k) || et === 'embaixador')).map(m => x.espera && x.espera.passo === m.passo ? `<span class="ga-st">${m.t} · esperar, recebeu mensagem há ${p.dMsg} dia${p.dMsg === 1 ? '' : 's'}</span>` : geChip(p, m, x.m && x.m.passo === m.passo, solta)).join('') + (prox && !(novo && p.dE < 60) ? geChip(p, prox) : '');
   return `<div class="hj${cuida ? ' hj-down' : x.vez ? ' hj-up' : ''}">${cuida || x.vez ? '<i class="hj-dot"></i>' : ''}<div class="hj-t">${gaNome(p)}${geF === 'cuidado' && geNum(et) ? `<span class="ge-selo ge-c${geNum(et)}"><i class="ge-n">${geNum(et)}</i>${GA_ET[geNum(et) - 1].n}</span>` : ''}<span class="ga-pl">${esc(plTela(p.plano))}${p.rel.d ? ` · ${p.rel.volta ? 'voltou' : 'no Club'} ${x.n ? 'há ' + gaTempo(p) : 'hoje'}` : ''}${p.barb ? ' · corta com ' + esc(primeiro(p.barb)) : ''}${vis ? ' · ' + vis : ''}</span>${geProx(x) ? `<span>${geProx(x)}</span>` : ''}${cuida ? `<span class="ga-m">${esc(cuida)}</span>${i && (i.msg === 'nota' || i.ac === 'reclam') ? `<span>${esc(i.s)}</span>` : ''}` : ''}${p.junto ? `<span>Mesmo WhatsApp de ${esc(p.junto)}: a conversa é uma só.</span>` : ''}${p.naoChamar ? '<span>Pediu para não receber mensagens.</span>' : ''}${p.gosta ? `<span class="ge-gosta"><b>Gosta de:</b> ${esc(p.gosta)}</span>` : ''}${st ? `<span class="ga-sts">${st}</span>` : ''}</div>
   <div class="hj-acts">${p.junto ? '' : `${i && i.msg !== 'bv' ? gaBtn(i) : gaZap(p)}${evOk ? `<button type="button" class="btn g" data-ga="gosta" data-gak="${esc(p.k)}">${p.gosta ? 'Mudar anotação' : 'Do que gosta'}</button>` : ''}`}</div></div>`;
 }
@@ -1339,9 +1345,9 @@ function gaPasso(p){ // o próximo passo de quem ainda assina
   }
   const nb = gaBaixa(p); if(nb) return item({ pri: 3, cor: 'down', passo: 'nota|' + nb.id, msg: 'nota', ...(p.naoChamar ? { ac: 'ligar' } : {}), t: `Deu nota ${nb.nota} na pesquisa`, s: gaBxTxt(nb).slice(0, 220) || 'Entender o que aconteceu ainda hoje.' });
   if(p.naoChamar) return null;
-  if(p.dIni <= 104){
+  if(p.dE <= 104){
     const e = gaEtapas(p).find(e => e.agora); if(e) return gaEtItem(p, e);
-    if(p.dIni < 21) return null;
+    if(p.dE < 21) return null;
   }
   if(p.dVis !== null && p.dVis >= GA_SEMVIR && !p.futuro && p.dMsg >= 7){
     const u = p.ev.find(e => /^semvir/.test(e.passo)); if(u && diasEntre(u.dia, hoje()) < 21) return null;
@@ -1504,8 +1510,8 @@ function gpLinhas(D){
   const ix = l => { const T = new Map(), N = new Map(), p = (M, k, x) => k && (M.has(k) ? M.get(k).push(x) : M.set(k, [x])); for(const x of l){ const t = tel9(x.telefone); p(T, t.length >= 8 ? t : '', x); p(N, nomeK(x.nome), x); } return p => { const t = tel9(p.tel); return (t.length >= 8 && T.get(t)) || N.get(nomeK(p.nome)) || []; }; };
   const LK = ix(gpD.links), CV = ix(npsConv), RS = new Map(npsResp.map(x => [x.token, x])), tudo = gaRange('painel').tudo;
   return D.pess.map(p => {
-    const lk = LK(p), cv = CV(p).slice().sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)))[0] || null, E = gaEtapas(p).map(e => { const f = p.fez(e.k + '|' + p.ini); return { ...e, q: f ? (f.tipo === 'enviada' && f.criado_em) || f.dia : '', res: !!f && f.tipo === 'resolvido' }; }), bv = E.find(e => e.k === 'bv');
-    if(bv && !bv.q){ const c = p.ct.find(c => /novos assinantes|boas-vindas do plano/i.test(c.tipo || '') && c.dia >= p.ini); if(c) bv.q = c.em || c.dia; else if(lk.length) bv.q = lk.map(x => x.criado_em).sort()[0]; if(bv.q) bv.ok = true; }
+    const lk = LK(p), cv = CV(p).slice().sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)))[0] || null, E = gaEtapas(p).map(e => { const f = gaFeita(p, e.k); return { ...e, q: f ? (f.tipo === 'enviada' && f.criado_em) || f.dia : '', res: !!f && f.tipo === 'resolvido' }; }), bv = E.find(e => e.k === 'bv');
+    if(bv && !bv.q){ const c = p.ct.find(c => /novos assinantes|boas-vindas do plano/i.test(c.tipo || '') && c.dia >= p.eIni); if(c) bv.q = c.em || c.dia; else if(lk.length) bv.q = lk.map(x => x.criado_em).sort()[0]; if(bv.q) bv.ok = true; }
     return { p, E, lk, bv: !!(bv && bv.ok) || !!lk.length, ab: gpVis(V, lk.map(x => x.token)), cv, pa: cv ? gpVis(V, [cv.token]) : null, rs: cv ? RS.get(cv.token) || null : null };
   }).filter(x => tudo ? gaAcomp(x.p) || x.lk.length || x.cv : gaNoPer('painel', gaIni(x.p))).sort((a, b) => gaIni(b.p).localeCompare(gaIni(a.p)) || a.p.nome.localeCompare(b.p.nome));
 }
@@ -2675,7 +2681,7 @@ function viewNovos(){
   if(!novosOk) return cab + `<div class="empty">Falta criar a tabela de clientes novos no banco.<br>Rode o arquivo <b>schema-importacao-diaria-novos.sql</b> no SQL Editor do Supabase.</div>`;
   const P = perNovos(), noP = d => d && d >= P.ini && d <= P.fim;
   const doP = novos.filter(n => noP(n.primeiro_atendimento)), vieram = doP.filter(n => veioNovo(n)), cad = doP.filter(n => !veioNovo(n));
-  const assinP = cbDe('vendas').filter(v => noP(v.dia)).sort((a, b) => b.dia.localeCompare(a.dia));
+  const assinP = vendasCel().filter(v => noP(v.dia)).sort((a, b) => b.dia.localeCompare(a.dia));
   const viraram = doP.filter(assinDeNovo), semB = vieram.filter(n => !n.barbeiro);
   const per = `<div class="nv-per"><div class="filt">${[['semana', 'Esta semana'], ['7d', '7 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['datas', 'Escolher datas']].map(([k, t]) => `<button data-novper="${k}" aria-pressed="${novPer === k}">${t}</button>`).join('')}</div>
     ${novPer === 'datas' ? `<div class="two nv-datas"><label>De<input type="date" id="novDe" value="${esc(novDe)}" max="${hoje()}"></label><label>Até<input type="date" id="novAte" value="${esc(novAte)}" max="${hoje()}"></label></div>` : ''}</div>`;
@@ -4061,7 +4067,7 @@ function dispLista(k){
     return L;
   }
   if(k === 'bvclub'){
-    for(const v of cbDe('vendas').filter(v => noR(v.dia)).sort((a, b) => b.dia.localeCompare(a.dia))){ const f = familia(v.dados.plano);
+    for(const v of vendasCel().filter(v => noR(v.dia)).sort((a, b) => b.dia.localeCompare(a.dia))){ const f = familia(v.dados.plano);
       add({ nome: v.dados.nome, tel: v.dados.tel, info: 'fechou ' + fmtData(v.dia) + ' · ' + (v.dados.plano || ''), plano: BV_PLANOS.includes(f) && !ehAntigo(v.dados.plano) ? f + ' ' + tipoPlano(v.dados.plano) : v.dados.plano, inclui: ehAntigo(v.dados.plano) ? '' : PLANO_INCLUI[f], planoOrig: v.dados.plano || '' }); }
     return L;
   }
