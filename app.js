@@ -888,7 +888,9 @@ const GA_TXT = { // dá para mudar em Gestão de assinantes > Textos. Textos rev
 const GA_SEMVIR = 20; // dias sem vir (30/12, pedido dele; antes 14)
 const GA_EV = { assinou: 'Assinou', saiu: 'Cancelou', voltou: 'Voltou a assinar', reapareceu: 'Voltou para a lista (era falha do relatório)', mudou_plano: 'Mudou de plano', atrasou: 'Mensalidade em aberto', pagou: 'Pagou', enviada: 'Mensagem', resolvido: 'Marcado como resolvido', pediu_cancelar: 'Pediu para cancelar', ficou: 'Decidiu ficar', vai_cancelar: 'Vai cancelar', motivo: 'Motivo do cancelamento', reclamou: 'Reclamou', reclamacao_ok: 'Reclamação resolvida', nao_chamar: 'Pediu para não receber mensagens', pode_chamar: 'Pode receber mensagens de novo', gosta: 'Do que gosta', up_quer: 'Quer mudar de plano', up_aceitou: 'Aceitou mudar de plano', up_pensar: 'Vai pensar na mudança de plano', up_nao: 'Não quis mudar de plano' };
 const gaAtras = a => /atras/i.test(a.status || '');
-const gaTextos = () => { try{ return JSON.parse((cfg && cfg.msg_assinantes) || '{}') || {}; }catch(x){ return {}; } };
+// textos antigos de 10 e 30 dias salvos na aba Textos antes de 30/12: ele aprovou os curtos, então os salvos com estas frases não valem mais. O que for salvo daqui para a frente leva a marca _v e vale sempre
+const GA_TXT_VELHO = { nov10: /link que te mandei|j[aá] faz 10 dias que voc[eê] est[aá] no VM Club/i, nov30: /tudo nos conformes/i };
+const gaTextos = () => { try{ const o = JSON.parse((cfg && cfg.msg_assinantes) || '{}') || {}; if(!o._v) for(const k in GA_TXT_VELHO) if(GA_TXT_VELHO[k].test(o[k] || '')) delete o[k]; return o; }catch(x){ return {}; } };
 const gaTxt = k => gaTextos()[k] || GA_TXT[k].t;
 const gaFill = (k, p) => gaTxt(k).replace(/\{com barbeiro\}/gi, p.barb ? ' com o ' + primeiro(p.barb) : '').replace(/\{plano\}/gi, (p.plano || 'VM Club').replace(/\s*\(ANTIGO\)/i, '')).replace(/\{tempo\}/gi, () => gaTempo(p)).replace(/\{nome\}/gi, primeiro(p.nome));
 async function carregarEv(){
@@ -1718,7 +1720,7 @@ document.addEventListener('click', async e => {
   if(b.dataset.gaper){ gaPerC[gaAba] = b.dataset.gaper; render(); return; }
   if(b.dataset.gaaba){ gaAba = b.dataset.gaaba; if(gaAba === 'painel' && Date.now() - gpEm > 60000) gpD = null; buscaClub = ''; render(); return; }
   if(b.dataset.gadesfaz){ b.disabled = true; const id = b.dataset.gadesfaz, r = await sb.from('assin_eventos').delete().eq('id', id); if(r.error){ toast('Não consegui desfazer: ' + r.error.message); b.disabled = false; return; } evs = evs.filter(x => x.id !== id); gaMemo = null; if($('#dlg').open) $('#dlg').close(); toast('Desfeito'); render(); return; }
-  if(b.dataset.gatxt || b.dataset.gapadrao){ if(!admin()) return; const k = b.dataset.gatxt || b.dataset.gapadrao, o = gaTextos(), v = $('#gat-' + k).value.trim().slice(0, 700); if(b.dataset.gapadrao || !v || v === GA_TXT[k].t) delete o[k]; else o[k] = v;
+  if(b.dataset.gatxt || b.dataset.gapadrao){ if(!admin()) return; const k = b.dataset.gatxt || b.dataset.gapadrao, o = gaTextos(), v = $('#gat-' + k).value.trim().slice(0, 700); if(b.dataset.gapadrao || !v || v === GA_TXT[k].t) delete o[k]; else o[k] = v; o._v = 1;
     const val = JSON.stringify(o), r = await sb.from('config').upsert({ chave: 'msg_assinantes', valor: val }, { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_assinantes = val; toast('Texto salvo para todos.'); render(); return; }
   const p = gaDados().por.get(b.dataset.gak), k = b.dataset.ga; if(!p) return;
   if(['motivo', 'desfecho', 'hora', 'reclamou', 'gosta'].includes(k)) return gaForm(k, p);
