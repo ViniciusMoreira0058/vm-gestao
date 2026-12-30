@@ -267,22 +267,26 @@ function mini(on){
   try { localStorage.setItem('vm-menu-mini', on ? '1' : '0'); } catch(e){}
 }
 function painel(){
-  const by = k => items.filter(i => i.secao === k);
-  const prox = by('reunioes').filter(i => i.status==='Agendada').sort((a,b) => (a.data||'').localeCompare(b.data||''))[0];
-  const pauta = by('pendencias').filter(i => i.levar && i.status==='Aberta');
-  const pq = primeiraQuinta();
-  const nIde = by('ideias').filter(aberto).length, nEst = by('estrategias').filter(aberto).length, nMel = by('melhorias').filter(aberto).length;
   const pend = perfis.filter(p => !p.aprovado).length;
   const saud = new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite';
   return `<div class="hd dash-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>Dash<em>board</em></h1></div><div class="dash-acts"><p class="saud">${saud}, <b>${esc((eu?.nome||'').split(' ')[0])}</b></p>${gestao() && rotinaOk ? `<button class="btn y dash-fb" type="button" data-fbnovo="${esc(hoje())}">${IC(ICONES.relatorio)}${fbDe(hoje()) ? 'Gerar feedback de novo' : 'Gerar feedback'}</button>` : ''}</div></div>${brush}
   ${admin() && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
   ${admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? `<button class="btn g bk-aviso" type="button" data-tab="admin">${IC(ICONES.admin)}${diasDesdeBackup() === null ? 'Faça o primeiro backup do app' : 'Faça o backup da semana: o último foi há ' + diasDesdeBackup() + ' dias'}</button>` : ''}
-  ${admin() ? dashDono() : dashEquipe()}
+  ${admin() ? dashInterativa(() => blocoAtualizar() + (gestao() ? relBloco() : '') + gestaoEquipe()) : `${dashEquipe()}
   ${blocoAtualizar()}
   ${blocoFatDono()}
   ${pode('metas') && metasOk ? (metaDe(anoMes()) ? `<h2 class="s">Metas de ${esc(nomeMes(anoMes(), 1))} <button class="lnk" type="button" data-tab="metas">ver tudo</button></h2>${barrasMetas(anoMes(), true)}` : admin() ? `<button class="todo meta-def" type="button" data-tab="metas"><b>!</b><span>Defina as metas de ${esc(nomeMes(anoMes(), 1))}</span></button>` : '') : ''}
   ${gestao() ? painelDash() + relBloco() : ''}
-  <h2 class="s">Gestão da equipe</h2>
+  ${gestaoEquipe()}`}
+  <p class="note">VM BARBEARIA · CNPJ 46.867.713/0001-58 · Uso interno da equipe</p>`;
+}
+function gestaoEquipe(){
+  const by = k => items.filter(i => i.secao === k);
+  const prox = by('reunioes').filter(i => i.status==='Agendada').sort((a,b) => (a.data||'').localeCompare(b.data||''))[0];
+  const pauta = by('pendencias').filter(i => i.levar && i.status==='Aberta');
+  const pq = primeiraQuinta();
+  const nIde = by('ideias').filter(aberto).length, nEst = by('estrategias').filter(aberto).length, nMel = by('melhorias').filter(aberto).length;
+  return `<h2 class="s">Gestão da equipe</h2>
   <p class="lead">O caminho de cada assunto: anote a ideia, transforme em estratégia, coloque em prática e avalie se deu certo.</p>
   <div class="painel"><div class="pa">
   <div class="flow"><div><strong>${nIde}</strong><span>ideias novas</span></div><div><strong>${nEst}</strong><span>estratégias em andamento</span></div><div><strong>${nMel}</strong><span>melhorias em avaliação</span></div></div>
@@ -294,8 +298,7 @@ function painel(){
   <div class="grid2"><button class="sec" data-tab="espera"><h3>Aguardando horário</h3><span class="n">${clientes.filter(c=>c.aguardando).length ? `<b>${clientes.filter(c=>c.aguardando).length} na espera</b>` : 'Ninguém na espera'}</span></button>${ORDER.map(k => { const a = by(k).filter(aberto).length; return `<button class="sec" data-tab="${k}"><h3>${SEC[k].nome}</h3><span class="n">${a?`<b>${a} em aberto</b> · `:''}${by(k).length} no total</span></button>`; }).join('')}</div>
   <h2 class="s">Últimas atualizações</h2>
   <div class="list">${items.length ? [...items].sort((a,b) => (b.atualizado_em||'').localeCompare(a.atualizado_em||'')).slice(0,5).map(card).join('') : '<div class="empty">Nada registrado ainda. Toque em <b>+ Novo</b> para começar.</div>'}</div>
-  </div></div>
-  <p class="note">VM BARBEARIA · CNPJ 46.867.713/0001-58 · Uso interno da equipe</p>`;
+  </div></div>`;
 }
 function secao(k){
   const S = SEC[k]; let l = items.filter(i => i.secao === k);
@@ -330,7 +333,7 @@ function render(){
   if(!contasCarr && ((tab === 'caixa' && caixaRec()) || ((tab === 'contas' || tab === 'caixa' || tab === 'painel' || tab === 'financeiro') && soDono()))){ contasCarr = true; carregarContas().then(render); }
   if(tab === 'caixa' && soDono() && !cxCarr[cxMes || anoMes()]) carregarCx(cxMes || anoMes()).then(render);
   if(!comPedCarr && tab === 'comissoes' && admin()){ comPedCarr = true; carregarPedCom().then(render); }
-  if(!perfCarr && (tab === 'comissoes' || tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'contas' || tab === 'caixa' || tab === 'painel' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
+  if(!perfCarr && (tab === 'comissoes' || tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || (tab === 'painel' && admin()) || ((tab === 'contas' || tab === 'caixa' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
   if(tab === 'possiveis' && gestao() && !cbCarr){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
@@ -339,7 +342,7 @@ function render(){
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!entCarr && !entIndo && (tab === 'entrevista' || tab === 'formularios') && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
   if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'nps' || tab === 'formularios' || tab === 'disparos' || tab === 'site') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
-  if(!npsCarr && !npsIndo && (tab === 'vmclub' || tab === 'nps' || tab === 'formularios' || tab === 'disparos' || ((tab === 'hoje' || tab === 'site') && admin())) && pode('nps')){ npsIndo = true; carregarNps().then(() => { npsCarr = true; npsIndo = false; render(); }); }
+  if(!npsCarr && !npsIndo && ((tab === 'painel' && admin() && dsAba === 'clientes') || tab === 'vmclub' || tab === 'nps' || tab === 'formularios' || tab === 'disparos' || ((tab === 'hoje' || tab === 'site') && admin())) && pode('nps')){ npsIndo = true; carregarNps().then(() => { npsCarr = true; npsIndo = false; render(); }); }
   if(!cbCarr && tab === 'nps' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
@@ -350,7 +353,7 @@ function render(){
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== sitePadrao()){ siteP = sitePadrao(); siteRes = null; siteAp = null; }
   siteTabAnt = tab;
   $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='whats' ? (admin() ? viewWhats() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
-  $('#fab').hidden = tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'whats' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#fab').hidden = (tab === 'painel' && admin()) || tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'whats' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -1944,7 +1947,7 @@ function porMes(){
   for(const [k, x] of m) Object.assign(x, clubMes(k));
   return [...m.entries()].slice(-6).map(([k, x]) => ({ k, ...x, rot: new Date(k+'-15T12:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','') }));
 }
-function painelDash(){
+function fazerHoje(){
   const fazer = [];
   const add = (n, txt, tabK, extra) => { if(n) fazer.push(`<button class="todo" type="button" data-tab="${tabK}" ${extra||''}><b>${n}</b><span>${txt}</span></button>`); };
   const atr = assin.filter(a => /atras/i.test(a.status)).length, cancA = canc.filter(c => c.status === 'A contatar').length;
@@ -1962,6 +1965,10 @@ function painelDash(){
   if(rotinaOk && !fb) fazer.push(`<button class="todo" type="button" data-tab="feedback"><b>!</b><span>feedback do dia pendente</span></button>`);
   add(pendA, 'pendências em aberto', 'pendencias');
   const nSemB = novosOk ? novos.filter(n => !n.barbeiro).length : 0; add(nSemB, `cliente${nSemB>1?'s':''} novo${nSemB>1?'s':''} sem barbeiro`, 'novos', 'data-dfnovos="sembarbeiro"');
+  return `<div class="todos">${fazer.length ? fazer.join('') : '<div class="empty" style="grid-column:1/-1">Tudo em dia por aqui.</div>'}</div>`;
+}
+function painelDash(){
+  const atr = assin.filter(a => /atras/i.test(a.status)).length, pendA = items.filter(i => i.secao === 'pendencias' && i.status === 'Aberta').length;
   const nMes = novosOk ? novosDoMes() : [], nAss = nMes.filter(assinDeNovo).length, nConv = nMes.length ? Math.round(nAss / nMes.length * 100) : 0;
   const nPorB = {}; for(const n of nMes){ const k = n.barbeiro || 'Sem barbeiro'; nPorB[k] = nPorB[k] || { n: 0, a: 0 }; nPorB[k].n++; if(assinDeNovo(n)) nPorB[k].a++; }
   const fam = FAM_ORDEM.map(f => ({ rotulo: f, v: assin.filter(a => familia(a.plano) === f).length })).filter(x => x.v);
@@ -1975,7 +1982,7 @@ function painelDash(){
   const notas = []; for(let k = 13; k >= 0; k--){ const d = addDias(hoje(), -k), f = fbDe(d); notas.push({ c: !f ? '' : f.nota >= 4 ? 'up' : f.nota === 3 ? 'mid' : 'down', rotulo: d.slice(8,10), v: f ? f.nota : null, dica: f ? `${fmtData(d)}: nota ${f.nota}` : `${fmtData(d)}: sem feedback` }); }
   const kpi = (v, l, s) => `<div class="kpi"><strong>${v}</strong><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
   return `<h2 class="s">O que fazer hoje</h2>
-  <div class="todos">${fazer.length ? fazer.join('') : '<div class="empty" style="grid-column:1/-1">Tudo em dia por aqui.</div>'}</div>
+  ${fazerHoje()}
   <h2 class="s">Números</h2>
   <div class="kpis">
     ${kpi(assin.length, 'assinantes ativos', assin.length ? (atr ? `<span class="t-down">${atr} inadimplente${atr===1?'':'s'}</span>` : 'nenhum inadimplente') : 'importe os contratos')}
@@ -6067,9 +6074,9 @@ function semanasHTML(nome, fim){
 // mapa de calor dia × hora
 function mapaCalor(nome, P){
   const M = {}, add = (dw, h, n) => { const k = dw + '|' + h; M[k] = (M[k] || 0) + n; };
-  const meses = mesesDoPeriodo(P), lh = perfHora.filter(r => r.barbeiro === nome && meses.includes(r.mes));
+  const meses = mesesDoPeriodo(P), lh = perfHora.filter(r => (!nome || r.barbeiro === nome) && meses.includes(r.mes)); // sem nome: a barbearia inteira
   if(lh.length) for(const r of lh) add(r.dia_semana, r.hora, r.finalizados);
-  else for(const x of cbDe('agendamentos')) if(x.dia >= P.ini && x.dia <= P.fim && /finaliz/i.test(x.dados.status || '') && canonBarb(x.dados.prof) === nome){ const h = +(String(x.dados.dh || '').slice(11, 13)); if(!isNaN(h)) add(new Date(x.dia + 'T12:00').getDay(), h, 1); }
+  else for(const x of cbDe('agendamentos')) if(x.dia >= P.ini && x.dia <= P.fim && /finaliz/i.test(x.dados.status || '') && (!nome || canonBarb(x.dados.prof) === nome)){ const h = +(String(x.dados.dh || '').slice(11, 13)); if(!isNaN(h)) add(new Date(x.dia + 'T12:00').getDay(), h, 1); }
   const vals = Object.values(M); if(!vals.length) return null;
   const hs = Object.keys(M).map(k => +k.split('|')[1]), h0 = Math.min(8, ...hs), h1 = Math.max(20, ...hs), max = Math.max(...vals), dias = [1, 2, 3, 4, 5, 6, 0], DN = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   const cel = (dw, h) => { const v = M[dw + '|' + h] || 0, a = v / max; return `<i title="${DN[dw]} ${h}h: ${v} atendimentos" style="background:${v ? `rgba(17,167,101,${(0.12 + a * 0.88).toFixed(2)})` : '#F4F4F5'}">${v || ''}</i>`; };
@@ -6177,7 +6184,7 @@ function areaLinha(a){
 const areaRitmo = a => a.m && a.v !== null && a.v !== undefined ? a.v / (a.m * a.fe) : 99; // sem dado vai para o fim
 // painel da casa toda na Visão geral (pedido 28/12): meta geral em cima e só barras de porcentagem, da área mais atrasada para a mais adiantada
 // meta: a da aba Barbearia; sem ela, extras e produtos usam a soma das metas dos barbeiros, e assinaturas e clientes novos usam o mês passado (escrito na tela)
-function casaPainelHTML(mes){
+function casaPainelHTML(mes, semBt){
   const D = dadosCasa(mes), M = metaDe(mes, 'casa') || {}, pj = projFatCasa(D, mes), mt = Number(M.fat || 0), PC = projCasa(mes), fe = espDe(mes), ant = nomeMes(addMes(mes, -1)), DA = dadosCasa(addMes(mes, -1)).real;
   const T = D.Ms.map(I => tresNums(I)), soma = f => T.reduce((t, x) => t + (f(x) || 0), 0), tem = k => D.Ms.some(I => I.r[k] !== null && I.r[k] !== undefined), med = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
   const ret = med(D.Ms.map(I => retFech(I.r)).filter(v => v !== null && v !== undefined).map(Number)), comAv = D.Ms.filter(I => Number(I.r.aval_qtd) && I.r.aval_media), avQ = comAv.reduce((t, I) => t + Number(I.r.aval_qtd), 0), avM = avQ ? Math.round(comAv.reduce((t, I) => t + I.r.aval_media * I.r.aval_qtd, 0) / avQ * 10) / 10 : null, avX = INDIC.find(x => x.k === 'aval'), somaB = 'soma dos barbeiros';
@@ -6189,14 +6196,14 @@ function casaPainelHTML(mes){
     ret === null ? { rot: 'Taxa de retorno', txt: 'sem dados importados' } : { rot: 'Taxa de retorno', v: ret, m: RET_META, fe: 1, pc: Math.round(ret), marca: RET_META, faixa: faixaMeta(ret >= 80 ? 10 : ret >= RET_META ? 9.5 : ret >= 60 ? 8 : 0), det: `<span>clientes que voltam · meta ${RET_META}%</span><span>${ret >= RET_META ? 'meta batida' : `faltam ${fmtNum(RET_META - ret, 1)} pontos`}</span>` }].sort((a, b) => areaRitmo(a) - areaRitmo(b));
   const geral = mt ? metaGeralHTML('Meta geral da barbearia', D.real.fat, mt, fe, Math.max(1, PC.resta || D.resta), !D.agora, D.agora ? pj : 0) : `<div class="pf-mg"><div class="pf-mg-t"><h3>Meta geral da barbearia</h3><p>${D.agora ? 'No ritmo, o mês fecha em' : 'O mês fechou em'} <b>${brl(pj, 0)}</b>. Defina a meta para saber se vai bater.</p></div></div>`;
   return `<div class="chart cp">${geral}<div class="ar-cab"><h3>Áreas da barbearia</h3><p>Da mais atrasada para a mais adiantada.${D.agora ? ' O risco preto é onde deveria estar hoje.' : ''}</p></div>${L.map(areaLinha).join('')}
-    <div class="cp-bt"><button type="button" class="btn g" data-pfsub="barbearia">Ver o plano da barbearia</button>${admin() ? `<button type="button" class="btn g" data-csmeta="1">${METAS_CASA.some(x => M[x.k]) ? 'Editar metas da barbearia' : 'Definir metas da barbearia'}</button>` : ''}</div></div>`;
+    ${semBt ? '</div>' : `<div class="cp-bt"><button type="button" class="btn g" data-pfsub="barbearia">Ver o plano da barbearia</button>${admin() ? `<button type="button" class="btn g" data-csmeta="1">${METAS_CASA.some(x => M[x.k]) ? 'Editar metas da barbearia' : 'Definir metas da barbearia'}</button>` : ''}</div></div>`}`;
 }
 function dadosCasa(mes){
   const nomes = barbsPerf(), Ms = nomes.map(n => ({ n, ...infoBarb(n, mes) })).filter(I => I.r);
   const S = k => Ms.reduce((t, I) => t + Number(I.r[k] || 0), 0), dp = Math.max(1, diasPassados(mes)), agora = mes === anoMes(), resta = agora ? Math.max(0, DIAS_TRAB_MES - dp) : 0;
   const finMes = fin.filter(f => (f.dia || '').slice(0, 7) === mes), barbFat = Ms.reduce((t, I) => t + I.fat, 0);
   const fatCasa = finMes.length ? finMes.reduce((t, f) => t + f.valor, 0) : barbFat;
-  const cl = perfClub.filter(x => x.mes === mes), assin = Math.max(cl.reduce((t, x) => t + Number(x.qtd || 0), 0), cbDe('vendas').filter(v => (v.dia || '').slice(0, 7) === mes).length, clubMes(mes).entraram);
+  const cl = perfClub.filter(x => x.mes === mes), assin = movPronto() && mes >= addMes(anoMes(), -2) ? clubMes(mes).entraram : Math.max(cl.reduce((t, x) => t + Number(x.qtd || 0), 0), cbDe('vendas').filter(v => (v.dia || '').slice(0, 7) === mes).length, clubMes(mes).entraram);
   const real = { fat: fatCasa, assinantes: assin, clientes: (l => l.filter(n => veioNovo(n)).length || l.length)(novosDoMes(mes)), produtos: S('produtos_qtd'), extras: S('extras') };
   const at = S('atendimentos'), avulso = S('fat_avulso'), prodR = S('fat_produtos'), pote = S('pote');
   return { mes, Ms, dp, resta, agora, real, at, avulso, prodR, pote, barbFat, outros: Math.max(0, fatCasa - barbFat), temFin: !!finMes.length,
@@ -7154,6 +7161,237 @@ async function expCaixa(fmt){
   y += 6; quebra(10); tx('Entradas do Cash Barber: as mesmas do Financeiro, pela data do pagamento. O detalhe de cada comanda está na planilha.', M, y, { f: 8, c: CZ });
   baixarBlob(doc.output('blob'), base + '.pdf');
 }
+/* ================= DASHBOARD INTERATIVA (30/12, pedido dele): abas, período, gráficos que respondem ao toque =================
+   Só dono e admin. Nenhuma conta nova: usa as mesmas funções do Financeiro, do Bold Performance e da Gestão de assinantes, para os números baterem. */
+let dsAba = 'resumo', dsPer = 'mes', dsInd = 'fat', dsBarb = '', dsAnim = true, dsTabela = {};
+const dsG = {}, DS_COR = { a: '#0A0A0A', b: '#11A765', n: '#B4B4B4', r: '#E5484D' };
+const DS_ABAS = [['resumo', 'Resumo'], ['dinheiro', 'Dinheiro'], ['equipe', 'Barbeiros'], ['clientes', 'Clientes'], ['clube', 'VM Club'], ['recepcao', 'Recepção'], ['mais', 'Relatórios e mais']];
+const dsR = () => pode('financeiro') && finOk && fin.length > 0;
+const dsMesK = d => String(d || '').slice(0, 7);
+// período escolhido: mesmas datas e mesma comparação do Financeiro
+function dsP(){
+  const m = anoMes(), k = dsPer === 'm:' + m ? 'mes' : dsPer === 'm:' + addMes(m, -1) ? 'ant' : dsPer;
+  if(k.startsWith('m:')){ const x = k.slice(2), a = addMes(x, -1); return { k, ini: x + '-01', fim: ultDia(x), ant: [a + '-01', ultDia(a)], um: x, rot: nomeMes(x, 1), antRot: nomeMes(a, 1), meses: [x] }; }
+  const [ini, fim, ant] = finIntervalo(k), um = k === 'mes' ? m : k === 'ant' ? addMes(m, -1) : '', meses = []; for(let x = ini.slice(0, 7); x <= fim.slice(0, 7); x = addMes(x, 1)) meses.push(x);
+  if(k === 'mes' && ant[1] > ultDia(addMes(m, -1))) ant[1] = ultDia(addMes(m, -1));
+  return { k, ini, fim, ant, um, meses, rot: um ? nomeMes(um, 1) : `${nomeMes(meses[0], 1)} a ${nomeMes(m, 1)}`, antRot: k === 'mes' ? `mesmos dias de ${nomeMes(addMes(m, -1))}` : k === 'ant' ? nomeMes(addMes(um, -1), 1) : `${meses.length} meses antes` };
+}
+const dsMesesFin = () => { const s = finStats(fin).porMes, l = []; for(let i = 11; i >= 0; i--){ const m = addMes(anoMes(), -i); if(s[m]) l.push({ m, ...s[m] }); } return l; };
+// variação contra o período anterior; sem dado antes, não inventa comparação
+function dsVar(a, b, rot, inv){
+  if(a === null || a === undefined || !b) return ''; const d = Math.round((a - b) / b * 100), ok = inv ? d <= 0 : d >= 0;
+  return d ? `<em class="${ok ? 't-up' : 't-down'}">${d > 0 ? '▲ +' : '▼ '}${d}%</em> vs ${esc(rot || '')}` : `igual a${/^mesmos/.test(rot) ? 'os' : ''} ${esc(rot || '')}`;
+}
+const dsSpark = l => { l = l.filter(v => v !== null && v !== undefined); if(l.length < 3) return ''; const mx = Math.max(...l), mn = Math.min(...l), f = mx - mn || 1, pt = l.map((v, i) => `${(i / (l.length - 1) * 100).toFixed(1)},${(28 - (v - mn) / f * 24 - 2).toFixed(1)}`);
+  return `<svg class="dk-s" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pt.join(' ')}"/></svg>`; };
+const dsTile = (aba, t, v, s, sp) => `<button type="button" class="dk" ${aba ? `data-dsaba="${aba}"` : ''}><small>${esc(t)}</small><strong>${v}</strong><span>${s || '&nbsp;'}</span>${dsSpark(sp || [])}</button>`;
+const dsCard = (t, sub, corpo, o = {}) => `<section class="chart dc${o.w ? ' dc-' + o.w : ''}"><div class="dc-h"><div><h3>${esc(t)}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${o.g ? `<button type="button" class="dc-t" data-dstab="${o.g}" aria-pressed="${!!dsTabela[o.g]}">${dsTabela[o.g] ? 'Ver gráfico' : 'Ver tabela'}</button>` : ''}</div>${corpo}</section>`;
+const dsVazio = t => `<p class="vazio">${t}</p>`;
+// régua do eixo com números redondos
+function dsEixo(mx){ mx = Math.max(mx, 1); const p = 10 ** Math.floor(Math.log10(mx / 4 || 1)), s = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => mx / x <= 4.2) || p * 10, st = Math.max(1, s), l = []; for(let v = 0; v < mx * 1.001 + st; v += st){ l.push(v); if(v >= mx) break; } return l; }
+// gráfico: cfg = { tipo: 'linha' | 'col', x: [{ r: rótulo, t: título, k: mês ao tocar }], S: [{ n, c, v: [], tr: tracejado, neg }], f: formato, fe: formato do eixo, soma, alvo: { v, n } }
+function dsGraf(id, cfg){
+  dsG[id] = cfg; if(dsTabela[id]) return dsTab(cfg);
+  const { x, S, f, alvo } = cfg, fe = cfg.fe || f, n = x.length, tem = v => v !== null && v !== undefined, col = cfg.tipo === 'col';
+  const pos = S.filter(s => !s.neg), negs = S.filter(s => s.neg), tot = (l, i) => l.reduce((t, s) => t + (Number(s.v[i]) || 0), 0);
+  const mx = col ? Math.max(...x.map((_, i) => tot(pos, i)), alvo ? alvo.v : 0) : Math.max(...S.flatMap(s => s.v.filter(tem)), alvo ? alvo.v : 0), mn = negs.length ? Math.max(...x.map((_, i) => tot(negs, i))) : 0;
+  const ex = dsEixo(Math.max(mx, mn)), st = ex[1], top = ex[ex.length - 1], bot = mn ? Math.ceil(mn / st) * st : 0, faixa = top + bot, y = v => (v + bot) / faixa * 100;
+  const linhas = [...ex, ...(bot ? Array.from({ length: Math.round(bot / st) }, (_, i) => -(i + 1) * st) : [])];
+  const passo = n <= 13 ? 1 : n <= 20 ? 2 : 5, mostra = i => passo === 5 ? i === 0 || (i + 1) % 5 === 0 && n - i > 2 || i === n - 1 : i % passo === 0;
+  let corpo = '';
+  if(col){ const lim = n <= 7 ? () => true : (() => { const T = x.map((_, i) => tot(pos, i)), k = T.indexOf(Math.max(...T)); return i => n <= 13 && (i === k || i === n - 1); })();
+    corpo = `<div class="gx-cols">${x.map((o, i) => { const T = tot(pos, i), N = tot(negs, i);
+      return `<div class="gx-c${o.sel === false ? ' off' : ''}${o.k ? ' cl' : ''}" data-i="${i}">${T ? `<div class="gx-pi" style="bottom:${y(0)}%;height:${T / faixa * 100}%">${lim(i) && !negs.length ? `<b>${esc(fe(T))}</b>` : ''}${pos.slice().reverse().filter(s => s.v[i]).map(s => `<i style="flex:${s.v[i]};background:${s.c}"></i>`).join('')}</div>` : ''}${N ? `<div class="gx-pi ne" style="top:${100 - y(0)}%;height:${N / faixa * 100}%">${negs.filter(s => s.v[i]).map(s => `<i style="flex:${s.v[i]};background:${s.c}"></i>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`; }
+  else { const px = i => n > 1 ? i / (n - 1) * 100 : 50, ult = s => { let k = -1; s.v.forEach((v, i) => { if(tem(v)) k = i; }); return k; };
+    corpo = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${S.map(s => { const d = s.v.map((v, i) => tem(v) ? `${px(i).toFixed(2)},${(100 - y(v)).toFixed(2)}` : null).filter(Boolean); return `${s.area && d.length > 1 ? `<polygon points="${d[0].split(',')[0]},100 ${d.join(' ')} ${d[d.length - 1].split(',')[0]},100" fill="${s.c}" opacity=".07"/>` : ''}<polyline points="${d.join(' ')}" stroke="${s.c}"${s.tr ? ' stroke-dasharray="5 5"' : ''}${s.f ? ' stroke-width="1.5"' : ''}/>`; }).join('')}</svg>`
+      + S.filter(s => !s.f).map(s => { const k = ult(s); return k < 0 ? '' : `<u class="gx-pt" style="left:${px(k)}%;bottom:${y(s.v[k])}%;background:${s.c}"></u>`; }).join(''); }
+  const leg = cfg.leg || S; const cx = i => col ? (i + .5) / n * 100 : n > 1 ? i / (n - 1) * 100 : 50;
+  return `<div class="gx${dsAnim ? ' an' : ''}" data-gx="${id}" tabindex="0" role="img" aria-label="${esc(cfg.rot || '')}. Use as setas para ver cada valor.">
+    <div class="gx-p">${linhas.map(v => `<span class="gx-l${v === 0 ? ' z' : ''}" style="bottom:${y(v)}%"><b>${esc(fe(Math.abs(v)))}</b></span>`).join('')}${alvo ? `<span class="gx-al" style="bottom:${y(alvo.v)}%"><b>${esc(alvo.n)}</b></span>` : ''}${corpo}<span class="gx-cur" hidden></span><div class="gx-tip" hidden></div></div>
+    <div class="gx-x${col ? ' c' : ''}">${x.map((o, i) => mostra(i) ? `<span style="left:${cx(i)}%">${esc(o.r)}</span>` : '').join('')}</div></div>
+    ${leg.length > 1 ? `<p class="gx-leg">${leg.map(s => `<span><i class="${s.tr ? 'tr' : ''}" style="${s.tr ? `border-color:${s.c}` : `background:${s.c}`}"></i>${esc(s.n)}</span>`).join('')}</p>` : ''}`;
+}
+const dsTab = c => `<div class="tabela dc-tab"><table><thead><tr><th></th>${c.S.map(s => `<th>${esc(s.n)}</th>`).join('')}${c.soma ? '<th>Total</th>' : ''}</tr></thead><tbody>${c.x.map((o, i) => `<tr><td>${esc(o.t || o.r)}</td>${c.S.map(s => `<td>${s.v[i] === null || s.v[i] === undefined ? '–' : esc(c.f(s.v[i]))}</td>`).join('')}${c.soma ? `<td><b>${esc(c.f(c.S.reduce((t, s) => t + (Number(s.v[i]) || 0), 0)))}</b></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+function dsDica(el, i){
+  const c = dsG[el.dataset.gx]; if(!c) return; const n = c.x.length; i = Math.max(0, Math.min(n - 1, i)); el.dataset.i = i; const col = c.tipo === 'col', cx = col ? (i + .5) / n * 100 : n > 1 ? i / (n - 1) * 100 : 50, o = c.x[i];
+  const L = c.S.filter(s => s.v[i] !== null && s.v[i] !== undefined && !(s.tr && c.S.some(z => !z.tr && z.par === s.n && z.v[i] !== null && z.v[i] !== undefined)));
+  const tip = el.querySelector('.gx-tip'), cur = el.querySelector('.gx-cur');
+  tip.innerHTML = `<b>${esc(o.t || o.r)}</b>${L.map(s => `<p><i style="background:${s.c}"></i><span>${esc(s.n)}</span><strong>${esc(c.f(s.v[i]))}</strong></p>`).join('')}${c.soma && L.length > 1 ? `<p class="tt"><span>Total</span><strong>${esc(c.f(L.reduce((t, s) => t + (Number(s.v[i]) || 0), 0)))}</strong></p>` : ''}${o.x ? `<small>${esc(o.x)}</small>` : ''}${o.k ? '<small>Toque para ver este mês</small>' : ''}`;
+  tip.hidden = false; cur.hidden = false; cur.style.left = cx + '%'; const w = el.querySelector('.gx-p').clientWidth, tw = tip.offsetWidth, px = cx / 100 * w; tip.style.left = Math.max(-40, Math.min(w - tw, px > w / 2 ? px - tw - 12 : px + 12)) + 'px';
+}
+const dsSome = el => { el.querySelector('.gx-tip').hidden = true; el.querySelector('.gx-cur').hidden = true; };
+const dsOnde = (el, e) => { const p = el.querySelector('.gx-p'); if(!p) return -1; const r = p.getBoundingClientRect(), n = dsG[el.dataset.gx].x.length, q = (e.clientX - r.left) / r.width; return dsG[el.dataset.gx].tipo === 'col' ? Math.floor(q * n) : Math.round(q * (n - 1)); };
+// barras deitadas: l = [{ n, v, t: texto do valor, s: detalhe, c: cor, a: atributos (vira botão), on }], marca = risco de referência
+function dsBarras(l, o = {}){
+  const mx = o.max || Math.max(...l.map(x => x.v || 0), o.marca || 0, 1);
+  return `<div class="hb${dsAnim ? ' an' : ''}">${l.map(x => { const T = x.a ? 'button' : 'div'; return `<${T} ${x.a ? 'type="button" ' + x.a : ''} class="hb-i${x.on ? ' on' : ''}"><span class="hb-n">${esc(x.n)}${x.s ? `<small>${x.s}</small>` : ''}</span><span class="hb-v">${x.t ?? fmtNum(x.v)}</span><span class="hb-b"><i style="width:${Math.max(x.v ? 1 : 0, (x.v || 0) / mx * 100).toFixed(1)}%;background:${x.c || DS_COR.a}"></i>${o.marca ? `<u style="left:${(o.marca / mx * 100).toFixed(1)}%"></u>` : ''}</span></${T}>`; }).join('')}</div>`;
+}
+// uma barra só, dividida em partes
+const dsPartes = l => { const t = l.reduce((s, x) => s + x.v, 0); if(!t) return dsVazio('Sem valores no período.'); return `<div class="pt${dsAnim ? ' an' : ''}">${l.filter(x => x.v).map(x => `<i style="flex:${x.v};background:${x.c}"></i>`).join('')}</div><div class="pt-l">${l.map(x => `<p><i style="background:${x.c}"></i><span>${esc(x.n)}</span><b>${Math.round(x.v / t * 100)}%</b><em>${x.t ?? fmtNum(x.v)}</em></p>`).join('')}</div>`; };
+const dsMi = v => brlK(v).replace(/^R\$\s*/, ''), dsBr = v => brl(v, 0);
+const dsRet = m => { const l = barbsPerf().map(n => rowMes(n, m)).filter(Boolean).map(retFech).filter(v => v !== null && v !== undefined).map(Number); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null; };
+const dsPerfOk = () => perfCarr && perfPronto && perf.length > 0;
+const dsEspera = t => perfCarr && !perfPronto ? carregandoHTML(t) : `<div class="empty">Os números dos barbeiros aparecem aqui quando as planilhas do Kit forem importadas. <button type="button" class="lnk" data-tab="importar">Importar planilhas</button></div>`;
+
+/* ---- Resumo ---- */
+// faturamento acumulado dia a dia, com a projeção do app (projCasa) e a meta da barbearia
+function dsCaminho(P){
+  const m = P.um, a = addMes(m, -1), D = Math.max(+ultDia(m).slice(8), +ultDia(a).slice(8)), porD = {}, J = projCasa(m), at = m === anoMes(), fimR = at ? +J.ate.slice(8) : +ultDia(m).slice(8);
+  for(const f of fin){ const k = dsMesK(f.dia); if(k === m || k === a) porD[f.dia] = (porD[f.dia] || 0) + f.valor; }
+  const ac = (mes, ate) => { let s = 0; return Array.from({ length: D }, (_, i) => { if(i + 1 > ate) return null; s += porD[mes + '-' + String(i + 1).padStart(2, '0')] || 0; return s; }); };
+  const real = ac(m, fimR), ant = ac(a, +ultDia(a).slice(8)), temA = ant.some(v => v), uD = +ultDia(m).slice(8), meta = Number((metaDe(m, 'casa') || {}).fat || 0);
+  const pj = at && fimR < uD ? Array.from({ length: D }, (_, i) => i + 1 < fimR || i + 1 > uD ? null : J.real + (J.proj - J.real) * (i + 1 - fimR) / (uD - fimR)) : null;
+  const S = [...(temA ? [{ n: nomeMes(a, 1), c: DS_COR.n, v: ant }] : []), ...(pj ? [{ n: 'Projeção', c: '#0A0A0A', v: pj, tr: 1 }] : []), { n: nomeMes(m, 1), c: DS_COR.a, v: real, area: 1, par: 'Projeção' }];
+  return dsCard('Caminho até a meta', at ? `Soma do faturamento dia a dia. No ritmo de hoje, o mês fecha em <b>${dsBr(J.proj)}</b>.` : `Soma do faturamento dia a dia. Fechou em <b>${dsBr(J.real)}</b>.`,
+    dsGraf('caminho', { tipo: 'linha', rot: 'Faturamento acumulado no mês', x: Array.from({ length: D }, (_, i) => ({ r: String(i + 1), t: 'Dia ' + (i + 1) })), S, f: dsBr, fe: dsMi, alvo: meta ? { v: meta, n: 'Meta ' + dsBr(meta) } : null })
+    + (meta ? '' : `<p class="count">Defina a meta da barbearia no Bold Performance para ela aparecer aqui. <button type="button" class="lnk" data-dscasa="1">Definir</button></p>`), { g: 'caminho', w: 8 });
+}
+function dsMeses12(P){
+  const l = dsMesesFin(); if(!l.length) return '';
+  return dsCard('Faturamento por mês', 'Toque num mês para a dashboard inteira mostrar só ele.', dsGraf('meses', { tipo: 'col', rot: 'Faturamento por mês', soma: 1, x: l.map(o => ({ r: nomeMes(o.m), t: nomeMes(o.m, 1) + (o.m === anoMes() ? ' (até agora)' : ''), k: o.m, sel: P.meses.includes(o.m), x: `${o.pagas} avulsos · ticket ${brl(o.pagas ? o.com / o.pagas : 0)}` })), S: [{ n: 'Comandas', c: DS_COR.a, v: l.map(o => o.com) }, { n: 'Assinaturas', c: DS_COR.b, v: l.map(o => o.ass) }], f: dsBr, fe: dsMi }), { g: 'meses', w: 8 });
+}
+function dsNumeros(P){
+  const no = (a, b) => finStats(fin.filter(f => f.dia >= a && f.dia <= b)), prim = fin.reduce((m, f) => !m || f.dia < m ? f.dia : m, ''), s = no(P.ini, P.fim), p = P.ant && prim && prim <= addDias(P.ant[0], 6) ? no(P.ant[0], P.ant[1]) : null;
+  return { s, p };
+}
+const dsNovos = (a, b) => novos.filter(n => (n.primeiro_atendimento || '') >= a && (n.primeiro_atendimento || '') <= b).length;
+const dsTemNovos = ini => novos.some(n => n.primeiro_atendimento && n.primeiro_atendimento <= addDias(ini, 6));
+function dsTiles(P){
+  const T = [], { s, p } = dsNumeros(P), M = dsMesesFin();
+  if(dsR()){ T.push(dsTile('dinheiro', 'Faturamento', dsBr(s.total), dsVar(s.total, p && p.total, P.antRot), M.map(o => o.com + o.ass)));
+    T.push(dsTile('dinheiro', 'Ticket médio do avulso', brl(s.ticket), dsVar(s.ticket, p && p.ticket, P.antRot), M.map(o => o.pagas ? o.com / o.pagas : null)));
+    T.push(dsTile('dinheiro', 'Comandas', fmtNum(s.comN), `${fmtNum(s.pagas)} avulsas · ${fmtNum(s.zero)} de assinantes`, M.map(o => o.n))); }
+  if(assinOk){ const mv = clubMov(P.ini, P.fim), sd = mv.entraram - mv.sairam; T.push(dsTile('clube', 'Assinantes hoje', fmtNum(nAssin()), `<em class="t-up">+${mv.entraram} novos</em> · <em class="t-down">−${mv.sairam} cancelaram</em>`, porMes().map(x => x.ativos))); }
+  if(novosOk){ const n = dsNovos(P.ini, P.fim), a = P.ant && dsTemNovos(P.ant[0]) ? dsNovos(P.ant[0], P.ant[1]) : 0; T.push(dsTile('clientes', 'Clientes novos', fmtNum(n), dsVar(n, a, P.antRot), dsNovosMes().map(x => x.v))); }
+  if(dsPerfOk()){ const m = P.meses[P.meses.length - 1], v = dsRet(m); if(v !== null){ const F = faixaRet(v); T.push(dsTile('equipe', 'Taxa de retorno', fmtNum(v, 0) + '%', `<em class="t-${F[1]}">${F[0]}</em> · meta ${RET_META}%`, P.meses.length > 2 ? P.meses.map(dsRet) : [])); } }
+  return `<div class="dks">${T.join('')}</div>`;
+}
+function dsResumo(P){
+  const D = dashDono(), m = P.um;
+  return `<div class="db-at ds-at">${D.at}</div>${dsTiles(P)}
+  <div class="dg">${dsR() ? (m ? dsCaminho(P) : dsMeses12(P)) : dsCard('Faturamento', '', dsVazio(`Importe o relatório financeiro para ver o faturamento aqui. <button type="button" class="lnk" data-tab="importar">Importar</button>`), { w: 8 })}
+  <section class="chart dc dc-4"><div class="dc-h"><h3>O que fazer hoje</h3></div><div class="ds-faz">${fazerHoje()}</div></section></div>
+  ${D.cards ? `<div class="db-cards">${D.cards}</div>` : ''}
+  ${m ? (dsPerfOk() ? casaPainelHTML(m, true) : perfCarr && !perfPronto ? carregandoHTML('Carregando as metas') : '') : ''}
+  ${D.equipe}
+  ${pode('metas') && metasOk ? (metaDe(m || anoMes()) ? `<h2 class="s">Metas de ${esc(nomeMes(m || anoMes(), 1))} <button class="lnk" type="button" data-tab="metas">ver tudo</button></h2>${barrasMetas(m || anoMes(), true)}` : `<button class="todo meta-def" type="button" data-tab="metas"><b>!</b><span>Defina as metas de ${esc(nomeMes(m || anoMes(), 1))}</span></button>`) : ''}`;
+}
+/* ---- Dinheiro ---- */
+function dsDinheiro(P){
+  if(!dsR()) return finCarr && !fin.length ? `<div class="empty">Importe o relatório financeiro para ver o faturamento aqui. <button type="button" class="lnk" data-tab="importar">Importar</button></div>` : carregandoHTML('Carregando o faturamento');
+  const { s, p } = dsNumeros(P), l = fin.filter(f => f.dia >= P.ini && f.dia <= P.fim), k = (t, v, x) => `<div class="dk"><small>${esc(t)}</small><strong>${v}</strong><span>${x || '&nbsp;'}</span></div>`, v = a => dsVar(s[a], p && p[a], P.antRot);
+  const J = P.um === anoMes() ? projCasa(P.um) : null, DN = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], porD = {}; for(const f of l){ const x = porD[f.dia] = porD[f.dia] || { c: 0, a: 0 }; x[f.tipo === 'Assinatura' ? 'a' : 'c'] += f.valor; }
+  const dias = []; if(P.um) for(let d = P.ini; d <= P.fim; d = addDias(d, 1)) dias.push(d);
+  const W = DN.map(() => ({ s: 0, n: 0 })); for(const [d, x] of Object.entries(porD)) if(x.c){ const w = W[new Date(d + 'T12:00').getDay()]; w.s += x.c; w.n++; } const sem = [1, 2, 3, 4, 5, 6, 0].filter(i => W[i].n);
+  const best = sem.slice().sort((a, b) => W[b].s / W[b].n - W[a].s / W[a].n)[0], prof = Object.entries(s.porProf).sort((a, b) => b[1].r - a[1].r);
+  return `<div class="dks">${k('Faturamento', dsBr(s.total), v('total'))}${J ? k('Projeção do mês', dsBr(J.proj), `dia ${J.dp} de ${DIAS_TRAB_MES} de trabalho`) : ''}${k('Comandas', dsBr(s.comR), v('comR'))}${k('Assinaturas', dsBr(s.assR), v('assR'))}${k('Ticket médio do avulso', brl(s.ticket), v('ticket'))}</div>
+  <div class="dg">${dsMeses12(P)}
+  ${dsCard('De onde vem o dinheiro', esc(P.rot), dsPartes([{ n: 'Comandas', v: s.comR, c: DS_COR.a, t: dsBr(s.comR) }, { n: 'Assinaturas', v: s.assR, c: DS_COR.b, t: dsBr(s.assR) }]), { w: 4 })}
+  ${P.um ? dsCard('Faturamento por dia', `Cada coluna é um dia de ${esc(P.rot)}.`, dsGraf('dias', { tipo: 'col', rot: 'Faturamento por dia', soma: 1, x: dias.map(d => ({ r: String(+d.slice(8)), t: `${fmtData(d).slice(0, 5)}, ${DN[new Date(d + 'T12:00').getDay()]}` })), S: [{ n: 'Comandas', c: DS_COR.a, v: dias.map(d => (porD[d] || {}).c || 0) }, { n: 'Assinaturas', c: DS_COR.b, v: dias.map(d => (porD[d] || {}).a || 0) }], f: dsBr, fe: dsMi }), { g: 'dias', w: 8 }) : ''}
+  ${dsCard('Melhores dias da semana', best === undefined ? '' : `Média das comandas por dia. O mais forte é <b>${DN[best]}</b>.`, sem.length ? dsBarras(sem.map(i => ({ n: DN[i], v: W[i].s / W[i].n, t: dsBr(W[i].s / W[i].n), c: i === best ? DS_COR.b : '' }))) : dsVazio('Sem comandas no período.'), { w: 4 })}
+  ${dsCard('Comandas por profissional', `Valor dos avulsos em ${esc(P.rot)}.`, prof.length ? dsBarras(prof.map(([n, x]) => ({ n, v: x.r, t: dsBr(x.r), s: `${x.n - x.zero} avulsos · ${x.zero} de assinantes` }))) : dsVazio('Sem comandas no período.'), { w: P.um ? 12 : 8 })}</div>`;
+}
+/* ---- Barbeiros ---- */
+const DS_IND = [
+  { k: 'fat', n: 'Faturamento', f: dsBr, fe: dsMi, soma: 1, v: r => fatDe(r) }, { k: 'atend', n: 'Atendimentos', f: v => fmtNum(Math.round(v)), soma: 1, v: r => Number(r.atendimentos || 0) },
+  { k: 'extras', n: 'Extras a cada 100', f: v => fmtNum(v, 1), d: 'extras', meta: 30 }, { k: 'prod', n: 'Produtos a cada 100', f: v => fmtNum(v, 1), d: 'produtos_qtd', meta: 5 },
+  { k: 'retorno', n: 'Taxa de retorno', f: v => fmtNum(v, 0) + '%', med: 1, v: r => retFech(r), get meta(){ return RET_META; } }, { k: 'aval', n: 'Avaliações', f: v => fmtNum(v, 1), med: 1, v: r => valorInd(r, 'aval'), meta: 4.9 }];
+// valor de um indicador nos meses escolhidos: soma, taxa sobre o total de atendimentos ou média dos meses
+function dsVal(I, nome, meses){
+  const L = meses.map(m => rowMes(nome, m)).filter(Boolean); if(!L.length) return null;
+  if(I.d){ const o = L.filter(r => r[I.d] !== null && r[I.d] !== undefined && Number(r.atendimentos)), at = o.reduce((t, r) => t + Number(r.atendimentos), 0); return at ? o.reduce((t, r) => t + Number(r[I.d]), 0) / at * 100 : null; }
+  const v = L.map(I.v).filter(x => x !== null && x !== undefined).map(Number); if(!v.length) return null; const s = v.reduce((a, b) => a + b, 0); return I.soma ? s : s / v.length;
+}
+function dsEquipe(P){
+  if(!dsPerfOk()) return dsEspera('Carregando os barbeiros');
+  const I = DS_IND.find(x => x.k === dsInd) || DS_IND[0], nomes = barbsPerf(), m = P.um, at = m === anoMes(), antM = P.meses.map(x => addMes(x, -P.meses.length)), parcial = I.soma && P.meses.includes(anoMes());
+  const V = nomes.map(n => ({ n, v: dsVal(I, n, P.meses), a: parcial && !at ? null : dsVal(I, n, antM) })).filter(x => x.v !== null).sort((a, b) => b.v - a.v);
+  if(!V.length) return `<div class="empty">Sem números dos barbeiros em ${esc(P.rot)}. Escolha outro mês em cima.</div>`;
+  if(dsBarb && !nomes.includes(dsBarb)) dsBarb = ''; const med = V.reduce((t, x) => t + x.v, 0) / V.length, dp = Math.max(1, diasPassados(anoMes()));
+  const det = x => { if(!x.a) return ''; if(at && I.soma){ const pj = x.v / dp * DIAS_TRAB_MES; return `no ritmo fecha em ${esc(I.f(pj))} · ${dsVar(pj, x.a, nomeMes(antM[0]))}`; } return dsVar(x.v, x.a, m ? nomeMes(antM[0], 1) : P.antRot); };
+  const chips = `<div class="filt ds-ind" role="group" aria-label="Indicador">${DS_IND.map(x => `<button type="button" data-dsind="${x.k}" aria-pressed="${x.k === I.k}">${esc(x.n)}</button>`).join('')}</div>`;
+  // evolução: um barbeiro em destaque, os outros em cinza
+  const M12 = []; for(let i = 11; i >= 0; i--){ const x = addMes(anoMes(), -i); if(perf.some(r => r.mes === x && !ehDonoNome(r.barbeiro))) M12.push(x); }
+  const foco = dsBarb || V[0].n, ord = [...nomes.filter(n => n !== foco && V.some(x => x.n === n)), foco];
+  const S = ord.map(n => ({ n: nomeTela(n), c: n === foco ? DS_COR.a : '#C4C4C4', v: M12.map(x => dsVal(I, n, [x])), f: n !== foco, area: 0 }));
+  const metas = m ? V.map(x => ({ n: x.n, ...infoBarb(x.n, m) })).filter(o => o.r).map(o => { const T = tresNums(o); return { rot: nomeTela(o.n), v: T.meta.v, m: T.meta.m, fe: T.meta.fe, nome: o.n, comb: !!o.metaB }; }).sort((a, b) => areaRitmo(a) - areaRitmo(b)) : [];
+  const PC = { ini: P.ini, fim: P.fim, mensal: !!m, mes: m }, H = mapaCalor(dsBarb || null, PC);
+  return `${chips}<div class="dg">
+  ${dsCard(I.n, `${esc(P.rot)}. O risco é a média da equipe (${esc(I.f(med))})${I.meta ? `, meta ${esc(I.f(I.meta))}` : ''}. Toque num barbeiro para destacar.`, dsBarras(V.map(x => ({ n: x.n, v: x.v, t: esc(I.f(x.v)), s: det(x), a: `data-dsbarb="${esc(x.n)}" aria-pressed="${x.n === dsBarb}"`, on: x.n === dsBarb, c: I.meta ? (x.v >= I.meta ? DS_COR.b : x.v >= I.meta * .85 ? '#E0A800' : DS_COR.r) : '' })), { marca: med }) + (dsBarb ? `<div class="ds-bt"><button type="button" class="btn pr" data-tab="performance" data-dsver="${esc(dsBarb)}">Abrir ${esc(nomeTela(dsBarb))} no Bold Performance</button><button type="button" class="btn g" data-dsbarb="">Mostrar todos</button></div>` : ''), { w: 6 })}
+  ${dsCard('Evolução mês a mês', `<b>${esc(nomeTela(foco))}</b> em preto, os outros em cinza.`, M12.length > 1 ? dsGraf('evo', { tipo: 'linha', rot: 'Evolução de ' + I.n, x: M12.map(x => ({ r: nomeMes(x), t: nomeMes(x, 1) + (x === anoMes() ? ' (até agora)' : '') })), S, leg: [], f: I.f, fe: I.fe || I.f }) : dsVazio('Aparece com 2 meses ou mais de dados.'), { g: 'evo', w: 6 })}
+  ${metas.length ? dsCard('Meta de cada barbeiro', `Do mais atrasado para o mais adiantado.${at ? ' O risco preto é onde deveria estar hoje.' : ''}`, metas.map(o => `<button type="button" class="ar-bt ds-ar" data-tab="performance" data-dsver="${esc(o.nome)}">${areaLinha({ ...o, un: '', det: `<span><b>${dsBr(o.v)}</b> de ${dsBr(o.m)} (${o.comb ? 'meta combinada' : 'próximo nível'})</span><span>${o.v >= o.m ? 'meta batida' : at ? `faltam ${dsBr(o.m - o.v)}` : `faltaram ${dsBr(o.m - o.v)}`}</span>` })}</button>`).join(''), { w: 12 }) : ''}
+  ${H ? dsCard('Horários mais cheios', `Atendimentos por dia e hora em ${esc(P.rot)}, ${dsBarb ? esc(nomeTela(dsBarb)) : 'barbearia inteira'}. Quanto mais verde, mais cheio.`, H.html, { w: 12 }) : ''}</div>`;
+}
+/* ---- Clientes ---- */
+function dsNovosMes(){ const c = {}; for(const n of novos){ const m = dsMesK(n.primeiro_atendimento); if(m) c[m] = (c[m] || 0) + 1; } const l = []; for(let i = 11; i >= 0; i--){ const m = addMes(anoMes(), -i); if(c[m] || l.length) l.push({ m, v: c[m] || 0 }); } return l; }
+function dsClientes(P){
+  const h = hoje(), F = [['Vieram nos últimos 30 dias', 0, 30, DS_COR.b], ['De 31 a 60 dias', 31, SUMIDO_DIAS, '#E0A800'], ['De 61 a 90 dias', SUMIDO_DIAS + 1, 90, DS_COR.r], ['Mais de 90 dias', 91, 99999, '#B4B4B4']], com = clientes.filter(c => c.ultima_visita && c.ultima_visita <= h).map(c => diasAte(c.ultima_visita));
+  const R = F.map(([n, a, b, c]) => ({ n, c, v: com.filter(d => d >= a && d <= b).length })), sum = clientes.filter(sumido).length;
+  const nv = novos.filter(n => (n.primeiro_atendimento || '') >= P.ini && (n.primeiro_atendimento || '') <= P.fim), ass = nv.filter(assinDeNovo).length, pB = {}; for(const n of nv){ const k = n.barbeiro || 'Sem barbeiro'; pB[k] = pB[k] || { n: 0, a: 0 }; pB[k].n++; if(assinDeNovo(n)) pB[k].a++; }
+  const ant = P.ant && dsTemNovos(P.ant[0]) ? dsNovos(P.ant[0], P.ant[1]) : 0, NM = dsNovosMes(), k = (t, v, x, a) => `<${a ? 'button type="button"' : 'div'} class="dk" ${a || ''}><small>${esc(t)}</small><strong>${v}</strong><span>${x || '&nbsp;'}</span></${a ? 'button' : 'div'}>`;
+  const l90 = npsResp.filter(x => npsDia(x.criado_em) >= addDias(h, -89)), C = window.VM_NPS && npsCarr && npsOk ? VM_NPS.conta(l90) : null;
+  return `<div class="dks">${k('Clientes cadastrados', fmtNum(clientes.length), `${fmtNum(com.filter(d => d <= SUMIDO_DIAS).length)} vieram nos últimos ${SUMIDO_DIAS} dias`, 'data-tab="clientes"')}${k('Clientes sumidos', fmtNum(sum), `mais de ${SUMIDO_DIAS} dias sem vir`, 'data-tab="clientes" data-dfc="sumidos"')}${novosOk ? k('Clientes novos', fmtNum(nv.length), dsVar(nv.length, ant, P.antRot), 'data-tab="novos"') + k('Novos que assinaram', fmtNum(ass), nv.length ? `${Math.round(ass / nv.length * 100)}% dos clientes novos` : '') : ''}${C && C.n ? k('Nota NPS', npsSinal(C.nps), `${C.n} respostas em 90 dias`, 'data-tab="nps"') : ''}</div>
+  <div class="dg">${dsCard('Há quanto tempo não vêm', 'Todos os clientes com visita registrada, até hoje.', com.length ? dsPartes(R) + `<div class="ds-bt"><button type="button" class="btn pr" data-tab="ausentes">Chamar os ausentes</button></div>` : dsVazio('Importe a planilha de clientes para ver.'), { w: 6 })}
+  ${novosOk ? dsCard('Clientes novos por mês', 'Toque num mês para ver só ele.', NM.length ? dsGraf('novos', { tipo: 'col', rot: 'Clientes novos por mês', x: NM.map(o => ({ r: nomeMes(o.m), t: nomeMes(o.m, 1) + (o.m === anoMes() ? ' (até agora)' : ''), k: o.m, sel: P.meses.includes(o.m) })), S: [{ n: 'Clientes novos', c: DS_COR.a, v: NM.map(o => o.v) }], f: v => fmtNum(v) }) : dsVazio('Aparece quando a planilha de clientes trouxer clientes novos.'), { g: 'novos', w: 6 })
+  + dsCard('Clientes novos por barbeiro', esc(P.rot), nv.length ? dsBarras(Object.entries(pB).sort((a, b) => b[1].n - a[1].n).map(([n, x]) => ({ n, v: x.n, s: x.a ? `${x.a} ${x.a > 1 ? 'viraram assinantes' : 'virou assinante'}` : '', c: n === 'Sem barbeiro' ? '#B4B4B4' : '', a: 'data-tab="novos"' + (n === 'Sem barbeiro' ? ' data-dfnovos="sembarbeiro"' : '') }))) : dsVazio('Nenhum cliente novo no período.'), { w: 6 }) : ''}
+  ${pode('nps') ? dsCard('Pesquisa NPS', 'Respostas dos últimos 90 dias.', !npsCarr ? dsVazio('Carregando as respostas.') : !C || !C.n ? dsVazio('Aparece com as primeiras respostas.') : dsPartes([{ n: 'Promotores (9 e 10)', v: C.promotor, c: DS_COR.b }, { n: 'Neutros (7 e 8)', v: C.neutro, c: '#E0A800' }, { n: 'Detratores (0 a 6)', v: C.detrator, c: DS_COR.r }]) + `<div class="ds-bt"><button type="button" class="btn g" data-tab="nps">Ver as respostas</button></div>`, { w: 6 }) : ''}</div>`;
+}
+/* ---- VM Club ---- */
+function dsClube(P){
+  if(!assinOk || !assin.length) return `<div class="empty">Importe os contratos para ver o VM Club. <button type="button" class="lnk" data-tab="importar">Importar</button></div>`;
+  const mv = clubMov(P.ini, P.fim), at = assin.filter(gaAtras), S = l => l.reduce((t, a) => t + Number(a.valor || 0), 0), pm = porMes(), sd = mv.entraram - mv.sairam, R = admin(), k = (t, v, x, a) => `<${a ? 'button type="button"' : 'div'} class="dk" ${a || ''}><small>${esc(t)}</small><strong>${v}</strong><span>${x || '&nbsp;'}</span></${a ? 'button' : 'div'}>`;
+  const fam = FAM_ORDEM.map(f => ({ n: f, v: assin.filter(a => familia(a.plano) === f).length })).filter(x => x.v), mot = {}, sai = movPronto() ? clubBase().saidas.filter(x => x.dia >= P.ini && x.dia <= P.fim) : [];
+  for(const x of sai){ const t = (x.rels.map(r => (r.dados || {}).motivo).find(v => !gaSemMotivo(v))) || x.c.motivo, n = gaSemMotivo(t) ? 'Sem motivo anotado' : t.trim(); mot[n] = (mot[n] || 0) + 1; }
+  const ab = Object.entries(mot).sort((a, b) => (a[0] === 'Sem motivo anotado') - (b[0] === 'Sem motivo anotado') || b[1] - a[1]), n = nAssin(), meta = Number(((P.um && metaDe(P.um)) || {}).assinantes || 0);
+  return `<div class="dks">${k('Assinantes hoje', fmtNum(n), `${fmtNum(assin.length)} contratos`, 'data-tab="vmclub"')}${k('Novos', '+' + mv.entraram, esc(P.rot))}${k('Cancelamentos', '−' + mv.sairam, esc(P.rot), 'data-tab="vmclub" data-dfclub="cancelados"')}${k('Saldo', `<span class="${sd >= 0 ? 't-up' : 't-down'}">${sd > 0 ? '+' : sd < 0 ? '−' : ''}${Math.abs(sd)}</span>`, sd >= 0 ? 'o clube cresceu' : 'saiu mais gente do que entrou')}${k('Mensalidades ativas', dsBr(S(assin)), 'por mês')}${k('Em atraso', String(at.length), dsBr(S(at)) + ' em aberto', 'data-tab="vmclub" data-dfclub="atrasados"')}</div>
+  ${meta ? `<div class="chart ds-meta">${areaLinha({ rot: 'Meta de assinantes novos', un: 'assinantes', v: mv.entraram, m: meta, fe: P.um === anoMes() ? ritmo(P.um) : 1 })}</div>` : ''}
+  <div class="dg">${dsCard('Contratos ativos por mês', 'Foto da última importação de cada mês.', pm.length ? dsGraf('ativos', { tipo: 'col', rot: 'Contratos ativos por mês', x: pm.map(x => ({ r: x.rot, t: nomeMes(x.k, 1) })), S: [{ n: 'Contratos ativos', c: DS_COR.a, v: pm.map(x => x.ativos) }], f: v => fmtNum(v) }) : dsVazio('Começa na próxima importação de contratos.'), { g: 'ativos', w: 6 })}
+  ${dsCard('Novos e cancelamentos', 'Para cima, quem assinou. Para baixo, quem cancelou.', pm.length ? dsGraf('mov', { tipo: 'col', rot: 'Assinantes novos e cancelamentos por mês', x: pm.map(x => ({ r: x.rot, t: nomeMes(x.k, 1), k: x.k, sel: P.meses.includes(x.k), x: `Saldo: ${x.entraram - x.sairam > 0 ? '+' : ''}${x.entraram - x.sairam}` })), S: [{ n: 'Novos', c: DS_COR.b, v: pm.map(x => x.entraram) }, { n: 'Cancelamentos', c: DS_COR.r, v: pm.map(x => x.sairam), neg: 1 }], f: v => fmtNum(v) }) : dsVazio('Aparece a partir da próxima importação.'), { g: 'mov', w: 6 })}
+  ${dsCard('Assinantes por plano', 'Contratos ativos hoje.', dsBarras(fam.map(x => ({ ...x, t: `${x.v} <small>${Math.round(x.v / assin.length * 100)}%</small>`, a: 'data-tab="vmclub"' }))), { w: 6 })}
+  ${dsCard('Por que cancelaram', esc(P.rot), ab.length ? dsBarras(ab.slice(0, 8).map(([n, v]) => ({ n, v, c: n === 'Sem motivo anotado' ? '#B4B4B4' : DS_COR.r }))) : dsVazio('Nenhum cancelamento no período.'), { w: 6 })}</div>`;
+}
+/* ---- Recepção ---- */
+function dsRecepcao(){
+  const D = []; for(let i = 13; i >= 0; i--) D.push(addDias(hoje(), -i));
+  const R = D.map(d => ({ d, ...resumoDia(d), fb: fbDe(d) })), rt = R.reduce((t, x) => t + x.total, 0), rf = R.reduce((t, x) => t + x.feitas, 0), nt = R.filter(x => x.fb && x.fb.nota), cx = R.map(x => x.fb ? fbCaixa(x.fb) : null), hj = R[13], esp = clientes.filter(c => c.aguardando).length, comp = compOk ? comprasAbertas() : [], urg = comp.filter(c => c.urgencia === 'Urgente').length;
+  const X = D.map(d => ({ r: String(+d.slice(8)), t: fmtData(d) })), k = (t, v, x, a) => `<button type="button" class="dk" ${a}><small>${esc(t)}</small><strong>${v}</strong><span>${x || '&nbsp;'}</span></button>`, m = anoMes(), iM = indic.filter(i => dsMesK(i.dia) === m), rk = ranking().slice(0, 5);
+  return `<div class="dks">${k('Tarefas de hoje', `${hj.feitas} de ${hj.total}`, hj.total && hj.feitas === hj.total ? 'tudo feito' : `${hj.total - hj.feitas} para fazer`, 'data-tab="rotina"')}${k('Nota do dia', nt.length ? fmtNum(nt.reduce((t, x) => t + x.fb.nota, 0) / nt.length, 1) : '–', `média de ${nt.length} feedback${nt.length === 1 ? '' : 's'} em 14 dias`, 'data-tab="feedback"')}${k('Aguardando horário', String(esp), esp ? 'esperando encaixe' : 'ninguém na espera', 'data-tab="espera"')}${compOk ? k('Comprar e consertar', String(comp.length), urg ? `<em class="t-down">${urg} urgente${urg > 1 ? 's' : ''}</em>` : 'nada urgente', 'data-tab="comprar"') : ''}</div>
+  <div class="dg">${dsCard('Tarefas feitas por dia', rt ? `Últimos 14 dias: <b>${Math.round(rf / rt * 100)}%</b> feitas (${rf} de ${rt}).` : 'Últimos 14 dias.', rt ? dsGraf('tar', { tipo: 'col', rot: 'Tarefas da recepção feitas por dia', soma: 1, x: X, S: [{ n: 'Feitas', c: DS_COR.b, v: R.map(x => x.feitas) }, { n: 'Não feitas', c: '#D4D4D4', v: R.map(x => x.total - x.feitas) }], f: v => fmtNum(v) }) : dsVazio('Cadastre as tarefas na Rotina da recepção.'), { g: 'tar', w: 6 })}
+  ${dsCard('Caixa da recepção por dia', 'Débito, Pix e dinheiro anotados no feedback, últimos 14 dias.', cx.some(v => v) ? dsGraf('cxr', { tipo: 'col', rot: 'Caixa da recepção por dia', soma: 1, x: X, S: [['debito', 'Débito', DS_COR.a], ['pix', 'Pix', DS_COR.b], ['dinheiro', 'Dinheiro', '#E0A800']].map(([c, n, cor]) => ({ n, c: cor, v: R.map(x => Number(((x.fb || {}).dados || {}).caixa?.[c] || 0)) })), f: dsBr, fe: dsMi }) : dsVazio('Aparece quando a recepção enviar os feedbacks com o caixa.'), { g: 'cxr', w: 6 })}
+  ${dsCard('Indicações do mês', esc(nomeMes(m, 1)), iM.length ? dsBarras([{ n: 'Vieram', v: iM.length }, { n: 'Já contatados', v: iM.filter(i => i.status !== 'Veio').length, c: '#E0A800' }, { n: 'Fecharam plano', v: iM.filter(i => i.status === 'Fechou plano').length, c: DS_COR.b }]) : dsVazio('Nenhum convidado registrado neste mês.'), { w: 6 })}
+  ${dsCard('Quem mais indica', 'Convidados que vieram e quantos fecharam plano.', rk.length ? dsBarras(rk.map(x => ({ n: x.nome, v: x.total, t: `${x.total} <small>${x.fechou} fech${x.fechou === 1 ? 'ou' : 'aram'}</small>` }))) : dsVazio('Aparece com os primeiros convidados.'), { w: 6 })}</div>`;
+}
+function dashInterativa(mais){
+  if(dsAnim) setTimeout(() => { dsAnim = false; }, 1500);
+  const P = dsP(), comP = !['recepcao', 'mais'].includes(dsAba), PER = [['mes', 'Este mês'], ['ant', 'Mês passado'], ['3m', '3 meses'], ['6m', '6 meses'], ['12m', '12 meses']], ms = [...new Set([...dsMesesFin().map(x => x.m), ...perf.map(r => r.mes)])].filter(m => m <= anoMes()).sort().reverse().slice(0, 24), outro = P.k.startsWith('m:'), ult = fin.reduce((x, f) => f.dia > x ? f.dia : x, '');
+  const corpo = { resumo: dsResumo, dinheiro: dsDinheiro, equipe: dsEquipe, clientes: dsClientes, clube: dsClube, recepcao: dsRecepcao, mais }[dsAba](P);
+  return `<div class="ds-barra"><div class="ds-abas" role="tablist">${DS_ABAS.filter(([k]) => k !== 'dinheiro' || pode('financeiro')).map(([k, n]) => `<button type="button" role="tab" data-dsaba="${k}" aria-selected="${dsAba === k}">${n}</button>`).join('')}</div>
+  ${comP ? `<div class="ds-pers"><div class="filt" role="group" aria-label="Período">${PER.map(([k, n]) => `<button type="button" data-dsper="${k}" aria-pressed="${P.k === k}">${n}</button>`).join('')}</div>${ms.length ? `<select id="dsMes" aria-label="Escolher um mês" class="${outro ? 'on' : ''}"><option value="">Escolher mês</option>${ms.map(m => `<option value="${m}" ${outro && P.um === m ? 'selected' : ''}>${esc(nomeMes(m, 1))}</option>`).join('')}</select>` : ''}</div>` : ''}</div>
+  ${comP && ult && ult < addDias(hoje(), -2) ? `<p class="count">Faturamento com dados até ${esc(fmtData(ult))}. <button type="button" class="lnk" data-tab="importar">Importar planilhas</button></p>` : ''}
+  <div class="ds-corpo">${corpo}</div>`;
+}
+const dsMuda = f => { f(); dsAnim = true; render(); setTimeout(() => { dsAnim = false; }, 700); };
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-dsaba],[data-dsper],[data-dsind],[data-dsbarb],[data-dstab],[data-dscasa]');
+  if(t){ const d = t.dataset;
+    if(d.dsaba){ const longe = scrollY > 300; dsMuda(() => { dsAba = d.dsaba; }); if(longe) scrollTo(0, 0); const a = document.querySelector('.ds-abas [aria-selected=true]'); if(a) a.parentNode.scrollLeft = a.offsetLeft - 40; }
+    else if(d.dsper) dsMuda(() => { dsPer = d.dsper; });
+    else if(d.dsind) dsMuda(() => { dsInd = d.dsind; });
+    else if(d.dsbarb !== undefined) dsMuda(() => { dsBarb = dsBarb === d.dsbarb ? '' : d.dsbarb; });
+    else if(d.dstab) dsMuda(() => { dsTabela[d.dstab] = !dsTabela[d.dstab]; });
+    else { perfSub = 'barbearia'; tab = 'performance'; render(); scrollTo(0, 0); }
+    return; }
+  const g = e.target.closest('.gx'); if(!g || !e.target.closest('.gx-p')) return; const i = dsOnde(g, e), o = dsG[g.dataset.gx]?.x[i];
+  if(o && o.k && (e.pointerType !== 'touch' || g.dataset.toc === String(i))) dsMuda(() => { dsPer = 'm:' + o.k; }); else if(e.pointerType === 'touch'){ g.dataset.toc = i; dsDica(g, i); } // no celular: 1º toque mostra o valor, 2º escolhe o mês
+});
+// abrir um barbeiro no Bold Performance: roda antes do botão de menu trocar de página
+document.addEventListener('click', e => { const t = e.target.closest('[data-dsver]'); if(t){ perfBarb = t.dataset.dsver; perfSub = 'barbeiro'; const P = dsP(); if(P.um) perfPer = P.um === anoMes() ? 'mes' : 'm:' + P.um; } }, true);
+document.addEventListener('change', e => { if(e.target.id === 'dsMes') dsMuda(() => { dsPer = e.target.value ? 'm:' + e.target.value : 'mes'; }); });
+document.addEventListener('pointermove', e => { const g = e.target.closest && e.target.closest('.gx'); document.querySelectorAll('.gx-tip:not([hidden])').forEach(x => { const o = x.closest('.gx'); if(o !== g && o !== document.activeElement) dsSome(o); }); if(g && e.target.closest('.gx-p')){ const i = dsOnde(g, e); if(i >= 0) dsDica(g, i); } });
+document.addEventListener('focusout', e => { if(e.target.classList && e.target.classList.contains('gx') && e.target.isConnected) dsSome(e.target); });
+document.addEventListener('keydown', e => { const g = e.target.classList && e.target.classList.contains('gx') ? e.target : null; if(!g) return; const c = dsG[g.dataset.gx], n = c.x.length, i = g.dataset.i === undefined ? n - 1 : +g.dataset.i;
+  if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault(); dsDica(g, g.dataset.i === undefined ? n - 1 : i + (e.key === 'ArrowRight' ? 1 : -1)); } else if(e.key === 'Escape') dsSome(g); else if(e.key === 'Enter' && c.x[i] && c.x[i].k) dsMuda(() => { dsPer = 'm:' + c.x[i].k; }); });
+
 // ================= DASHBOARD DO DONO =================
 // ---- Dashboard da recepção e do barbeiro: só o que cada um já acessa no app (recepção sem R$; barbeiro só os números dele) ----
 function dashEquipe(){
@@ -7186,10 +7424,6 @@ function dashDono(){
   // folha
   if(perfCarr && perf.length){ const ant = addMes(m, -1), l = nomesPag(ant).map(n => pagDe(n, ant)).filter(Boolean), d10 = l.reduce((t, x) => t + x.d10, 0), d25 = l.reduce((t, x) => t + x.d25, 0);
     if(l.length) cards.push(`<button type="button" class="db-c" data-pffolha="1"><small>Folha de ${esc(nomeMes(ant))}</small><b>${brl(d10 + d25, 0)}</b><span>Dia 10: ${brl(d10, 0)} · dia 25: ${brl(d25, 0)}</span></button>`); }
-  // VM Club
-  if(assinOk){ const ativos = assin.length, inad = assin.filter(a => /atras/i.test(a.status)).length, { entraram: ent, sairam: sai } = clubMes(m);
-    cards.push(`<button type="button" class="db-c${inad ? ' db-mid' : ''}" data-tab="vmclub" data-dfclub="atrasados"><small>VM Club</small><b>${ativos} assinantes</b><span>${ent} novos · ${sai} cancelados no mês · ${inad} inadimplente${inad === 1 ? '' : 's'}</span></button>`); }
-  const sum = clientes.filter(sumido).length; cards.push(`<button type="button" class="db-c" data-tab="clientes" data-dfc="sumidos"><small>Clientes sumidos</small><b>${sum}</b><span>mais de ${SUMIDO_DIAS} dias sem vir · ver a lista</span></button>`);
   // nota da equipe + alertas
   let equipe = '';
   if(perfCarr && perf.length){ const Is = barbsPerf().map(n => ({ n, ...infoBarb(n, m) })).filter(I => I.r);
@@ -7198,7 +7432,7 @@ function dashDono(){
         if(retFech(r) !== null && retFech(r) < 60) al.push(['down', `${I.n}: retorno de ${fmtNum(retFech(r), 1)}%`]); }
       equipe = `<div class="chart db-eq"><div>${relogio(nota, 'Nota da equipe', 'g')}</div><div class="db-al"><h3>Alertas dos barbeiros</h3>${al.length ? al.slice(0, 6).map(([c, t]) => `<p class="db-a db-a-${c}">${esc(t)}</p>`).join('') : '<p class="vazio">Ninguém fora da meta agora.</p>'}<button type="button" class="lnk" data-tab="performance">abrir Bold Performance</button></div></div>`; } }
   const at = [['importar', 'Atualizar planilhas', ''], ['', 'Folha de pagamento', 'data-pffolha="1"'], ['comissoes', 'Comissões', ''], ['performance', 'Bold Performance', ''], ['servicos', 'Serviços e preços', ''], ...(soDono() ? [['contas', 'Contas a pagar', '']] : [])];
-  return `<div class="db-cards">${cards.join('')}</div>${equipe}<div class="db-at">${at.map(([k, n, x]) => `<button type="button" class="btn g" ${k ? `data-tab="${k}"` : ''} ${x}>${n}</button>`).join('')}</div>`;
+  return { cards: cards.join(''), equipe, at: at.map(([k, n, x]) => `<button type="button" class="btn g" ${k ? `data-tab="${k}"` : ''} ${x}>${n}</button>`).join('') };
 }
 // ---- Celular do barbeiro: só os dados dele ----
 const meuBarb = () => (barbs.find(b => b.perfil_id === eu?.id) || {}).nome || '';
