@@ -1619,3 +1619,18 @@ button.hb-i{cursor:pointer}button.hb-i:hover{background:#F6F6F6}.hb-i.on{backgro
 .ge-aviso{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:0 0 12px}.ge-aviso b{display:block;font-size:14.5px}.ge-aviso span{font-size:13px;color:var(--L-mut)}.ge-aviso .btn{flex:none}
 @media(max-width:560px){.ge-aviso{flex-direction:column;align-items:stretch}}
 .count.ge-tx{margin:0 0 12px}
+/* Fases com número e cor (30/12, pedido dele) */
+.ge-c1{--gc:#138A72;--gf:#E9F6F2}.ge-c2{--gc:#1F6FD6;--gf:#EAF2FC}.ge-c3{--gc:#7443C9;--gf:#F2EDFB}.ge-c4{--gc:#C2570C;--gf:#FCF0E7}.ge-c5{--gc:#0A0A0A;--gf:#F1F1F1}
+.ge-n{display:inline-grid;place-content:center;width:34px;height:34px;border-radius:50%;background:var(--gc);color:#fff;font-style:normal;font-weight:700;font-size:16px;flex:none}.ge-c5 .ge-n{color:#FFDE59}
+.ge-ks{margin-top:30px}.ge-k{position:relative;border:1px solid var(--L-bd);border-top:4px solid var(--gc);padding-top:26px;transition:transform .15s,box-shadow .15s,background .15s}
+.ge-k .ge-n{position:absolute;top:-20px;left:14px;z-index:1;box-shadow:0 0 0 4px #FAFAFA}.ge-k strong{color:var(--gc);font-size:30px}
+.ge-k:not(:last-child)::after{content:"";position:absolute;top:-4px;right:-11px;width:10px;height:4px;background:var(--gc);opacity:.45}
+.ge-k .ge-v{justify-self:start;margin-top:6px;padding:3px 9px;border-radius:99px;background:var(--gc);color:#fff;font-size:12.5px}.ge-k .ge-v0{background:#F1F1F1;color:#525252;font-weight:500}
+.ge-k:hover{transform:translateY(-3px);box-shadow:0 6px 16px rgba(0,0,0,.09)}.ge-k[aria-pressed=true]{background:var(--gf);border-left-color:var(--gc);outline:2px solid var(--gc)}
+.ge-bar{display:flex;gap:2px;height:26px;margin:0 0 14px}.ge-bar button{flex:1 1 0;min-width:30px;border:0;padding:0;background:var(--gc);color:#fff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;opacity:.85}.ge-bar button:hover,.ge-bar button[aria-pressed=true]{opacity:1}.ge-bar button:first-child{border-radius:4px 0 0 4px}.ge-bar button:last-child{border-radius:0 4px 4px 0}
+.chart.ge-info{border-left:4px solid var(--gc)!important}.ge-ih{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ge-ih h3{margin:0;flex:1 1 240px}.ge-nav{display:flex;gap:8px;flex-wrap:wrap}.ge-info li::marker{color:var(--gc)}
+.hj-t .ge-selo{display:inline-flex;align-items:center;gap:6px;color:var(--gc);font-weight:600;font-size:12.5px}.ge-selo .ge-n{width:20px;height:20px;font-size:11.5px}
+@media(prefers-reduced-motion:no-preference){.ge-ks.an .ge-k{animation:geSobe .5s cubic-bezier(.2,.8,.3,1) both}.ge-ks.an .ge-c1{animation-delay:var(--an,0s)}.ge-ks.an .ge-c2{animation-delay:calc(var(--an,0s) + 90ms)}.ge-ks.an .ge-c3{animation-delay:calc(var(--an,0s) + 180ms)}.ge-ks.an .ge-c4{animation-delay:calc(var(--an,0s) + 270ms)}.ge-ks.an .ge-c5{animation-delay:calc(var(--an,0s) + 360ms)}.ge-bar.an{animation:gxW .9s cubic-bezier(.3,.6,.3,1) both;animation-delay:var(--an,0s)}}
+@media(prefers-reduced-motion:reduce){.ge-k{transition:none}.ge-k:hover{transform:none}}
+@keyframes geSobe{from{opacity:0;transform:translateY(14px)}}
+@media(max-width:760px){.ge-ks{row-gap:28px}.ge-k::after{display:none}.ge-nav{width:100%}}
