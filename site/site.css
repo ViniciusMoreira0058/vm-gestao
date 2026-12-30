@@ -32,12 +32,12 @@ h1 em,h2 em{font-style:normal;color:var(--grn)}
 .topo{position:sticky;top:0;z-index:20;background:rgba(250,250,250,.95);border-bottom:1px solid var(--bd)}
 .topo .wrap{display:flex;align-items:center;gap:20px;height:68px}
 .logo{margin-right:auto}.logo{position:relative}.logo img{display:block;height:40px;width:auto;transition:opacity .3s}.logo .lb{position:absolute;inset:0;opacity:0}
-.topo nav{display:flex;gap:22px}
+.topo nav{display:flex;gap:20px}.topo nav a{white-space:nowrap}
 .topo nav a{text-decoration:none;font-size:15px;font-weight:500;padding:8px 0;border-bottom:2px solid transparent}
 .topo nav a:hover,.topo nav a.on{border-bottom-color:var(--grn)}
 .topo .btn{min-height:44px;padding:0 16px;font-size:15px}
 .so-m,.abre-menu{display:none!important}
-@media(max-width:1060px){
+@media(max-width:1180px){
 .abre-menu{display:grid!important;place-items:center;width:44px;height:44px;margin-right:-10px;border:0;background:none;color:var(--tx);cursor:pointer}
 .abre-menu svg{width:26px;height:26px;grid-area:1/1}.abre-menu svg+svg,.abre-menu[aria-expanded=true] svg:first-child{visibility:hidden}.abre-menu[aria-expanded=true] svg+svg{visibility:visible}
 .topo .wrap{gap:10px}
@@ -145,7 +145,7 @@ html{overflow-x:clip}
 .topo{transition:background .3s,border-color .3s,color .3s}
 .topo.livre{background:transparent;border-color:transparent;color:#fff}
 .topo.livre .lp{opacity:0}.topo.livre .lb{opacity:1}.topo.livre .abre-menu{color:#fff}.topo.livre .btn{background:#fff;color:var(--tx)}
-@media(max-width:1060px){.topo nav{color:var(--tx)}}
+@media(max-width:1180px){.topo nav{color:var(--tx)}}
 /* abertura */
 .hero{position:relative;overflow:hidden;background:#0C0F12;color:#fff;display:flex;align-items:flex-end;margin-top:-69px;min-height:min(960px,100svh)}
 .fotos,.fotos picture,.fotos::after{position:absolute;inset:0}
