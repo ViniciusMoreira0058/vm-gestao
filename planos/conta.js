@@ -16,8 +16,13 @@
   o = ({ wa: 'whatsapp', ig: 'instagram', fb: 'facebook', st: 'status' })[o] || o;
   var pg = /\/links/.test(location.pathname) ? 'links' : /\/primeira/.test(location.pathname) ? 'primeira' : /\/bem-vindo\//.test(location.pathname) ? 'boasvindas' : /\/pesquisa/.test(location.pathname) ? 'pesquisa' : /\/nps/.test(location.pathname) ? 'nps' : /^\/(site\/?(index\.html)?)?$/.test(location.pathname) ? 'site' : 'planos';
   var vistos = {};
+  // Link pessoal do assinante (?c=código): avisa também o Painel da Gestão de assinantes. O código não diz quem é a pessoa.
+  var cod = pg === 'boasvindas' || pg === 'nps' ? q.get('c') || '' : ''; if(!/^[A-Za-z0-9]{8,32}$/.test(cod)) cod = '';
+  function pessoal(t, d){ if(!cod || t === 'plano' || t === 'viu_planos') return;
+    try{ fetch(C.url + '/rest/v1/rpc/club_visto', { method: 'POST', keepalive: true, headers: { apikey: C.key, Authorization: 'Bearer ' + C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ c: cod, t: t, d: d || '' }) }).catch(function(){}); }catch(e){} }
   function manda(t, d, uma){
     var k = t + '|' + (d || ''); if(uma){ if(vistos[k]) return; vistos[k] = 1; }
+    pessoal(t, d);
     try{ fetch(C.url + '/rest/v1/rpc/site_evento', { method: 'POST', keepalive: true, headers: { apikey: C.key, Authorization: 'Bearer ' + C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ v: v, t: t, d: d || '', o: o, p: pg }) }).catch(function(){}); }catch(e){}
   }
   var so = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Outro';

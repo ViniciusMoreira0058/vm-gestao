@@ -51,6 +51,23 @@ return{auth:{getSession:async()=>({data:{session:{user:{id:'u1'}}}}),onAuthState
 document.addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'demo-faixa'; b.innerHTML = 'MODO DEMONSTRAÇÃO · dados fictícios, nada vai para o app real · <a href="#" id="demoZera">zerar dados</a>'; document.body.prepend(b);
   document.getElementById('demoZera').onclick = e => { e.preventDefault(); try{ localStorage.removeItem('vm-demo-db'); localStorage.removeItem('vm-demo-cli'); }catch(x){} location.reload(); }; });
 })();
+// Demonstração do Painel da Gestão de assinantes: aberturas inventadas
+(function(){
+if(!window.VM_DEMO) return;
+const cria = window.supabase.createClient;
+window.supabase.createClient = function(){
+  const c = cria(), D = window.__db;
+  if(!D.club_links){
+    const t = (d, h) => new Date(Date.now() - d * 864e5 - h * 36e5).toISOString(), L = (token, nome, d, pagina) => { const a = D.assinaturas.find(x => x.nome === nome); if(a) D.club_links.push({ token, nome, telefone: a.telefone, pagina, criado_em: t(d, 5) }); }, V = (token, tipo, detalhe, d, vezes, segundos) => D.club_vistos.push({ token, tipo, detalhe, primeira: t(d, 4), ultima: t(vezes > 1 ? Math.max(0, d - 1) : d, 2), vezes, segundos: segundos || 0 });
+    D.club_links = []; D.club_vistos = [];
+    L('DemoBv0001', 'Lucas Sem Horario', 8, 'start-corte'); L('DemoBv0002', 'Marcelo Um Mes', 31, 'black-corte-e-barba'); L('DemoBv0003', 'Otto Sessenta', 62, 'prime-corte');
+    V('DemoBv0002', 'visita', 'iPhone - Safari', 31, 3); V('DemoBv0002', 'tempo', '', 31, 9, 194); V('DemoBv0002', 'agendar', '', 31, 2); V('DemoBv0002', 'contrato', '', 30, 1);
+    V('DemoBv0003', 'visita', 'Android - Chrome', 62, 1); V('DemoBv0003', 'tempo', '', 62, 2, 41);
+    D.config.push({ id: 'cpd', chave: 'club_painel_desde', valor: t(70, 0) });
+  }
+  return c;
+};
+})();
 // Demonstração dos E-mails: endereços inventados (example.com) e envio de mentira. Nada sai do navegador.
 (function(){
 if(!window.VM_DEMO) return;

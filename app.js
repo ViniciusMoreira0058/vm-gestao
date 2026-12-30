@@ -1155,7 +1155,7 @@ const gaPronto = () => evCarr && cbCarr && cbEmMem;
 const gaMinha = i => !i.dono || admin();
 // número no menu: quem está com mensalidade em aberto ou pediu para cancelar
 const gaConta = () => evOk && gaPronto() ? gaDados().pess.filter(p => p.atras || p.quer || p.vai).length : 0;
-const gaMsg = i => i.msg === 'bv' ? msgAssinante({ dados: { nome: i.p.nome, plano: i.p.a.plano } }) : gaFill(i.msg, i.p);
+const gaMsg = i => i.msg === 'bv' ? msgAssinante({ dados: { nome: i.p.nome, plano: i.p.a.plano, tel: i.p.tel } }) : gaFill(i.msg, i.p);
 const gaLg = i => i.msg === 'bv' ? lg('Mensagens', 'Novos assinantes', i.p.nome, i.p.tel) : /^cob/.test(i.msg) ? lg('Mensagens', 'Inadimplentes', i.p.nome, i.p.tel) : lg('Assinantes', GA_TXT[i.msg].n, i.p.nome, i.p.tel);
 // WhatsApp sempre à mão, mesmo sem passo pendente (pedido dele, 29/12): abre a escolha da mensagem. Só não aparece para quem pediu para não ser chamado.
 const gaZap = p => !p.tel ? '<small class="ga-semtel">sem telefone</small>' : p.naoChamar || (p.c && p.fim) ? '' : p.c ? `<button class="btn wa" type="button" data-msgcanc="${esc(p.c.id)}">WhatsApp</button>` : `<button class="btn wa" type="button" data-msgassin="${esc(p.a.id)}" data-sug="${p.atras ? 'cobranca' : ehAntigo(p.a.plano) ? 'migrar' : 'geral'}">WhatsApp</button>`;
@@ -1173,7 +1173,7 @@ const gaNome = p => `<b class="fc-link" data-ficha="${esc(p.nome)}" data-fichate
 const gaCard = i => `<div class="hj hj-${i.cor}"><i class="hj-dot"></i><div class="hj-t">${gaNome(i.p)}<span class="ga-pl">${esc(plTela(i.p.plano))}</span><span class="ga-m">${esc(i.t)}${i.dono ? ' <em class="selo-up">com você</em>' : ''}</span><span>${esc(i.s)}</span></div><div class="hj-acts">${gaBtn(i)}</div></div>`;
 const gaIr = f => { gaAba = f === 'atrasados' ? 'cobranca' : f === 'cancelados' ? 'saidas' : 'assinantes'; if(f === 'atrasados' || f === 'cancelados') filtroClub = 'todos'; else filtroClub = f; };
 // período (29/12, pedido dele): cada aba guarda o seu. A data que vale muda por aba.
-const gaPerC = {}, gaDatas = {}, GA_PER_ROT = { novos: 'Data da assinatura', assinantes: 'Data do vencimento', cobranca: 'Data do vencimento', saidas: 'Data do cancelamento', numeros: 'Período' };
+const gaPerC = {}, gaDatas = {}, GA_PER_ROT = { novos: 'Data da assinatura', assinantes: 'Data do vencimento', cobranca: 'Data do vencimento', saidas: 'Data do cancelamento', numeros: 'Período', painel: 'Data da assinatura' };
 const gaPerDe = t => gaPerC[t] || (t === 'numeros' ? 'mes' : 'tudo');
 function gaRange(t){
   const h = hoje(), k = gaPerDe(t), m = anoMes(), ma = addMes(m, -1), fimMes = x => iso(new Date(+x.slice(0, 4), +x.slice(5, 7), 0, 12)), seg = addDias(h, -((new Date(h + 'T12:00').getDay() + 6) % 7));
@@ -1200,14 +1200,14 @@ function viewClub(){
   const imp = admin() ? `<button class="btn y" type="button" id="importarClub">Importar planilhas</button>` : '';
   if(!assin.length) return cab + `<p class="lead">Baixe na Cel Cash os arquivos de contratos, clientes e inadimplentes e escolha os três juntos.</p><div class="busca">${imp}</div><div class="empty">Nenhum contrato importado ainda.</div>`;
   if(!gaPronto()) return cab + carregandoHTML('Juntando assinantes, visitas e mensagens');
-  if((gaAba === 'numeros' || gaAba === 'textos') && !admin()) gaAba = 'assinantes';
+  if(['painel', 'numeros', 'textos'].includes(gaAba) && !admin()) gaAba = 'assinantes';
   const D = gaDados(), em = assin[0]?.importado_em ? iso(new Date(assin[0].importado_em)) : '', velho = em ? diasEntre(em, hoje()) : 0, novosN = D.pess.filter(gaEhNovo).length, atr = D.pess.filter(p => p.atras).length;
-  const abas = [['assinantes', 'Assinantes', nAssin()], ['novos', 'Novos', novosN], ['cobranca', 'Cobrança', atr], ['saidas', 'Cancelamento', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
+  const abas = [['assinantes', 'Assinantes', nAssin()], ['novos', 'Novos', novosN], ['cobranca', 'Cobrança', atr], ['saidas', 'Cancelamento', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['painel', 'Painel', ''], ['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
   const aviso = velho >= 1 ? `<p class="ga-aviso">Os contratos são de <b>${esc(fmtData(em))}</b>${velho > 1 ? `, ${velho} dias atrás` : ', ontem'}. Quem pagou depois disso ainda aparece em aberto: confira antes de cobrar.${admin() ? ' Importe os três arquivos da Cel Cash de hoje.' : ' Peça para o Vinicius importar as planilhas.'}</p>` : '';
   const visV = D.ate && diasEntre(D.ate, hoje()) > 3 && gaAba === 'novos' ? `<p class="ga-aviso">As visitas vão só até <b>${esc(fmtData(D.ate))}</b>. Quem veio depois pode aparecer como "sem vir". Importe o Relatório 03 para atualizar.</p>` : '';
   return cab + `<div class="busca ga-topo"><p class="lead">${em ? `Última atualização: <b>${esc(fmtData(em))} às ${new Date(assin[0].importado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>` : ''}</p><div class="ga-bts">${evOk ? '<button class="btn g" type="button" data-ga="novopedido">Pediu para cancelar</button>' : ''}${imp}</div></div>
   <div class="filt ga-abas" role="group" aria-label="Partes da página">${abas.map(([k, t, n]) => `<button type="button" data-gaaba="${k}" aria-pressed="${gaAba === k}">${t}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>${aviso}${visV}
-  ${gaAba === 'novos' ? gaNovos(D) : gaAba === 'cobranca' ? gaCobranca(D) : gaAba === 'saidas' ? gaSaidas(D) : gaAba === 'numeros' ? gaNumeros(D) : gaAba === 'textos' ? gaTextosV() : gaAssin(D)}`;
+  ${gaAba === 'novos' ? gaNovos(D) : gaAba === 'cobranca' ? gaCobranca(D) : gaAba === 'saidas' ? gaSaidas(D) : gaAba === 'painel' ? gaPainel(D) : gaAba === 'numeros' ? gaNumeros(D) : gaAba === 'textos' ? gaTextosV() : gaAssin(D)}`;
 }
 const gaPassoNome = ps => { const k = String(ps || '').split('|')[0]; return k === 'bv' ? 'Boas-vindas' : k === 'cobLig' || /^lig/.test(k) ? 'Ligação' : GA_TXT[k] ? GA_TXT[k].n : k === 'nov7' ? 'Novo sem horário' : k === 'nov90' ? '3 meses de plano' : k === 'motivo' ? 'Motivo' : k === 'baixa' ? 'Cancelar na Cel Cash' : ''; };
 const gaEvTxt = e => { const n = gaPassoNome(e.passo), b = GA_EV[e.tipo] || e.tipo; return (e.tipo === 'enviada' ? 'Mensagem: ' + (n || 'enviada') : e.tipo === 'resolvido' && n ? n + ': resolvido' : b) + (e.motivo ? ': ' + e.motivo : '') + (e.detalhe ? (e.motivo ? ' (' + e.detalhe + ')' : ': ' + e.detalhe) : ''); };
@@ -1270,6 +1270,67 @@ function gaNumeros(D){
   <div class="chart"><h3>Por que cancelaram ${esc(rot)}</h3>${sai.length ? hbarras(Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([rotulo, v]) => ({ rotulo, v, c: rotulo === 'Sem motivo anotado' ? 'mid' : '' }))) : `<p class="vazio">Nenhum cancelamento ${esc(rot)}.</p>`}</div>
   <p class="count">Vale a data real da assinatura e do cancelamento, a mesma conta do Dashboard. Trocas de plano e pagamentos são contados a partir da importação de contratos de 29/12/2026.</p>`;
 }
+// Painel (29/12, pedido dele): por assinante, o que foi enviado, se abriu o link de boas-vindas e a pesquisa, o que tocou e a nota
+let gpD = null, gpF = 'todos', gpQ = '', gpMais = 60, gpEm = 0;
+const GP_BT = { agendar: 'Agendar horário', extras: 'Serviços extras', whatsapp: 'Falar no WhatsApp', contrato: 'Ver o contrato', historia: 'Conhecer a história', instagram: 'Instagram', avaliacoes: 'Avaliar no Google', contato: 'Salvar contato', mapa: 'Como chegar', duvida: 'Abriu uma regra' };
+async function gpPega(){
+  const v = gpEm = Date.now(), le = async (t, c) => { const l = []; for(let i = 0; ; i += 1000){ const x = await sb.from(t).select(c).order('token').range(i, i + 999); if(x.error) throw x.error; l.push(...x.data); if(x.data.length < 1000) return l; } };
+  let o; try{ const [links, vistos, d] = await Promise.all([le('club_links', 'token,nome,telefone,pagina,criado_em'), le('club_vistos', 'token,tipo,detalhe,primeira,ultima,vezes,segundos'), sb.from('config').select('valor').eq('chave', 'club_painel_desde')]); o = { links, vistos, desde: (d.data && d.data[0] || {}).valor || '' }; }
+  catch(x){ o = { sql: /club_links|club_vistos|schema cache|does not exist/i.test(x.message || ''), erro: x.message || 'erro' }; }
+  if(v !== gpEm) return; gpD = o; if(tab === 'vmclub' && gaAba === 'painel') render();
+}
+function gpVis(V, toks){ // junta tudo o que veio de um ou mais links da mesma pessoa
+  const l = toks.flatMap(t => V.get(t) || []), vis = l.filter(x => x.tipo === 'visita'), bt = {}; if(!l.length) return null;
+  for(const x of l) if(GP_BT[x.tipo]){ const b = bt[x.tipo] = bt[x.tipo] || { k: x.tipo, n: 0, ult: '' }; b.n += x.vezes; if(x.ultima > b.ult) b.ult = x.ultima; }
+  return { vezes: vis.reduce((s, x) => s + x.vezes, 0) || 1, prim: l.map(x => x.primeira).sort()[0], ult: l.map(x => x.ultima).sort().pop(), seg: l.reduce((s, x) => s + (x.segundos || 0), 0), ap: [...new Set(vis.map(x => x.detalhe).filter(Boolean))], bt: Object.values(bt).sort((a, b) => b.n - a.n) };
+}
+function gpLinhas(D){
+  const V = new Map(); for(const x of gpD.vistos) V.has(x.token) ? V.get(x.token).push(x) : V.set(x.token, [x]);
+  const ix = l => { const T = new Map(), N = new Map(), p = (M, k, x) => k && (M.has(k) ? M.get(k).push(x) : M.set(k, [x])); for(const x of l){ const t = tel9(x.telefone); p(T, t.length >= 8 ? t : '', x); p(N, nomeK(x.nome), x); } return p => { const t = tel9(p.tel); return (t.length >= 8 && T.get(t)) || N.get(nomeK(p.nome)) || []; }; };
+  const LK = ix(gpD.links), CV = ix(npsConv), RS = new Map(npsResp.map(x => [x.token, x])), tudo = gaRange('painel').tudo;
+  return D.pess.map(p => {
+    const lk = LK(p), cv = CV(p).slice().sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)))[0] || null, E = gaEtapas(p).map(e => { const f = p.fez(e.k + '|' + p.ini); return { ...e, q: f ? (f.tipo === 'enviada' && f.criado_em) || f.dia : '', res: !!f && f.tipo === 'resolvido' }; }), bv = E.find(e => e.k === 'bv');
+    if(bv && !bv.q){ const c = p.ct.find(c => /novos assinantes|boas-vindas do plano/i.test(c.tipo || '') && c.dia >= p.ini); if(c) bv.q = c.em || c.dia; else if(lk.length) bv.q = lk.map(x => x.criado_em).sort()[0]; if(bv.q) bv.ok = true; }
+    return { p, E, lk, bv: !!(bv && bv.ok) || !!lk.length, ab: gpVis(V, lk.map(x => x.token)), cv, pa: cv ? gpVis(V, [cv.token]) : null, rs: cv ? RS.get(cv.token) || null : null };
+  }).filter(x => tudo ? gaAcomp(x.p) || x.lk.length || x.cv : gaNoPer('painel', gaIni(x.p))).sort((a, b) => gaIni(b.p).localeCompare(gaIni(a.p)) || a.p.nome.localeCompare(b.p.nome));
+}
+const gpFiltros = L => { const F = { todos: L, abriu: L.filter(x => x.ab), nao: L.filter(x => x.lk.length && !x.ab), tocou: L.filter(x => x.ab && x.ab.bt.length), sem: L.filter(x => !x.bv && gaAcomp(x.p)), resp: L.filter(x => x.cv && x.cv.respondido_em), semresp: L.filter(x => x.cv && !x.cv.respondido_em) }; return F; };
+const gpQd = t => !t ? '' : /T/.test(t) ? new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : fmtData(t).slice(0, 5);
+const gpVz = n => n === 1 ? '1 vez' : n + ' vezes';
+function gpCard(x){
+  const { p, ab, cv, pa, rs } = x, bts = l => l.length ? `<span class="gp-bts">${l.map(b => `<i>${esc(GP_BT[b.k])}${b.n > 1 ? ' · ' + gpVz(b.n) : ''}</i>`).join('')}</span>` : '';
+  const abriu = v => `<b class="gp-ok">Abriu ${gpVz(v.vezes)}</b><small>${v.vezes > 1 ? `Primeira ${gpQd(v.prim)}, última ${gpQd(v.ult)}` : gpQd(v.prim)}${v.seg ? ` · ficou ${siteTempo(v.seg)}` : ''}${v.ap.length ? ' · ' + esc(v.ap.slice(0, 2).join(', ')) : ''}</small>`;
+  const bv = ab ? abriu(ab) + (ab.bt.length ? bts(ab.bt) : '<small>Não tocou em nenhum botão.</small>') : x.lk.length ? '<b class="gp-nao">Ainda não abriu</b>' : x.bv ? '<b>Enviada sem o link pessoal</b><small>Não dá para saber se abriu.</small>' : '<b>Ainda não foi enviada</b>';
+  const velho = cv && gpD.desde && cv.criado_em < gpD.desde;
+  const ps = !cv ? '<b>Ainda não foi enviada</b>' : cv.respondido_em ? `<b class="gp-ok">Respondeu${rs ? `, nota ${rs.nota}` : ''}</b><small>${gpQd(cv.respondido_em)}${rs && rs.comentario ? ` · "${esc(rs.comentario.slice(0, 140))}"` : ''}</small>` : pa ? abriu(pa) + '<small>Abriu e ainda não respondeu.</small>' : velho ? '<b>Enviada, sem resposta</b><small>Saiu antes do Painel, não dá para saber se abriu.</small>' : '<b class="gp-nao">Ainda não abriu</b>';
+  return `<div class="gp-c"><div class="gp-h">${gaNome(p)}<span>${esc(plTela(p.plano))}${gaIni(p) ? ` · assinou em ${esc(fmtData(gaIni(p)))}` : ''}</span></div>
+  ${x.E.length ? `<div class="ga-sts">${x.E.map(e => `<span class="ga-st${e.ok ? ' ok' : ''}">${e.ok ? '✓ ' : ''}${e.n}${e.ok ? (e.q ? ` · ${e.res ? 'resolvida ' : ''}${gpQd(e.q)}` : '') : e.abre ? ' · não enviada' : ' · em ' + esc(fmtData(e.dia).slice(0, 5))}</span>`).join('')}<span class="ga-st${cv ? ' ok' : ''}">${cv ? `✓ Pesquisa · ${gpQd(cv.criado_em)}` : p.dIni < GA_60 ? '60 dias · em ' + esc(fmtData(addDias(p.ini, GA_60)).slice(0, 5)) : 'Pesquisa · não enviada'}</span></div>` : ''}
+  <div class="gp-2"><div><em>Página de boas-vindas</em>${bv}</div><div><em>Pesquisa</em>${ps}</div></div></div>`;
+}
+function gpLista(D){
+  const q = nomeK(gpQ), qd = soDig(gpQ), l = (gpFiltros(gpLinhas(D))[gpF] || []).filter(x => !q || nomeK(x.p.nome).includes(q) || (qd.length >= 3 && soDig(x.p.tel).includes(qd)));
+  return l.slice(0, gpMais).map(gpCard).join('') + (l.length > gpMais ? `<button type="button" class="btn g" data-gp="mais">Mostrar mais (${l.length - gpMais})</button>` : '') || '<div class="empty">Ninguém por enquanto.</div>';
+}
+function gaPainel(D){
+  if(!gpD){ gpD = { carrega: true }; gpPega(); } if(gpD.carrega || !npsCarr) return carregandoHTML('Vendo quem abriu');
+  if(gpD.sql) return `<div class="empty">Falta preparar o banco para registrar quem abriu.<br>Rode o arquivo <b>schema-painel-assinantes.sql</b> no <a href="${SQL_LINK}" target="_blank" rel="noopener">SQL Editor do Supabase</a> e toque em Atualizar agora.<br><button type="button" class="btn g" data-gp="atualiza">Atualizar agora</button></div>`;
+  if(gpD.erro) return `<div class="empty">Não consegui carregar. ${esc(gpD.erro)}<br><button type="button" class="btn g" data-gp="atualiza">Tentar de novo</button></div>`;
+  const L = gpLinhas(D), F = gpFiltros(L), med = L.filter(x => x.lk.length).length, env = L.filter(x => x.bv).length, cv = L.filter(x => x.cv), abP = cv.filter(x => x.pa || x.cv.respondido_em).length, nt = cv.filter(x => x.rs).map(x => +x.rs.nota), pc = (n, t) => t ? ` (${Math.round(n / t * 100)}%)` : '';
+  const c3 = l => `<div class="em-tres">${l.map(([n, t]) => `<div><strong>${n}</strong><span>${t}</span></div>`).join('')}</div>`, bt = Object.keys(GP_BT).map(k => [GP_BT[k], F.abriu.filter(x => x.ab.bt.some(b => b.k === k)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), pes = n => n === 1 ? '1 pessoa' : n + ' pessoas';
+  return `<p class="lead">Só você e os administradores veem esta parte. ${gpD.desde ? `O registro de quem abre começou em ${gpQd(gpD.desde)}.` : ''}</p>${gaPerBar('painel')}
+  <h2 class="s">Boas-vindas</h2>${c3([[med, med === 1 ? 'recebeu o link pessoal' : 'receberam o link pessoal'], [F.abriu.length, (F.abriu.length === 1 ? 'abriu' : 'abriram') + pc(F.abriu.length, med)], [F.tocou.length, (F.tocou.length === 1 ? 'tocou em um botão' : 'tocaram em um botão') + pc(F.tocou.length, med)]])}
+  ${env > med ? `<p class="count">Outros ${env - med} receberam as boas-vindas sem o link pessoal, e não dá para saber se abriram.</p>` : ''}${bt.map(([n, v]) => `<p class="em-bt"><span>${n}</span><b>${pes(v)}</b></p>`).join('')}
+  <h2 class="s">Pesquisa</h2>${c3([[cv.length, cv.length === 1 ? 'recebeu' : 'receberam'], [abP, (abP === 1 ? 'abriu' : 'abriram') + pc(abP, cv.length)], [F.resp.length, (F.resp.length === 1 ? 'respondeu' : 'responderam') + pc(F.resp.length, cv.length)]])}
+  ${nt.length ? `<p class="count">Nota média: <b>${(nt.reduce((s, x) => s + x, 0) / nt.length).toFixed(1).replace('.', ',')}</b> de 10. As respostas completas ficam em Formulários, Pesquisa NPS.</p>` : ''}
+  <h2 class="s">Cliente por cliente</h2><div class="busca"><input id="gpBusca" type="search" placeholder="Buscar nome ou telefone" value="${esc(gpQ)}" autocomplete="off"><button type="button" class="btn g" data-gp="atualiza">Atualizar agora</button></div>
+  <div class="filt" role="group" aria-label="Quem mostrar">${[['todos', 'Todos'], ['abriu', 'Abriram as boas-vindas'], ['nao', 'Não abriram'], ['tocou', 'Tocaram em um botão'], ['sem', 'Falta enviar'], ['resp', 'Responderam a pesquisa'], ['semresp', 'Não responderam']].map(([k, n]) => `<button type="button" data-gpf="${k}" aria-pressed="${gpF === k}">${n} (${F[k].length})</button>`).join('')}</div>
+  <div class="gp-l" id="gpLista">${gpLista(D)}</div>`;
+}
+document.addEventListener('input', e => { if(e.target.id !== 'gpBusca') return; gpQ = e.target.value; gpMais = 60; $('#gpLista').innerHTML = gpLista(gaDados()); });
+document.addEventListener('click', async e => { const b = e.target.closest('[data-gp],[data-gpf]'); if(!b) return;
+  if(b.dataset.gpf){ gpF = b.dataset.gpf; gpMais = 60; return render(); }
+  if(b.dataset.gp === 'mais'){ gpMais += 60; $('#gpLista').innerHTML = gpLista(gaDados()); return; }
+  b.disabled = true; await carregarNps(); gpD = null; render(); });
 function gaTextosV(){
   return `<p class="lead">As mensagens que a recepção envia. O app troca <b>{nome}</b>, <b>{plano}</b> e <b>{com barbeiro}</b> sozinho. Em <b>{dia e hora}</b>, a recepção escreve o horário antes de enviar. As boas-vindas ficam em Mensagens, grupo Novos assinantes.</p>
   <div class="ga-txts">${Object.entries(GA_TXT).map(([k, c]) => `<div class="chart ds-box"><label><b>${esc(c.n)}</b><small>${esc(c.q)}</small><textarea id="gat-${k}" rows="4" maxlength="700">${esc(gaTxt(k))}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-gatxt="${k}">Salvar texto</button>${gaTextos()[k] ? `<button type="button" class="lnk" data-gapadrao="${k}">Voltar ao texto original</button>` : ''}</div></div>`).join('')}</div>`;
@@ -1348,7 +1409,7 @@ document.addEventListener('click', async e => {
   if(b.id === 'gp-ok') return gaPedSalva(b);
   if(b.dataset.ga === 'novopedido') return gaPedido();
   if(b.dataset.gaper){ gaPerC[gaAba] = b.dataset.gaper; render(); return; }
-  if(b.dataset.gaaba){ gaAba = b.dataset.gaaba; buscaClub = ''; render(); return; }
+  if(b.dataset.gaaba){ gaAba = b.dataset.gaaba; if(gaAba === 'painel' && Date.now() - gpEm > 60000) gpD = null; buscaClub = ''; render(); return; }
   if(b.dataset.gadesfaz){ b.disabled = true; const id = b.dataset.gadesfaz, r = await sb.from('assin_eventos').delete().eq('id', id); if(r.error){ toast('Não consegui desfazer: ' + r.error.message); b.disabled = false; return; } evs = evs.filter(x => x.id !== id); gaMemo = null; if($('#dlg').open) $('#dlg').close(); toast('Desfeito'); render(); return; }
   if(b.dataset.gatxt || b.dataset.gapadrao){ if(!admin()) return; const k = b.dataset.gatxt || b.dataset.gapadrao, o = gaTextos(), v = $('#gat-' + k).value.trim().slice(0, 700); if(b.dataset.gapadrao || !v || v === GA_TXT[k].t) delete o[k]; else o[k] = v;
     const val = JSON.stringify(o), r = await sb.from('config').upsert({ chave: 'msg_assinantes', valor: val }, { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_assinantes = val; toast('Texto salvo para todos.'); render(); return; }
@@ -2329,25 +2390,35 @@ const comLink = t => linkAg() ? `${t} Para marcar seus próximos horários é s�
 const tipoPlano = p => /barba/i.test(p) && /corte/i.test(p) ? 'Corte e Barba' : /barba/i.test(p) ? 'Barba' : 'Corte';
 // Página de boas-vindas de cada plano (22/12, pedido dele): 9 links em /bem-vindo, gerados por scripts/gerar-bem-vindo.js
 const BV_URL = 'https://barbeariavm.com.br/bem-vindo/', BV_PLANOS = ['Start', 'Prime', 'Black'], BV_SERV = ['Corte', 'Barba', 'Corte e Barba'];
-const bvLink = (plano, serv, nome) => { const n = primeiro(nome || ''); return BV_URL + (plano + '-' + serv).toLowerCase().replace(/ /g, '-') + (/^[A-Za-zÀ-ÿ'-]{2,20}$/.test(n) ? '?n=' + encodeURIComponent(n) : ''); };
+// Com o telefone, o link leva um código só dele (c=), e a aba Painel da Gestão de assinantes mostra se abriu. O código não diz quem é: só o banco sabe.
+const bvTok = {}, bvInfo = {}, bvFeito = new Set();
+const bvCod = (nome, tel) => { const t = tel9(tel || ''); if(t.length < 8) return ''; const k = bvTok[t] = bvTok[t] || pesqNovoToken(); bvInfo[k] = { nome: String(nome || '').slice(0, 120), telefone: soDig(tel).slice(0, 20) }; return k; };
+const bvLink = (plano, serv, nome, tel) => { const n = primeiro(nome || ''), c = bvCod(nome, tel), q = [/^[A-Za-zÀ-ÿ'-]{2,20}$/.test(n) ? 'n=' + encodeURIComponent(n) : '', c ? 'c=' + c : ''].filter(Boolean).join('&'); return BV_URL + (plano + '-' + serv).toLowerCase().replace(/ /g, '-') + (q ? '?' + q : ''); };
+// guarda o código na hora em que a mensagem é aberta no WhatsApp (ou copiada), venha de qual página vier
+async function bvGuarda(txt){
+  const m = String(txt || '').match(/\/bem-vindo\/([a-z-]+)\?\S*?\bc=([A-Za-z0-9]{8,32})/); if(!m || !eu || !bvInfo[m[2]] || bvFeito.has(m[2])) return;
+  bvFeito.add(m[2]); const o = { token: m[2], pagina: m[1], ...bvInfo[m[2]], por: eu.id }, x = await sb.from('club_links').insert(o);
+  if(x.error){ bvFeito.delete(m[2]); return; } gpD = null; // sem a tabela, a mensagem segue normalmente; só não aparece no Painel
+}
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="https://wa.me/"]'); if(!a || !a.href.includes('bem-vindo')) return; let t = ''; try{ t = decodeURIComponent(a.href); }catch(x){} bvGuarda(t); }, true);
 // Uma mensagem só para tudo: o texto de Mensagens > Novos assinantes (dá para mudar lá)
-const bvMsg = (plano, serv, nome) => { let t = dispModelo(DISP.find(x => x.k === 'bvclub')); const link = bvLink(plano, serv, nome); if(!nome) t = t.replace(/,?\s*\{nome\}/gi, '');
+const bvMsg = (plano, serv, nome, tel) => { let t = dispModelo(DISP.find(x => x.k === 'bvclub')); const link = bvLink(plano, serv, nome, tel); if(!nome) t = t.replace(/,?\s*\{nome\}/gi, '');
   t = dispFill(t, { nome: nome || '', plano: plano + ' ' + serv, inclui: PLANO_INCLUI[plano] }).replace(/\{pagina\}/gi, link); return t.includes(link) ? t : t + '\n' + link; };
-const msgAssinante = v => !ehAntigo(v.dados.plano) && BV_PLANOS.includes(familia(v.dados.plano || '')) ? bvMsg(familia(v.dados.plano), tipoPlano(v.dados.plano), v.dados.nome)
+const msgAssinante = v => !ehAntigo(v.dados.plano) && BV_PLANOS.includes(familia(v.dados.plano || '')) ? bvMsg(familia(v.dados.plano), tipoPlano(v.dados.plano), v.dados.nome, v.dados.tel)
   : comLink(`Olá, ${primeiro(v.dados.nome)}! Seja muito bem-vindo ao VM Club! 🎉 Obrigado por confiar na VM BARBEARIA. Seu plano ${v.dados.plano} já está ativo.`);
 // ---- Página "Boas-vindas VM Club" (22/12, pedido dele): os 9 links, a mensagem e a prévia do WhatsApp ----
 const bvS = { nome: '', tel: '', plano: 'Start', serv: 'Corte' };
 const bvSlug = (p, s) => (p + '-' + s).toLowerCase().replace(/ /g, '-');
 const bvTel = () => { const t = numWa(bvS.tel); return /^55\d{10,11}$/.test(t) ? t : ''; };
-const bvPrevia = () => `<b>Como chega no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="bem-vindo/${bvSlug(bvS.plano, bvS.serv)}/capa.jpg?v=2" alt=""><div><strong>Aí sim! Agora você faz parte do VM Club</strong><span>Seu plano ${esc(bvS.plano)} ${esc(bvS.serv)}: o que está incluso, como agendar e as regras.</span><small>barbeariavm.com.br</small></div></div><p>${esc(bvMsg(bvS.plano, bvS.serv, bvS.nome)).replace(/\n/g, '<br>')}</p></div>`;
-const bvEnviar = () => `<a class="btn pr" target="_blank" rel="noopener" data-bv="wa" href="${esc(waTxt({ telefone: bvTel() }, bvMsg(bvS.plano, bvS.serv, bvS.nome)))}" ${bvTel() ? lg('Mensagens', 'Novos assinantes', bvS.nome || 'Novo assinante', bvTel()) : ''}>Enviar no WhatsApp</a>`;
+const bvPrevia = () => `<b>Como chega no WhatsApp</b><div class="pq-wa-bolha"><div class="pq-wa-card"><img src="bem-vindo/${bvSlug(bvS.plano, bvS.serv)}/capa.jpg?v=2" alt=""><div><strong>Aí sim! Agora você faz parte do VM Club</strong><span>Seu plano ${esc(bvS.plano)} ${esc(bvS.serv)}: o que está incluso, como agendar e as regras.</span><small>barbeariavm.com.br</small></div></div><p>${esc(bvMsg(bvS.plano, bvS.serv, bvS.nome, bvTel())).replace(/\n/g, '<br>')}</p></div>`;
+const bvEnviar = () => `<a class="btn pr" target="_blank" rel="noopener" data-bv="wa" href="${esc(waTxt({ telefone: bvTel() }, bvMsg(bvS.plano, bvS.serv, bvS.nome, bvTel())))}" ${bvTel() ? lg('Mensagens', 'Novos assinantes', bvS.nome || 'Novo assinante', bvTel()) : ''}>Enviar no WhatsApp</a>`;
 const bvChips = (k, l) => `<div class="pf-chips">${l.map(x => `<button type="button" data-bvset="${k}" data-v="${x}" aria-pressed="${bvS[k] === x}">${x}</button>`).join('')}</div>`;
 function viewBoasVindas(){
   return `<div class="hd"><div><p class="eyebrow">Para quem acabou de assinar</p><h1>Boas-vindas <em>VM Club</em></h1></div></div>${brush}
   <div class="bv-grid"><div class="chart ds-box bv-box"><h3>Montar a mensagem</h3>
     <label>Primeiro nome do cliente<input id="bvNome" maxlength="40" autocomplete="off" placeholder="Ex.: Carlos" value="${esc(bvS.nome)}"></label>
     <span class="bv-rot">Plano</span>${bvChips('plano', BV_PLANOS)}<span class="bv-rot">Serviço</span>${bvChips('serv', BV_SERV)}
-    <label>WhatsApp com DDD (opcional)<input id="bvTel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="Ex.: 16 99999-9999" value="${esc(bvS.tel)}"><small>Sem o número, o WhatsApp abre para você escolher o contato.</small></label>
+    <label>WhatsApp com DDD (opcional)<input id="bvTel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="Ex.: 16 99999-9999" value="${esc(bvS.tel)}"><small>Sem o número, o WhatsApp abre para você escolher o contato, e o Painel da Gestão de assinantes não mostra se ele abriu o link.</small></label>
     <div class="ds-acts"><span id="bvEnv">${bvEnviar()}</span><button type="button" class="btn g" data-bv="msg">Copiar mensagem</button></div>
     <p class="count">Para mudar o texto: Mensagens, grupo Novos assinantes.</p></div>
   <div class="pq-wa" id="bvPrev">${bvPrevia()}</div></div>
@@ -2360,7 +2431,8 @@ document.addEventListener('click', async e => {
   const c = e.target.closest('[data-bvset]'); if(c){ bvS[c.dataset.bvset] = c.dataset.v; document.querySelectorAll(`[data-bvset="${c.dataset.bvset}"]`).forEach(x => x.setAttribute('aria-pressed', x === c)); bvAtualiza(); return; }
   const b = e.target.closest('[data-bv],[data-bvcopia]'); if(!b) return;
   if(b.dataset.bv === 'wa'){ if(bvS.tel.trim() && !bvTel()){ e.preventDefault(); toast('Confira o WhatsApp: precisa do DDD e do número.'); } return; }
-  const [p, s] = (b.dataset.bvcopia || '').split('|'), t = p ? bvLink(p, s, '') : bvMsg(bvS.plano, bvS.serv, bvS.nome);
+  const [p, s] = (b.dataset.bvcopia || '').split('|'), t = p ? bvLink(p, s, '') : bvMsg(bvS.plano, bvS.serv, bvS.nome, bvTel());
+  if(!p) bvGuarda(t);
   try{ await navigator.clipboard.writeText(t); toast(p ? 'Link copiado! É só colar no WhatsApp.' : 'Mensagem copiada! É só colar no WhatsApp.'); }catch(x){ prompt('Copie:', t); } });
 const MODELOS_VEIO = [
   { id: 'obrigado', nome: 'Agradecer a visita', txt: 'Olá, {nome}! Aqui é da VM BARBEARIA. Muito obrigado pela visita{com}! Foi um prazer te receber. Esperamos te ver de novo em breve.' },
@@ -3330,12 +3402,12 @@ function viewDono(){
 }
 
 /* ================= ADMINISTRAÇÃO ================= */
-const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes','barbeiros','bold_comandos','assin_eventos','email_campanhas','email_saidas','email_extras','zap_campanhas','zap_envios','zap_saidas'];
+const TABELAS = ['perfis','itens','clientes','clientes_novos','assinaturas','cancelados','club_historico','indicacoes','config','tarefas','tarefas_feitas','feedbacks','compras','contatos','relatorios','metas','financeiro','cb_registros','bold_execucoes','bold_pedidos','push_inscricoes','barbeiros','bold_comandos','assin_eventos','club_links','email_campanhas','email_saidas','email_extras','zap_campanhas','zap_envios','zap_saidas'];
 const SQLS = [
   ['schema-supabase.sql','Base do app (equipe e 6 seções)','perfis'], ['schema-clientes.sql','Clientes e lista de espera','clientes'], ['schema-vmclub.sql','Assinantes VM Club','assinaturas'],
   ['schema-cancelados.sql','Cancelados do VM Club','cancelados'], ['schema-rotina.sql','Rotina da recepção e feedback','feedbacks'], ['schema-comprar-consertar.sql','Comprar e consertar','compras'],
   ['schema-indicacoes-painel.sql','Indicações e gráficos','indicacoes'], ['schema-relatorios.sql','Relatórios em PDF e histórico de mensagens','relatorios'],
-  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros'], ['schema-bold.sql','Diário do robô Bold','bold_execucoes'], ['schema-bold-atualizar.sql','Botão Atualizar planilhas agora','bold_comandos'], ['schema-nps.sql','Pesquisa NPS dos clientes','nps_convites'], ['schema-gestao-assinantes.sql','Gestão de assinantes (fila e histórico)','assin_eventos'], ['schema-emails.sql','E-mails aos clientes','email_campanhas']
+  ['schema-importacao-diaria-novos.sql','Importação diária e Clientes novos','clientes_novos'], [SQL_NOVO,'Perfis, Financeiro, Metas e backup','metas'], ['schema-cashbarber.sql','Relatórios do Cash Barber','cb_registros'], ['schema-bold.sql','Diário do robô Bold','bold_execucoes'], ['schema-bold-atualizar.sql','Botão Atualizar planilhas agora','bold_comandos'], ['schema-nps.sql','Pesquisa NPS dos clientes','nps_convites'], ['schema-gestao-assinantes.sql','Gestão de assinantes (fila e histórico)','assin_eventos'], ['schema-painel-assinantes.sql','Painel da Gestão de assinantes','club_links'], ['schema-emails.sql','E-mails aos clientes','email_campanhas']
 ];
 let adm = null, admCarregando = false, restaura = null;
 async function carregarAdmin(){
@@ -3913,7 +3985,7 @@ function viewDisparos(){
   if(!cbCarr) return cab + carregandoHTML('Juntando as listas');
   const c = DISP.find(x => x.k === dispCat) || DISP[0], tudo = DISP.map(x => [x, x.k === c.k ? null : dispLista(x.k)]);
   const lista = dispLista(c.k), env = lista.filter(p => dispEnviado(c, p.tel)).length, mostra = dispFalta ? lista.filter(p => !dispEnviado(c, p.tel)) : lista;
-  const modelo = dispModelo(c), txtDe = p => { if(c.pesq) return pesqMsg(primeiro(p.nome), pesqLink(pesqTok[p.nid] || 'exemplo'), modelo); if(c.k === 'bvclub') return msgAssinante({ dados: { nome: p.nome, plano: p.planoOrig } }); const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
+  const modelo = dispModelo(c), txtDe = p => { if(c.pesq) return pesqMsg(primeiro(p.nome), pesqLink(pesqTok[p.nid] || 'exemplo'), modelo); if(c.k === 'bvclub') return msgAssinante({ dados: { nome: p.nome, plano: p.planoOrig, tel: p.tel } }); const t = dispFill(modelo, p); return c.link ? comLink(t) : t; };
   const cats = `<div class="ds-cats">${tudo.map(([x, l]) => { const n = l ? l.length : lista.length; return `<button type="button" class="ds-cat" data-dcat="${x.k}" aria-pressed="${x.k === c.k}"><span class="ds-ic">${x.ic}</span><b>${esc(x.nome)}</b><small>${n} ${n === 1 ? 'pessoa' : 'pessoas'}</small></button>`; }).join('')}${pode('nps') && npsOk && npsCarr && pesqCarr ? `<button type="button" class="ds-cat" data-tab="nps" data-npsir="1"><span class="ds-ic">💬</span><b>Pesquisa NPS</b><small>${npsFila().l.length} para enviar</small></button>` : ''}</div>`;
   const Rg = dispRange(c.k), pk = dispPerDe(c.k), rotP = { niver: 'Aniversário', novos: 'Primeira visita', pesqnovos: 'Primeira visita', cadastro: 'Data do cadastro', bvclub: 'Fechou o plano', upgrade: 'Uso do plano', naousou: 'Não veio', inadimplentes: 'Vencimento', sumidos: 'Última visita' }[c.k];
   const per = `<div class="ds-per"><span>${esc(rotP)}:</span><div class="filt">${[['hoje', 'Hoje'], ['7d', c.k === 'niver' ? 'Próximos 7 dias' : 'Últimos 7 dias'], ...(c.k === 'niver' ? [] : [['30d', 'Últimos 30 dias']]), ['mes', 'Este mês'], ['mesant', 'Mês passado'], ['datas', 'Escolher datas'], ['tudo', 'Tudo']].map(([k, t]) => `<button data-dper="${k}" aria-pressed="${pk === k}">${t}</button>`).join('')}</div>${pk === 'datas' ? `<div class="two"><label>De<input type="date" id="dsDe" value="${esc(Rg.ini)}"></label><label>Até<input type="date" id="dsAte" value="${esc(Rg.fim)}"></label></div>` : ''}</div>`;
