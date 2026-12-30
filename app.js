@@ -1135,13 +1135,13 @@ function gaBaixa(p){ const l = npsCarr && admin() ? npsBaixas() : []; if(gaBxR !
 const gaBxTxt = x => x.comentario || (x.escrito && (x.escrito.problema || x.escrito.falta || x.escrito.acha)) || (x.motivos || []).join(', ') || '';
 const gaEtItem = (p, e) => ({ p, pri: 5, cor: 'up', passo: e.k + '|' + p.eIni, msg: e.k, t: e.k === 'bv' ? `Assinou em ${fmtData(p.eIni)}` : `Completou ${e.n} de plano`, s: { bv: 'Enviar as boas-vindas com a página do plano.', nov30: 'Perguntar o que está achando, com a pesquisa curta.', dia45: 'Lembrar uma vantagem do plano dele.', dia60: 'Contar a história da VM.' }[e.k] || 'Perguntar o que está achando.' });
 // assunto de cada mensagem, escrito no botão (30/12, pedido dele: só os dias não diziam o que ia ser enviado)
-const GA_ASS = { bv: 'Página do plano', nov10: 'O que está achando', nov30: 'Pesquisa geral', dia45: 'Vantagens do plano', dia60: 'História da VM', mes3: 'Pesquisa do plano', mes4: 'Agradecimento', mes6: 'Indicar um amigo', mes9: 'Está tudo certo?', aniv: 'Parabéns e pesquisa', meio: '6 meses depois do aniversário', ola: 'Agradecer e pesquisa' };
+const GA_ASS = { bv: 'Página do plano', nov10: 'O que está achando', nov30: 'Pesquisa geral', dia45: 'Vantagens do plano', dia60: 'História da VM', mes3: 'Pesquisa do plano', mes4: 'Agradecimento', mes6: 'Indicar um amigo', mes9: 'Está tudo certo?', aniv: 'Parabéns e pesquisa', meio: 'Saber como ele está', ola: 'Agradecer e pesquisa' };
 const gaAss = k => GA_ASS[k] ? `<small>${GA_ASS[k]}</small>` : '';
 const gaVer = p => `<button type="button" class="lnk ga-ver" data-gaver="${esc(p.k)}">Ver as mensagens</button>`;
 const gaEtBtn = (p, e) => { const t = (e.ok ? '✓ ' : '') + e.n;
   if(!e.abre) return `<span class="ga-st"><b>${t} · em ${esc(fmtData(e.dia).slice(0, 5))}</b>${gaAss(e.k)}</span>`;
   if(!p.tel || p.naoChamar || !evOk) return `<span class="ga-st${e.ok ? ' ok' : ''}"><b>${t}</b>${gaAss(e.k)}</span>`;
-  const i = gaEtItem(p, e); return `<a class="ga-st ga-stb${e.ok ? ' ok' : e.agora ? ' ag' : ''}" href="${esc(waTxt({ telefone: p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gaet="${e.k}" data-gak="${esc(p.k)}" title="${e.ok ? 'Já enviada. Toque para enviar de novo' : 'Abrir o WhatsApp com a mensagem pronta'}" ${gaLg(i)}><b>${t}</b>${gaAss(e.k)}</a>`; };
+  const i = gaEtItem(p, e); return `<a class="ga-st ga-stb${e.ok ? ' ok' : e.agora ? ' ag' : ' ps'}" href="${esc(waTxt({ telefone: p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gaet="${e.k}" data-gak="${esc(p.k)}" title="${e.ok ? 'Já enviada. Toque para enviar de novo' : 'Abrir o WhatsApp com a mensagem pronta'}" ${gaLg(i)}><b>${t}</b>${gaAss(e.k)}</a>`; };
 // ---- Etapas de relacionamento (30/12, pedido dele): onde cada assinante está pelo tempo de Club e qual é a próxima conversa ----
 // Os cortes seguem os cancelamentos de 2026: quem tem menos de 1 ano sai cerca de 2 vezes mais. O tempo recomeça se a pessoa ficou mais de 30 dias fora.
 const GA_ET = [
@@ -1250,26 +1250,42 @@ async function gaAvisa(b){
   if(emOk && emR) emMarca(emDoGrupo()); tab = 'emails'; render(); scrollTo(0, 0); if(emOk && emR) toast(`${emSelL().length} assinantes marcados. Escreva o aviso e confira antes de enviar.`);
 }
 const geItem = (p, m) => ({ p, passo: m.passo, msg: m.k });
-const geChip = (p, m, vez, solta, depois) => { const t = (m.ok ? '✓ ' : '') + m.t, ass = m.passo === 'hist|1' ? '<small>Quintal de casa</small>' : gaAss(m.k); if(!m.abre) return `<span class="ga-st"><b>${t} · em ${esc(fmtData(m.dia).slice(0, m.k === 'aniv' ? 10 : 5))}</b>${ass}</span>`;
-  if(!m.ok && !vez) return ''; if(!solta) return `<span class="ga-st${m.ok ? ' ok' : ''}"><b>${t}</b>${ass}</span>`; const i = geItem(p, m);
-  return `<a class="ga-st ga-stb ${m.ok ? 'ok' : depois ? '' : 'ag'}" href="${esc(waTxt({ telefone: p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gamarco="${esc(m.passo)}" data-gak="${esc(p.k)}" title="${m.ok ? 'Já enviada. Toque para enviar de novo' : 'Abrir o WhatsApp com a mensagem pronta'}" ${gaLg(i)}><b>${t}</b>${ass}</a>`; };
+// todas as mensagens em todos os clientes, por fase (30/12, pedido dele): preto = enviar agora, verde = já passou e dá para enviar de novo, cinza = só libera na data
+const GE_FASE = { bv: 1, nov10: 1, nov30: 1, dia45: 2, dia60: 2, mes3: 3, mes4: 3, mes6: 4, mes9: 4 };
+const geComIni = (p, d) => p.eIni || !d ? p : { ...p, eIni: d, dE: diasEntre(d, hoje()) };
+function geItens(x){
+  const { p, cuida, M } = x; if(p.junto || !p.rel.d) return [];
+  const solta = !cuida && !p.naoChamar && !!p.tel && evOk, q = geComIni(p, p.rel.d), his = M.find(m => m.passo === 'hist|1'), ola = M.find(m => m.k === 'ola');
+  const um = (m, i, vez, at) => {
+    const ev = m.ok ? p.fez(i.passo) : null, est = m.ok ? 'ok' : !m.abre ? 'fu' : vez ? 'ag' : 'ps';
+    const d = !m.abre ? m.dia : ev ? ev.dia : '', t = `<b>${m.ok ? '✓ ' : ''}${m.t || m.n}${d ? ' · ' + esc(fmtData(d).slice(0, !m.abre && d.slice(0, 4) !== hoje().slice(0, 4) && diasEntre(hoje(), d) > 180 ? 10 : 5)) : ''}</b>${m.passo === 'hist|1' ? '<small>Quintal de casa</small>' : gaAss(m.k)}`;
+    const tt = m.ok ? 'Já enviada. Toque para enviar de novo' : est === 'ag' ? 'Enviar agora' : est === 'ps' ? 'A data já passou e não foi enviada pelo app. Toque para enviar' : 'Libera em ' + fmtData(m.dia);
+    return { f: GE_FASE[m.k] || 5, est, i, h: m.abre && solta ? `<a class="ge-t ${est}" href="${esc(waTxt({ telefone: p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" ${at} data-gak="${esc(p.k)}" title="${esc(tt)}" ${gaLg(i)}>${t}</a>` : `<span class="ge-t ${est}${m.abre && !m.ok ? ' tr' : ''}" title="${esc(m.abre ? 'Pausada' : tt)}">${t}</span>` }; };
+  const daM = m => um(m, geItem(m.k === 'aniv' && !m.abre ? { ...p, tempo: m.t.replace(' de Club', '') } : p, m), !!(x.vez && !x.e && x.m && x.m.passo === m.passo), `data-gamarco="${esc(m.passo)}"`);
+  return [...gaEtapas(q).map(e => e.k === 'dia60' && his && !e.ok ? daM(his) : um(e, gaEtItem(q, e), !!(x.e && x.e.k === e.k), `data-gaet="${e.k}"`)),
+    ...M.filter(m => m !== his && !(ola && m.k === 'aniv' && m.abre && !m.ok)).map(daM)];
+}
+function geTrilha(x){
+  const I = geItens(x), at = geNum(x.et); if(!I.length) return '';
+  return `<div class="ge-tr">${GA_ET.map((e, n) => { const l = I.filter(i => i.f === n + 1); return `<div class="ge-tf ge-c${n + 1}${at === n + 1 ? ' at' : ''}${l.some(i => i.est === 'ag') ? ' tem' : ''}"><div class="ge-th"><i class="ge-n">${n + 1}</i>${e.n}</div>${l.map(i => i.h).join('')}</div>`; }).join('')}<div class="ge-tb"><button type="button" class="lnk ge-tm" data-getr="1">Ver todas as fases</button>${gaVer(x.p)}</div></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-getr]'); if(!b) return; b.textContent = b.closest('.ge-tr').classList.toggle('tudo') ? 'Ver só a fase atual' : 'Ver todas as fases'; });
 const geProx = x => { const i = GA_ET.findIndex(e => e.k === x.et), e = GA_ET[i + 1]; return i >= 0 && e ? `Passa para ${e.n} em ${esc(fmtData(addDias(x.p.rel.d, GA_ET[i].ate + 1)))}` : ''; };
 // o texto de cada mensagem, já com o nome do cliente, antes de enviar
 function gaVerDlg(x){
-  const { p, et, cuida, M } = x, solta = !cuida && !p.naoChamar && !!p.tel && evOk, novo = et === 'encantamento' || et === 'conexao';
-  const L = [...(novo && p.eIni ? gaEtapas(p).map(e => [gaEtBtn(p, e), gaEtItem(p, e), e]) : []), ...M.filter(m => m.abre ? (m.vale || m.ok) && (!['aniv', 'meio'].includes(m.k) || et === 'embaixador') : true).map(m => [geChip(p, m, x.m && x.m.passo === m.passo, solta, x.depois), geItem(m.k === 'aniv' && !m.abre ? { ...p, tempo: m.t.replace(' de Club', '') } : p, m), m])].filter(l => l[0]);
+  const { p, cuida } = x, L = geItens(x);
   const txt = i => esc(gaMsg(i)).replace(/https?:\/\/\S*\/nps\S*/g, '<i>link da pesquisa dele</i>').replace(/([?&]|&amp;)c=[\w-]+/g, '');
   cliMsg = null; cliAtual = null; atual = null; $('#frm').innerHTML = `<h2>Mensagens de ${esc(primeiro(p.nome))}</h2><p class="count">O texto que o cliente vai receber. Tocar no botão abre o WhatsApp com ele pronto. Para mudar um texto, use a aba Textos.</p>${cuida ? `<p class="nps-av velho">${esc(cuida)}. Resolva isto antes de enviar.</p>` : ''}
-  <div class="ga-vl">${L.map(([h, i, e]) => `<div class="ga-vi${e.abre ? '' : ' dep'}">${h}<p>${txt(i)}</p></div>`).join('') || '<div class="empty">Nenhuma mensagem prevista.</div>'}</div><div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  <div class="ga-vl">${L.map(({ h, i, est }) => `<div class="ga-vi${est === 'fu' ? ' dep' : ''}">${h}<p>${txt(i)}</p></div>`).join('') || '<div class="empty">Nenhuma mensagem prevista.</div>'}</div><div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
   $('#dlg').showModal(); $('#dlg').scrollTop = 0;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-gaver]'); if(!b) return; const x = geLinhas(gaDados()).find(x => x.p.k === b.dataset.gaver && !x.p.junto); if(x) gaVerDlg(x); });
 function geCard(x){
-  const { p, et, cuida, M } = x, solta = !cuida && !p.naoChamar && !!p.tel && evOk && !x.junto && !p.junto, novo = et === 'encantamento' || et === 'conexao', i = cuida ? gaPasso(p) : null, prox = M.find(m => !m.abre);
+  const { p, et, cuida } = x, i = cuida ? gaPasso(p) : null;
   const vis = p.dVis === null ? '' : p.dVis === 0 ? 'veio hoje' : `última visita há ${p.dVis} dia${p.dVis === 1 ? '' : 's'}`;
-  const st = p.junto || cuida ? '' : (novo && p.eIni ? gaEtapas(p).map(e => gaEtBtn(p, e)).join('') : '') + M.filter(m => m.abre && (m.vale || m.ok) && (!['aniv', 'meio'].includes(m.k) || et === 'embaixador')).map(m => x.espera && x.espera.passo === m.passo ? `<span class="ga-st">${m.t} · esperar, recebeu mensagem há ${p.dMsg} dia${p.dMsg === 1 ? '' : 's'}</span>` : geChip(p, m, x.m && x.m.passo === m.passo, solta, x.depois)).join('') + (prox && !(novo && p.dE < 60) ? geChip(p, prox) : '');
-  return `<div class="hj${cuida ? ' hj-down' : x.vez ? ' hj-up' : ''}">${cuida || x.vez ? '<i class="hj-dot"></i>' : ''}<div class="hj-t">${gaNome(p)}${geF === 'cuidado' && geNum(et) ? `<span class="ge-selo ge-c${geNum(et)}"><i class="ge-n">${geNum(et)}</i>${GA_ET[geNum(et) - 1].n}</span>` : ''}<span class="ga-pl">${esc(plTela(p.plano))}${p.rel.d ? ` · ${p.rel.volta ? 'voltou' : 'no Club'} ${x.n ? 'há ' + gaTempo(p) : 'hoje'}` : ''}${p.barb ? ' · corta com ' + esc(primeiro(p.barb)) : ''}${vis ? ' · ' + vis : ''}</span>${geProx(x) ? `<span>${geProx(x)}</span>` : ''}${cuida ? `<span class="ga-m">${esc(cuida)}</span>${i && (i.msg === 'nota' || i.ac === 'reclam') ? `<span>${esc(i.s)}</span>` : ''}` : ''}${p.junto ? `<span>Mesmo WhatsApp de ${esc(p.junto)}: a conversa é uma só.</span>` : ''}${p.naoChamar ? '<span>Pediu para não receber mensagens.</span>' : ''}${p.gosta ? `<span class="ge-gosta"><b>Gosta de:</b> ${esc(p.gosta)}</span>` : ''}${st ? `<span class="ga-sts">${st}${gaVer(p)}</span>` : ''}</div>
-  <div class="hj-acts">${p.junto ? '' : `${i && i.msg !== 'bv' ? gaBtn(i) : gaZap(p)}${evOk ? `<button type="button" class="btn g" data-ga="gosta" data-gak="${esc(p.k)}">${p.gosta ? 'Mudar anotação' : 'Do que gosta'}</button>` : ''}`}</div></div>`;
+  const esp = !cuida && x.espera ? `<span>Esperar para enviar: recebeu mensagem há ${p.dMsg} dia${p.dMsg === 1 ? '' : 's'}.</span>` : '';
+  return `<div class="hj ge-hj${cuida ? ' hj-down' : x.vez ? ' hj-up' : ''}">${cuida || x.vez ? '<i class="hj-dot"></i>' : ''}<div class="hj-t">${gaNome(p)}${geF === 'cuidado' && geNum(et) ? `<span class="ge-selo ge-c${geNum(et)}"><i class="ge-n">${geNum(et)}</i>${GA_ET[geNum(et) - 1].n}</span>` : ''}<span class="ga-pl">${esc(plTela(p.plano))}${p.rel.d ? ` · ${p.rel.volta ? 'voltou' : 'no Club'} ${x.n ? 'há ' + gaTempo(p) : 'hoje'}` : ''}${p.barb ? ' · corta com ' + esc(primeiro(p.barb)) : ''}${vis ? ' · ' + vis : ''}</span>${geProx(x) ? `<span>${geProx(x)}</span>` : ''}${cuida ? `<span class="ga-m">${esc(cuida)}</span>${i && (i.msg === 'nota' || i.ac === 'reclam') ? `<span>${esc(i.s)}</span>` : ''}` : ''}${p.junto ? `<span>Mesmo WhatsApp de ${esc(p.junto)}: a conversa é uma só.</span>` : ''}${p.naoChamar ? '<span>Pediu para não receber mensagens.</span>' : ''}${p.gosta ? `<span class="ge-gosta"><b>Gosta de:</b> ${esc(p.gosta)}</span>` : ''}${esp}</div>
+  <div class="hj-acts">${p.junto ? '' : `${i && i.msg !== 'bv' ? gaBtn(i) : gaZap(p)}${evOk ? `<button type="button" class="btn g" data-ga="gosta" data-gak="${esc(p.k)}">${p.gosta ? 'Mudar anotação' : 'Do que gosta'}</button>` : ''}`}</div>${geTrilha(x)}</div>`;
 }
 const geDe = L => geF === 'cuidado' ? L.filter(x => x.cuida) : L.filter(x => x.et === geF);
 function geLista(D){
@@ -1292,6 +1308,7 @@ function gaEtapasV(D){
 }
 const geCorpo = (D, info) => `  ${info || (geF === 'cuidado' ? '<p class="count">Cliente com reclamação, pedido para cancelar, mensalidade em aberto, nota baixa na pesquisa ou 20 dias sem vir e sem horário. Resolva isto antes: enquanto estiver aqui, ele não recebe mensagem de relacionamento. Ele continua contado na etapa dele.</p>' : '<p class="count">Não estão no arquivo de contratos da Cel Cash, por isso o app não sabe quando assinaram.</p>')}
   <div class="busca"><input id="geBusca" type="search" placeholder="Buscar nome ou telefone" value="${esc(geQ)}" autocomplete="off"></div>
+  <div class="ge-leg"><span class="ge-t ag">Enviar agora</span><span class="ge-t ok">✓ Já enviada</span><span class="ge-t ps">Já passou, dá para enviar</span><span class="ge-t fu">Libera na data</span></div>
   <div class="hj-l" id="geLista">${geLista(D)}</div>`;
 document.addEventListener('input', e => { if(e.target.id !== 'geBusca') return; geQ = e.target.value; geMais = 60; $('#geLista').innerHTML = geLista(gaDados()); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-gef],[data-ge],a[data-gamarco]'); if(!b) return;
@@ -1654,7 +1671,7 @@ async function gaEnviou(i){
   toast('Anotado. Se não chegou a enviar, abra a ficha e toque em Desfazer.'); setTimeout(render, 300);
 }
 document.addEventListener('click', e => { const a = e.target.closest('a[data-gazap]'); if(!a) return; const p = gaDados().por.get(a.dataset.gazap), i = p && (p.c ? gaPassoSaiu(p) : gaPasso(p)); if(i) gaEnviou(i); });
-document.addEventListener('click', e => { const a = e.target.closest('a[data-gaet]'); if(!a) return; const p = gaDados().por.get(a.dataset.gak), et = p && gaEtapas(p).find(x => x.k === a.dataset.gaet); if(et) gaEnviou(gaEtItem(p, et)); });
+document.addEventListener('click', e => { const a = e.target.closest('a[data-gaet]'); if(!a) return; const g = gaDados(), p0 = g.por.get(a.dataset.gak), p = p0 && geComIni(p0, gaRel(p0.nome, g.comeco, g.saiu).d), et = p && gaEtapas(p).find(x => x.k === a.dataset.gaet); if(et) gaEnviou(gaEtItem(p, et)); });
 document.addEventListener('click', e => { const a = e.target.closest('#ga-envia'); if(!a) return; if(a.getAttribute('aria-disabled') === 'true'){ e.preventDefault(); e.stopImmediatePropagation(); toast('Escreva o dia e a hora primeiro.'); return; } const i = gaIt && gaIt.i; gaIt = null; if(i) gaEnviou(i); setTimeout(() => $('#dlg').close(), 300); }, true);
 document.addEventListener('input', e => { if(e.target.id !== 'ga-hora' || !gaIt) return; const v = e.target.value.trim(), t = gaMsg(gaIt.i).replace(/\{dia e hora\}/gi, () => v || '{dia e hora}'), a = $('#ga-envia'); $('#ga-prev').textContent = t; a.setAttribute('aria-disabled', String(!v)); a.href = v ? waTxt({ telefone: gaIt.p.tel }, t) : '#'; });
 document.addEventListener('change', e => { if((e.target.id === 'gaDe' || e.target.id === 'gaAte') && e.target.value){ const P = gaRange(gaAba); gaDatas[gaAba] = e.target.id === 'gaDe' ? [e.target.value, P.fim < e.target.value ? e.target.value : P.fim] : [P.ini > e.target.value ? e.target.value : P.ini, e.target.value]; render(); } });
