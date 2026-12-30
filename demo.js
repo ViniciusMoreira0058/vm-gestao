@@ -95,3 +95,25 @@ window.supabase.createClient = function(){
   return c;
 };
 })();
+// Demonstração da Dashboard interativa: meses anteriores de faturamento, clientes novos, tarefas e feedbacks inventados
+(function(){
+if(!window.VM_DEMO) return;
+const cria = window.supabase.createClient;
+window.supabase.createClient = function(){
+  const c = cria(), D = window.__db; if(D.dash_demo) return c; D.dash_demo = [1];
+  let g = 7; const al = () => (g = (g * 16807) % 2147483647) / 2147483647, dt = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'), H = new Date(), dd = n => { const x = new Date(); x.setDate(x.getDate() - n); return dt(x); }, mes = dt(H).slice(0, 7), B = ['Lucas', 'Diego', 'Rafael', 'Bruno'];
+  if(!D.metas.some(m => m.alvo === 'casa')) D.metas.push({ id: 'mcasa', mes, alvo: 'casa', dados: { fat: 65000, extras: 320, produtos: 60 } });
+  const prim = D.financeiro.reduce((m, f) => !m || f.dia < m ? f.dia : m, '').slice(0, 7);
+  for(let k = 10; k >= 0; k--){ const b = new Date(H.getFullYear(), H.getMonth() - k, 1), m = dt(b).slice(0, 7), n = new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate();
+    if(m <= prim) D.financeiro = D.financeiro.filter(f => f.dia.slice(0, 7) !== m);
+    for(let d = 1; d <= n; d++){ const x = new Date(b.getFullYear(), b.getMonth(), d), w = x.getDay(), dia = dt(x); if(!w || dia > dt(H)) continue;
+      if(m <= prim) for(const p of B){ const q = Math.round((w > 4 ? 9 : 5) + al() * 3); for(let i = 0; i < q; i++) D.financeiro.push({ dia, tipo: 'Serviço', profissional: p, valor: al() < .35 ? 0 : 50 + Math.round(al() * 8) * 5 }); }
+      if(m <= prim && d % 2) D.financeiro.push({ dia, tipo: 'Assinatura', profissional: '', valor: 320 + (10 - k) * 40 });
+      if(k < 7 && al() < .7 && dia < dt(H)) D.clientes_novos.push({ id: 'dn' + dia, codigo: 'dn-' + dia, nome: 'Cliente Novo ' + dia.slice(5), telefone: '', primeiro_atendimento: dia, barbeiro: B[Math.floor(al() * 4)], obs: '' }); } }
+  for(let i = 13; i >= 1; i--){ const dia = dd(i), w = new Date(dia + 'T12:00').getDay(); if(!w) continue;
+    D.tarefas.forEach((t, j) => { if(al() < .82) D.tarefas_feitas.push({ id: 'dt' + i + j, tarefa_id: t.id, dia, feito: true }); });
+    if(!D.feedbacks.some(f => f.dia === dia)) D.feedbacks.push({ id: 'df' + i, dia, nota: 3 + Math.round(al() * 2), autor: 'u3', autor_nome: 'Ana', enviado_em: dia + 'T21:00:00Z', dados: { novos_clientes: 1, cancelamentos: [], caixa: { debito: 200 + Math.round(al() * 300), pix: 300 + Math.round(al() * 400), dinheiro: 60 + Math.round(al() * 120) }, obs: '' } }); }
+  try{ localStorage.setItem('vm-demo-db', JSON.stringify(D)); }catch(e){}
+  return c;
+};
+})();
