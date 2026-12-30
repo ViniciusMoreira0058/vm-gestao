@@ -29,8 +29,8 @@ const respostaPara = v => { const e = String(v || '').trim(); return /^[^\s@<>]+
 const KEY = 'sb_publishable_bp8Zd89k3zsiGypeUZl6Ew_EQCMycoC'; // pública por natureza (a mesma do config.js)
 const assina = (t, b, u) => crypto.createHmac('sha256', segredo()).update(t + '|' + b + '|' + u).digest('hex').slice(0, 20);
 const mede = t => ({ px: SITE + '/api/e?t=' + t, lk: (u, b) => SITE + '/api/e?t=' + t + '&b=' + b + '&u=' + encodeURIComponent(u) + '&s=' + assina(t, b, u) });
-function mandaLote(l, extra){
-  return mandar(l.pessoas.map(p => { const sair = SITE + '/sair?t=' + p.token, m = montar(l.campanha, { nome: p.nome, plano: p.plano, sair, ...mede(p.token) });
+function mandaLote(l, extra, teste){ // teste: o link de sair da lista não vale
+  return mandar(l.pessoas.map(p => { const sair = SITE + '/sair?t=' + (teste ? 'teste' : p.token), m = montar(l.campanha, { nome: p.nome, plano: p.plano, sair, ...mede(p.token) });
     return { from: DE(), to: [p.email], subject: m.assunto, html: m.html, text: m.text, ...extra, headers: { 'List-Unsubscribe': '<' + sair + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }; }), 'lote-' + l.lote);
 }
 
@@ -55,8 +55,21 @@ module.exports = async (req, res) => {
     if(b.acao === 'teste'){ // vai só para o e-mail de quem está logado
       const u = await fetch(SB + '/auth/v1/user', { headers: h }).then(r => r.json()), c = b.campanha || {};
       if(!u.email) return res.status(400).json({ ok: false, erro: 'Seu login não tem e-mail.' });
-      const m = montar({ assunto: String(c.assunto || '').slice(0, 150), titulo: String(c.titulo || '').slice(0, 150), texto: String(c.texto || '').slice(0, 5000), botao: String(c.botao || '').slice(0, 40), link: String(c.link || '').slice(0, 500) }, { nome: b.nome, plano: String(b.plano || 'VM Club').slice(0, 60), sair: SITE + '/sair?t=teste' });
-      const r = await mandar([{ from: DE(), to: [u.email], subject: '[Teste] ' + m.assunto, html: m.html, text: m.text, ...extra }], 'teste-' + u.id + '-' + Date.now());
+      const camp = { assunto: '[Teste] ' + String(c.assunto || '').slice(0, 150), titulo: String(c.titulo || '').slice(0, 150), texto: String(c.texto || '').slice(0, 5000), botao: String(c.botao || '').slice(0, 40), link: String(c.link || '').slice(0, 500) };
+      const nome = String(b.nome || '').slice(0, 120), plano = String(b.plano || 'VM Club').slice(0, 60);
+      // o teste segue o mesmo caminho do envio de verdade, para aparecer no Painel; se o banco não separar, vai sem registro
+      const id = crypto.randomUUID(), grava = async (t, o) => { const r = await fetch(SB + '/rest/v1/' + t, { method: 'POST', headers: { ...h, Prefer: 'return=minimal' }, body: JSON.stringify(o) }); if(!r.ok) throw new Error('banco: erro ' + r.status); };
+      let l = null; try{ await grava('email_campanhas', { id, ...camp, por: u.id, por_nome: nome }); await grava('email_envios', { campanha: id, email: u.email, nome, plano }); l = await rpc('email_pegar', { c: id, maximo: 1 }); }catch(x){ console.error('teste sem registro', String(x.message).slice(0, 80)); }
+      if(l && l.pessoas && l.pessoas.length){
+        const r = await mandaLote(l, extra, true);
+        await rpc('email_marcar', { l: l.lote, resultado: r.r, motivo: r.erro || '' });
+        if(r.r !== 'ok'){ await rpc('email_cancelar', { c: id }); return res.status(502).json({ ok: false, erro: r.erro }); }
+        const medido = await rpc('email_medir', { l: l.lote }).then(() => true, () => false);
+        return res.status(200).json({ ok: true, para: u.email, medido });
+      }
+      await rpc('email_cancelar', { c: id }).catch(() => {}); // nada fica na fila
+      const m = montar(camp, { nome, plano, sair: SITE + '/sair?t=teste' });
+      const r = await mandar([{ from: DE(), to: [u.email], subject: m.assunto, html: m.html, text: m.text, ...extra }], 'teste-' + u.id + '-' + Date.now());
       return res.status(r.r === 'ok' ? 200 : 502).json({ ok: r.r === 'ok', para: u.email, erro: r.erro });
     }
 
