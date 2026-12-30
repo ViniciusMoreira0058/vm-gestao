@@ -1639,3 +1639,26 @@ button.hb-i{cursor:pointer}button.hb-i:hover{background:#F6F6F6}.hb-i.on{backgro
 @media(prefers-reduced-motion:reduce){.ge-k{transition:none}.ge-k:hover{transform:none}}
 @keyframes geSobe{from{opacity:0;transform:translateY(14px)}}
 @media(max-width:760px){.ge-ks{row-gap:28px}.ge-bar{gap:4px}.ge-k::after{display:none}.ge-nav{width:100%}}
+
+/* assunto da mensagem no botão e o texto completo antes de enviar */
+.ga-st b,.hj-t .ga-st b{font-weight:inherit;font-size:inherit;color:inherit;display:block}.ga-st small{display:block;font-size:12px;font-weight:400;line-height:1.3;color:var(--L-mut)}.ga-stb{flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.3}.ga-stb.ag small{color:#D6D6D6}.ga-sts{align-items:stretch}.ga-ver{align-self:center;min-height:32px}
+.ga-vl{display:grid;gap:12px;margin:14px 0}.ga-vi{border:1px solid var(--L-bd);padding:12px;display:grid;gap:8px;justify-items:start}.ga-vi p{margin:0;white-space:pre-line;font-size:14px;line-height:1.5;color:#0A0A0A;overflow-wrap:anywhere}.ga-vi.dep p{color:var(--L-mut)}
+
+/* mensagens de cada cliente, em colunas por fase */
+.ge-hj{flex-wrap:wrap}.ge-tr{flex:0 0 100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding-top:4px}
+.ge-tf{display:grid;gap:4px;align-content:start;padding:8px;border-top:3px solid var(--gc);background:#FAFAFA}.ge-tf.at{background:var(--gf)}.ge-th{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--gc);margin-bottom:2px}.ge-th .ge-n{width:20px;height:20px;font-size:11.5px}
+.ge-t{display:block;padding:6px 9px;border:1px solid var(--L-bd);background:#fff;color:#0A0A0A;text-decoration:none;font-size:13px;line-height:1.3;overflow-wrap:anywhere}.ge-t b,.hj .ge-t b{display:block;font-size:13px;font-weight:600;color:inherit}.ge-t small{display:block;font-size:12px;color:inherit;opacity:.85}
+.ge-t.ag{background:#0A0A0A;border-color:#0A0A0A;color:#fff}.ge-t.ok{background:#0B6B40;border-color:#0B6B40;color:#fff}.ge-t.ps{background:#fff;border:1px dashed #8C8C8C;color:#333}.ge-t.fu,.ge-t.tr{background:#EFEFEF;border-color:#E2E2E2;color:#6A6A6A}.ge-t.fu b{font-weight:500}
+a.ge-t:hover{outline:2px solid currentColor;outline-offset:-3px}a.ge-t:focus-visible{outline:2px solid #0A0A0A;outline-offset:2px}
+.ge-tb{grid-column:1/-1;display:flex;gap:14px}.ge-tb .lnk{margin:0;min-height:28px}.ge-tm{display:none}.ge-leg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.ge-leg .ge-t{padding:3px 9px;font-size:12px}
+.ga-stb.ps{background:#EEF7F1;border-color:#9CCFB4;color:#0B5E38}.ga-vi .ge-t{min-width:170px}
+@media(max-width:760px){.ge-tr{grid-template-columns:minmax(0,1fr)}.ge-tf{grid-template-columns:repeat(2,minmax(0,1fr))}.ge-th{grid-column:1/-1}.ge-tr:not(.tudo) .ge-tf:not(.at):not(.tem){display:none}.ge-tm{display:inline-block}a.ge-t{min-height:44px}}
+
+/* 30/12: situação escrita em cada mensagem, "Já enviei por fora", fase em Assinantes e textos por assunto */
+.ge-t em{display:block;font-style:normal;font-size:12px;font-weight:600;margin-top:2px}.ge-t.ps em{color:#7A5200}.ge-t.ps.tr em{color:inherit}.ge-t.fu em{font-weight:500}
+.ge-tb{flex-wrap:wrap}
+.ga-jl{display:grid;gap:6px}.ga-jl .chk{display:flex;align-items:center;gap:10px;border:1px solid var(--L-bd);padding:8px 12px;cursor:pointer}.ga-jl .chk input{width:18px;height:18px;flex:none}.ga-jl b,.ga-jl small{display:block}.ga-jl small{color:var(--L-mut);font-weight:400}
+.ge-selo{display:inline-flex;align-items:center;gap:6px;color:var(--gc);font-weight:600;font-size:12.5px}
+.cli-et{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:2px 0;font-size:13px;color:var(--L-mut)}
+h2.s .ge-selo{font-size:14px;letter-spacing:0;text-transform:none}
+.ga-jl .chk b{color:var(--L-tx)}@media(min-width:761px){.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}}
