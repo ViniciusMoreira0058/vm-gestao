@@ -863,7 +863,7 @@ const GA_TXT = { // dá para mudar em Gestão de assinantes > Textos. Textos rev
   sabStart: { n: '45 dias: você sabia, plano Start', q: '45 dias depois de assinar', t: 'Fala, {nome}! Você sabia que, com o seu plano Start, você tem 8% de desconto em produtos e serviços extras, como hidratação, limpeza facial e sobrancelha? É só agendar o serviço extra e ganhar o seu desconto! 😊' },
   sabPrime: { n: '45 dias: você sabia, plano Prime', q: '45 dias depois de assinar', t: 'Fala, {nome}! Você sabia que, com o seu plano Prime, você tem 10% de desconto em produtos e serviços extras, como hidratação, limpeza facial e sobrancelha? É só agendar o serviço extra e ganhar o seu desconto! 😊' },
   sabBlack: { n: '45 dias: você sabia, plano Black', q: '45 dias depois de assinar', t: 'Fala, {nome}! Você sabia que, com o seu plano Black, você pode deixar até 4 horários agendados de uma vez? E ainda tem 10% de desconto em produtos e serviços extras. Se quiser, já te ajudo a marcar os próximos 😊' },
-  dia60: { n: '60 dias: a história da VM', q: '60 dias depois de assinar, para todos os planos', t: 'Fala, {nome}! Você já faz parte da VM, então queria te contar como tudo começou. A nossa barbearia nasceu de um sonho de pai que se tornou realidade! 🖤 Dá uma olhada na nossa história:\nhttps://barbeariavm.com.br/historia' },
+  dia60: { n: '60 dias: a história da VM', q: '60 dias depois de assinar, para todos os planos. Os antigos recebem uma vez, 30 dias depois da última mensagem', t: 'Você sabia que a VM BARBEARIA começou no quintal de casa, com uma máquina de cortar cabelo que o Vinicius Moreira ganhou do pai? 🖤\n\nQuer ver essa história completa? É só clicar no link:\nhttps://barbeariavm.com.br/historia' },
   mes3: { n: '3 meses de plano, com a pesquisa do assinante', q: '90 dias depois de assinar. O {link} abre a pesquisa do plano', t: 'Fala, {nome}! Você já completou 3 meses de VM Club, e eu queria te agradecer pela parceria. Como está sendo a sua experiência? Quero ouvir você para deixar os nossos planos cada vez melhores.\n\nÉ rapidinho para responder, clique nesse link:\n{link}' },
   mes4: { n: '4 meses de plano', q: '120 dias depois de assinar, perto dos meses em que mais gente cancela', t: 'Fala, {nome}! 4 meses com a gente no VM Club! 👊 Passando só para agradecer e dizer que, precisando de qualquer coisa ou qualquer dúvida, é só me chamar aqui, estou à disposição!' },
   mes6: { n: '6 meses de plano, com pedido de indicação', q: '180 dias depois de assinar', t: 'Fala, {nome}! Já são 6 meses de VM Club, obrigado pela confiança! Se tiver um amigo ou alguém da família que também gosta de andar sempre com o visual alinhado, me passa o contato, que vamos cuidar dele como a gente cuida de você.' },
@@ -1165,7 +1165,15 @@ const gaTempo = p => { const d = (p.rel || {}).d || gaIni(p); if(!d) return 'mai
 function gaOla(p, M){
   const f = p.fez('ola|1'), a = gaAnos(p.rel.d || hoje()); if(a < 1) return null;
   if(!f && (p.ev.some(e => e.tipo === 'enviada' && /^(aniv|meio)\|/.test(e.passo || '')) || M.some(m => m.vale || (m.k === 'aniv' && !m.abre && diasEntre(hoje(), m.dia) <= 30)))) return null;
-  return { k: 'ola', t: `Mais de ${a} ano${a > 1 ? 's' : ''} de Club`, dia: hoje(), passo: 'ola|1', ok: !!f, abre: true, vale: !f };
+  return { k: 'ola', lote: true, t: `Mais de ${a} ano${a > 1 ? 's' : ''} de Club`, dia: hoje(), passo: 'ola|1', ok: !!f, abre: true, vale: !f };
+}
+// a história da VM para os antigos (30/12, ok dele): envio único para quem passou dos 60 dias antes de a mensagem existir, 30 dias depois da última mensagem de relacionamento
+const GA_HIST_ANTES = '2026-10-31', GA_HIST_FIM = '2027-12-31';
+function gaHist(p, M, ola){
+  if(!p.rel.d || p.rel.d >= GA_HIST_ANTES || diasEntre(p.rel.d, hoje()) < GA_MES3 || hoje() > GA_HIST_FIM) return null;
+  const f = p.fez('hist|1'), env = p.ev.filter(e => e.tipo === 'enviada');
+  if(!f && ((ola && !ola.ok) || p.dMsg < 30 || env.some(e => /^dia60\|/.test(e.passo || '')) || !env.some(e => /^(ola|aniv|meio|mes\d)\|/.test(e.passo || '')) || M.some(m => (m.vale && !m.ok) || (!m.abre && diasEntre(hoje(), m.dia) <= 10)))) return null;
+  return { k: 'dia60', lote: true, t: 'A história da VM', dia: hoje(), passo: 'hist|1', ok: !!f, abre: true, vale: !f };
 }
 function gaMarcos(p){
   const d = p.rel.d; if(!d) return []; const h = hoje(), a = gaAnos(d), y = +h.slice(0, 4), ja = gaAnivEm(d, y) <= h ? y : y - 1;
@@ -1183,14 +1191,14 @@ function geLinhas(D){ // uma linha por pessoa, a mesma conta de Assinantes
   const visOk = !!D.ate && diasEntre(D.ate, hoje()) <= GA_CALMA, ja = new Set(), L = [];
   const poe = (p, junto) => { const k = nomeK(p.nome); if(ja.has(k)) return; ja.add(k);
     p = { ...p, rel: gaRel(p.nome, D.comeco, D.saiu), junto }; const n = p.rel.d ? Math.max(0, diasEntre(p.rel.d, hoje())) : null, et = n === null ? null : gaEtDe(n);
-    const cuida = junto ? '' : gaCuidado(p, visOk), livre = !junto && !cuida && !p.naoChamar && !!p.tel && evOk, M = junto ? [] : gaMarcos(p), ola = junto ? null : gaOla(p, M); if(ola) M.unshift(ola);
+    const cuida = junto ? '' : gaCuidado(p, visOk), livre = !junto && !cuida && !p.naoChamar && !!p.tel && evOk, M = junto ? [] : gaMarcos(p), ola = junto ? null : gaOla(p, M); const his = junto ? null : gaHist(p, M, ola); if(his) M.unshift(his); if(ola) M.unshift(ola);
     const e = livre && gaEtapas(p).find(x => x.agora), m = livre && M.filter(x => x.vale && !x.ok).pop();
     L.push({ p, n, et: et ? et.k : 'semdata', cuida, M, e, m: m && p.dMsg >= GA_CALMA ? m : null, espera: m && p.dMsg < GA_CALMA ? m : null, vez: !!(e || (m && p.dMsg >= GA_CALMA)) }); };
   for(const p of D.pess) poe({ ...p, plano: [...new Set(p.todos.filter(a => nomeK(a.nome) === nomeK(p.nome)).map(a => a.plano))].join(' + ') || p.plano }, '');
   for(const p of D.pess) for(const a of p.todos) if(nomeK(a.nome) !== nomeK(p.nome)) poe({ ...p, nome: a.nome || 'Sem nome', a, plano: p.todos.filter(x => nomeK(x.nome) === nomeK(a.nome)).map(x => x.plano).join(' + '), ...D.comeco(a.nome), dVis: null, ult: '', barb: '', gosta: '' }, p.nome); // família com o mesmo WhatsApp: conta, mas a conversa é uma só
-  // mais de 1 ano: 15 por dia, dos mais antigos para os mais novos; os outros ficam com o botão à mão, sem entrar em "para chamar"
-  const hj = D.pess.filter(p => p.ev.some(e => e.passo === 'ola|1' && e.tipo === 'enviada' && e.dia === hoje())).length, fila = L.filter(x => x.m && x.m.k === 'ola' && x.vez).sort((a, b) => b.n - a.n);
-  fila.slice(Math.max(0, GA_OLA_DIA - hj)).forEach(x => { x.vez = false; x.depois = true; });
+  // envios únicos (mais de 1 ano e a história para os antigos): 15 por dia no total, dos mais antigos para os mais novos; os outros ficam com o botão à mão, sem entrar em "para chamar"
+  const env = k => D.pess.filter(p => p.ev.some(e => e.passo === k && e.tipo === 'enviada' && e.dia === hoje())).length, hj = env('ola|1'), hjT = hj + env('hist|1'), fila = L.filter(x => x.m && x.m.lote && x.vez).sort((a, b) => b.n - a.n);
+  fila.slice(Math.max(0, GA_OLA_DIA - hjT)).forEach(x => { x.vez = false; x.depois = true; });
   geMemoD = D; geMemoN = npsConv; geMemo = { L, nps: kN, ola: { faltam: L.filter(x => x.M.some(m => m.k === 'ola' && !m.ok)).length, hj } }; return L;
 }
 // Quem já cancelou, com o tempo de Club, o motivo e o que fez antes. Junta a Cel Cash (o ano todo) com os cancelamentos vistos pelo app.
@@ -1251,7 +1259,7 @@ function geCard(x){
 }
 const geDe = L => geF === 'cuidado' ? L.filter(x => x.cuida) : L.filter(x => x.et === geF);
 function geLista(D){
-  const q = nomeK(geQ), qd = soDig(geQ), ps = x => x.cuida && geF !== 'cuidado' ? 1 : x.vez ? 0 : 2, ol = x => x.vez && x.m && x.m.k === 'ola' ? 1 : 0;
+  const q = nomeK(geQ), qd = soDig(geQ), ps = x => x.cuida && geF !== 'cuidado' ? 1 : x.vez ? 0 : 2, ol = x => x.vez && x.m && x.m.lote ? 1 : 0;
   const l = geDe(geLinhas(D)).filter(x => !q || nomeK(x.p.nome).includes(q) || (qd.length >= 3 && soDig(x.p.tel).includes(qd))).sort((a, b) => ps(a) - ps(b) || ol(a) - ol(b) || (ol(a) && ol(b) ? b.n - a.n : 0) || (a.n ?? 1e9) - (b.n ?? 1e9) || a.p.nome.localeCompare(b.p.nome));
   return l.slice(0, geMais).map(geCard).join('') + (l.length > geMais ? `<button type="button" class="btn g" data-ge="mais">Mostrar mais (${l.length - geMais})</button>` : '') || `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém aqui agora.'}</div>`;
 }
