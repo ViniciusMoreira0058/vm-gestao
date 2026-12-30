@@ -874,14 +874,14 @@ const GA_TXT = { // dá para mudar em Gestão de assinantes > Textos. Textos rev
   upprime: { n: 'Upgrade: Prime para Black', q: 'Aba Upgrade. O app escreve o valor a mais em {diferença}', t: 'Fala, {nome}! Você sabia que no plano Black dá para deixar até 4 horários agendados de uma vez? Assim você organiza o mês inteiro sem se preocupar com a agenda. São {diferença} a mais por mês. Quer que eu te explique?' },
   upmenor: { n: 'Plano menor, para quem usa pouco', q: 'Aba Upgrade, só quando houver sinal de que o cliente vai cancelar', t: 'Fala, {nome}! Quero que o seu plano combine com a sua rotina. Se estiver vindo menos, temos uma opção com um valor menor por mês. Quer que eu te mostre?' },
   nota: { n: 'Nota de 0 a 6 na pesquisa', q: 'Quando a resposta chega', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. Vi a sua resposta na pesquisa e quero resolver isso com você. Posso te ligar agora ou prefere me contar por aqui?' },
-  semvir: { n: 'Sem vir', q: '14 dias sem vir e sem horário marcado', t: 'Oi, {nome}! Separei um horário para você{com barbeiro}: {dia e hora}. Posso confirmar?' },
+  semvir: { n: 'Sem vir', q: '20 dias sem vir e sem horário marcado', t: 'Oi, {nome}! Separei um horário para você{com barbeiro}: {dia e hora}. Posso confirmar?' },
   can0: { n: 'Cancelou', q: 'No dia em que o app percebe o cancelamento', t: 'Oi, {nome}! Seu plano foi cancelado, está tudo certo. Obrigado por ter feito parte do VM Club. O que faltou para você ficar?' },
   canmud: { n: 'Cancelou porque mudou de cidade', q: 'No mesmo dia, e para', t: 'Oi, {nome}! Seu plano foi cancelado, está tudo certo. Que essa mudança seja ótima! Quando estiver por Franca, a cadeira está aqui.' },
   cancart: { n: 'Cancelado porque não pagou', q: '3 dias depois do cancelamento', t: 'Oi, {nome}! Seu plano do VM Club foi encerrado porque a mensalidade ficou em aberto. Quer que eu te ajude a assinar de novo?' },
   can30: { n: 'Convite de volta', q: '30 dias depois do cancelamento', t: 'Oi, {nome}, tudo bem? Aqui é da VM. Quer que eu separe um horário para você esta semana? Pode vir sem plano mesmo.' },
   can90: { n: 'Último convite', q: '90 dias depois do cancelamento', t: 'Oi, {nome}! Passando para dizer que você continua bem-vindo aqui. Se quiser voltar, me chama que eu cuido de tudo. Um abraço!' }
 };
-const GA_SEMVIR = 14; // dias sem vir
+const GA_SEMVIR = 20; // dias sem vir (30/12, pedido dele; antes 14)
 const GA_EV = { assinou: 'Assinou', saiu: 'Cancelou', voltou: 'Voltou a assinar', reapareceu: 'Voltou para a lista (era falha do relatório)', mudou_plano: 'Mudou de plano', atrasou: 'Mensalidade em aberto', pagou: 'Pagou', enviada: 'Mensagem', resolvido: 'Marcado como resolvido', pediu_cancelar: 'Pediu para cancelar', ficou: 'Decidiu ficar', vai_cancelar: 'Vai cancelar', motivo: 'Motivo do cancelamento', reclamou: 'Reclamou', reclamacao_ok: 'Reclamação resolvida', nao_chamar: 'Pediu para não receber mensagens', pode_chamar: 'Pode receber mensagens de novo', gosta: 'Do que gosta', up_quer: 'Quer mudar de plano', up_aceitou: 'Aceitou mudar de plano', up_pensar: 'Vai pensar na mudança de plano', up_nao: 'Não quis mudar de plano' };
 const gaAtras = a => /atras/i.test(a.status || '');
 const gaTextos = () => { try{ return JSON.parse((cfg && cfg.msg_assinantes) || '{}') || {}; }catch(x){ return {}; } };
@@ -1248,7 +1248,7 @@ function gaEtapasV(D){
   <div class="filt">${[['cuidado', 'Precisam de cuidado', c], ...(admin() ? [['prog', 'Progressão e dados', '']] : []), ...(sd ? [['semdata', 'Sem data de assinatura', sd]] : [])].map(([k, t, n]) => `<button type="button" data-gef="${k}" aria-pressed="${geF === k}">${t}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>
   ${geF === 'prog' ? geProg(D) : geCorpo(D, info)}`;
 }
-const geCorpo = (D, info) => `  ${info || (geF === 'cuidado' ? '<p class="count">Cliente com reclamação, pedido para cancelar, mensalidade em aberto, nota baixa na pesquisa ou 14 dias sem vir e sem horário. Resolva isto antes: enquanto estiver aqui, ele não recebe mensagem de relacionamento. Ele continua contado na etapa dele.</p>' : '<p class="count">Não estão no arquivo de contratos da Cel Cash, por isso o app não sabe quando assinaram.</p>')}
+const geCorpo = (D, info) => `  ${info || (geF === 'cuidado' ? '<p class="count">Cliente com reclamação, pedido para cancelar, mensalidade em aberto, nota baixa na pesquisa ou 20 dias sem vir e sem horário. Resolva isto antes: enquanto estiver aqui, ele não recebe mensagem de relacionamento. Ele continua contado na etapa dele.</p>' : '<p class="count">Não estão no arquivo de contratos da Cel Cash, por isso o app não sabe quando assinaram.</p>')}
   <div class="busca"><input id="geBusca" type="search" placeholder="Buscar nome ou telefone" value="${esc(geQ)}" autocomplete="off"></div>
   <div class="hj-l" id="geLista">${geLista(D)}</div>`;
 document.addEventListener('input', e => { if(e.target.id !== 'geBusca') return; geQ = e.target.value; geMais = 60; $('#geLista').innerHTML = geLista(gaDados()); });
