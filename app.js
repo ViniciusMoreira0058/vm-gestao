@@ -870,6 +870,7 @@ const GA_TXT = { // dá para mudar em Gestão de assinantes > Textos. Textos rev
   mes9: { n: '9 meses de plano', q: '270 dias depois de assinar', t: 'Fala, {nome}! 9 meses de VM Club, falta pouco para o seu primeiro ano com a gente! 👊 Está tudo nos conformes? Queremos que você sempre tenha uma ótima experiência!' },
   aniv: { n: 'Aniversário de VM Club, com a pesquisa do assinante', q: 'Todo ano, na data em que assinou. O app escreve quantos anos em {tempo}', t: '{nome}, você completou {tempo} de VM Club! 🎉 Obrigado por confiar o seu visual à VM BARBEARIA esse tempo todo. É cliente como você que faz esta casa ser o que é.\n\nMe conta como está sendo a sua experiência? É rapidinho:\n{link}' },
   meio: { n: 'Embaixador: tudo certo por aí?', q: '6 meses depois de cada aniversário de VM Club', t: 'Fala, {nome}! Tudo certo por aí? Você é um dos clientes mais antigos do nosso Club, e eu queria saber se está tudo nos conformes! Se tiver qualquer coisa que a gente possa melhorar, me fala aqui! 😊' },
+  ola: { n: 'Embaixador: primeiro contato, com a pesquisa do assinante', q: 'Uma vez só, para quem já tem mais de 1 ano e ainda não recebeu mensagem de relacionamento. O app escreve há quanto tempo em {tempo}', t: 'Fala, {nome}! Você já está com a gente há {tempo} no VM Club, e eu queria te agradecer pela confiança! 🖤\n\nQuero saber como está sendo a sua experiência e o que a gente pode melhorar para você. É rapidinho para responder:\n{link}' },
   upone: { n: 'Upgrade: ONE para Start', q: 'Aba Upgrade. Se a conta for do mês anterior, o app troca "este mês" por "no mês passado"', t: 'Fala, {nome}! Vi que você veio mais de uma vez este mês. No plano Start você tem 4 serviços por mês, de segunda a quarta, e ainda ganha 8% de desconto em produtos e serviços extras. Quer que eu te explique como mudar?' },
   upstart: { n: 'Upgrade: Start para Prime', q: 'Aba Upgrade. O app escreve o valor a mais em {diferença}', t: 'Fala, {nome}! Vi que você usou os 4 serviços do seu plano Start este mês. No Prime não tem limite e você pode vir em qualquer dia, de segunda a sábado, por {diferença} a mais por mês. Quer que eu mude para você?' },
   upprime: { n: 'Upgrade: Prime para Black', q: 'Aba Upgrade. O app escreve o valor a mais em {diferença}', t: 'Fala, {nome}! Você sabia que no plano Black dá para deixar até 4 horários agendados de uma vez? Assim você organiza o mês inteiro sem se preocupar com a agenda. São {diferença} a mais por mês. Quer que eu te explique?' },
@@ -1115,7 +1116,7 @@ const gaEhNovo = p => !!p.ini && p.dIni <= GA_NOVO_ATE, gaAcomp = p => !!p.ini &
 const npsRecentes = () => { const d = addDias(hoje(), -90); return new Set(npsConv.filter(c => npsDia(c.criado_em) >= d || npsDia(c.respondido_em) >= d).map(c => tel9(c.telefone))); };
 // Pesquisa dentro da mensagem (30/12, pedido dele): a geral aos 30 dias; a do assinante aos 3 meses e em cada aniversário. O link é pessoal e o envio fica em nps_convites.
 // Quem já respondeu a mesma pesquisa há menos de 90 dias recebe a mensagem sem o convite. Quem recebeu e não respondeu recebe o mesmo link.
-const GA_PESQ = { nov30: 'geral', mes3: 'assinante', aniv: 'assinante' };
+const GA_PESQ = { nov30: 'geral', mes3: 'assinante', aniv: 'assinante', ola: 'assinante' };
 function gaPesq(k, p){
   const t = tel9(p.tel), clube = GA_PESQ[k] === 'assinante'; if(!GA_PESQ[k] || t.length < 8 || !npsCarr || !npsOk || (clube && !npsClubOk)) return null;
   const d = addDias(hoje(), -90), c = npsConv.filter(c => tel9(c.telefone) === t && (c.grupo === 'assinante') === clube && (npsDia(c.criado_em) >= d || npsDia(c.respondido_em) >= d));
@@ -1144,9 +1145,9 @@ const GA_ET = [
   { k: 'conexao', n: 'Conexão', ate: 89, r: 'De 31 a 89 dias', alvo: 'Virar costume e lembrar o que o plano dá.', faz: ['45 dias: "Você sabia que...", com as vantagens do plano dele', '60 dias: contar a história da VM', 'Usar o que foi anotado quando ele chegar', 'Start e Prime marcam 1 horário por vez, só o Black marca até 4. Não existe horário fixo'] },
   { k: 'fidelizacao', n: 'Fidelização', ate: 179, r: 'De 3 a 6 meses', alvo: 'Manter o plano valendo a pena nos meses em que mais gente cancela.', faz: ['3 meses: agradecer, com a pesquisa do assinante', '4 meses: agradecer e se colocar à disposição', 'Usou todo o plano no mês: ver a aba Upgrade'] },
   { k: 'parceria', n: 'Parceria', ate: 364, r: 'De 6 meses a 1 ano', alvo: 'Manter o contato até ele completar o primeiro ano.', faz: ['6 meses: agradecer e pedir a indicação de um amigo', '9 meses: perguntar se está tudo certo', 'Usou todo o plano no mês: ver a aba Upgrade'] },
-  { k: 'embaixador', n: 'Embaixador', ate: 1e9, r: 'Mais de 1 ano', alvo: 'Reconhecer e ouvir quem está na casa há mais tempo.', faz: ['Aniversário de VM Club: parabéns, com a pesquisa do assinante', '6 meses depois: perguntar se está tudo certo', 'Ser o primeiro a saber das novidades'] }
+  { k: 'embaixador', n: 'Embaixador', ate: 1e9, r: 'Mais de 1 ano', alvo: 'Reconhecer e ouvir quem está na casa há mais tempo.', faz: ['Primeiro contato: agradecer, com a pesquisa do assinante, a quem ainda não recebeu nada', 'Aniversário de VM Club: parabéns, com a pesquisa do assinante', '6 meses depois: perguntar se está tudo certo', 'Ser o primeiro a saber das novidades'] }
 ];
-const GA_MARCOS = [['mes3', 90, '3 meses'], ['mes4', 120, '4 meses'], ['mes6', 180, '6 meses'], ['mes9', 270, '9 meses']], GA_MARCO_VALE = 20, GA_CALMA = 7; // a mensagem vale por 20 dias; nunca duas na mesma semana
+const GA_MARCOS = [['mes3', 90, '3 meses'], ['mes4', 120, '4 meses'], ['mes6', 180, '6 meses'], ['mes9', 270, '9 meses']], GA_MARCO_VALE = 20, GA_CALMA = 7, GA_OLA_DIA = 15; // a mensagem vale por 20 dias; nunca duas na mesma semana
 let geF = 'encantamento', geQ = '', geMais = 60;
 const gaEtDe = n => GA_ET.find(e => n <= e.ate);
 // desde quando está no Club sem interrupção
@@ -1160,6 +1161,12 @@ function gaSemPausa(nome, comeco, saiu, c){
 const gaAnivEm = (d, a) => a + (d.slice(4) === '-02-29' ? '-02-28' : d.slice(4));
 const gaAnos = d => +hoje().slice(0, 4) - +d.slice(0, 4) - (gaAnivEm(d, +hoje().slice(0, 4)) > hoje() ? 1 : 0);
 const gaTempo = p => { const d = (p.rel || {}).d || gaIni(p); if(!d) return 'mais um ano'; const a = gaAnos(d), n = diasEntre(d, hoje()); return a >= 1 ? `${a} ano${a > 1 ? 's' : ''}` : n >= 60 ? `${Math.floor(n / 30.4)} meses` : `${n} dia${n === 1 ? '' : 's'}`; };
+// primeiro contato (30/12, pedido dele): Embaixador que nunca recebeu mensagem de relacionamento. Espera se o aniversário de Club está a menos de 30 dias
+function gaOla(p, M){
+  const f = p.fez('ola|1'); if(gaAnos(p.rel.d || hoje()) < 1) return null;
+  if(!f && (p.ev.some(e => e.tipo === 'enviada' && /^(aniv|meio)\|/.test(e.passo || '')) || M.some(m => m.vale || (m.k === 'aniv' && !m.abre && diasEntre(hoje(), m.dia) <= 30)))) return null;
+  return { k: 'ola', t: 'Primeiro contato', dia: hoje(), passo: 'ola|1', ok: !!f, abre: true, vale: !f };
+}
 function gaMarcos(p){
   const d = p.rel.d; if(!d) return []; const h = hoje(), a = gaAnos(d), y = +h.slice(0, 4), ja = gaAnivEm(d, y) <= h ? y : y - 1;
   return [...GA_MARCOS.map(([k, n, t]) => ({ k, t, dia: addDias(d, n) })), ...(a >= 1 ? [{ k: 'aniv', t: `${a} ano${a > 1 ? 's' : ''} de Club`, dia: gaAnivEm(d, ja) }, { k: 'meio', t: 'Tudo certo por aí?', dia: addDias(gaAnivEm(d, ja), 182) }] : []), { k: 'aniv', t: `${a + 1} ano${a ? 's' : ''} de Club`, dia: gaAnivEm(d, ja + 1) }]
@@ -1176,12 +1183,15 @@ function geLinhas(D){ // uma linha por pessoa, a mesma conta de Assinantes
   const visOk = !!D.ate && diasEntre(D.ate, hoje()) <= GA_CALMA, ja = new Set(), L = [];
   const poe = (p, junto) => { const k = nomeK(p.nome); if(ja.has(k)) return; ja.add(k);
     p = { ...p, rel: gaRel(p.nome, D.comeco, D.saiu), junto }; const n = p.rel.d ? Math.max(0, diasEntre(p.rel.d, hoje())) : null, et = n === null ? null : gaEtDe(n);
-    const cuida = junto ? '' : gaCuidado(p, visOk), livre = !junto && !cuida && !p.naoChamar && !!p.tel && evOk, M = junto ? [] : gaMarcos(p);
+    const cuida = junto ? '' : gaCuidado(p, visOk), livre = !junto && !cuida && !p.naoChamar && !!p.tel && evOk, M = junto ? [] : gaMarcos(p), ola = junto ? null : gaOla(p, M); if(ola) M.unshift(ola);
     const e = livre && gaEtapas(p).find(x => x.agora), m = livre && M.filter(x => x.vale && !x.ok).pop();
     L.push({ p, n, et: et ? et.k : 'semdata', cuida, M, e, m: m && p.dMsg >= GA_CALMA ? m : null, espera: m && p.dMsg < GA_CALMA ? m : null, vez: !!(e || (m && p.dMsg >= GA_CALMA)) }); };
   for(const p of D.pess) poe({ ...p, plano: [...new Set(p.todos.filter(a => nomeK(a.nome) === nomeK(p.nome)).map(a => a.plano))].join(' + ') || p.plano }, '');
   for(const p of D.pess) for(const a of p.todos) if(nomeK(a.nome) !== nomeK(p.nome)) poe({ ...p, nome: a.nome || 'Sem nome', a, plano: p.todos.filter(x => nomeK(x.nome) === nomeK(a.nome)).map(x => x.plano).join(' + '), ...D.comeco(a.nome), dVis: null, ult: '', barb: '', gosta: '' }, p.nome); // família com o mesmo WhatsApp: conta, mas a conversa é uma só
-  geMemoD = D; geMemoN = npsConv; geMemo = { L, nps: kN }; return L;
+  // primeiro contato: 15 por dia, dos mais antigos para os mais novos; os outros ficam com o botão à mão, sem entrar em "para chamar"
+  const hj = D.pess.filter(p => p.ev.some(e => e.passo === 'ola|1' && e.tipo === 'enviada' && e.dia === hoje())).length, fila = L.filter(x => x.m && x.m.k === 'ola' && x.vez).sort((a, b) => b.n - a.n);
+  fila.slice(Math.max(0, GA_OLA_DIA - hj)).forEach(x => { x.vez = false; x.depois = true; });
+  geMemoD = D; geMemoN = npsConv; geMemo = { L, nps: kN, ola: { faltam: L.filter(x => x.M.some(m => m.k === 'ola' && !m.ok)).length, hj } }; return L;
 }
 // Quem já cancelou, com o tempo de Club, o motivo e o que fez antes. Junta a Cel Cash (o ano todo) com os cancelamentos vistos pelo app.
 let ghMemo = null, ghMemoD = null;
@@ -1228,21 +1238,21 @@ async function gaAvisa(b){
   if(emOk && emR) emMarca(emDoGrupo()); tab = 'emails'; render(); scrollTo(0, 0); if(emOk && emR) toast(`${emSelL().length} assinantes marcados. Escreva o aviso e confira antes de enviar.`);
 }
 const geItem = (p, m) => ({ p, passo: m.passo, msg: m.k });
-const geChip = (p, m, vez, solta) => { const t = (m.ok ? '✓ ' : '') + m.t; if(!m.abre) return `<span class="ga-st">${t} · em ${esc(fmtData(m.dia).slice(0, m.k === 'aniv' ? 10 : 5))}</span>`;
+const geChip = (p, m, vez, solta, depois) => { const t = (m.ok ? '✓ ' : '') + m.t; if(!m.abre) return `<span class="ga-st">${t} · em ${esc(fmtData(m.dia).slice(0, m.k === 'aniv' ? 10 : 5))}</span>`;
   if(!m.ok && !vez) return ''; if(!solta) return `<span class="ga-st${m.ok ? ' ok' : ''}">${t}</span>`; const i = geItem(p, m);
-  return `<a class="ga-st ga-stb ${m.ok ? 'ok' : 'ag'}" href="${esc(waTxt({ telefone: p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gamarco="${esc(m.passo)}" data-gak="${esc(p.k)}" title="${m.ok ? 'Já enviada. Toque para enviar de novo' : 'Abrir o WhatsApp com a mensagem pronta'}" ${gaLg(i)}>${t}</a>`; };
+  return `<a class="ga-st ga-stb ${m.ok ? 'ok' : depois ? '' : 'ag'}" href="${esc(waTxt({ telefone: p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gamarco="${esc(m.passo)}" data-gak="${esc(p.k)}" title="${m.ok ? 'Já enviada. Toque para enviar de novo' : 'Abrir o WhatsApp com a mensagem pronta'}" ${gaLg(i)}>${t}</a>`; };
 const geProx = x => { const i = GA_ET.findIndex(e => e.k === x.et), e = GA_ET[i + 1]; return i >= 0 && e ? `Passa para ${e.n} em ${esc(fmtData(addDias(x.p.rel.d, GA_ET[i].ate + 1)))}` : ''; };
 function geCard(x){
   const { p, et, cuida, M } = x, solta = !cuida && !p.naoChamar && !!p.tel && evOk && !x.junto && !p.junto, novo = et === 'encantamento' || et === 'conexao', i = cuida ? gaPasso(p) : null, prox = M.find(m => !m.abre);
   const vis = p.dVis === null ? '' : p.dVis === 0 ? 'veio hoje' : `última visita há ${p.dVis} dia${p.dVis === 1 ? '' : 's'}`;
-  const st = p.junto || cuida ? '' : (novo && p.eIni ? gaEtapas(p).map(e => gaEtBtn(p, e)).join('') : '') + M.filter(m => m.abre && (m.vale || m.ok) && (!['aniv', 'meio'].includes(m.k) || et === 'embaixador')).map(m => x.espera && x.espera.passo === m.passo ? `<span class="ga-st">${m.t} · esperar, recebeu mensagem há ${p.dMsg} dia${p.dMsg === 1 ? '' : 's'}</span>` : geChip(p, m, x.m && x.m.passo === m.passo, solta)).join('') + (prox && !(novo && p.dE < 60) ? geChip(p, prox) : '');
+  const st = p.junto || cuida ? '' : (novo && p.eIni ? gaEtapas(p).map(e => gaEtBtn(p, e)).join('') : '') + M.filter(m => m.abre && (m.vale || m.ok) && (!['aniv', 'meio'].includes(m.k) || et === 'embaixador')).map(m => x.espera && x.espera.passo === m.passo ? `<span class="ga-st">${m.t} · esperar, recebeu mensagem há ${p.dMsg} dia${p.dMsg === 1 ? '' : 's'}</span>` : geChip(p, m, x.m && x.m.passo === m.passo, solta, x.depois)).join('') + (prox && !(novo && p.dE < 60) ? geChip(p, prox) : '');
   return `<div class="hj${cuida ? ' hj-down' : x.vez ? ' hj-up' : ''}">${cuida || x.vez ? '<i class="hj-dot"></i>' : ''}<div class="hj-t">${gaNome(p)}${geF === 'cuidado' && geNum(et) ? `<span class="ge-selo ge-c${geNum(et)}"><i class="ge-n">${geNum(et)}</i>${GA_ET[geNum(et) - 1].n}</span>` : ''}<span class="ga-pl">${esc(plTela(p.plano))}${p.rel.d ? ` · ${p.rel.volta ? 'voltou' : 'no Club'} ${x.n ? 'há ' + gaTempo(p) : 'hoje'}` : ''}${p.barb ? ' · corta com ' + esc(primeiro(p.barb)) : ''}${vis ? ' · ' + vis : ''}</span>${geProx(x) ? `<span>${geProx(x)}</span>` : ''}${cuida ? `<span class="ga-m">${esc(cuida)}</span>${i && (i.msg === 'nota' || i.ac === 'reclam') ? `<span>${esc(i.s)}</span>` : ''}` : ''}${p.junto ? `<span>Mesmo WhatsApp de ${esc(p.junto)}: a conversa é uma só.</span>` : ''}${p.naoChamar ? '<span>Pediu para não receber mensagens.</span>' : ''}${p.gosta ? `<span class="ge-gosta"><b>Gosta de:</b> ${esc(p.gosta)}</span>` : ''}${st ? `<span class="ga-sts">${st}</span>` : ''}</div>
   <div class="hj-acts">${p.junto ? '' : `${i && i.msg !== 'bv' ? gaBtn(i) : gaZap(p)}${evOk ? `<button type="button" class="btn g" data-ga="gosta" data-gak="${esc(p.k)}">${p.gosta ? 'Mudar anotação' : 'Do que gosta'}</button>` : ''}`}</div></div>`;
 }
 const geDe = L => geF === 'cuidado' ? L.filter(x => x.cuida) : L.filter(x => x.et === geF);
 function geLista(D){
-  const q = nomeK(geQ), qd = soDig(geQ), ps = x => x.cuida && geF !== 'cuidado' ? 1 : x.vez ? 0 : 2;
-  const l = geDe(geLinhas(D)).filter(x => !q || nomeK(x.p.nome).includes(q) || (qd.length >= 3 && soDig(x.p.tel).includes(qd))).sort((a, b) => ps(a) - ps(b) || (a.n ?? 1e9) - (b.n ?? 1e9) || a.p.nome.localeCompare(b.p.nome));
+  const q = nomeK(geQ), qd = soDig(geQ), ps = x => x.cuida && geF !== 'cuidado' ? 1 : x.vez ? 0 : 2, ol = x => x.vez && x.m && x.m.k === 'ola' ? 1 : 0;
+  const l = geDe(geLinhas(D)).filter(x => !q || nomeK(x.p.nome).includes(q) || (qd.length >= 3 && soDig(x.p.tel).includes(qd))).sort((a, b) => ps(a) - ps(b) || ol(a) - ol(b) || (ol(a) && ol(b) ? b.n - a.n : 0) || (a.n ?? 1e9) - (b.n ?? 1e9) || a.p.nome.localeCompare(b.p.nome));
   return l.slice(0, geMais).map(geCard).join('') + (l.length > geMais ? `<button type="button" class="btn g" data-ge="mais">Mostrar mais (${l.length - geMais})</button>` : '') || `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém aqui agora.'}</div>`;
 }
 const geNum = k => GA_ET.findIndex(e => e.k === k) + 1; // número e cor da fase (30/12, pedido dele)
@@ -1251,7 +1261,7 @@ function gaEtapasV(D){
   const foi = {}; for(const x of geHist(D).L) if(x.et && diasEntre(x.dia, hoje()) <= 90) foi[x.et] = (foi[x.et] || 0) + 1;
   const pct = n => L.length ? Math.round(n / L.length * 100) : 0, nE = E ? geNum(E.k) : 0, viz = (d, t) => { const e = GA_ET[nE - 1 + d]; return e ? `<button type="button" class="btn g" data-gef="${e.k}">${t(e)}</button>` : ''; };
   const cx = e => { const l = L.filter(x => x.et === e.k), v = l.filter(x => x.vez).length; return `<button type="button" class="hj-k ge-k ge-c${geNum(e.k)}" data-gef="${e.k}" aria-pressed="${geF === e.k}" aria-label="Fase ${geNum(e.k)}, ${e.n}: ${l.length} assinantes, ${v} para chamar"><i class="ge-n">${geNum(e.k)}</i><b>${e.n}</b><small>${e.r}</small><strong>${l.length}</strong><span>${pct(l.length)}% dos assinantes</span><span class="ge-v${v ? '' : ' ge-v0'}">${v ? `${v} para chamar` : 'Ninguém para chamar'}</span></button>`; };
-  const info = E ? `<div class="chart ge-info ge-c${nE}"><div class="ge-ih"><i class="ge-n">${nE}</i><h3>${E.n}: ${E.alvo.charAt(0).toLowerCase() + E.alvo.slice(1)}</h3><div class="ge-nav">${viz(-1, e => 'Voltar: ' + e.n)}${viz(1, e => 'Próxima: ' + e.n)}</div></div><ul>${E.faz.map(f => `<li>${f}</li>`).join('')}</ul><p class="count">Nos últimos 90 dias, ${foi[E.k] ? `<b>${foi[E.k]}</b> ${foi[E.k] === 1 ? 'pessoa cancelou' : 'pessoas cancelaram'}` : 'ninguém cancelou'} nesta etapa.</p></div>` : '';
+  const info = E ? `<div class="chart ge-info ge-c${nE}"><div class="ge-ih"><i class="ge-n">${nE}</i><h3>${E.n}: ${E.alvo.charAt(0).toLowerCase() + E.alvo.slice(1)}</h3><div class="ge-nav">${viz(-1, e => 'Voltar: ' + e.n)}${viz(1, e => 'Próxima: ' + e.n)}</div></div><ul>${E.faz.map(f => `<li>${f}</li>`).join('')}</ul><p class="count">Nos últimos 90 dias, ${foi[E.k] ? `<b>${foi[E.k]}</b> ${foi[E.k] === 1 ? 'pessoa cancelou' : 'pessoas cancelaram'}` : 'ninguém cancelou'} nesta etapa.</p>${E.k === 'embaixador' && geMemo.ola.faltam ? `<p class="count">Primeiro contato: <b>${geMemo.ola.faltam}</b> ainda não ${geMemo.ola.faltam === 1 ? 'recebeu' : 'receberam'} mensagem, <b>${geMemo.ola.hj}</b> ${geMemo.ola.hj === 1 ? 'enviada' : 'enviadas'} hoje. O app separa ${GA_OLA_DIA} por dia, começando por quem tem mais tempo de Club.</p>` : ''}</div>` : '';
   return `<p class="lead">Cada assinante fica em uma etapa, pelo tempo de VM Club, e muda sozinho. Toque na etapa para ver quem está nela e como cuidar dele.</p>${gaPesqAviso()}
   <div class="hj-kpis ge-ks">${GA_ET.map(cx).join('')}</div>
   <div class="ge-bar" role="group" aria-label="Quanto cada fase representa">${GA_ET.map(e => [e, L.filter(x => x.et === e.k).length]).map(([e, n]) => `<button type="button" class="ge-c${geNum(e.k)}" data-gef="${e.k}" aria-pressed="${geF === e.k}" title="${e.n}: ${n} assinantes, ${pct(n)}%">${pct(n)}%</button>`).join('')}</div>${admin() ? `<div class="chart ge-aviso"><div><b>Aviso para todos os assinantes</b><span>Feriado, mudança de horário ou novidade, por e-mail. Imprevisto do dia: chame no WhatsApp só quem tem horário.</span></div><button type="button" class="btn g" data-ge="aviso">Escrever aviso</button></div>` : ''}
