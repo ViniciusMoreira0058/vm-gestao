@@ -1602,3 +1602,12 @@ button.hb-i{cursor:pointer}button.hb-i:hover{background:#F6F6F6}.hb-i.on{backgro
 @media(max-width:699px){.here-p,.here i{display:none}.flow:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
 #view input[type=number]{border:1px solid #D4D4D4;border-radius:4px;background:#fff;color:#0A0A0A;padding:8px 10px}
 .saude-l div{gap:10px}
+/* busca no topo (30/12) */
+.top .bg-busca{margin:0 0 0 auto;width:min(380px,40vw)}.top #buscaG{padding:9px 12px 9px 38px;font-size:14px;background-position:12px center;border-radius:4px}
+.lupa{display:none;width:44px;height:44px;place-content:center;background:none;border:1px solid var(--L-bd);border-radius:4px;color:#0A0A0A;cursor:pointer;margin-left:auto;flex:none}.top .lupa+img{margin-left:0}
+@media(max-width:999px){.lupa{display:grid}.top{position:relative}.top .bg-busca{display:none;position:absolute;left:-16px;right:-16px;top:100%;width:auto;padding:10px 16px;background:#fafafa!important;border-bottom:1px solid var(--L-bd);z-index:25}body.buscando .top .bg-busca{display:block}.top #buscaG{padding:13px 12px 13px 40px;font-size:16px}.top .bg-res{left:16px;right:16px;top:calc(100% - 10px)}}
+/* página Relatórios (30/12) */
+.rl-per{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:8px}.rl-per .filt{margin:0}.rl-per label{display:grid;gap:4px;font-size:12px;font-weight:600;color:#525252}.rl-per input{font:inherit;font-size:14px;padding:9px 10px;border:1px solid #D4D4D4;border-radius:4px;background:#fff;color:#0A0A0A}
+.rl-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:10px;margin-bottom:22px}
+.rl-i{display:flex;gap:14px;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--L-bd);border-radius:4px;padding:14px 16px}.rl-i>div{min-width:0}.rl-i b{font-size:15px;color:#0A0A0A}.rl-i p{margin:3px 0 4px;font-size:13px;color:#525252}.rl-i small{font-size:12px;color:#737373}.rl-i .btn{flex:none}
+.rl-tudo{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.rl-tudo svg{flex:none}

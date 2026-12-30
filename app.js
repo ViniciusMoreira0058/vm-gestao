@@ -79,8 +79,8 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios','emails','whats','disparos','boasvindas','ausentes','possiveis','todoslinks','site','caixa','comissoes','servicos','performance','meudesempenho'];
-let items = [], perfis = [], eu = null, tab = 'hoje', filtro = 'abertos', canal = null;
+const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios','emails','whats','disparos','boasvindas','ausentes','possiveis','todoslinks','site','caixa','comissoes','servicos','performance','meudesempenho','relatorios'];
+let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
 let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2800); }
@@ -261,7 +261,7 @@ function painel(){
   return `<div class="hd dash-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>Dash<em>board</em></h1></div><div class="dash-acts"><p class="saud">${saud}, <b>${esc((eu?.nome||'').split(' ')[0])}</b></p>${gestao() && rotinaOk ? `<button class="btn y dash-fb" type="button" data-fbnovo="${esc(hoje())}">${IC(ICONES.relatorio)}${fbDe(hoje()) ? 'Gerar feedback de novo' : 'Gerar feedback'}</button>` : ''}</div></div>${brush}
   ${admin() && pend ? `<button class="btn y" data-tab="equipe" style="margin-bottom:16px">${pend} pessoa${pend>1?'s':''} esperando aprovação</button>` : ''}
   ${admin() && cfg && (diasDesdeBackup() === null || diasDesdeBackup() > 7) ? `<button class="btn g bk-aviso" type="button" data-tab="admin">${IC(ICONES.admin)}${diasDesdeBackup() === null ? 'Faça o primeiro backup do app' : 'Faça o backup da semana: o último foi há ' + diasDesdeBackup() + ' dias'}</button>` : ''}
-  ${admin() ? dashInterativa(() => blocoAtualizar() + (gestao() ? relBloco() : '') + gestaoEquipe()) : `${dashEquipe()}
+  ${admin() ? dashInterativa(() => gestaoEquipe()) : `${dashEquipe()}
   ${blocoAtualizar()}
   ${blocoFatDono()}
   ${pode('metas') && metasOk ? (metaDe(anoMes()) ? `<h2 class="s">Metas de ${esc(nomeMes(anoMes(), 1))} <button class="lnk" type="button" data-tab="metas">ver tudo</button></h2>${barrasMetas(anoMes(), true)}` : admin() ? `<button class="todo meta-def" type="button" data-tab="metas"><b>!</b><span>Defina as metas de ${esc(nomeMes(anoMes(), 1))}</span></button>` : '') : ''}
@@ -315,7 +315,7 @@ function render(){
   if(!movPronto() && !movIndo && !movTent && ['painel', 'gestaodono', 'metas', 'performance'].includes(tab) && gestao()){ movTent = true; carregarMov().then(render); }
   if(!cbCarr && tab === 'importar' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar') && admin()){ bCmdCarr = true; carregarCmd().then(render); } else if(bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar')) vigiaCmd();
-  if(!hojeCarr && tab === 'hoje' && eu){ hojeCarr = true; carregarHoje().then(render); }
+  if(!hojeCarr && tab === 'painel' && eu && gestao()){ hojeCarr = true; carregarHoje().then(render); }
   if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
   if(tab === 'vmclub' && gestao()){ if(!cbCarr){ cbCarr = true; carregarCB().then(render); } if(!evCarr && !evIndo){ evIndo = true; carregarEv().then(() => { evIndo = false; render(); }); } }
   if(!barbsCarr && tab === 'equipe' && admin()){ barbsCarr = true; Promise.all([carregarBarbs(), finCarr || !pode('financeiro') ? 0 : (finCarr = true, carregarFin()), cbCarr || !gestao() ? 0 : (cbCarr = true, carregarCB())]).then(render); }
@@ -332,7 +332,7 @@ function render(){
   if(!cbCarr && tab === 'disparos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!entCarr && !entIndo && (tab === 'entrevista' || tab === 'formularios') && admin()){ entIndo = true; carregarEnt().then(() => { entCarr = true; entIndo = false; render(); }); }
   if(!pesqCarr && !pesqIndo && (tab === 'pesquisa' || tab === 'novos' || tab === 'nps' || tab === 'formularios' || tab === 'disparos' || tab === 'site') && gestao()){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); if(!cbCarr){ cbCarr = true; carregarCB().then(render); } }
-  if(!npsCarr && !npsIndo && ((tab === 'painel' && admin() && dsAba === 'clientes') || tab === 'vmclub' || tab === 'nps' || tab === 'formularios' || tab === 'disparos' || ((tab === 'hoje' || tab === 'site') && admin())) && pode('nps')){ npsIndo = true; carregarNps().then(() => { npsCarr = true; npsIndo = false; render(); }); }
+  if(!npsCarr && !npsIndo && ((tab === 'painel' && admin()) || tab === 'vmclub' || tab === 'nps' || tab === 'formularios' || tab === 'disparos' || ((tab === 'hoje' || tab === 'site') && admin())) && pode('nps')){ npsIndo = true; carregarNps().then(() => { npsCarr = true; npsIndo = false; render(); }); }
   if(!cbCarr && tab === 'nps' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'novos' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!cbCarr && tab === 'cashbarber' && gestao()){ cbCarr = true; carregarCB().then(render); }
@@ -342,9 +342,9 @@ function render(){
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = gaAba === 'saidas' ? gaListaSai(gaDados()) : listaClub(); return; }
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== sitePadrao()){ siteP = sitePadrao(); siteRes = null; siteAp = null; }
   siteTabAnt = tab;
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='whats' ? (admin() ? viewWhats() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='whats' ? (admin() ? viewWhats() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='relatorios' ? (admin() ? viewRelatorios() : '') : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
   { const a = document.querySelector('.subabas [aria-pressed=true]'); if(a) a.parentNode.scrollLeft = a.offsetLeft - a.parentNode.offsetLeft - 24; }
-  $('#fab').hidden = (tab === 'painel' && admin()) || tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'whats' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#fab').hidden = (tab === 'painel' && admin()) || tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'whats' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'relatorios' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -1946,6 +1946,10 @@ function fazerHoje(){
   const comp = compOk ? comprasAbertas().length : 0, urgC = compOk ? comprasAbertas().filter(c => c.urgencia === 'Urgente').length : 0, r = rotinaOk ? resumoDia(hoje()) : { total:0, feitas:0 }, fb = rotinaOk && fbDe(hoje());
   const pendA = items.filter(i => i.secao === 'pendencias' && i.status === 'Aberta').length;
   if(urgC) fazer.push(`<button class="todo urg" type="button" data-tab="comprar"><b>${urgC}</b><span>urgente${urgC>1?'s':''} para comprar ou consertar</span></button>`);
+  const ped = gestao() ? pedAbertos().length : 0, falt = gestao() ? cbDe('agendamentos').filter(x => x.dia === ontem() && /faltou/i.test(x.dados.scli || '')).length : 0, baixa = admin() && npsCarr ? npsBaixas().length : 0;
+  if(ped) fazer.push(`<button class="todo urg" type="button" data-tab="vmclub" data-dfclub="cancelados"><b>${ped}</b><span>${ped > 1 ? 'pediram' : 'pediu'} para cancelar o plano</span></button>`);
+  add(falt, falt > 1 ? 'clientes faltaram ontem' : 'cliente faltou ontem', 'cashbarber');
+  add(baixa, baixa > 1 ? 'notas baixas na pesquisa para responder' : 'nota baixa na pesquisa para responder', 'nps');
   add(atr, 'clientes inadimplentes', 'vmclub', 'data-dfclub="atrasados"');
   add(cancA, 'cancelados para chamar', 'vmclub', 'data-dfclub="cancelados"');
   add(indA, 'convidados para chamar', 'indicacoes');
@@ -2986,7 +2990,7 @@ const PADRAO_ACESSO = {
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
 function pode(k){
   if(!eu) return false; if(admin()) return true;
-  if(k === 'equipe' || k === 'admin' || k === 'performance' || k === 'entrevista' || k === 'emails' || k === 'whats') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
+  if(k === 'equipe' || k === 'admin' || k === 'relatorios' || k === 'performance' || k === 'entrevista' || k === 'emails' || k === 'whats') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
   if(k === 'nps') return pode('pesquisa') && gestao();
   if(k === 'boasvindas') return pode('novos') && gestao();
   if(k === 'todoslinks') return gestao();
@@ -5140,8 +5144,7 @@ function viewHoje(){
   const btnZap = a => a.tel ? `<a class="btn wa" href="${esc(waTxt({ telefone: a.tel }, a.msg))}" target="_blank" rel="noopener" data-hojezap="${esc(a.k)}" data-hojenome="${esc(primeiro(a.nome))}" ${lg('Hoje', a.t.slice(0, 40), a.nome, a.tel)}>WhatsApp</a>` : '';
   const card = (a, feita) => `<div class="hj hj-${a.cor}${feita ? ' hj-ok' : ''}"><i class="hj-dot"></i><div class="hj-t"${a.nome ? ` data-ficha="${esc(a.nome)}" data-fichatel="${esc(a.tel || '')}" style="cursor:pointer"` : ''}><b>${esc(a.t)}</b><span>${a.selo ? `<em class="selo-up">${esc(a.selo)}</em> ` : ''}${esc(a.s || '')}</span></div><div class="hj-acts">${feita ? `<small>${F[a.k] === 'amanha' ? 'Lembrar amanhã' : 'Feito'}</small><button type="button" class="btn g" data-hojedesfaz="${esc(a.k)}">Desfazer</button>` : `${btnZap(a)}${a.ver ? `<button type="button" class="btn ${a.tel ? 'g' : 'pr'}" data-tab="${a.ver[0]}"${a.filtro ? ` data-dfclub="${a.filtro}"` : ''}>${esc(a.ver[1])}</button>` : ''}${a.tel || !a.ver ? `<button type="button" class="btn g" data-hojefeito="${esc(a.k)}">Feito</button>` : ''}`}</div></div>`;
   const atalhos = [['espera', 'Na espera'], ['feedback', 'Feedback'], ['comprar', 'Pedir compra'], ['ideias', 'Nova ideia'], ['todoslinks', 'Enviar link'], ['importar', 'Importar']].filter(([k]) => noMenu(k));
-  return `<div class="bg-busca"><input id="buscaG" type="search" placeholder="Buscar cliente, assinante, anotação ou página" value="${esc(buscaG)}" autocomplete="off" aria-label="Busca"><div id="buscaRes">${resultadosBusca()}</div></div>
-  <div class="hd hj-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>${saud}, <em>${esc(primeiro(eu?.nome || ''))}</em></h1></div></div>
+  return `<div class="hd hj-hd"><div><p class="eyebrow">${esc(diaLongo(hoje()))}</p><h1>${saud}, <em>${esc(primeiro(eu?.nome || ''))}</em></h1></div></div>
   <p class="lead">${!hojeCarr ? 'Carregando o seu dia…' : abertas.length ? `Você tem <b>${abertas.length}</b> coisa${abertas.length > 1 ? 's' : ''} para hoje.${abertas.some(a => a.cor === 'down') ? ' Comece pelas vermelhas.' : ''}` : 'Tudo em dia por aqui. Bom trabalho!'}</p>
   ${kpis.length ? `<div class="hj-kpis">${kpis.map(([c, v, t, k]) => `<button type="button" class="hj-k ${c ? 'hj-k-' + c : ''}" data-tab="${k}"><strong>${v}</strong><span>${t}</span></button>`).join('')}</div>` : ''}
   <div class="hj-duas"><div><h2 class="s">Fazer hoje</h2><div class="hj-l">${(hojeTudo ? abertas : abertas.slice(0, 7)).map(a => card(a)).join('') || '<div class="empty">Nada pendente.</div>'}</div>
@@ -5170,10 +5173,14 @@ function perguntaFeito(){
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && perguntaZap) setTimeout(perguntaFeito, 400); });
 document.addEventListener('click', e => { const a = e.target.closest('a[data-hojezap]'); if(a) perguntaZap = { k: a.dataset.hojezap, nome: a.dataset.hojenome }; });
 document.addEventListener('input', e => { if(e.target.id === 'buscaG'){ buscaG = e.target.value; $('#buscaRes').innerHTML = resultadosBusca(); } });
+function fechaBusca(){ buscaG = ''; const i = $('#buscaG'); if(i) i.value = ''; if($('#buscaRes')) $('#buscaRes').innerHTML = ''; document.body.classList.remove('buscando'); if($('#lupa')) $('#lupa').setAttribute('aria-expanded', 'false'); }
+document.addEventListener('click', e => {
+  if(e.target.closest('#lupa')){ const on = document.body.classList.toggle('buscando'); $('#lupa').setAttribute('aria-expanded', String(on)); if(on) $('#buscaG').focus(); else fechaBusca(); return; }
+  if(e.target.closest('.bg-i') || !e.target.closest('#buscaTopo')) if(buscaG || document.body.classList.contains('buscando')) setTimeout(fechaBusca, 0); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && e.target.id === 'buscaG'){ fechaBusca(); e.target.blur(); } });
 // MENU (30/12): cada linha é um item do menu; as páginas dele viram abas no topo. Página nova: entra aqui, num item que já existe.
 // g = grupo, n = nome no menu, ic = ícone, l = páginas
 const MENU = [
-  { n: 'Hoje', ic: 'hoje', l: ['hoje'] },
   { n: 'Dashboard', ic: 'painel', l: ['painel', 'gestaodono', 'metas'] },
   { n: 'Agenda', ic: 'agenda', l: ['agenda'] },
   { g: 'Clientes', n: 'Clientes', ic: 'clientes', l: ['clientes', 'novos', 'espera', 'ausentes', 'possiveis'] },
@@ -5183,12 +5190,13 @@ const MENU = [
   { g: 'Dia a dia', n: 'Rotina e feedback', ic: 'rotina', l: ['rotina', 'feedback', 'comprar'] },
   { g: 'Dia a dia', n: 'Ideias e reuniões', ic: 'ideias', l: ORDER },
   { g: 'Gestão', n: 'Financeiro', ic: 'financeiro', l: ['financeiro', 'caixa', 'contas', 'comissoes', 'servicos'] },
+  { g: 'Gestão', n: 'Relatórios', ic: 'relatorio', l: ['relatorios'] },
   { g: 'Gestão', n: 'Bold Performance', ic: 'performance', l: ['performance', 'meudesempenho'] },
   { g: 'Configurações', n: 'Importar planilhas', ic: 'importar', l: ['importar', 'cashbarber', 'bold'] },
   { g: 'Configurações', n: 'Equipe e backup', ic: 'equipe', l: ['equipe', 'admin'] }
 ];
 // páginas retiradas: o endereço antigo leva para onde a função ficou
-const saiuDoMenu = k => k === 'bold' && ROBO_PAUSADO ? 'importar' : k === 'gestaodono' && admin() ? 'painel' : '';
+const saiuDoMenu = k => k === 'bold' && ROBO_PAUSADO ? 'importar' : k === 'hoje' || (k === 'gestaodono' && admin()) ? 'painel' : ''; // Hoje saiu em 30/12 (pedido dele): avisos na Dashboard, busca no topo
 function noMenu(k){
   if(!pode(k) || saiuDoMenu(k)) return false;
   if(k === 'agenda') return gestao();
@@ -5203,7 +5211,7 @@ function noMenu(k){
 const menuItens = () => MENU.map(m => { const l = m.l.filter(noMenu), so = l.length === 1 && m.l.length > 1; return { ...m, l, n: so ? NOME_SUB[l[0]] || SEC[l[0]]?.nome || m.n : m.l[0] === 'financeiro' && l.length && l[0] !== 'financeiro' ? 'Caixa e preços' : m.n, ic: so && ICONES[l[0]] ? l[0] : m.ic }; }).filter(m => m.l.length);
 const NOME_ABA = { clientes: 'Todos os clientes', novos: 'Novos', espera: 'Aguardando horário', ausentes: 'Ausentes', vmclub: 'Assinantes', disparos: 'Mensagens por grupo', whats: 'Disparo no WhatsApp', todoslinks: 'Links para enviar', formularios: 'Formulários', site: 'Visitas do site', rotina: 'Rotina do dia', cashbarber: 'Relatórios Cash Barber', admin: 'Backup e administração' };
 const nomePag = k => NOME_SUB[k] || SEC[k]?.nome || k;
-const NOME_SUB = { agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', emails: 'E-mails', whats: 'WhatsApp', boasvindas: 'Boas-vindas', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Gestão de assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', equipe: 'Equipe', rotina: 'Rotina da recepção', comprar: 'Comprar e consertar', servicos: 'Serviços e preços', financeiro: 'Financeiro', cashbarber: 'Relatórios Cash Barber', hoje: 'Hoje', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', emails: 'E-mails', whats: 'WhatsApp', boasvindas: 'Boas-vindas', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Gestão de assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', equipe: 'Equipe', relatorios: 'Relatórios', rotina: 'Rotina da recepção', comprar: 'Comprar e consertar', servicos: 'Serviços e preços', financeiro: 'Financeiro', cashbarber: 'Relatórios Cash Barber', hoje: 'Hoje', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const m = menuItens().find(x => x.l.includes(tab)); if(!m || m.l.length < 2) return '';
   return `<nav class="subabas" aria-label="${esc(m.n)}">${m.l.map(k => { const n = avisoPag(k); return `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(NOME_ABA[k] || nomePag(k))}${n ? ` <b>${n}</b>` : ''}</button>`; }).join('')}</nav>`;
@@ -7181,7 +7189,7 @@ async function expCaixa(fmt){
    Só dono e admin. Nenhuma conta nova: usa as mesmas funções do Financeiro, do Bold Performance e da Gestão de assinantes, para os números baterem. */
 let dsAba = 'resumo', dsPer = 'mes', dsInd = 'fat', dsBarb = '', dsAnim = true, dsTabela = {};
 const dsG = {}, DS_COR = { a: '#0A0A0A', b: '#11A765', n: '#B4B4B4', r: '#E5484D' };
-const DS_ABAS = [['resumo', 'Resumo'], ['dinheiro', 'Dinheiro'], ['equipe', 'Barbeiros'], ['clientes', 'Clientes'], ['clube', 'VM Club'], ['recepcao', 'Recepção'], ['mais', 'Relatórios e mais']];
+const DS_ABAS = [['resumo', 'Resumo'], ['dinheiro', 'Dinheiro'], ['equipe', 'Barbeiros'], ['clientes', 'Clientes'], ['clube', 'VM Club'], ['recepcao', 'Recepção'], ['mais', 'Ideias e reuniões']];
 const dsR = () => pode('financeiro') && finOk && fin.length > 0;
 const dsMesK = d => String(d || '').slice(0, 7);
 // período escolhido: mesmas datas e mesma comparação do Financeiro
@@ -7411,6 +7419,126 @@ document.addEventListener('pointermove', e => { const g = e.target.closest && e.
 document.addEventListener('focusout', e => { if(e.target.classList && e.target.classList.contains('gx') && e.target.isConnected) dsSome(e.target); });
 document.addEventListener('keydown', e => { const g = e.target.classList && e.target.classList.contains('gx') ? e.target : null; if(!g) return; const c = dsG[g.dataset.gx], n = c.x.length, i = g.dataset.i === undefined ? n - 1 : +g.dataset.i;
   if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault(); dsDica(g, g.dataset.i === undefined ? n - 1 : i + (e.key === 'ArrowRight' ? 1 : -1)); } else if(e.key === 'Escape') dsSome(g); else if(e.key === 'Enter' && c.x[i] && c.x[i].k) dsMuda(() => { dsPer = 'm:' + c.x[i].k; }); });
+
+/* ================= RELATÓRIOS (30/12, pedido dele): uma planilha por área, com os dados completos. Só dono e admin ================= */
+let rlPer = 'mes', rlDe = '', rlAte = '', rlIndo = '';
+const RL_PER = [['mes', 'Este mês'], ['ant', 'Mês passado'], ['3m', '3 meses'], ['12m', '12 meses'], ['tudo', 'Tudo'], ['datas', 'Escolher datas']];
+function rlRange(){
+  const h = hoje(), m = anoMes();
+  if(rlPer === 'ant'){ const a = addMes(m, -1); return { ini: a + '-01', fim: ultDia(a), rot: nomeMes(a, 1) }; }
+  if(rlPer === '3m') return { ini: addMes(m, -2) + '-01', fim: ultDia(m), rot: 'últimos 3 meses' };
+  if(rlPer === '12m') return { ini: addMes(m, -11) + '-01', fim: ultDia(m), rot: 'últimos 12 meses' };
+  if(rlPer === 'tudo') return { ini: '2000-01-01', fim: '2100-12-31', rot: 'tudo', tudo: true };
+  if(rlPer === 'datas' && rlDe && rlAte){ const [a, b] = [rlDe, rlAte].sort(); return { ini: a, fim: b, rot: `${fmtData(a)} a ${fmtData(b)}` }; }
+  return { ini: m + '-01', fim: ultDia(m), rot: nomeMes(m, 1) };
+}
+const rlDia = t => t ? (String(t).length > 10 ? iso(new Date(t)) : String(t)) : '';
+const rlNo = (d, P) => !!d && d >= P.ini && d <= P.fim;
+const rlN = v => v === null || v === undefined || v === '' ? '' : Math.round(Number(v) * 100) / 100;
+const rlSN = v => v ? 'Sim' : 'Não';
+// busca no banco só o período pedido
+async function rlPega(tabela, sel, col, P, ordem, eq){
+  const out = [];
+  for(let i = 0; ; i += 1000){
+    let q = sb.from(tabela).select(sel); for(const [k, v] of Object.entries(eq || {})) q = q.eq(k, v);
+    if(!P.tudo) q = q.gte(col, P.ini).lte(col, P.fim);
+    const r = await q.order(ordem).range(i, i + 999); if(r.error) throw new Error(r.error.message);
+    out.push(...(r.data || [])); if(!r.data || r.data.length < 1000) return out;
+  }
+}
+const rlEspera = async ok => { for(let i = 0; i < 60 && !ok(); i++) await new Promise(f => setTimeout(f, 250)); if(!ok()) throw new Error('Os dados ainda não carregaram. Tente de novo.'); };
+const RL_CARGA = {
+  cb: async () => { if(!cbCarr){ cbCarr = true; await carregarCB(); } else if(!cbEmMem) await rlEspera(() => cbEmMem); if(!cbOk) throw new Error('Não consegui ler os relatórios do Cash Barber.'); },
+  ev: async () => { if(!evCarr){ if(!evIndo){ evIndo = true; try{ await carregarEv(); } finally { evIndo = false; } } else await rlEspera(() => evCarr); } },
+  perf: async () => { if(!perfCarr){ perfCarr = true; await carregarPerf(); } else if(!perfPronto) await rlEspera(() => perfPronto); if(!perfOk) throw new Error('Não consegui ler o Bold Performance.'); },
+  fin: async () => { if(!finCarr){ finCarr = true; await carregarFin(); } else if(!fin.length) await rlEspera(() => fin.length); },
+  contas: async () => { if(!contasCarr){ contasCarr = true; await carregarContas(); } else if(!contas.length) await rlEspera(() => contas.length); if(!contasOk) throw new Error('Não consegui ler as contas.'); },
+  serv: async () => { if(!servCarr) await carregarServicos(); },
+  pesq: async () => { if(!pesqCarr){ await carregarPesq(); pesqCarr = true; } if(!pesqOk) throw new Error('Não consegui ler a pesquisa.'); },
+  nps: async () => { if(!npsCarr){ await carregarNps(); npsCarr = true; } if(!npsOk) throw new Error('Não consegui ler a pesquisa NPS.'); },
+  ent: async () => { if(!entCarr){ await carregarEnt(); entCarr = true; } if(!entOk) throw new Error('Não consegui ler as fichas.'); }
+};
+// ficha completa do cliente: usada por várias planilhas
+function rlClientes(){
+  const porTel = new Map(), porNome = new Map(); for(const a of assin){ if(a.telefone && !porTel.has(a.telefone)) porTel.set(a.telefone, a); porNome.set(nomeK(a.nome || ''), a); }
+  const aus = new Map(perfAus.map(a => [a.codigo, a])), ult = {}, vis = {}; for(const a of agsFin()){ ult[a.cli] = a.prof; vis[a.cli] = (vis[a.cli] || 0) + 1; }
+  return c => { const k = nomeK(c.nome || ''), a = porNome.get(k) || (() => { const x = c.telefone && porTel.get(c.telefone); return x && primeiro(x.nome).toLowerCase() === primeiro(c.nome || '').toLowerCase() ? x : null; })(), n = normCab(c.nome || ''), au = aus.get(c.codigo), uv = [c.ultima_visita, au && au.ultima_visita].filter(Boolean).sort().pop() || '';
+    return { 'Nome': c.nome, 'WhatsApp': numWa(c.telefone), 'E-mail': c.email || '', 'Nascimento': c.nascimento || '', 'Cadastro': c.cadastro || '', 'Última visita': uv, 'Dias sem vir': uv ? Math.max(0, diasAte(uv)) : '', 'Visitas (últimos 120 dias)': vis[n] || 0, 'Último barbeiro': ult[n] || (au && au.ultimo_barbeiro) || c.barbeiro || '', 'Assinante': rlSN(a), 'Plano': a ? plTela(a.plano) : '', 'Situação do plano': a ? a.status || '' : '', 'Aguardando horário': rlSN(c.aguardando), 'Preferência': c.preferencia || '', 'Corte': c.corte || '', 'Observação': c.obs || '', 'Último contato': rlDia(c.ultimo_contato) }; };
+}
+const rlResp = (pergs, resp) => { const o = {}; for(const q of pergs){ const v = (resp || {})[q.id]; o[q.texto || q.id] = Array.isArray(v) ? v.join(', ') : v ?? ''; } for(const [k, v] of Object.entries(resp || {})) if(!pergs.some(q => q.id === k)) o[k] = Array.isArray(v) ? v.join(', ') : v !== null && typeof v === 'object' ? JSON.stringify(v) : v ?? ''; return o; };
+// g = grupo, k = chave, n = nome, d = o que vem, p = usa o período, c = o que carregar, f = monta [aba, linhas]
+const RL = [
+  { g: 'Clientes', k: 'clientes', n: 'Clientes', d: 'Todos os cadastrados: WhatsApp, e-mail, aniversário, última visita, barbeiro e plano.', c: ['perf', 'cb'], f: () => [['Clientes', clientes.map(rlClientes())]] },
+  { g: 'Clientes', k: 'novos', n: 'Clientes novos', d: 'Quem veio pela primeira vez, com qual barbeiro e se virou assinante.', p: 1, c: ['cb'], f: P => [['Clientes novos', novos.filter(n => P.tudo || rlNo(n.primeiro_atendimento, P)).map(n => { const a = assinDeNovo(n), v = veioNovo(n); return { 'Nome': n.nome, 'WhatsApp': numWa(n.telefone), 'Primeiro atendimento': n.primeiro_atendimento || '', 'Veio': rlSN(v), 'Barbeiro': n.barbeiro || '', 'Virou assinante': rlSN(a), 'Plano': a ? plTela(a.plano) : '', 'Observação': n.obs || '' }; })]] },
+  { g: 'Clientes', k: 'ausentes', n: 'Clientes ausentes', d: 'Sem vir há 45 dias ou mais e sem horário marcado.', c: ['perf', 'cb'], f: () => { const g = [ausDe, ausAte, ausBarb]; let l; try{ [ausDe, ausAte, ausBarb] = [45, 99999, '']; l = listaAusentes(); } finally { [ausDe, ausAte, ausBarb] = g; } return [['Clientes ausentes', l.map(x => ({ 'Nome': x.c.nome, 'WhatsApp': numWa(x.c.telefone), 'E-mail': x.c.email || '', 'Última visita': x.uv, 'Dias sem vir': x.dias, 'Último barbeiro': x.barb || '' }))]]; } },
+  { g: 'Clientes', k: 'possiveis', n: 'Possíveis assinantes', d: 'Vêm com frequência e ainda pagam avulso, com o plano sugerido.', c: ['cb', 'perf'], f: () => { const g = psBarb; let l; try{ psBarb = ''; l = listaPossiveis(); } finally { psBarb = g; } return [['Possíveis assinantes', l.map(x => ({ 'Nome': x.c.nome, 'WhatsApp': numWa(x.c.telefone), 'Plano sugerido': x.plano, 'Visitas em 90 dias': x.n, 'Vem a cada (dias)': x.media, 'Última visita': x.ult, 'Barbeiro': x.barb || '' }))]]; } },
+  { g: 'Clientes', k: 'espera', n: 'Aguardando horário', d: 'Lista de espera, com a preferência de cada um.', f: () => [['Aguardando horário', clientes.filter(c => c.aguardando).map(c => ({ 'Nome': c.nome, 'WhatsApp': numWa(c.telefone), 'Esperando desde': rlDia(c.aguardando_desde), 'Preferência': c.preferencia || '', 'Observação': c.obs || '' }))]] },
+  { g: 'Clientes', k: 'mensagens', n: 'Mensagens enviadas', d: 'Quem recebeu mensagem pelo app, qual e quem enviou.', p: 1, f: async P => [['Mensagens enviadas', (await rlPega('contatos', '*', 'dia', P, 'id')).sort((a, b) => String(b.em).localeCompare(String(a.em))).map(c => ({ 'Dia': c.dia, 'Cliente': c.alvo_nome, 'WhatsApp': numWa(c.alvo_tel), 'Mensagem': c.tipo, 'Página': c.origem, 'Enviada por': c.por_nome }))]] },
+  { g: 'VM Club', k: 'assinantes', n: 'Assinantes', d: 'Todos os contratos ativos: plano, valor, vencimento, situação e última visita.', c: ['cb', 'ev'], f: () => { const D = gaDados(); return [['Assinantes', assin.map(a => rlAssin(a, D))]]; } },
+  { g: 'VM Club', k: 'inadimplentes', n: 'Inadimplentes', d: 'Mensalidades em aberto, com valor e dias de atraso.', c: ['cb', 'ev'], f: () => { const D = gaDados(); return [['Inadimplentes', assin.filter(gaAtras).sort((a, b) => (a.vencimento || '').localeCompare(b.vencimento || '')).map(a => ({ ...rlAssin(a, D), 'Dias de atraso': a.vencimento ? Math.max(0, diasEntre(a.vencimento, hoje())) : '' }))]]; } },
+  { g: 'VM Club', k: 'cancelados', n: 'Cancelamentos', d: 'Quem cancelou, quando, o motivo e se já foi chamado.', p: 1, c: ['cb', 'ev'], f: P => [['Cancelamentos', gaDados().sai.filter(p => P.tudo || rlNo(gaSaiuDia(p), P)).map(p => ({ 'Nome': p.nome, 'WhatsApp': numWa(p.tel), 'E-mail': p.c.email || '', 'Plano': plTela(p.c.plano), 'Mensalidade (R$)': rlN(p.c.valor), 'Cancelou em': gaSaiuDia(p) || '', 'Motivo': p.motivo || '', 'Situação': p.c.status || '', 'Contatado em': rlDia(p.c.contatado_em), 'Última visita': p.ult || '', 'Barbeiro': p.barb || '', 'Observação': p.c.obs || '' }))]] },
+  { g: 'VM Club', k: 'indicacoes', n: 'Indicações', d: 'Convidados, quem indicou e se fechou plano.', p: 1, c: ['cb'], f: P => [['Indicações', indNaoAssin().filter(x => P.tudo || rlNo(x.i.dia, P)).map(x => ({ 'Convidado': x.nome, 'WhatsApp': numWa(x.tel), 'Veio em': x.i.dia, 'Indicado por': x.i.assinante_nome || '', 'Plano de quem indicou': familia(x.i.assinante_plano || ''), 'Voltou (vezes)': x.voltou, 'Fechou plano': rlSN(x.fech), 'Situação': x.i.status || '' }))]] },
+  { g: 'Dia a dia', k: 'agenda', n: 'Agenda', d: 'Horários do Cash Barber e do app: cliente, barbeiro e se veio, faltou ou cancelou.', p: 1, f: async P => { const [a, b] = await Promise.all([rlPega('cb_registros', 'chave,dia,dados', 'dia', P, 'chave', { tipo: 'agendamentos' }), rlPega('agenda_app', '*', 'dia', P, 'id').catch(() => [])]);
+    const tel = new Map(); for(const c of [...clientes, ...assin]) if(c.telefone) tel.set(normCab(c.nome || ''), c.telefone);
+    return [['Agenda', [...a, ...b.map(agDoApp)].map(x => { const n = nomeAg(x.dados.cliente); return { 'Dia': x.dia, 'Hora': agHora(x), 'Cliente': n, 'WhatsApp': numWa((x.app && x.app.telefone) || tel.get(normCab(n))), 'Barbeiro': agProf(x.dados.prof), 'Situação': agSit(x).t, 'VM Club': rlSN(agClub(x)), 'Marcado por': x.dados.origem || '', 'Serviço': (x.app && x.app.servico) || '' }; }).sort((x, y) => (x.Dia + x.Hora).localeCompare(y.Dia + y.Hora))]]; } },
+  { g: 'Dia a dia', k: 'feedbacks', n: 'Feedbacks da recepção', d: 'Um por dia: nota, clientes novos, cancelamentos e caixa.', p: 1, f: async P => [['Feedbacks', (await rlPega('feedbacks', '*', 'dia', P, 'dia')).map(f => { const x = f.dados || {}, cx = x.caixa || {}; return { 'Dia': f.dia, 'Feito por': f.autor_nome || '', 'Nota': f.nota ?? '', 'Clientes novos': x.novos_clientes ?? '', 'Assinantes novos': f.planos ?? '', 'Cancelamentos': fbCanc(f).length, 'Quem cancelou': fbCanc(f).map(c => `${c.nome}${c.motivo ? ' (' + c.motivo + ')' : ''}`).join('; '), 'Débito (R$)': rlN(cx.debito), 'Pix (R$)': rlN(cx.pix), 'Dinheiro (R$)': rlN(cx.dinheiro), 'Caixa total (R$)': rlN(fbCaixa(f)), 'Clientes': f.clientes || '', 'Deu certo': f.deu_certo || '', 'Deu errado': f.deu_errado || '', 'Ideia': f.ideia || '', 'Observação': x.obs || '', 'Para amanhã': x.amanha || '', 'Precisa do dono': f.precisa_dono || '' }; })]] },
+  { g: 'Dia a dia', k: 'rotina', n: 'Rotina da recepção', d: 'Tarefas marcadas como feitas em cada dia.', p: 1, f: async P => { const T = new Map(tarefas.map(t => [t.id, t])); return [['Rotina', (await rlPega('tarefas_feitas', '*', 'dia', P, 'id')).filter(f => f.feito).map(f => { const t = T.get(f.tarefa_id) || {}; return { 'Dia': f.dia, 'Turno': t.turno || '', 'Tarefa': t.titulo || 'Tarefa apagada' }; }).sort((a, b) => a.Dia.localeCompare(b.Dia))]]; } },
+  { g: 'Dia a dia', k: 'compras', n: 'Comprar e consertar', d: 'Todos os pedidos, abertos e resolvidos.', f: async () => [['Comprar e consertar', (await rlPega('compras', '*', 'criado_em', { tudo: true }, 'criado_em')).map(c => ({ 'Pedido em': rlDia(c.criado_em), 'Tipo': c.tipo, 'O que é': c.descricao, 'Urgência': c.urgencia, 'Situação': c.status, 'Pedido por': c.criado_nome || '', 'Resolvido em': rlDia(c.resolvido_em), 'Observação': c.obs_dono || '' }))]] },
+  { g: 'Dia a dia', k: 'ideias', n: 'Ideias e reuniões', d: 'Ideias, estratégias, mensagens, pendências, reuniões e melhorias.', f: () => [['Ideias e reuniões', items.map(i => ({ 'Seção': SEC[i.secao]?.nome || i.secao, 'Título': i.titulo, 'Detalhes': i.detalhe || '', 'Situação': i.status, 'Responsável': i.resp || '', 'Data': i.data || '', 'Hora': i.hora || '', 'Resultado': i.resultado || '', 'Decisões': i.decisoes || '' })).sort((a, b) => a['Seção'].localeCompare(b['Seção']))]] },
+  { g: 'Pesquisas', k: 'pesquisa', n: 'Pesquisa do cliente novo', d: 'Respostas de cada cliente, pergunta por pergunta.', p: 1, c: ['pesq'], f: P => [['Cliente novo', pesqResp.filter(x => P.tudo || rlNo(rlDia(x.criado_em), P)).map(x => ({ 'Respondeu em': rlDia(x.criado_em), 'Nome': x.nome, 'WhatsApp': numWa(x.telefone), 'Barbeiro': x.barbeiro || '', ...rlResp(x.perguntas ? VM_PESQ.lerPerguntas(x.perguntas) : pesqPergDe(''), x.respostas), 'Já resolvido': rlSN(x.feito), 'Anotação': x.obs || '' }))]] },
+  { g: 'Pesquisas', k: 'nps', n: 'Pesquisa NPS', d: 'Nota de 0 a 10 e o que cada cliente escreveu.', p: 1, c: ['nps'], f: P => [['Pesquisa NPS', npsResp.filter(x => P.tudo || rlNo(rlDia(x.criado_em), P)).map(x => { const e = x.escrito || {}, L = Object.fromEntries(VM_NPS.CLUBE.map(q => [q.k, q.k === 'barbeiro' ? 'Sobre o barbeiro' : q.c])); return { 'Respondeu em': rlDia(x.criado_em), 'Nome': x.nome, 'WhatsApp': numWa(x.telefone), 'Grupo': x.grupo === 'assinante' ? 'Assinante' : 'Avulso', 'Plano': x.plano ? plTela(x.plano) : '', 'Barbeiro': x.barbeiro || '', 'Nota': x.nota, 'Motivos': (x.motivos || []).join(', '), 'Comentário': x.comentario || '', ...Object.fromEntries([...new Set([...Object.keys(L), ...Object.keys(e)])].map(k => [L[k] || k, e[k] || ''])), 'Já resolvido': rlSN(x.feito) }; })]] },
+  { g: 'Pesquisas', k: 'entrevista', n: 'Pré-entrevista de barbeiros', d: 'Ficha completa de cada candidato.', p: 1, c: ['ent'], f: P => [['Candidatos', entL.filter(x => P.tudo || rlNo(rlDia(x.criado_em), P)).map(x => ({ 'Enviou em': rlDia(x.criado_em), 'Nome': x.nome, 'WhatsApp': numWa(x.telefone), 'Instagram': x.instagram || '', 'Situação': VM_ENT.STATUS[x.status || 'novo']?.nome || x.status || '', ...rlResp(pesqPergDe('ent'), x.respostas), 'Anotação': x.obs || '' }))]] },
+  { g: 'Gestão', k: 'faturamento', n: 'Faturamento', d: 'Cada lançamento do Cash Barber, mais os totais por dia e por barbeiro.', p: 1, so: () => pode('financeiro'), f: async P => { const l = (await rlPega('financeiro', '*', 'dia', P, 'id')).sort((a, b) => String(a.data_hora || a.dia).localeCompare(String(b.data_hora || b.dia))), S = kf => { const o = {}; for(const x of l){ const k = kf(x), y = o[k] = o[k] || { n: 0, v: 0 }; y.n++; y.v += Number(x.valor) || 0; } return Object.entries(o); }, prof = x => x.profissional ? canonBarb(x.profissional) : 'Sem profissional';
+    return [['Lançamentos', l.map(x => ({ 'Dia': x.dia, 'Hora': String(x.data_hora || '').slice(11, 16), 'Tipo': x.tipo, 'Comanda': x.comanda || '', 'Cliente': x.cliente || '', 'Profissional': x.profissional ? canonBarb(x.profissional) : '', 'Valor (R$)': rlN(x.valor), 'Pagamento externo': rlSN(x.externo) }))],
+      ['Por dia', S(x => x.dia).sort((a, b) => a[0].localeCompare(b[0])).map(([k, y]) => ({ 'Dia': k, 'Lançamentos': y.n, 'Total (R$)': rlN(y.v) }))], ['Por profissional', S(prof).sort((a, b) => b[1].v - a[1].v).map(([k, y]) => ({ 'Profissional': k, 'Lançamentos': y.n, 'Total (R$)': rlN(y.v) }))]]; } },
+  { g: 'Gestão', k: 'caixa', n: 'Fluxo de caixa', d: 'Tudo que entrou e tudo que foi pago, igual à página Fluxo de caixa.', p: 1, so: () => soDono(), c: ['contas', 'fin'], f: async P => { const ds = [...fin.map(f => f.dia), ...contas.map(c => c.pago_em), ...entradasMan.map(c => c.vencimento)].filter(Boolean).sort(), ini = P.ini > (ds[0] || P.ini) ? P.ini : ds[0] || P.ini, fim = P.fim < ultDia(anoMes()) ? P.fim : [ultDia(anoMes()), ds[ds.length - 1] || ''].sort()[1];
+    const ms = []; for(let m = ini.slice(0, 7); m <= fim.slice(0, 7); m = addMes(m, 1)) ms.push(m); for(const m of ms){ await carregarCx(m); if(!cxFin[m]) await rlEspera(() => cxFin[m]); if(cxFin[m].erro) throw new Error(cxFin[m].erro); } const X = movCaixa(ini, fim), dia = (a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora);
+    return [['Resumo', [...X.cE.map(([c, v]) => ({ 'Movimento': 'Entrada', 'Categoria': c, 'Total (R$)': rlN(v) })), ...X.cS.map(([c, v]) => ({ 'Movimento': 'Saída', 'Categoria': c, 'Total (R$)': rlN(v) })), { 'Movimento': 'Saldo', 'Categoria': 'entrou menos saiu', 'Total (R$)': rlN(X.tE - X.tS) }]],
+      ['Entradas', X.E.sort(dia).map(x => ({ 'Dia': x.dia, 'Hora': x.hora, 'Categoria': x.cat, 'Descrição': x.desc, 'Cliente': x.cli || '', 'Profissional': x.prof || '', 'Valor (R$)': rlN(x.valor), 'Observação': x.obs || '' }))], ['Saídas', X.S.sort(dia).map(x => ({ 'Pago em': x.dia, 'Categoria': x.cat, 'Descrição': x.desc, 'Vencimento': x.venc || '', 'Valor (R$)': rlN(x.valor), 'Observação': x.obs || '' }))]]; } },
+  { g: 'Gestão', k: 'contas', n: 'Contas a pagar', d: 'Pagas, atrasadas e a vencer, pela data de vencimento.', p: 1, so: () => soDono(), c: ['contas', 'perf'], f: P => [['Contas a pagar', contasTodas().filter(c => P.tudo || rlNo(c.vencimento, P)).sort((a, b) => a.vencimento.localeCompare(b.vencimento)).map(c => ({ 'Vencimento': c.vencimento, 'Conta': c.descricao, 'Categoria': c.categoria, 'Valor (R$)': rlN(vlConta(c)), 'Situação': { paga: 'Paga', atrasada: 'Atrasada', perto: 'Vence em até 3 dias', futura: 'A vencer' }[stConta(c)], 'Pago em': c.pago_em || '', 'Repete': { mensal: 'Todo mês', anual: 'Todo ano' }[c.repeticao] || 'Não', 'Observação': c.obs || '' }))]] },
+  { g: 'Gestão', k: 'comissoes', n: 'Comissões', d: 'Por mês e barbeiro: comanda, assinatura, produtos, consumo e total.', p: 1, c: ['perf'], f: P => [['Comissões', rlMeses(P).flatMap(m => nomesPag(m).map(n => pagDe(n, m)).filter(Boolean).map(x => ({ 'Mês': nomeMes(m, 1), 'Barbeiro': x.nome, 'Nível': x.nivel.nome || x.nivel.n || '', 'Comissão (%)': x.pct, 'Comandas (R$)': rlN(x.C.av), 'Assinaturas (R$)': rlN(x.C.pote), 'Produtos (R$)': rlN(x.C.prod), 'Total (R$)': rlN(x.total), 'Consumo descontado (R$)': rlN(x.cons), 'A pagar (R$)': rlN(x.liq), 'Origem': x.C.real ? 'Cash Barber' : 'Estimada em parte' })))]] },
+  { g: 'Gestão', k: 'desempenho', n: 'Desempenho dos barbeiros', d: 'Por mês: faturamento, atendimentos, extras, produtos, retorno e avaliações.', p: 1, c: ['perf'], f: P => [['Desempenho', rlMeses(P).flatMap(m => perf.filter(r => r.mes === m && !r._eq && !ehDonoNome(r.barbeiro)).sort((a, b) => a.barbeiro.localeCompare(b.barbeiro)).map(r => ({ 'Mês': nomeMes(m, 1), 'Barbeiro': r.barbeiro, 'Atendimentos': r.atendimentos ?? '', 'Comandas (R$)': rlN(r.fat_avulso), 'Produtos (R$)': rlN(r.fat_produtos), 'Assinaturas (R$)': rlN(r.pote), 'Faturamento (R$)': rlN(fatDe(r)), 'Extras': r.extras ?? '', 'Produtos vendidos': r.produtos_qtd ?? '', 'Planos vendidos': r.club_vendas ?? '', 'Taxa de retorno (%)': rlN(r.retorno_pct), 'Faltas (%)': rlN(r.faltas_pct), 'Avaliações': r.aval_qtd ?? '', 'Nota média': rlN(r.aval_media), 'Dias trabalhados': r.dias_trabalhados ?? '' })))]] },
+  { g: 'Gestão', k: 'servicos', n: 'Serviços e preços', d: 'Tabela de serviços com preço e tipo.', c: ['serv'], f: () => [['Serviços e preços', SERVICOS.map(s => ({ 'Serviço': s.nome, 'Preço (R$)': rlN(s.preco), 'Tipo': TIPO_SERV[s.tipo] || s.tipo }))]] }
+];
+const rlMeses = P => [...new Set(perf.map(r => r.mes))].filter(m => m >= P.ini.slice(0, 7) && m <= P.fim.slice(0, 7)).sort();
+function rlAssin(a, D){ const p = D.por.get(chaveAssin(a)) || {}; return { 'Nome': a.nome, 'WhatsApp': numWa(a.telefone), 'E-mail': a.email || '', 'Plano': plTela(a.plano), 'Grupo': familia(a.plano), 'Mensalidade (R$)': rlN(a.valor), 'Situação': gaAtras(a) ? 'Em atraso' : 'Em dia', 'Vencimento': a.vencimento || '', 'Assinante desde': p.desde || p.ini || '', 'Última visita': p.ult || '', 'Barbeiro': p.barb || '', 'Cobrança': a.cobranca || '', 'Pediu para cancelar': rlSN(p.quer || p.vai) }; }
+const rlAreas = () => RL.filter(x => !x.so || x.so());
+async function rlMonta(x, P){ await Promise.all((x.c || []).map(k => RL_CARGA[k]())); return await x.f(P); }
+// datas viram datas de verdade e R$ vira número, para somar e ordenar no Excel
+function rlAba(linhas){
+  if(!linhas.length) return XLSX.utils.aoa_to_sheet([['Nenhum registro neste período.']]);
+  const cab = [...new Set(linhas.flatMap(l => Object.keys(l)))], ws = XLSX.utils.aoa_to_sheet([cab]), larg = cab.map(c => c.length + 2);
+  linhas.forEach((l, i) => cab.forEach((c, j) => { let v = l[c]; if(v === undefined || v === null || v === '') return; const d = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    ws[XLSX.utils.encode_cell({ r: i + 1, c: j })] = d ? { t: 'n', v: (Date.UTC(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5, z: 'dd/mm/yyyy' } : typeof v === 'number' && isFinite(v) ? { t: 'n', v, ...(/R\$/.test(c) ? { z: '#,##0.00' } : {}) } : { t: 's', v: String(v).slice(0, 32000) };
+    larg[j] = Math.max(larg[j], Math.min(48, d ? 12 : String(v).length + 2)); }));
+  const ref = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: linhas.length, c: cab.length - 1 } }); ws['!ref'] = ref; ws['!autofilter'] = { ref }; ws['!cols'] = larg.map(w => ({ wch: w })); return ws;
+}
+async function rlBaixar(k){
+  if(rlIndo) return; const L = rlAreas().filter(x => k === '*' || x.k === k); if(!L.length) return;
+  const P = rlRange(); rlIndo = k; render();
+  try{
+    await carregaSheetJS(); const wb = XLSX.utils.book_new(), idx = [], falhou = []; let n = 0;
+    if(k === '*') XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['']]), 'Resumo');
+    for(const x of L){ let abas; try{ abas = await rlMonta(x, P); } catch(e){ if(k !== '*') throw e; falhou.push(x.n); idx.push([x.n, 'não carregou', '']); continue; }
+      n += abas.reduce((t, a) => Math.max(t, a[1].length), 0); idx.push([x.n, abas[0][1].length, x.p ? P.rot : 'todos, até hoje']);
+      for(const [nome, l] of abas) XLSX.utils.book_append_sheet(wb, rlAba(l), (k === '*' && abas.length > 1 && nome !== x.n ? `${x.n} - ${nome}` : nome).slice(0, 31)); }
+    if(k === '*'){ const ws = XLSX.utils.aoa_to_sheet([['VM BARBEARIA · Relatórios'], ['CNPJ 46.867.713/0001-58'], [`Gerado em ${fmtData(hoje())} · Período: ${P.rot}`], [], ['Área', 'Linhas', 'Período'], ...idx]); ws['!cols'] = [{ wch: 34 }, { wch: 14 }, { wch: 26 }]; wb.Sheets.Resumo = ws; }
+    else if(!n){ toast(`Nada em ${L[0].n} ${L[0].p ? 'neste período' : 'por enquanto'}.`); return; }
+    const per = k === '*' || L[0].p ? P.rot : fmtData(hoje());
+    XLSX.writeFile(wb, `VM ${k === '*' ? 'RELATORIO COMPLETO' : L[0].n} ${per}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\//g, '.').replace(/-/g, ' ').toUpperCase() + '.xlsx');
+    toast(falhou.length ? `Planilha baixada, mas faltou: ${falhou.join(', ')}` : k === '*' ? 'Planilha completa baixada' : `${fmtNum(n)} linha${n === 1 ? '' : 's'} na planilha`);
+  } catch(e){ toast('Não deu para baixar: ' + e.message); } finally { rlIndo = ''; render(); }
+}
+function viewRelatorios(){
+  const A = rlAreas(), P = rlRange(), G = [...new Set(A.map(x => x.g))], bt = (k, t, c) => `<button type="button" class="btn ${c}" data-rlbaixar="${k}" ${rlIndo ? 'disabled' : ''}>${rlIndo === k ? '<span class="spin" aria-hidden="true"></span>Montando…' : t}</button>`;
+  return `<div class="hd"><div><p class="eyebrow">Só dono e admin</p><h1>Relatórios</h1></div>${bt('*', IC(ICONES.importar) + 'Baixar tudo', 'pr rl-tudo')}</div>${brush}
+  <p class="lead">Escolha o período e baixe a planilha da área que quiser, ou todas num arquivo só em “Baixar tudo”. Abre no Excel e no Google Planilhas. Ela leva dados pessoais dos clientes: guarde com cuidado.</p>
+  <div class="rl-per"><div class="filt" role="group" aria-label="Período">${RL_PER.map(([k, n]) => `<button type="button" data-rlper="${k}" aria-pressed="${rlPer === k}">${n}</button>`).join('')}</div>${rlPer === 'datas' ? `<label>De<input type="date" id="rlDe" value="${esc(rlDe || P.ini)}"></label><label>Até<input type="date" id="rlAte" value="${esc(rlAte || P.fim)}"></label>` : ''}</div>
+  ${G.map(g => `<h2 class="s">${esc(g)}</h2><div class="rl-l">${A.filter(x => x.g === g).map(x => `<div class="rl-i"><div><b>${esc(x.n)}</b><p>${esc(x.d)}</p><small>${x.p ? esc(P.rot) : 'todos, até hoje'}</small></div>${bt(x.k, 'Baixar', 'g')}</div>`).join('')}</div>`).join('')}
+  ${gestao() ? relBloco() : ''}`;
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-rlbaixar],[data-rlper]'); if(!t || t.disabled) return; if(t.dataset.rlbaixar) rlBaixar(t.dataset.rlbaixar); else { const P = rlRange(); rlPer = t.dataset.rlper; if(rlPer === 'datas' && !rlDe){ rlDe = P.tudo ? anoMes() + '-01' : P.ini; rlAte = P.tudo || P.fim > hoje() ? hoje() : P.fim; } render(); } });
+document.addEventListener('change', e => { if(e.target.id === 'rlDe' || e.target.id === 'rlAte'){ if(!e.target.value) return; if(e.target.id === 'rlDe') rlDe = e.target.value; else rlAte = e.target.value; render(); } });
 
 // ================= DASHBOARD DO DONO =================
 // ---- Dashboard da recepção e do barbeiro: só o que cada um já acessa no app (recepção sem R$; barbeiro só os números dele) ----
@@ -8377,8 +8505,7 @@ async function iniciar(){
     if(r.error){ telaLogin('Não foi possível carregar seu perfil. O banco já foi configurado? ('+r.error.message+')'); return; }
     eu = r.data || {id:session.user.id, nome:session.user.email, aprovado:false, papel:'equipe'};
     if(!eu.aprovado){ telaAguardando(); return; }
-    if(!pode(tab)) tab = 'hoje';
-    if(admin() && tab === 'hoje' && !location.hash.slice(1)) tab = 'painel'; // o dono abre no Dashboard
+    if(!pode(tab)) tab = 'painel';
     $('#auth').hidden = true; $('#app').hidden = false;
     $('#who').innerHTML = `<span class="nm">${esc(eu.nome)}${' · ' + (PAPEIS[eu.papel] || 'Barbeiro').toLowerCase()}</span><span class="foot-btns"><button id="trocaSenha" type="button" title="Trocar senha">${IC(ICONES.senha)}<span class="tx">Trocar senha</span></button><button id="sair" type="button" title="Sair">${IC(ICONES.sair)}<span class="tx">Sair</span></button></span>`;
     await Promise.all([carregar(), carregarClientes(), carregarAssin(), carregarRotina(), carregarCompras(), carregarIndic(), carregarNovos(), carregarContatos(), carregarMetas(), gestao() ? carregarRelLista() : null]); render();
