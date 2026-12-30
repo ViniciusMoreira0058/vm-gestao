@@ -42,7 +42,10 @@ data.assinaturas.push({id:'et'+i,nome,telefone:T(i),plano,vencimento:dd(-10),sta
 if(n!==null)pes[nome.toLowerCase()]=nome==='Gilson Voltou'?[dd(400),dd(n),2,dd(n)]:[dd(n),dd(n),1,dd(n)]});
 data.assinaturas.push({id:'et9',nome:'Emersinho Filho',telefone:T(3),plano:'Plano Start - Corte',vencimento:dd(-10),status:'Regular',valor:89.9,importado_em:agora});pes['emersinho filho']=[dd(50),dd(50),1,dd(50)];
 pes['ulisses trinta']=[dd(200),dd(200),1,''];pes['otavio saiu']=[dd(70),dd(70),1,''];
-data.cb_registros.push({tipo:'celdesde',chave:'celdesde|1',dia:null,dados:{pessoas:pes},importado_em:agora},{tipo:'canclista',chave:'canclista|1',dia:null,dados:{pessoas:{'gilson voltou':[[dd(150),'Financeiro']]}},importado_em:agora});
+const cl={'gilson voltou':[[dd(150),'Financeiro']]};
+[[300,20,''],[280,55,'Não estava usando'],[260,75,''],[250,110,'Não estava usando'],[230,130,'Financeiro'],[210,140,'Mudou de cidade'],[190,170,''],[160,200,'Não estava usando'],[120,260,'Não estava usando'],[100,340,''],[70,65,'Financeiro'],[60,125,'Não estava usando'],[50,420,'Não estava usando'],[40,500,''],[30,610,'Não estava usando'],[20,95,''],[12,380,'Mudou de bairro']].forEach(([s,n,m],i)=>{const nome='cliente antigo '+'abcdefghijklmnopq'[i];pes[nome]=[dd(s+n),dd(s+n),1,''];cl[nome]=[[dd(s),m]];
+if(s<80)[9,24].slice(0,1+i%2).forEach(k=>data.cb_registros.push({tipo:'agendamentos',chave:'ca|'+i+'|'+k,dia:dd(s+k),dados:{prof:'Lucas',cliente:nome,origem:'App',clube:'Sim',status:'Finalizado',scli:'Confirmado',dh:dd(s+k)+' 10:00'},importado_em:agora}))});
+data.cb_registros.push({tipo:'celdesde',chave:'celdesde|1',dia:null,dados:{pessoas:pes},importado_em:agora},{tipo:'canclista',chave:'canclista|1',dia:null,dados:{pessoas:cl},importado_em:agora});
 data.assin_eventos.push({id:'ge9',chave:'tel-'+T(3),nome:'Emerson Um Ano',telefone:T(3),dia:dd(20),tipo:'gosta',passo:'',motivo:'',detalhe:'Café sem açúcar, conversa sobre futebol',por:'u3',por_nome:'Ana',criado_em:agora});}
 if(!salvo){try{localStorage.setItem('vm-demo-db',JSON.stringify(data))}catch(e){}}
 const ME=()=>{const c=new URLSearchParams(location.search).get('como');return c&&data.perfis.find(p=>p.id===c)||me};const q=(t)=>{let rg=null,head=false,ig=false,op='select',rows=null,patch=null,conf=null,filt=[],single=false,sel=false;const api={

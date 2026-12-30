@@ -1075,7 +1075,7 @@ function gaDados(){
     const em = p.ev.find(e => e.motivo), evS = p.ev.find(e => e.tipo === 'saiu');
     p.c = c; p.motivo = [em && em.motivo, c.motivo, chF[n], ...rels.map(x => x.dados.motivo)].find(m => !gaSemMotivo(m)) || ''; p.emSai = dia; p.exata = exata; p.dSai = p.emSai ? Math.max(0, diasEntre(p.emSai, h)) : 999;
     p.causa = p.motivo ? gaCausa(p.motivo) : evS && evS.passo === 'atrasado' ? 'cart' : 'outro'; p.fim = c.status === 'Voltou' || c.status === 'Não quer'; return p; }).sort((x, y) => x.dSai - y.dSai);
-  gaMemoK = K; gaMemo = { pess, sai, ate, saiu, comeco, por: new Map([...pess, ...sai].map(p => [p.k, p])) }; return gaMemo;
+  gaMemoK = K; gaMemo = { pess, sai, ate, saiu, comeco, vis, por: new Map([...pess, ...sai].map(p => [p.k, p])) }; return gaMemo;
 }
 // contatos antigos feitos por outras páginas também contam, para não chamar duas vezes
 const gaJa = (p, re, desde) => p.ct.some(c => re.test(c.tipo || '') && (!desde || c.dia >= desde));
@@ -1128,11 +1128,13 @@ const GA_ET = [
   { k: 'embaixador', n: 'Embaixador', ate: 1e9, r: 'Mais de 1 ano', alvo: 'Reconhecer quem está na casa há mais tempo.', faz: ['Mensagem no aniversário de VM Club, todo ano', 'Agradecer pessoalmente na próxima visita', 'Ser o primeiro a saber das novidades', 'Convidar para indicar amigos e avaliar no Google'] }
 ];
 const GA_MARCOS = [['mes3', 90, '3 meses'], ['mes4', 120, '4 meses'], ['mes6', 180, '6 meses']], GA_MARCO_VALE = 20, GA_CALMA = 7; // a mensagem vale por 20 dias; nunca duas na mesma semana
-let geF = 'cuidado', geQ = '', geMais = 60;
+let geF = 'encantamento', geQ = '', geMais = 60;
 const gaEtDe = n => GA_ET.find(e => n <= e.ate);
 // desde quando está no Club sem interrupção
 function gaRel(nome, comeco, saiu){
-  const o = comeco(nome), b = o.ini || o.desde || '', c = celAtivo(nome); if(!b || !c || c <= b) return { d: b || c, volta: false };
+  return gaSemPausa(nome, comeco, saiu, celAtivo(nome)); }
+function gaSemPausa(nome, comeco, saiu, c){
+  const o = comeco(nome), b = o.ini || o.desde || ''; if(!b || !c || c <= b) return { d: b || c, volta: false };
   const u = [nomeK(nome), normCab(nome)].flatMap(k => saiu.get(k) || []).map(x => x.dia).filter(d => d && d <= c).sort().pop();
   return u && diasEntre(u, c) > 30 ? { d: c, volta: true } : { d: b, volta: false };
 }
@@ -1162,15 +1164,55 @@ function geLinhas(D){ // uma linha por pessoa, a mesma conta de Assinantes
   for(const p of D.pess) for(const a of p.todos) if(nomeK(a.nome) !== nomeK(p.nome)) poe({ ...p, nome: a.nome || 'Sem nome', a, plano: p.todos.filter(x => nomeK(x.nome) === nomeK(a.nome)).map(x => x.plano).join(' + '), ...D.comeco(a.nome), dVis: null, ult: '', barb: '', gosta: '' }, p.nome); // família com o mesmo WhatsApp: conta, mas a conversa é uma só
   geMemoD = D; geMemoN = npsConv; geMemo = { L, nps: npsConv.length }; return L;
 }
+// Quem já cancelou, com o tempo de Club, o motivo e o que fez antes. Junta a Cel Cash (o ano todo) com os cancelamentos vistos pelo app.
+let ghMemo = null, ghMemoD = null;
+function geHist(D){
+  if(ghMemo && ghMemoD === D) return ghMemo;
+  const cel = (cbDe('celdesde')[0] || { dados: {} }).dados.pessoas || {}, ativos = new Set(assin.map(a => nomeK(a.nome))), S = new Map(), dSai = new Map();
+  for(const p of D.sai){ const k = nomeK(p.nome); if(k && p.emSai && !ativos.has(k) && (!dSai.has(k) || p.emSai > dSai.get(k).emSai)) dSai.set(k, p); }
+  let desde = ''; for(const l of Object.values((cbDe('canclista')[0] || { dados: {} }).dados.pessoas || {})) for(const [d] of l) if(d && (!desde || d < desde)) desde = d;
+  if(!desde) for(const p of dSai.values()) if(!desde || p.emSai < desde) desde = p.emSai;
+  for(const k of new Set([...Object.keys(cel), ...dSai.keys()])){ if(ativos.has(k)) continue;
+    const p = dSai.get(k), l = (D.saiu.get(k) || []).slice().sort((a, b) => a.dia.localeCompare(b.dia)), u = l[l.length - 1], dia = p ? p.emSai : u ? u.dia : ''; if(!dia || dia > hoje()) continue;
+    const nome = p ? p.nome : k.replace(/(^|\s)\S/g, x => x.toUpperCase()), c = cel[k], ini = gaSemPausa(nome, D.comeco, D.saiu, c && c[1] <= dia ? c[1] : '').d, n = ini && ini <= dia ? diasEntre(ini, dia) : null;
+    const m = p && p.motivo || (l.map(x => x.dados && x.dados.motivo).reverse().find(x => !gaSemMotivo(x)) || '');
+    S.set(k, { nome, dia, ini: n === null ? '' : ini, n, et: n === null ? '' : gaEtDe(n).k, plano: p ? p.plano : '', mot: m || (p && p.causa === 'cart' ? 'Mensalidade em aberto' : 'Sem motivo anotado') }); }
+  // visitas nos 30 dias antes de cancelar: só para quem saiu dentro do período que o relatório de agendamentos cobre
+  let vDe = ''; for(const v of Object.values(D.vis)) for(const d of v.dias) if(!vDe || d < vDe) vDe = d;
+  const conta = (nome, ate) => { const v = D.vis[normCab(nome)], de = addDias(ate, -30); return v ? new Set(v.dias.filter(d => d > de && d <= ate)).size : 0; };
+  for(const x of S.values()) if(vDe && D.ate && x.dia <= D.ate && addDias(x.dia, -30) >= vDe){ x.v = conta(x.nome, x.dia); const v = D.vis[normCab(x.nome)], u = v && v.dias.filter(d => d <= x.dia).sort().pop(); x.semVir = u ? diasEntre(u, x.dia) : null; }
+  ghMemoD = D; return ghMemo = { L: [...S.values()].sort((a, b) => b.dia.localeCompare(a.dia)), desde, vis: nome => D.ate ? conta(nome, D.ate) : null };
+}
+const geMed = l => l.length ? (l.reduce((t, x) => t + x, 0) / l.length).toFixed(1).replace('.', ',') : '–', gePc = (n, t) => t ? Math.round(n / t * 100) + '%' : '–';
+function geNotas(){ const T = new Map(), R = new Map(npsResp.map(x => [x.token, x])); for(const c of npsConv.slice().sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)))){ const x = R.get(c.token), t = tel9(c.telefone); if(x && t.length >= 8) T.set(t, +x.nota); } return p => T.get(tel9(p.tel)); }
+function geProg(D){ // progressão: quantos avançam, quando e por que cancelam, o que fazem antes
+  const L = geLinhas(D), H = geHist(D), h = hoje(), nota = geNotas(), ini = { encantamento: 0, conexao: 31, fidelizacao: 90, embaixador: 365 }, tb = (cab, lin) => `<div class="nps-tab"><table><thead><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${lin.map(l => `<tr>${l.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const et = GA_ET.map(e => { const l = L.filter(x => x.et === e.k), v = l.filter(x => !x.p.junto && x.n >= 30).map(x => H.vis(x.p.nome)).filter(x => x !== null), nt = l.map(x => nota(x.p)).filter(x => x !== undefined);
+    return [e.n, l.length, l.filter(x => x.n >= ini[e.k] && x.n <= ini[e.k] + 30).length, geMed(v), l.filter(x => x.cuida).length, nt.length ? `${geMed(nt)} <small>(${nt.length})</small>` : '–', H.L.filter(x => x.et === e.k && diasEntre(x.dia, h) <= 90).length]; });
+  // de quem assinou desde o começo do registro de cancelamentos, quantos chegaram a cada marca
+  const todos = [...L.filter(x => x.p.rel.d).map(x => ({ d: x.p.rel.d, sai: null })), ...H.L.filter(x => x.ini).map(x => ({ d: x.ini, sai: x.n }))].filter(x => H.desde && x.d >= H.desde);
+  const marcas = [[31, 'Passou do Encantamento (30 dias)'], [90, 'Chegou à Fidelização (3 meses)'], [180, 'Completou 6 meses'], [365, 'Virou Embaixador (1 ano)']].map(([m, t]) => { const l = todos.filter(x => diasEntre(x.d, h) >= m); return [t, l.length, l.filter(x => x.sai === null || x.sai >= m).length]; });
+  const fx = [['Até 30 dias', 0, 30], ['De 1 a 3 meses', 31, 89], ['De 3 a 6 meses', 90, 179], ['De 6 meses a 1 ano', 180, 364], ['Mais de 1 ano', 365, 1e9]], com = H.L.filter(x => x.n !== null), top = l => { const m = {}; for(const x of l) if(x.mot !== 'Sem motivo anotado') m[x.mot] = (m[x.mot] || 0) + 1; const o = Object.entries(m).sort((a, b) => b[1] - a[1])[0]; return o ? `${esc(o[0])} (${o[1]})` : '–'; };
+  const mot = {}; for(const x of H.L) mot[x.mot] = (mot[x.mot] || 0) + 1;
+  const cv = H.L.filter(x => x.v !== undefined), av = L.filter(x => !x.p.junto && x.n >= 30).map(x => H.vis(x.p.nome)).filter(x => x !== null), faixa = l => [gePc(l.filter(x => x <= 1).length, l.length), gePc(l.filter(x => x === 2 || x === 3).length, l.length), gePc(l.filter(x => x >= 4).length, l.length)], sv = cv.map(x => x.semVir).filter(x => x !== null);
+  return `<h2 class="s">Como está cada etapa</h2>${tb(['Etapa', 'Pessoas', 'Chegaram em 30 dias', 'Visitas em 30 dias', 'Precisam de cuidado', 'Nota da pesquisa', 'Cancelaram em 90 dias'], et)}
+  <h2 class="s">Quantos avançam</h2>${H.desde ? `<p class="count">De quem assinou desde ${esc(fmtData(H.desde))}, quando começa o registro de cancelamentos.</p>${hbarras(marcas.map(([t, n, k]) => ({ rotulo: t, v: n ? Math.round(k / n * 100) : 0, t: n ? `${gePc(k, n)} (${k} de ${n})` : 'ainda sem dados' })))}` : '<div class="empty">Importe as datas de cancelamento para ver esta parte.</div>'}
+  <h2 class="s">Quando cancelam</h2><p class="count">${H.L.length} ${H.L.length === 1 ? 'pessoa cancelou e não voltou' : 'pessoas cancelaram e não voltaram'}${H.desde ? ` desde ${esc(fmtData(H.desde))}` : ''}.${H.L.length > com.length ? ` De ${H.L.length - com.length} não sei quando assinaram.` : ''}</p>
+  ${tb(['Tempo de Club', 'Pessoas', 'Do total', 'Motivo mais anotado'], fx.map(([t, a, b]) => { const l = com.filter(x => x.n >= a && x.n <= b); return [t, l.length, gePc(l.length, com.length), top(l)]; }))}
+  <h2 class="s">Por que cancelam</h2>${H.L.length ? hbarras(Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([rotulo, v]) => ({ rotulo, v, c: rotulo === 'Sem motivo anotado' ? 'mid' : '' }))) : '<div class="empty">Nenhum cancelamento registrado.</div>'}
+  <h2 class="s">O que fazem antes de cancelar</h2>${cv.length >= 5 && av.length >= 5 ? `${tb(['Visitas em 30 dias', '0 ou 1', '2 ou 3', '4 ou mais', 'Média'], [[`Quem cancelou (${cv.length})`, ...faixa(cv.map(x => x.v)), geMed(cv.map(x => x.v))], [`Quem continua (${av.length})`, ...faixa(av), geMed(av)]])}<p class="count">${sv.length ? `Quem cancelou estava, em média, há ${Math.round(sv.reduce((t, x) => t + x, 0) / sv.length)} dias sem vir. ` : ''}Só entra quem saiu no período dos agendamentos importados. Isto mostra um sinal, não prova a causa.</p>` : '<div class="empty">Ainda há poucos cancelamentos dentro do período dos agendamentos importados. Os dados aparecem aqui conforme o app acumula.</div>'}
+  <p class="count">Para guardar ou abrir no Excel, baixe a planilha "Etapas e progressão" na página Relatórios, no período que você escolher.</p>`;
+}
 const geItem = (p, m) => ({ p, passo: m.passo, msg: m.k });
 const geChip = (p, m, vez, solta) => { const t = (m.ok ? '✓ ' : '') + m.t; if(!m.abre) return `<span class="ga-st">${t} · em ${esc(fmtData(m.dia).slice(0, m.k === 'aniv' ? 10 : 5))}</span>`;
   if(!m.ok && !vez) return ''; if(!solta) return `<span class="ga-st${m.ok ? ' ok' : ''}">${t}</span>`; const i = geItem(p, m);
   return `<a class="ga-st ga-stb ${m.ok ? 'ok' : 'ag'}" href="${esc(waTxt({ telefone: p.tel }, gaMsg(i)))}" target="_blank" rel="noopener" data-gamarco="${esc(m.passo)}" data-gak="${esc(p.k)}" title="${m.ok ? 'Já enviada. Toque para enviar de novo' : 'Abrir o WhatsApp com a mensagem pronta'}" ${gaLg(i)}>${t}</a>`; };
+const geProx = x => { const i = GA_ET.findIndex(e => e.k === x.et), e = GA_ET[i + 1]; return i >= 0 && e ? `Passa para ${e.n} em ${esc(fmtData(addDias(x.p.rel.d, GA_ET[i].ate + 1)))}` : ''; };
 function geCard(x, rec){
   const { p, et, cuida, M } = x, solta = !cuida && !p.naoChamar && !!p.tel && evOk && !x.junto && !p.junto, novo = et === 'encantamento' || et === 'conexao', i = cuida ? gaPasso(p) : null, prox = M.find(m => !m.abre);
   const vis = p.dVis === null ? '' : p.dVis === 0 ? 'veio hoje' : `última visita há ${p.dVis} dia${p.dVis === 1 ? '' : 's'}`;
   const st = p.junto || cuida ? '' : (novo && p.ini ? gaEtapas(p).map(e => gaEtBtn(p, e)).join('') + ga60Et(p, rec) : '') + M.filter(m => m.abre && (m.vale || m.ok) && (m.k !== 'aniv' || et === 'embaixador')).map(m => x.espera && x.espera.passo === m.passo ? `<span class="ga-st">${m.t} · esperar, recebeu mensagem há ${p.dMsg} dia${p.dMsg === 1 ? '' : 's'}</span>` : geChip(p, m, x.m && x.m.passo === m.passo, solta)).join('') + (prox && !(novo && p.dIni < GA_60) ? geChip(p, prox) : '');
-  return `<div class="hj${cuida ? ' hj-down' : x.vez ? ' hj-up' : ''}">${cuida || x.vez ? '<i class="hj-dot"></i>' : ''}<div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}${p.rel.d ? ` · ${p.rel.volta ? 'voltou' : 'no Club'} ${x.n ? 'há ' + gaTempo(p) : 'hoje'}` : ''}${p.barb ? ' · corta com ' + esc(primeiro(p.barb)) : ''}${vis ? ' · ' + vis : ''}</span>${cuida ? `<span class="ga-m">${esc(cuida)}</span>` : ''}${p.junto ? `<span>Mesmo WhatsApp de ${esc(p.junto)}: a conversa é uma só.</span>` : ''}${p.naoChamar ? '<span>Pediu para não receber mensagens.</span>' : ''}${p.gosta ? `<span class="ge-gosta"><b>Gosta de:</b> ${esc(p.gosta)}</span>` : ''}${st ? `<span class="ga-sts">${st}</span>` : ''}</div>
+  return `<div class="hj${cuida ? ' hj-down' : x.vez ? ' hj-up' : ''}">${cuida || x.vez ? '<i class="hj-dot"></i>' : ''}<div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}${p.rel.d ? ` · ${p.rel.volta ? 'voltou' : 'no Club'} ${x.n ? 'há ' + gaTempo(p) : 'hoje'}` : ''}${p.barb ? ' · corta com ' + esc(primeiro(p.barb)) : ''}${vis ? ' · ' + vis : ''}</span>${geProx(x) ? `<span>${geProx(x)}</span>` : ''}${cuida ? `<span class="ga-m">${esc(cuida)}</span>` : ''}${p.junto ? `<span>Mesmo WhatsApp de ${esc(p.junto)}: a conversa é uma só.</span>` : ''}${p.naoChamar ? '<span>Pediu para não receber mensagens.</span>' : ''}${p.gosta ? `<span class="ge-gosta"><b>Gosta de:</b> ${esc(p.gosta)}</span>` : ''}${st ? `<span class="ga-sts">${st}</span>` : ''}</div>
   <div class="hj-acts">${p.junto ? '' : `${i && i.msg !== 'bv' ? gaBtn(i) : gaZap(p)}${evOk ? `<button type="button" class="btn g" data-ga="gosta" data-gak="${esc(p.k)}">${p.gosta ? 'Mudar anotação' : 'Do que gosta'}</button>` : ''}`}</div></div>`;
 }
 const geDe = L => geF === 'cuidado' ? L.filter(x => x.cuida) : L.filter(x => x.et === geF);
@@ -1180,17 +1222,18 @@ function geLista(D){
   return l.slice(0, geMais).map(x => geCard(x, rec)).join('') + (l.length > geMais ? `<button type="button" class="btn g" data-ge="mais">Mostrar mais (${l.length - geMais})</button>` : '') || `<div class="empty">${q ? 'Ninguém encontrado.' : 'Ninguém aqui agora.'}</div>`;
 }
 function gaEtapasV(D){
-  const L = geLinhas(D), c = L.filter(x => x.cuida).length, sd = L.filter(x => x.et === 'semdata').length, E = GA_ET.find(e => e.k === geF); if(!E && geF !== 'cuidado' && !(geF === 'semdata' && sd)){ geF = 'encantamento'; return gaEtapasV(D); }
-  const ja = new Set(), foi = {}; for(const p of D.sai){ const k = nomeK(p.nome); if(p.dSai > 90 || !p.emSai || ja.has(k)) continue; ja.add(k); const o = D.comeco(p.nome), b = o.ini || o.desde; if(b && b <= p.emSai){ const e = gaEtDe(diasEntre(b, p.emSai)).k; foi[e] = (foi[e] || 0) + 1; } }
+  const L = geLinhas(D), c = L.filter(x => x.cuida).length, sd = L.filter(x => x.et === 'semdata').length, E = GA_ET.find(e => e.k === geF); if(!E && geF !== 'cuidado' && !(geF === 'prog' && admin()) && !(geF === 'semdata' && sd)){ geF = 'encantamento'; return gaEtapasV(D); }
+  const foi = {}; for(const x of geHist(D).L) if(x.et && diasEntre(x.dia, hoje()) <= 90) foi[x.et] = (foi[x.et] || 0) + 1;
   const cx = e => { const l = L.filter(x => x.et === e.k), v = l.filter(x => x.vez).length; return `<button type="button" class="hj-k ge-k" data-gef="${e.k}" aria-pressed="${geF === e.k}"><b>${e.n}</b><small>${e.r}</small><strong>${l.length}</strong><span>${L.length ? Math.round(l.length / L.length * 100) : 0}% dos assinantes</span><span class="ge-v">${v ? `${v} para chamar` : 'Ninguém para chamar'}</span></button>`; };
   const info = E ? `<div class="chart ge-info"><h3>${E.n}: ${E.alvo.charAt(0).toLowerCase() + E.alvo.slice(1)}</h3><ul>${E.faz.map(f => `<li>${f}</li>`).join('')}</ul><p class="count">Nos últimos 90 dias, ${foi[E.k] ? `<b>${foi[E.k]}</b> ${foi[E.k] === 1 ? 'pessoa cancelou' : 'pessoas cancelaram'}` : 'ninguém cancelou'} nesta etapa.</p></div>` : '';
-  return `<p class="lead">Cada assinante fica em uma etapa, pelo tempo de VM Club, e muda sozinho. O botão preto é a mensagem da vez. Comece por quem precisa de cuidado.</p>
-  <div class="filt">${[['cuidado', 'Precisam de cuidado', c], ...(sd ? [['semdata', 'Sem data de assinatura', sd]] : [])].map(([k, t, n]) => `<button type="button" data-gef="${k}" aria-pressed="${geF === k}">${t} (${n})</button>`).join('')}</div>
+  return `<p class="lead">Cada assinante fica em uma etapa, pelo tempo de VM Club, e muda sozinho. Toque na etapa para ver quem está nela e como cuidar dele.</p>
   <div class="hj-kpis ge-ks">${GA_ET.map(cx).join('')}</div>
-  ${info || (geF === 'cuidado' ? '<p class="count">Cliente com reclamação, pedido para cancelar, mensalidade em aberto ou 14 dias sem vir e sem horário. Resolva isto antes: enquanto estiver aqui, ele não recebe mensagem de relacionamento. Ele continua contado na etapa dele.</p>' : '<p class="count">Não estão no arquivo de contratos da Cel Cash, por isso o app não sabe quando assinaram.</p>')}
+  <div class="filt">${[['cuidado', 'Precisam de cuidado', c], ...(admin() ? [['prog', 'Progressão e dados', '']] : []), ...(sd ? [['semdata', 'Sem data de assinatura', sd]] : [])].map(([k, t, n]) => `<button type="button" data-gef="${k}" aria-pressed="${geF === k}">${t}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>
+  ${geF === 'prog' ? geProg(D) : geCorpo(D, info)}`;
+}
+const geCorpo = (D, info) => `  ${info || (geF === 'cuidado' ? '<p class="count">Cliente com reclamação, pedido para cancelar, mensalidade em aberto ou 14 dias sem vir e sem horário. Resolva isto antes: enquanto estiver aqui, ele não recebe mensagem de relacionamento. Ele continua contado na etapa dele.</p>' : '<p class="count">Não estão no arquivo de contratos da Cel Cash, por isso o app não sabe quando assinaram.</p>')}
   <div class="busca"><input id="geBusca" type="search" placeholder="Buscar nome ou telefone" value="${esc(geQ)}" autocomplete="off"></div>
   <div class="hj-l" id="geLista">${geLista(D)}</div>`;
-}
 document.addEventListener('input', e => { if(e.target.id !== 'geBusca') return; geQ = e.target.value; geMais = 60; $('#geLista').innerHTML = geLista(gaDados()); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-gef],[data-ge],a[data-gamarco]'); if(!b) return;
   if(b.dataset.gef){ geF = b.dataset.gef; geMais = 60; geQ = ''; return render(); }
@@ -7573,6 +7616,13 @@ const RL = [
   { g: 'Clientes', k: 'espera', n: 'Aguardando horário', d: 'Lista de espera, com a preferência de cada um.', f: () => [['Aguardando horário', clientes.filter(c => c.aguardando).map(c => ({ 'Nome': c.nome, 'WhatsApp': numWa(c.telefone), 'Esperando desde': rlDia(c.aguardando_desde), 'Preferência': c.preferencia || '', 'Observação': c.obs || '' }))]] },
   { g: 'Clientes', k: 'mensagens', n: 'Mensagens enviadas', d: 'Quem recebeu mensagem pelo app, qual e quem enviou.', p: 1, f: async P => [['Mensagens enviadas', (await rlPega('contatos', '*', 'dia', P, 'id')).sort((a, b) => String(b.em).localeCompare(String(a.em))).map(c => ({ 'Dia': c.dia, 'Cliente': c.alvo_nome, 'WhatsApp': numWa(c.alvo_tel), 'Mensagem': c.tipo, 'Página': c.origem, 'Enviada por': c.por_nome }))]] },
   { g: 'VM Club', k: 'assinantes', n: 'Assinantes', d: 'Todos os contratos ativos: plano, valor, vencimento, situação e última visita.', c: ['cb', 'ev'], f: () => { const D = gaDados(); return [['Assinantes', assin.map(a => rlAssin(a, D))]]; } },
+  { g: 'VM Club', k: 'etapas', n: 'Etapas e progressão', d: 'No período: quem mudou de etapa e quem cancelou, com tempo de Club, motivo e visitas. E a etapa de cada assinante hoje.', p: 1, c: ['cb', 'ev', 'nps'], f: P => { const D = gaDados(), H = geHist(D), nt = geNotas(), en = k => (GA_ET.find(e => e.k === k) || {}).n || '';
+    const no = d => !!d && d <= hoje() && (P.tudo || rlNo(d, P)), canc = H.L.filter(x => no(x.dia)), mud = [];
+    for(const x of [...geLinhas(D).filter(x => x.p.rel.d).map(x => ({ nome: x.p.nome, plano: x.p.plano, ini: x.p.rel.d, n: x.n, sit: 'Assinante' })), ...H.L.filter(x => x.ini).map(x => ({ nome: x.nome, plano: x.plano, ini: x.ini, n: x.n, sit: 'Cancelou em ' + fmtData(x.dia) }))])
+      GA_ET.forEach((e, i) => { const q = i ? GA_ET[i - 1].ate + 1 : 0, dia = addDias(x.ini, q); if(x.n >= q && no(dia)) mud.push({ 'Dia': dia, 'Nome': x.nome, 'Plano': plTela(x.plano), 'Entrou na etapa': e.n, 'Etapa anterior': i ? GA_ET[i - 1].n : 'Assinou', 'Situação hoje': x.sit }); });
+    mud.sort((a, b) => b.Dia.localeCompare(a.Dia));
+    return [['Resumo', GA_ET.map(e => ({ 'Etapa': e.n, 'Tempo de Club': e.r, 'Entraram no período': mud.filter(m => m['Entrou na etapa'] === e.n).length, 'Cancelaram no período': canc.filter(x => x.et === e.k).length, 'Assinantes hoje': geLinhas(D).filter(x => x.et === e.k).length }))], ['Mudaram de etapa', mud], ['Assinantes hoje', geLinhas(D).map(x => { const i = GA_ET.findIndex(e => e.k === x.et), p = x.p; return { 'Nome': p.nome, 'WhatsApp': numWa(p.tel), 'Plano': plTela(p.plano), 'Etapa': en(x.et), 'No Club desde': p.rel.d || '', 'Dias de Club': x.n ?? '', 'Próxima etapa': i >= 0 && GA_ET[i + 1] ? GA_ET[i + 1].n : '', 'Passa em': i >= 0 && GA_ET[i + 1] ? addDias(p.rel.d, GA_ET[i].ate + 1) : '', 'Visitas em 30 dias': p.junto ? '' : H.vis(p.nome) ?? '', 'Última visita': p.ult || '', 'Barbeiro': p.barb || '', 'Precisa de cuidado': x.cuida, 'Nota da pesquisa': nt(p) ?? '', 'Do que gosta': p.gosta || '' }; })],
+      ['Quem cancelou', canc.map(x => ({ 'Nome': x.nome, 'Plano': plTela(x.plano), 'Assinou em': x.ini, 'Cancelou em': x.dia, 'Dias de Club': x.n ?? '', 'Etapa quando cancelou': en(x.et), 'Motivo': x.mot, 'Visitas nos 30 dias antes': x.v ?? '', 'Dias sem vir ao cancelar': x.semVir ?? '' }))]]; } },
   { g: 'VM Club', k: 'inadimplentes', n: 'Inadimplentes', d: 'Mensalidades em aberto, com valor e dias de atraso.', c: ['cb', 'ev'], f: () => { const D = gaDados(); return [['Inadimplentes', assin.filter(gaAtras).sort((a, b) => (a.vencimento || '').localeCompare(b.vencimento || '')).map(a => ({ ...rlAssin(a, D), 'Dias de atraso': a.vencimento ? Math.max(0, diasEntre(a.vencimento, hoje())) : '' }))]]; } },
   { g: 'VM Club', k: 'cancelados', n: 'Cancelamentos', d: 'Quem cancelou, quando, o motivo e se já foi chamado.', p: 1, c: ['cb', 'ev'], f: P => [['Cancelamentos', gaDados().sai.filter(p => P.tudo || rlNo(gaSaiuDia(p), P)).map(p => ({ 'Nome': p.nome, 'WhatsApp': numWa(p.tel), 'E-mail': p.c.email || '', 'Plano': plTela(p.c.plano), 'Mensalidade (R$)': rlN(p.c.valor), 'Cancelou em': gaSaiuDia(p) || '', 'Motivo': p.motivo || '', 'Situação': p.c.status || '', 'Contatado em': rlDia(p.c.contatado_em), 'Última visita': p.ult || '', 'Barbeiro': p.barb || '', 'Observação': p.c.obs || '' }))]] },
   { g: 'VM Club', k: 'indicacoes', n: 'Indicações', d: 'Convidados, quem indicou e se fechou plano.', p: 1, c: ['cb'], f: P => [['Indicações', indNaoAssin().filter(x => P.tudo || rlNo(x.i.dia, P)).map(x => ({ 'Convidado': x.nome, 'WhatsApp': numWa(x.tel), 'Veio em': x.i.dia, 'Indicado por': x.i.assinante_nome || '', 'Plano de quem indicou': familia(x.i.assinante_plano || ''), 'Voltou (vezes)': x.voltou, 'Fechou plano': rlSN(x.fech), 'Situação': x.i.status || '' }))]] },
