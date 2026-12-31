@@ -4359,7 +4359,7 @@ const AV_M = [
   { k: 'a90', n: '90 dias sem vir', d: 90, q: '90 dias sem vir. É a última: depois dela, o app para de chamar', t: 'Olá, {nome}! Faz um tempo que você não vem, e não quero ficar te incomodando com mensagem. Quando quiser voltar, é só me chamar aqui. A casa é sua!' }
 ];
 const AV_DE = Object.fromEntries(AV_M.map(m => [m.k, m])), AV_VIS = AV_M.filter(m => m.v), AV_AUS = AV_M.filter(m => m.d);
-const AV_DIA = 20, AV_FIM = 120, AV_VALE = 17, AV_GAP = 15, AV_GAP18 = 30; // por dia; até quando conta como cliente; até quando vale a mensagem da visita; dias entre avisos; dias antes do aviso de 18
+const AV_DIA = 100, AV_FIM = 120, AV_VALE = 17, AV_GAP = 15, AV_GAP18 = 30; // por dia; até quando conta como cliente; até quando vale a mensagem da visita; dias entre avisos; dias antes do aviso de 18
 const AV_GR = [
   { k: 'novo', n: 'Primeira visita', r: 'veio 1 vez', d: 'Vieram uma vez, há menos de 18 dias. O objetivo é a segunda visita.' },
   { k: 'habito', n: 'Criando o hábito', r: '2 ou 3 visitas', d: 'Já voltaram. O objetivo é virar costume e apresentar o VM Club.' },
@@ -4464,7 +4464,7 @@ function avHojeV(D){
   const F = avFila(), l = avTudo ? F.l : F.l.slice(0, F.dia), resto = F.l.length - F.dia, enviados = D.L.filter(p => !p.junto && p.env.some(e => e.dia === hoje()));
   return `<p class="lead">Quem recebe mensagem hoje. Toque em <b>Enviar</b>: o WhatsApp abre com o texto pronto e o app anota. Quando a pessoa responder, toque em <b>Ele respondeu</b>.</p>
   <div class="flow"><div><strong class="${F.dia ? 't-mid' : 't-up'}">${F.dia}</strong><span>para enviar hoje</span></div><div><strong class="t-up">${F.hj}</strong><span>${F.hj === 1 ? 'enviada' : 'enviadas'} hoje</span></div><div><strong>${resto}</strong><span>nos próximos dias</span></div></div>
-  <p class="count">O app separa ${AV_DIA} por dia, para o WhatsApp não bloquear o número. Primeiro vão os clientes novos, depois quem veio há pouco e, no fim, quem sumiu.</p>
+  <p class="count">O app separa até ${AV_DIA} por dia. Primeiro vão os clientes novos, depois quem veio há pouco e, no fim, quem sumiu.</p>
   ${F.fala.length ? `<h2 class="s">Falar com o cliente</h2><div class="hj-l">${F.fala.map(p => avCard(p)).join('')}</div>` : ''}
   <h2 class="s">Para enviar</h2><div class="hj-l">${l.map(p => avCard(p)).join('') || `<div class="empty">${F.l.length ? 'As mensagens de hoje já foram enviadas.' : 'Ninguém para chamar agora.'}</div>`}</div>
   ${resto > 0 ? `<button type="button" class="btn g" data-avtudo="1">${avTudo ? 'Mostrar só as de hoje' : `Ver também as próximas (${resto})`}</button>` : ''}
