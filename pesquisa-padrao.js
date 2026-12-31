@@ -9,8 +9,9 @@ var PADRAO = [
     { t: 'Muito bom', s: '' }, { t: 'Bom', s: '' }, { t: 'Ruim', s: 'atencao' }, { t: 'Péssimo', s: 'atencao' } ] },
   { id: 'origem', tipo: 'opcoes', texto: 'Como você conheceu a VM?', ativa: true, obrig: false, opcoes: [
     { t: 'Instagram', s: '' }, { t: 'Indicação de amigo', s: '' }, { t: 'Passei na frente', s: '' }, { t: 'Google', s: '' }, { t: 'Outro', s: '' } ] },
-  { id: 'recado', tipo: 'texto', texto: 'Quer deixar um recado para a gente?', ajuda: 'Opcional', ativa: true, obrig: false },
+  { id: 'melhorar', tipo: 'texto', texto: 'Teve alguma coisa que a gente poderia melhorar? Ou gostaria de deixar um elogio?', ajuda: 'Opcional', ativa: true, obrig: false },
   // saíram do formulário em 31/12 (pedido dele); ficam desligadas para as respostas antigas continuarem aparecendo
+  { id: 'recado', tipo: 'texto', texto: 'Quer deixar um recado para a gente?', ajuda: 'Opcional', ativa: false, obrig: false },
   { id: 'freq', tipo: 'opcoes', texto: 'De quanto em quanto tempo você costuma cortar?', ativa: false, obrig: true, opcoes: [
     { t: 'Toda semana', s: 'plano', plano: 'Prime' }, { t: 'A cada 15 dias', s: 'plano', plano: 'Start' }, { t: 'A cada 20 a 25 dias', s: 'plano', plano: 'Start' },
     { t: 'Uma vez por mês', s: 'chamar' }, { t: 'Mais de um mês', s: 'chamar' } ] },
