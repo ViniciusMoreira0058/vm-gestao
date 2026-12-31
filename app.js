@@ -5416,7 +5416,7 @@ async function bmGravar(btn){
     if(temPerf && !p){ p = await bmCalcular(); if(bm.rank.trim() && bm.modo === 'mes') p.rank = bmRanking(bm.rank, p.M); bm.prev = p; }
     if(temPerf && p.rank && p.rank.err.length){ render(); throw new Error('arrume o texto do Ranking (ou apague ele) e grave de novo.'); }
     if(temPerf){
-      if(p.mes.length) await up('bold_perf_mes', p.mes, 'mes,barbeiro');
+      if(p.mes.length) await up('bold_perf_mes', await mantemAjustes(p.mes), 'mes,barbeiro');
       if(p.dest.length){ const r = await sb.from('bold_perf_destaques').upsert(p.dest, { onConflict: 'tipo,barbeiro,dia' }); if(r.error) throw new Error('destaques: ' + r.error.message); }
       if(p.dias.length) await up('bold_perf_dia', p.dias, 'dia,barbeiro');
       if(bm.modo === 'mes'){
@@ -5430,7 +5430,7 @@ async function bmGravar(btn){
         if(p.hora.length){ await sb.from('bold_perf_hora').delete().eq('mes', p.M); await up('bold_perf_hora', p.hora, 'mes,barbeiro,dia_semana,hora'); }
         if(p.club){ await sb.from('bold_perf_club').delete().eq('mes', p.M); if(p.club.length) await up('bold_perf_club', p.club, 'mes,vendedor,plano'); }
         if(p.aus.length) await up('bold_ausentes', p.aus, 'codigo');
-        if(p.rank && p.rank.lista.length){ const l = p.rank.lista.map(o => ({ mes: p.M, barbeiro: o.b, com_pote: o.x, com_servicos: o.y, com_produtos: o.z })); await up('bold_perf_mes', l, 'mes,barbeiro'); await window.vmBoldComOficial(p.M, { total: p.rank.total, n: p.rank.lista.length }); feito.push('ranking'); }
+        if(p.rank && p.rank.lista.length){ const l = p.rank.lista.map(o => ({ mes: p.M, barbeiro: o.b, com_pote: o.x, com_servicos: o.y, com_produtos: o.z })); await up('bold_perf_mes', await mantemAjustes(l), 'mes,barbeiro'); await window.vmBoldComOficial(p.M, { total: p.rank.total, n: p.rank.lista.length }); feito.push('ranking'); }
       }
       feito.push(...Object.keys(A).filter(k => PERF_K.includes(k) && k !== 'hist'));
       if(bm.r13.trim() && [...p.mes, ...p.dias].some(x => 'fat_produtos' in x)) feito.push('rel13');
@@ -6156,7 +6156,7 @@ function viewComissoes(){
   <div class="cm-fonte ${of ? 'ok' : 'pre'}">${of ? `<b>Oficial do Cash Barber.</b> Números lidos do fechamento (Gerar comissões > Ranking) em ${esc(new Date(of.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}. É o valor a pagar.`
     : `<b>Prévia.</b> Conta feita pelos relatórios do dia a dia, pode diferir alguns reais do Cash Barber. Quando você gerar o fechamento de ${esc(nmM(comMes))} no Cash Barber, toque em <b>Atualizar comissões</b>.`}</div>
   <div class="chart"><h3>Comissões de ${esc(nomeMes(comMes, 1))}</h3>${linhas.length ? `<div class="cm-tab"><table><thead><tr><th>Profissional</th><th>Assinatura</th><th>Comanda</th><th>Produtos</th><th>Total</th></tr></thead><tbody>
-    ${linhas.map(x => `<tr><td>${esc(nomeTela(x.n))}</td><td>${brl(x.pote, 2)}</td><td>${brl(x.av, 2)}</td><td>${brl(x.prod, 2)}</td><td><b>${brl(x.total, 2)}</b></td></tr>`).join('')}</tbody>
+    ${linhas.map(x => `<tr><td>${esc(nomeTela(x.n))}${ajDe(x.n, comMes) ? ' <small class="count">corrigida por você</small>' : ''}</td><td>${brl(x.pote, 2)}</td><td>${brl(x.av, 2)}</td><td>${brl(x.prod, 2)}</td><td><b>${brl(x.total, 2)}</b></td></tr>`).join('')}</tbody>
     <tfoot><tr><td>Total</td><td>${brl(T('pote'), 2)}</td><td>${brl(T('av'), 2)}</td><td>${brl(T('prod'), 2)}</td><td><b>${brl(T('total'), 2)}</b></td></tr></tfoot></table></div>` : '<p class="vazio">Sem números deste mês ainda.</p>'}</div>
   ${soDono() ? (() => { const fx = fixosMes(comMes); return `<div class="chart"><h3>Outros da folha (recepção e outros)</h3>${fx.length ? `<div class="cm-tab"><table><thead><tr><th>Nome</th><th>Salário</th><th>Bônus</th><th>Total</th></tr></thead><tbody>${fx.map(f => `<tr><td>${esc(f.nome)}</td><td>${brl(f.salario, 2)}</td><td>${f.bonus ? brl(f.bonus, 2) : '–'}</td><td><b>${brl(f.total, 2)}</b></td></tr>`).join('')}</tbody></table></div>` : ''}<p class="pf-sub">Cadastre em <button type="button" class="lnk" data-tab="contas">Contas a pagar</button> com a categoria <b>funcionário · salário</b> ou <b>funcionário · bônus</b> e o nome da pessoa na descrição. Entra na folha de ${esc(nmM(comMes))} o que vence em ${esc(nmM(addMes(comMes, 1)))}.</p></div>`; })() : ''}
   <p class="count">Como funciona: 1) no Cash Barber, gere o fechamento do mês (Gestão > Gerar comissões). 2) Aqui, toque em <b>Atualizar comissões</b>. O Bold confere se o fechamento existe, lê os valores de cada barbeiro e o app passa a usar esses números no PDF de pagamento e na folha. Se você lançar ajustes no Cash Barber depois, é só atualizar de novo.</p>`;
@@ -7160,6 +7160,25 @@ const mesesPag = () => [...new Set(perf.map(r => r.mes))].sort().reverse();
 const consAlvo = nome => 'barb:' + nome + '|consumo';
 const consDe = (nome, mes) => { const m = (metas || []).find(x => x.mes === mes && x.alvo === consAlvo(nome)); return m && m.dados && Array.isArray(m.dados.itens) ? m.dados.itens : []; };
 const consTot = (nome, mes) => Math.round(consDe(nome, mes).reduce((t, x) => t + (Number(x.v) || 0), 0) * 100) / 100;
+// comissão corrigida pelo dono (pedido 31/12): metas alvo 'barb:<nome>|comissao', dados { av, pote, prod, orig }. O valor vai para bold_perf_mes,
+// então vale em todas as páginas, no pagamento e para o barbeiro; ao importar de novo, a correção continua e orig guarda o valor da planilha
+const COM_CAMPO = { av: 'com_servicos', pote: 'com_pote', prod: 'com_produtos' }, ajAlvo = nome => 'barb:' + nome + '|comissao', ajTem = d => d && d.orig && d.av !== undefined ? d : null;
+const ajDe = (nome, mes) => ajTem(((metas || []).find(x => x.mes === mes && x.alvo === ajAlvo(nome)) || {}).dados);
+const ajSalva = async (mes, alvo, dados) => { const r = await sb.from('metas').upsert({ mes, alvo, dados, atualizado_em: new Date().toISOString() }, { onConflict: 'mes,alvo' }); if(r.error) throw new Error(r.error.message); };
+async function gravaAjuste(nome, mes, v){ // v = { av, pote, prod } ou null para voltar ao valor da planilha
+  const l = perf.find(x => x.barbeiro === nome && x.mes === mes), ja = ajDe(nome, mes); if(!l) throw new Error('importe as planilhas do mês antes de corrigir');
+  const orig = ja ? ja.orig : Object.fromEntries(Object.entries(COM_CAMPO).map(([k, c]) => [k, l[c] ?? null])), usa = v || orig;
+  if(v) await ajSalva(mes, ajAlvo(nome), { ...v, orig });
+  const r = await sb.from('bold_perf_mes').update(Object.fromEntries(Object.entries(COM_CAMPO).map(([k, c]) => [c, usa[k]]))).eq('mes', mes).eq('barbeiro', nome); if(r.error) throw new Error(r.error.message);
+  if(!v) await ajSalva(mes, ajAlvo(nome), {});
+  await carregarMetas(); await carregarPerf();
+}
+async function mantemAjustes(linhas){ // na importação: a correção do dono vale mais que a planilha
+  const q = await sb.from('metas').select('*'); if(q.error) throw new Error('comissões corrigidas: ' + q.error.message); const out = [];
+  for(const l of linhas){ const m = q.data.find(x => x.mes === l.mes && x.alvo === ajAlvo(l.barbeiro)), d = m && ajTem(m.dados); if(!d){ out.push(l); continue; }
+    const n = { ...l }, orig = { ...d.orig }; for(const [k, c] of Object.entries(COM_CAMPO)) if(c in l){ orig[k] = l[c]; n[c] = d[k]; } out.push(n); await ajSalva(l.mes, m.alvo, { ...d, orig }); }
+  return out;
+}
 function pagDe(nome, mes){
   const I = infoBarb(nome, mes), r = rowMes(nome, mes); if(!r) return null;
   const C = partesCom(r, I.pct, nome), cons = consTot(nome, mes);
@@ -8679,7 +8698,7 @@ async function pdfFechaBarb(nome, mes, recado = ''){
   { const h = 45, w = (CW - 6) / 2, x2 = M + w + 6; doc.setFillColor(...pt); doc.rect(M, y, w, h, 'F'); doc.setFillColor(255, 255, 255); doc.setDrawColor(200, 200, 200); doc.rect(x2, y, w, h, 'FD');
     tx('SUA COMISSÃO', M + 6, y + 8, { b: 1, s: 8.5, c: [190, 190, 190] }); tx(brl(C.total), M + 6, y + 20, { b: 1, s: 23, c: [255, 255, 255] });
     const dc = IA && IA.comissao ? C.total - IA.comissao : null; if(dc !== null) tx(Math.round(dc) === 0 ? `igual a ${nM(ant)}` : `${brl(Math.abs(dc), 0)} a ${dc > 0 ? 'mais' : 'menos'} que em ${nM(ant)}`, M + 6, y + 28, { b: 1, s: 10, c: dc >= 0 ? [117, 224, 167] : [255, 180, 180] });
-    tx(of && !C.est.length ? 'Valor oficial do fechamento' : 'Prévia: o valor final sai no fechamento', M + 6, y + 38, { s: 8.5, c: [190, 190, 190] });
+    tx(ajDe(nome, mes) ? 'Valor conferido' : of && !C.est.length ? 'Valor oficial do fechamento' : 'Prévia: o valor final sai no fechamento', M + 6, y + 38, { s: 8.5, c: [190, 190, 190] });
     tx('SUA META DO MÊS', x2 + 6, y + 8, { b: 1, s: 8.5, c: cz }); if(G){ const pc = pctMeta(G.pc, 100), cor = G.bateu ? V : G.pc >= 80 ? Am : Vm; tx(pc + '%', x2 + 6, y + 20, { b: 1, s: 23, c: cor }); tx(G.bateu ? 'Meta batida. Parabéns!' : aberto ? `até ${fmtData(hoje()).slice(0, 5)}` : G.pc >= 90 ? 'Foi por pouco' : 'Não bateu desta vez', x2 + 6, y + 28, { b: 1, s: 10, c: cor });
       doc.setFillColor(232, 232, 232); doc.rect(x2 + 6, y + 32, w - 12, 3, 'F'); doc.setFillColor(...cor); doc.rect(x2 + 6, y + 32, (w - 12) * Math.min(1, G.pc / 100), 3, 'F'); tx(`resultado da sua cadeira contra a ${G.ref}`, x2 + 6, y + 40, { s: 8.5, c: cz }); }
     y += h + 5; }
@@ -8705,13 +8724,25 @@ async function pdfFechaBarb(nome, mes, recado = ''){
   if(recado){ doc.setFont('X', 'normal'); doc.setFontSize(10.5); const ls = recado.split('\n').flatMap(p => doc.splitTextToSize(p || ' ', CW - 12)), h = ls.length * 5 + 16; y += 4; cabe(h); doc.setFillColor(245, 245, 245); doc.rect(M, y - 2, CW, h, 'F'); tx('RECADO DO VINICIUS', M + 6, y + 5, { b: 1, s: 8.5, c: cz }); tx(ls, M + 6, y + 11.5); y += h; }
   rod(); baixarBlob(doc.output('blob'), `fechamento ${nome} ${mes}.pdf`);
 }
-document.addEventListener('click', async e => { const b = e.target.closest('[data-pffecha],[data-fechago]'); if(!b || !admin()) return;
-  if(b.dataset.pffecha){ const n = b.dataset.pffecha, P = periodoPerf(), m = P.mes || anoMes(), of = comOficial()[m];
-    $('#frm').innerHTML = `<h2>Fechamento de ${esc(nomeMes(m))}</h2><p class="count">PDF com o resultado final do mês, para mandar ao barbeiro. Mostra a comissão dele, sem o faturamento.${of ? '' : ' A comissão sai como prévia até você importar o Ranking de comissões.'}</p>
-    <label>Seu recado (opcional)<textarea id="feRec" rows="3" maxlength="400" placeholder="Ex.: Parabéns pelo mês, você evoluiu muito nos produtos."></textarea></label>
-    <div class="acts"><div><button type="button" class="btn g" id="pfPdfX">Fechar</button></div><div><button type="button" class="btn g" data-fechago="*" data-m="${m}">Todos os barbeiros</button><button type="button" class="btn pr" data-fechago="${esc(n)}" data-m="${m}">Só ${esc(primeiro(n))}</button></div></div>`; return $('#dlg').showModal(); }
-  const m = b.dataset.m, rec = $('#feRec').value.trim(), l = b.dataset.fechago === '*' ? [...new Set(slidesPerf().Is.map(I => I.n))] : [b.dataset.fechago]; $('#dlg').close(); toast('Gerando o PDF…');
-  for(const n of l){ try{ await pdfFechaBarb(n, m, rec); }catch(x){ toast('Erro no PDF: ' + x.message); } if(l.length > 1) await new Promise(ok => setTimeout(ok, 700)); }
+const feNum = t => { const v = String(t || '').replace(/[R$\s]/g, ''); return /^\d+(\.\d{1,2})?$/.test(v) ? Number(v) : /^[\d.]+(,\d{1,2})?$/.test(v) ? reaisNum(v) : NaN; }, feLe = () => Object.fromEntries(['av', 'pote', 'prod'].map(k => [k, Math.round(feNum($('#fe-' + k).value) * 100) / 100]));
+document.addEventListener('input', e => { if(!/^fe-(av|pote|prod)$/.test(e.target.id)) return; const v = feLe(), t = v.av + v.pote + v.prod; $('#feTot').textContent = isNaN(t) ? 'confira os valores' : brl(t, 2); });
+function dlgFecha(n, m){
+  const of = comOficial()[m], aj = ajDe(n, m), row = rowMes(n, m); if(!row) return toast('Sem números deste barbeiro no mês.'); const C = partesCom(row, infoBarb(n, m).pct, n), o = aj && aj.orig, cp = (k, t) => `<label>${t}<input id="fe-${k}" inputmode="decimal" autocomplete="off" value="${C[k].toFixed(2).replace('.', ',')}"></label>`;
+  $('#frm').innerHTML = `<h2>Fechamento de ${esc(primeiro(n))}, ${esc(nomeMes(m, 1))}</h2><p class="count">PDF com o resultado final do mês, para mandar ao barbeiro. Mostra a comissão dele, sem o faturamento.${of || aj ? '' : ' A comissão é uma prévia até você importar o Ranking de comissões.'}</p>
+  <div class="two">${cp('av', 'Serviços (R$)')}${cp('pote', 'Assinaturas (R$)')}${cp('prod', 'Produtos (R$)')}<label>Total da comissão<b id="feTot" style="font-size:20px;color:#0A0A0A;padding:8px 0">${brl(C.total, 2)}</b></label></div>
+  <p class="count">Viu algo errado? Corrija aqui. O valor novo vale no PDF, em Comissões, no pagamento e para o barbeiro.${aj ? ` <b>Corrigida por você.</b>${Object.values(o).every(x => x !== null) ? ` Na planilha: ${brl(Number(o.av) + Number(o.pote) + Number(o.prod), 2)}.` : ''} <button type="button" class="lnk" data-fevolta="${esc(n)}" data-m="${m}">Voltar ao valor da planilha</button>` : ''}</p>
+  <label>Seu recado (opcional)<textarea id="feRec" rows="3" maxlength="400" placeholder="Ex.: Parabéns pelo mês, você evoluiu muito nos produtos."></textarea></label>
+  <div class="acts"><div><button type="button" class="btn g" id="pfPdfX">Fechar</button><button type="button" class="btn g" data-fesalva="${esc(n)}" data-m="${m}">Só salvar o valor</button></div><div><button type="button" class="btn g" data-fechago="*" data-n="${esc(n)}" data-m="${m}">PDF de todos</button><button type="button" class="btn pr" data-fechago="${esc(n)}" data-n="${esc(n)}" data-m="${m}">PDF de ${esc(primeiro(n))}</button></div></div>`;
+  if(!$('#dlg').open) $('#dlg').showModal();
+}
+document.addEventListener('click', async e => { const b = e.target.closest('[data-pffecha],[data-fechago],[data-fesalva],[data-fevolta]'); if(!b || !admin()) return; const d = b.dataset, m = d.m;
+  if(d.pffecha) return dlgFecha(d.pffecha, periodoPerf().mes || anoMes());
+  if(d.fevolta){ b.disabled = true; try{ await gravaAjuste(d.fevolta, m, null); toast('Voltou ao valor da planilha.'); render(); }catch(x){ toast('Não consegui: ' + x.message); } return dlgFecha(d.fevolta, m); }
+  const n = d.fesalva || d.n, v = feLe(), row = rowMes(n, m), C = partesCom(row, infoBarb(n, m).pct, n); if(Object.values(v).some(isNaN)) return toast('Confira os valores. Use só números, como 1.250,90.');
+  if(['av', 'pote', 'prod'].some(k => Math.abs(v[k] - C[k]) > 0.006)){ b.disabled = true; try{ await gravaAjuste(n, m, v); render(); if(d.fesalva) toast('Comissão corrigida.'); }catch(x){ b.disabled = false; return toast('Não salvou: ' + x.message); } } else if(d.fesalva) toast('O valor já é este.');
+  const rec = $('#feRec').value.trim(); $('#dlg').close(); if(d.fesalva) return;
+  const l = d.fechago === '*' ? [...new Set(slidesPerf().Is.map(I => I.n))] : [n]; toast('Gerando o PDF…');
+  for(const x of l){ try{ await pdfFechaBarb(x, m, rec); }catch(er){ toast('Erro no PDF: ' + er.message); } if(l.length > 1) await new Promise(ok => setTimeout(ok, 700)); }
 });
 const pdfPerf = nome => pdfReuniaoEtapas(nome);
 // ---- PAINEL DA REUNIÃO INDIVIDUAL (pedido 26/12): tela cheia para o dono conduzir a conversa com o barbeiro ao lado ----
