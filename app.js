@@ -5016,10 +5016,10 @@ document.addEventListener('click', async e => {
 // O que baixar no Cash Barber (checklist com link e situação)
 const CB_URL = 'https://painel.cashbarber.com.br';
 const BAIXAR = [ // 12/12 (pedido dele): 12 por semana (o Ranking vale 1 vez por mês); o resto o app calcula
-  { g: 'semana', k: 'contratos', e: 'club', p: 'vmclub novos painel disparos', n: 'Contratos VM Club', u: '/contratos-ativos', c: 'Filtrar > CSV' },
-  { g: 'semana', k: 'clientes', e: 'clientes', p: 'clientes novos disparos emails whats', n: 'Clientes', u: '/cliente', c: 'Lista de clientes > Exportar todos' },
+  { g: 'semana', k: 'contratos', e: 'club', p: 'vmclub avulsos novos painel disparos', n: 'Contratos VM Club', u: '/contratos-ativos', c: 'Filtrar > CSV' },
+  { g: 'semana', k: 'clientes', e: 'clientes', p: 'clientes novos avulsos disparos emails whats', n: 'Clientes', u: '/cliente', c: 'Lista de clientes > Exportar todos' },
   { g: 'semana', k: 'rel20', e: 'fin', p: 'financeiro caixa painel performance', n: 'Faturamento (Rel. 20)', u: '/relatorio/relatorio20', c: 'Financeiro > Faturamento · Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'rel03', e: 'agenda', p: 'agenda ausentes possiveis vmclub performance cashbarber', n: 'Agendamentos (Rel. 03)', u: '/relatorio/relatorio03', c: 'Últimos 30 dias > Exportar CSV. Depois de novo: de hoje até daqui 60 dias' },
+  { g: 'semana', k: 'rel03', e: 'agenda', p: 'agenda ausentes possiveis vmclub avulsos performance cashbarber', n: 'Agendamentos (Rel. 03)', u: '/relatorio/relatorio03', c: 'Últimos 30 dias > Exportar CSV. Depois de novo: de hoje até daqui 60 dias' },
   { g: 'semana', k: 'rel02', e: 'bold', p: 'performance comissoes painel', n: 'Serviços por profissional (Rel. 02)', u: '/relatorio/relatorio02', c: 'Mês atual > Exportar CSV' },
   { g: 'semana', k: 'rel13', e: 'bold', p: 'performance comissoes painel', n: 'Comissão de produtos (Rel. 13)', u: '/relatorio/relatorio13', c: 'Não tem exportar: clique em Mês atual, selecione a tabela de Resultados inteira, copie (Cmd+C) e cole em "Textos colados" no quadro de cima' },
   { g: 'semana', k: 'rel24', e: 'bold', p: 'performance comissoes painel', n: 'Ticket médio (Rel. 24)', u: '/relatorio/relatorio24', c: 'Mês atual > Exportar CSV' },
