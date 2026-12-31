@@ -1662,3 +1662,5 @@ a.ge-t:hover{outline:2px solid currentColor;outline-offset:-3px}a.ge-t:focus-vis
 .cli-et{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:2px 0;font-size:13px;color:var(--L-mut)}
 h2.s .ge-selo{font-size:14px;letter-spacing:0;text-transform:none}
 .ga-jl .chk b{color:var(--L-tx)}@media(min-width:761px){.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Gestão de avulsos (31/12) */
+.av-ch{flex:0 0 100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;padding-top:4px}.hj-t .av-pv{display:block;margin-top:4px;padding:8px 10px;background:#F4F4F4;border-left:3px solid #D4D4D4;color:#404040;white-space:pre-line;font-size:13px;overflow-wrap:anywhere}.msgs button.msg{width:100%;text-align:left;font:inherit;cursor:pointer}
