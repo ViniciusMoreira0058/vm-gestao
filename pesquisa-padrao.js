@@ -3,17 +3,21 @@
 // Nota de 0 a 10: de 0 a 6 manda para Atenção do dono (perguntas antigas de 1 a 5: de 1 a 3). Assim as regras seguem valendo quando as perguntas mudam.
 (function(){
 var PADRAO = [
-  { id: 'nota', tipo: 'nota', max: 10, texto: 'Que nota você dá para o seu corte?', ajuda: '0 = muito ruim · 10 = excelente', ativa: true, obrig: true, bold: true },
-  { id: 'volta', tipo: 'opcoes', texto: 'Pretende voltar na VM?', ativa: true, obrig: true, opcoes: [
-    { t: 'Sim, com certeza', s: '' }, { t: 'Talvez', s: 'chamar' }, { t: 'Não', s: 'atencao' } ] },
+  { id: 'nota', tipo: 'nota', max: 10, texto: 'Qual nota você dá para o seu atendimento?', ajuda: '0 = muito ruim · 10 = excelente', ativa: true, obrig: true, bold: true },
+  { id: 'exper', tipo: 'nota', max: 10, texto: 'Qual nota você dá para a sua experiência na VM?', ajuda: '0 = muito ruim · 10 = excelente', ativa: true, obrig: true, bold: false },
   { id: 'freq', tipo: 'opcoes', texto: 'De quanto em quanto tempo você costuma cortar?', ativa: true, obrig: true, opcoes: [
     { t: 'Toda semana', s: 'plano', plano: 'Prime' }, { t: 'A cada 15 dias', s: 'plano', plano: 'Start' }, { t: 'A cada 20 a 25 dias', s: 'plano', plano: 'Start' },
     { t: 'Uma vez por mês', s: 'chamar' }, { t: 'Mais de um mês', s: 'chamar' } ] },
-  { id: 'extras', tipo: 'varias', texto: 'Além do corte, você costuma fazer:', ajuda: 'Pode marcar mais de um', ativa: true, obrig: false, opcoes: [
-    { t: 'Barba', s: 'extra' }, { t: 'Sobrancelha', s: 'extra' }, { t: 'Hidratação ou tratamento', s: 'extra' }, { t: 'Só o corte', s: '' } ] },
+  { id: 'expect', tipo: 'opcoes', texto: 'O barbeiro conseguiu atender suas expectativas?', ativa: true, obrig: true, opcoes: [
+    { t: 'Muito bom', s: '' }, { t: 'Bom', s: '' }, { t: 'Ruim', s: 'atencao' }, { t: 'Péssimo', s: 'atencao' } ] },
   { id: 'origem', tipo: 'opcoes', texto: 'Como você conheceu a VM?', ativa: true, obrig: false, opcoes: [
     { t: 'Instagram', s: '' }, { t: 'Indicação de amigo', s: '' }, { t: 'Passei na frente', s: '' }, { t: 'Google', s: '' }, { t: 'Outro', s: '' } ] },
-  { id: 'recado', tipo: 'texto', texto: 'Quer deixar um recado para a gente?', ajuda: 'Opcional', ativa: true, obrig: false }
+  { id: 'recado', tipo: 'texto', texto: 'Quer deixar um recado para a gente?', ajuda: 'Opcional', ativa: true, obrig: false },
+  // saíram do formulário em 31/12 (pedido dele); ficam desligadas para as respostas antigas continuarem aparecendo
+  { id: 'volta', tipo: 'opcoes', texto: 'Pretende voltar na VM?', ativa: false, obrig: true, opcoes: [
+    { t: 'Sim, com certeza', s: '' }, { t: 'Talvez', s: 'chamar' }, { t: 'Não', s: 'atencao' } ] },
+  { id: 'extras', tipo: 'varias', texto: 'Além do corte, você costuma fazer:', ajuda: 'Pode marcar mais de um', ativa: false, obrig: false, opcoes: [
+    { t: 'Barba', s: 'extra' }, { t: 'Sobrancelha', s: 'extra' }, { t: 'Hidratação ou tratamento', s: 'extra' }, { t: 'Só o corte', s: '' } ] }
 ];
 var DESTINOS = {
   atencao: { nome: 'Atenção do dono', cor: 'down', d: 'Ligue para entender o que houve e recuperar o cliente.' },

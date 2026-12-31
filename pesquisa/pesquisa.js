@@ -76,7 +76,7 @@ function obrigado(ja, n){
 }
 abrir().then(function(d){
   d = d || {}; perguntas = VM_PESQ.lerPerguntas(d.perguntas); pessoal = !!d.pessoal; nome = d.nome ? nomeBonito(d.nome) : '';
-  if(nome) document.getElementById('titulo').innerHTML = esc(nome) + ', como foi seu <em>corte</em>?';
+  if(nome) document.getElementById('titulo').innerHTML = esc(nome) + ', como foi seu <em>atendimento</em>?';
   if(d.respondido) return obrigado(true);
   tela();
 }).catch(function(){ corpo.innerHTML = '<div class="fim"><h2>Ops!</h2><p>Não consegui abrir a pesquisa agora. Tente de novo em instantes.</p></div>'; });
