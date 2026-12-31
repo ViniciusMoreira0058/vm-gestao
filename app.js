@@ -319,7 +319,27 @@ const movEntrou = () => { if(tab !== movPag){ movPag = tab; movParado = false; m
 const movChave = (el, sel) => { const c = el.closest('.dc'), l = c ? [...c.querySelectorAll(sel)] : [...$('#view').querySelectorAll(sel)].filter(x => !x.closest('.dc')); return `${c ? (c.querySelector('h3') || c).textContent.slice(0, 60) : ''}|${sel}|${l.indexOf(el)}`; };
 function movGraficos(){ if(tab === 'vmclub' && gaAba === 'etapas' && $('.ge-ks')){ const t = movT('etapas', 900); if(t >= 0){ $('#view').style.setProperty('--an', `-${Math.round(t)}ms`); for(const e of $('#view').querySelectorAll('.ge-ks,.ge-bar')) e.classList.add('an'); } }
   if(tab !== 'painel') return; for(const sel of ['.gx', '.hb', '.pt']) for(const el of $('#view').querySelectorAll(sel)){ const t = movT(movChave(el, sel), 700); if(t >= 0){ el.style.setProperty('--an', `-${Math.round(t)}ms`); el.classList.add('an'); } } }
+// Número errado (31/12, pedido dele): o cadastro de origem traz o WhatsApp de outra pessoa. O dono marca na ficha e o app
+// apaga esse número só dessa pessoa, em todas as páginas, mesmo quando a planilha traz de novo. Número novo volta a valer sozinho
+let telErrV = null, telErrL = [], telErrRef = [];
+const telErrados = () => { const v = (cfg && cfg.tel_errado) || '[]'; if(v !== telErrV){ telErrV = v; telErrRef = []; try{ telErrL = JSON.parse(v) || []; }catch(x){ telErrL = []; } } return telErrL; };
+function limpaTelErrado(){
+  const E = telErrados(); if(!E.length) return; const R = [clientes, assin, canc, novos, cb]; if(R.every((x, i) => x === telErrRef[i])) return;
+  const S = new Set(E.map(x => x.n + '|' + x.t)), mau = (n, t) => !!t && S.has(nomeK(n || '') + '|' + (normTel(t) || t));
+  const f = l => l.some(o => mau(o.nome, o.telefone)) ? l.map(o => mau(o.nome, o.telefone) ? { ...o, telefone: '' } : o) : l;
+  clientes = f(clientes); assin = f(assin); canc = f(canc); novos = f(novos);
+  const dm = o => o.dados && mau(o.dados.nome, o.dados.tel); if(cb.some(dm)) cb = cb.map(o => dm(o) ? { ...o, dados: { ...o.dados, tel: '' } } : o);
+  telErrRef = [clientes, assin, canc, novos, cb];
+}
+async function gravaTelErrado(l){ const v = JSON.stringify(l), r = await sb.from('config').upsert({ chave: 'tel_errado', valor: v }, { onConflict: 'chave' }); if(r.error){ toast('Não salvou: ' + r.error.message); return false; } cfg.tel_errado = v; return true; }
+document.addEventListener('click', async e => { const b = e.target.closest('[data-telerr],[data-telvolta]'); if(!b || !admin()) return; const nome = b.dataset.nome, n = nomeK(nome);
+  if(b.dataset.telerr && !b.dataset.ok){ b.dataset.ok = 1; b.textContent = 'Tocar de novo para retirar ' + fmtTel(b.dataset.telerr); return; }
+  b.disabled = true; const l = telErrados().filter(x => x.n !== n || (b.dataset.telerr && x.t !== normTel(b.dataset.telerr)));
+  if(!await gravaTelErrado(b.dataset.telerr ? l.concat({ n, t: normTel(b.dataset.telerr) || b.dataset.telerr }) : l)){ b.disabled = false; return; }
+  if(b.dataset.telvolta){ try{ localStorage.removeItem(CACHE_CLI); }catch(x){} await Promise.all([carregarClientes(), carregarAssin(), carregarNovos(), cbCarr ? carregarCB() : 0]); }
+  render(); toast(b.dataset.telerr ? 'Número retirado deste cliente.' : 'Número de volta.'); if($('#dlg').open) abrirFicha(nome, ''); });
 function render(){
+  limpaTelErrado();
   tab = saiuDoMenu(tab) || tab; movEntrou();
   if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono' || tab === 'painel') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
   if(!movPronto() && !movIndo && !movTent && ['painel', 'gestaodono', 'metas', 'performance'].includes(tab) && gestao()){ movTent = true; carregarMov().then(render); }
@@ -5997,7 +6017,7 @@ function fichaHTML(nome, tel){
     ${gaFicha(nome, tel)}
     <div class="fc-b"><h3>Últimos contatos</h3>${cont.length ? `<div class="fc-p">${cont.map(x => linha(esc(fmtData(x.dia)) + ' · ' + esc(x.por_nome || ''), esc(x.tipo || x.origem || ''))).join('')}</div>` : '<p class="count">Nenhuma mensagem registrada nos últimos 45 dias.</p>'}</div>
   </div>
-  <div class="acts"><div>${c ? `<button type="button" class="btn g" data-fichaedita="${esc(c.id)}">Editar cadastro</button>` : ''}</div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  <div class="acts"><div>${c ? `<button type="button" class="btn g" data-fichaedita="${esc(c.id)}">Editar cadastro</button>` : ''}${!admin() ? '' : tel ? `<button type="button" class="btn g" data-telerr="${esc(tel)}" data-nome="${esc(nome)}">Número errado</button>` : telErrados().some(x => x.n === nomeK(nome || '')) ? `<button type="button" class="btn g" data-telvolta="1" data-nome="${esc(nome)}">Colocar o número de volta</button>` : ''}</div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
 }
 document.addEventListener('click', e => { const el = e.target.closest('[data-ficha]'); if(!el || e.target.closest('a.btn,button.btn')) return; e.preventDefault(); abrirFicha(el.dataset.ficha, el.dataset.fichatel || ''); });
 
