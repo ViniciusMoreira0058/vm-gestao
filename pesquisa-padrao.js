@@ -5,15 +5,15 @@
 var PADRAO = [
   { id: 'nota', tipo: 'nota', max: 10, texto: 'Qual nota você dá para o seu atendimento?', ajuda: '0 = muito ruim · 10 = excelente', ativa: true, obrig: true, bold: true },
   { id: 'exper', tipo: 'nota', max: 10, texto: 'Qual nota você dá para a sua experiência na VM?', ajuda: '0 = muito ruim · 10 = excelente', ativa: true, obrig: true, bold: false },
-  { id: 'freq', tipo: 'opcoes', texto: 'De quanto em quanto tempo você costuma cortar?', ativa: true, obrig: true, opcoes: [
-    { t: 'Toda semana', s: 'plano', plano: 'Prime' }, { t: 'A cada 15 dias', s: 'plano', plano: 'Start' }, { t: 'A cada 20 a 25 dias', s: 'plano', plano: 'Start' },
-    { t: 'Uma vez por mês', s: 'chamar' }, { t: 'Mais de um mês', s: 'chamar' } ] },
   { id: 'expect', tipo: 'opcoes', texto: 'O barbeiro conseguiu atender suas expectativas?', ativa: true, obrig: true, opcoes: [
     { t: 'Muito bom', s: '' }, { t: 'Bom', s: '' }, { t: 'Ruim', s: 'atencao' }, { t: 'Péssimo', s: 'atencao' } ] },
   { id: 'origem', tipo: 'opcoes', texto: 'Como você conheceu a VM?', ativa: true, obrig: false, opcoes: [
     { t: 'Instagram', s: '' }, { t: 'Indicação de amigo', s: '' }, { t: 'Passei na frente', s: '' }, { t: 'Google', s: '' }, { t: 'Outro', s: '' } ] },
   { id: 'recado', tipo: 'texto', texto: 'Quer deixar um recado para a gente?', ajuda: 'Opcional', ativa: true, obrig: false },
   // saíram do formulário em 31/12 (pedido dele); ficam desligadas para as respostas antigas continuarem aparecendo
+  { id: 'freq', tipo: 'opcoes', texto: 'De quanto em quanto tempo você costuma cortar?', ativa: false, obrig: true, opcoes: [
+    { t: 'Toda semana', s: 'plano', plano: 'Prime' }, { t: 'A cada 15 dias', s: 'plano', plano: 'Start' }, { t: 'A cada 20 a 25 dias', s: 'plano', plano: 'Start' },
+    { t: 'Uma vez por mês', s: 'chamar' }, { t: 'Mais de um mês', s: 'chamar' } ] },
   { id: 'volta', tipo: 'opcoes', texto: 'Pretende voltar na VM?', ativa: false, obrig: true, opcoes: [
     { t: 'Sim, com certeza', s: '' }, { t: 'Talvez', s: 'chamar' }, { t: 'Não', s: 'atencao' } ] },
   { id: 'extras', tipo: 'varias', texto: 'Além do corte, você costuma fazer:', ajuda: 'Pode marcar mais de um', ativa: false, obrig: false, opcoes: [
