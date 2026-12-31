@@ -5016,27 +5016,36 @@ document.addEventListener('click', async e => {
 // O que baixar no Cash Barber (checklist com link e situação)
 const CB_URL = 'https://painel.cashbarber.com.br';
 const BAIXAR = [ // 12/12 (pedido dele): 12 por semana (o Ranking vale 1 vez por mês); o resto o app calcula
-  { g: 'semana', k: 'contratos', e: 'club', p: 'vmclub avulsos novos painel disparos', n: 'Contratos VM Club', u: '/contratos-ativos', c: 'Filtrar > CSV' },
-  { g: 'semana', k: 'clientes', e: 'clientes', p: 'clientes novos avulsos disparos emails whats', n: 'Clientes', u: '/cliente', c: 'Lista de clientes > Exportar todos' },
-  { g: 'semana', k: 'rel20', e: 'fin', p: 'financeiro caixa painel performance', n: 'Faturamento (Rel. 20)', u: '/relatorio/relatorio20', c: 'Financeiro > Faturamento · Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'rel03', e: 'agenda', p: 'agenda ausentes possiveis vmclub avulsos performance cashbarber', n: 'Agendamentos (Rel. 03)', u: '/relatorio/relatorio03', c: 'Últimos 30 dias > Exportar CSV. Depois de novo: de hoje até daqui 60 dias' },
-  { g: 'semana', k: 'rel02', e: 'bold', p: 'performance comissoes painel', n: 'Serviços por profissional (Rel. 02)', u: '/relatorio/relatorio02', c: 'Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'rel13', e: 'bold', p: 'performance comissoes painel', n: 'Comissão de produtos (Rel. 13)', u: '/relatorio/relatorio13', c: 'Não tem exportar: clique em Mês atual, selecione a tabela de Resultados inteira, copie (Cmd+C) e cole em "Textos colados" no quadro de cima' },
-  { g: 'semana', k: 'rel24', e: 'bold', p: 'performance comissoes painel', n: 'Ticket médio (Rel. 24)', u: '/relatorio/relatorio24', c: 'Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'rel30', e: 'club', p: 'vmclub performance painel cashbarber', n: 'Vendas por origem (Rel. 30)', u: '/relatorio/relatorio30', c: 'Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'rel06', e: 'bold', p: 'performance', n: 'Avaliações (Rel. 06)', u: '/relatorio/relatorio06', c: 'Mês atual > Exportar CSV' },
-  { g: 'semana', k: 'pump', e: 'bold', p: 'performance painel', n: 'Taxa de retorno (PUMP Rel. 02)', u: '', c: 'No painel: menu PUMP > Taxa de retorno. Avaliação: dia 1 ao último dia do mês PASSADO. Data final de retorno: HOJE. Filtrar > Exportar CSV (o normal, não o detalhado)' },
-  { g: 'semana', k: 'ranking', e: 'com', p: 'comissoes performance', mes: true, n: 'Ranking de comissões', u: '/comissoes?aba=ranking', c: 'Só existe depois de gerar o fechamento do mês (vale 1 vez por mês): sub-aba Total, "Ocultar nomes" desligado. Copie o texto e cole em "Textos colados"' },
-  { g: 'semana', k: 'cancmotivo', e: 'club', p: 'vmclub cashbarber painel', n: 'Cancelados com motivo (Rel. 21)', u: '/relatorio/relatorio21', c: 'Mês atual > Exportar CSV' },
-  { g: 'opc', k: 'recompras', e: 'opc', p: 'cashbarber', n: 'Recompras', u: '/cliente-recompra', c: 'Exportar CSV' },
-  { g: 'opc', k: 'precancel', e: 'opc', p: 'cashbarber', n: 'Pré-cancelados do Club', u: '/pre-cancelado', c: 'Exportar CSV (sai só 10 por página)' },
-  { g: 'opc', k: 'captacao', e: 'opc', p: 'cashbarber', n: 'Captação · como conheceu (Rel. 11)', u: '/relatorio/relatorio11', c: 'Mês atual > Exportar CSV' }
+  { g: 'semana', k: 'contratos', cel: true, p: 'vmclub avulsos novos painel disparos', n: 'Assinantes (3 arquivos da Cel Cash)', c: 'Na Cel Cash, baixe e importe os três juntos: relatorio-contrato-venda, todos-clientes e relatorio-transacoes (com o filtro inadimplentes)' },
+  { g: 'semana', k: 'clientes', p: 'clientes novos avulsos disparos emails whats', n: 'Clientes', u: '/cliente', c: 'Lista de clientes > Exportar todos' },
+  { g: 'semana', k: 'rel20', p: 'financeiro caixa painel performance comissoes', n: 'Faturamento (Rel. 20)', u: '/relatorio/relatorio20', c: 'Financeiro > Faturamento · Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'rel03', p: 'agenda ausentes possiveis vmclub avulsos performance cashbarber', n: 'Agendamentos (Rel. 03)', u: '/relatorio/relatorio03', c: 'Últimos 30 dias > Exportar CSV. Depois de novo: de hoje até daqui 60 dias' },
+  { g: 'semana', k: 'rel02', p: 'performance comissoes painel', n: 'Serviços por profissional (Rel. 02)', u: '/relatorio/relatorio02', c: 'Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'rel13', p: 'performance comissoes painel', n: 'Comissão de produtos (Rel. 13)', u: '/relatorio/relatorio13', c: 'Não tem exportar: clique em Mês atual, selecione a tabela de Resultados inteira, copie (Cmd+C) e cole em "Textos colados" no quadro de cima' },
+  { g: 'semana', k: 'rel24', p: 'performance comissoes painel', n: 'Ticket médio (Rel. 24)', u: '/relatorio/relatorio24', c: 'Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'rel30', aj: 'vmclub', p: 'performance vmclub painel cashbarber', n: 'Vendas por origem (Rel. 30)', u: '/relatorio/relatorio30', c: 'Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'rel06', p: 'performance', n: 'Avaliações (Rel. 06)', u: '/relatorio/relatorio06', c: 'Mês atual > Exportar CSV' },
+  { g: 'semana', k: 'pump', p: 'performance painel', n: 'Taxa de retorno (PUMP Rel. 02)', u: '', c: 'No painel: menu PUMP > Taxa de retorno. Avaliação: dia 1 ao último dia do mês PASSADO. Data final de retorno: HOJE. Filtrar > Exportar CSV (o normal, não o detalhado)' },
+  { g: 'semana', k: 'ranking', aj: 'performance', p: 'comissoes performance', mes: true, n: 'Ranking de comissões', u: '/comissoes?aba=ranking', c: 'Só existe depois de gerar o fechamento do mês (vale 1 vez por mês): sub-aba Total, "Ocultar nomes" desligado. Copie o texto e cole em "Textos colados"' },
+  { g: 'semana', k: 'cancmotivo', aj: 'vmclub', p: 'vmclub cashbarber painel', n: 'Cancelados com motivo (Rel. 21)', u: '/relatorio/relatorio21', c: 'Mês atual > Exportar CSV' },
+  { g: 'opc', k: 'recompras', p: 'cashbarber', n: 'Recompras', u: '/cliente-recompra', c: 'Exportar CSV' },
+  { g: 'opc', k: 'precancel', p: 'cashbarber', n: 'Pré-cancelados do Club', u: '/pre-cancelado', c: 'Exportar CSV (sai só 10 por página)' },
+  { g: 'opc', k: 'captacao', p: 'cashbarber', n: 'Captação · como conheceu (Rel. 11)', u: '/relatorio/relatorio11', c: 'Mês atual > Exportar CSV' }
 ];
-// Etapas do Kit (30/12, pedido dele): cada etapa é uma página do app. Em BAIXAR, e = etapa e p = todas as páginas que a planilha atualiza
-const ETAPAS = [
-  { k: 'clientes', pg: 'clientes', n: 'Clientes' }, { k: 'agenda', pg: 'agenda', n: 'Agenda' }, { k: 'club', pg: 'vmclub', n: 'Gestão de assinantes' }, { k: 'fin', pg: 'financeiro', n: 'Financeiro' },
-  { k: 'bold', pg: 'performance', n: 'Bold Performance' }, { k: 'com', pg: 'comissoes', n: 'Comissões', d: '1 vez por mês, depois do fechamento' }, { k: 'opc', pg: 'cashbarber', n: 'Relatórios Cash Barber', d: 'opcional, só quando quiser' }
+// Planilhas por página (31/12, pedido dele): a pessoa escolhe a página e vê só as planilhas dela, mesmo as que também servem a outra.
+// Em BAIXAR, p = todas as páginas que a planilha atualiza e aj = páginas em que ela só completa (não conta como falta)
+const GRUPOS_IMP = [
+  { k: 'club', pg: 'vmclub', n: 'Gestão de assinantes' }, { k: 'avulsos', pg: 'avulsos', n: 'Gestão de avulsos' }, { k: 'bold', pg: 'performance', n: 'Bold Performance' }, { k: 'clientes', pg: 'clientes ausentes possiveis', n: 'Clientes' },
+  { k: 'agenda', pg: 'agenda', n: 'Agenda' }, { k: 'fin', pg: 'financeiro caixa', n: 'Financeiro' }, { k: 'com', pg: 'comissoes', n: 'Comissões' }
 ];
+let grupoImp = ''; try{ grupoImp = localStorage.getItem('vm-imp-pagina') || ''; }catch(x){}
+const usaPag = (it, G, c = 'p') => (it[c] || '').split(' ').some(k => k && G.pg.split(' ').includes(k));
+const planDe = G => G ? BAIXAR.filter(it => it.g !== 'opc' && usaPag(it, G) && !usaPag(it, G, 'aj')) : BAIXAR.filter(it => it.g !== 'opc');
+const ajudaDe = G => G ? BAIXAR.filter(it => usaPag(it, G, 'aj')) : BAIXAR.filter(it => it.g === 'opc');
+const grupoSel = () => GRUPOS_IMP.find(G => G.k === grupoImp && G.pg.split(' ').some(noMenu)) || null;
+document.addEventListener('click', e => { const b = e.target.closest('[data-imppag],[data-impesc]'); if(!b) return;
+  if('impesc' in b.dataset){ const x = $('#bmEscolher'); if(x) x.click(); return; }
+  grupoImp = b.dataset.imppag; try{ localStorage.setItem('vm-imp-pagina', grupoImp); }catch(x){} render(); });
 const paginasDe = l => [...new Set(l.flatMap(it => it.p.split(' ')))].filter(noMenu);
 // Caixas que abrem e fecham: a tela redesenha quando os dados chegam, então o app guarda o que a pessoa abriu ou fechou.
 // Sem toque da pessoa, uma caixa pode abrir sozinha, mas nunca fecha sozinha
@@ -5057,17 +5066,19 @@ function ultImp(k){
 }
 const emDia = it => { const t = ultImp(it.k); return t && (Date.now() - new Date(t)) / 864e5 <= (it.mes ? 35 : 7); };
 function blocoBaixar(){
-  const sem = BAIXAR.filter(x => x.g === 'semana'), fs = sem.filter(it => !emDia(it));
-  const linha = (it, i) => { const t = ultImp(it.k), d = t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null, ok = emDia(it), pg = paginasDe([it]);
-    const st = it.g === 'opc' ? (t ? `<span class="chip s-off">último ${esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>` : '') : d === null ? '<span class="chip s-off">falta</span>' : ok ? `<span class="chip s-ok">em dia · ${d === 0 ? 'hoje' : esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>` : `<span class="chip s-and">atrasado · ${esc(fmtData(t.slice(0, 10)).slice(0, 5))}</span>`;
-    return `<div class="bx-i${ok && it.g !== 'opc' ? ' bx-ok' : ''}"><div><b><span class="bx-n">${i + 1}</span>${esc(it.n)}</b><small>${esc(it.c)}</small>${pg.length ? `<p class="bx-p"><span>Atualiza:</span>${pg.map(k => `<button type="button" data-tab="${k}">${esc(nomePag(k))}</button>`).join('')}</p>` : ''}</div><div class="bx-a">${st}<a class="btn g" href="${esc(CB_URL + (it.u || '/'))}" target="_blank" rel="noopener">${it.u ? 'Abrir no Cash Barber' : 'Abrir o painel'}</a></div></div>`; };
-  const cont = (f, n) => `<span class="bx-cont ${f ? '' : 'ok'}">${f ? `${f === 1 ? 'falta' : 'faltam'} <b>${f}</b> de ${n}` : `em dia (${n} de ${n})`}</span>`;
-  const etapa = (E, i) => { const l = BAIXAR.filter(x => x.e === E.k), opc = E.k === 'opc', f = opc ? 0 : l.filter(it => !emDia(it)).length;
-    const outras = opc ? [] : sem.filter(it => it.e !== E.k && it.p.split(' ').includes(E.pg)).map(it => `${it.n} da etapa ${ETAPAS.findIndex(x => x.k === it.e) + 1}`);
-    return `<details class="bx-g" ${abre('kit-' + E.k, f > 0)}><summary><em>${opc ? 'Opcional' : 'Etapa ' + (i + 1)}</em><b>${esc(E.n)}</b><span>${l.length} planilha${l.length > 1 ? 's' : ''}${E.d ? ' · ' + E.d : ''}</span>${opc ? '' : cont(f, l.length)}</summary>${l.map(linha).join('')}${outras.length ? `<p class="bx-tb">Esta página também usa: ${esc(outras.join(', '))}.</p>` : ''}</details>`; };
-  return `<div class="chart bx"><div class="bx-top"><h3>Kit de planilhas do Cash Barber</h3><div class="bx-dir">${cont(fs.length, sem.length)}<button type="button" class="btn pr" data-robo="1">Importar todas (robô)</button></div></div>
-  <p class="count" style="margin:0 0 8px">Cada etapa é uma página do app. Toque em <b>Abrir no Cash Barber</b>, escolha o período e clique em <b>Exportar CSV</b>. Depois solte tudo no quadro de cima (ou use <b>Importar todas</b>): pode ser uma etapa só ou todas de uma vez. Aniversariantes, ausentes, frequência, novos clientes e vendas novas do Club o app calcula sozinho.</p>
-  ${ETAPAS.map(etapa).join('')}</div>`;
+  const G = grupoSel(), l = planDe(G), aj = ajudaDe(G), falta = x => x.filter(it => !emDia(it)).length;
+  const linha = (it, i, opc) => { const t = ultImp(it.k), d = t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null, ok = emDia(it), pg = paginasDe([it]).filter(k => !G || !G.pg.split(' ').includes(k)), dia = t ? esc(fmtData(t.slice(0, 10)).slice(0, 5)) : '';
+    const st = opc ? (t ? `<span class="chip s-off">última ${dia}</span>` : '') : d === null ? '<span class="chip s-off">falta</span>' : ok ? `<span class="chip s-ok">em dia · ${d === 0 ? 'hoje' : dia}</span>` : `<span class="chip s-and">atrasada · ${dia}</span>`;
+    const bt = it.cel ? (admin() ? '<button type="button" class="btn g" id="importarClub">Escolher os 3 arquivos</button>' : '<span class="count">só o dono importa</span>') : `<a class="btn g" href="${esc(CB_URL + (it.u || '/'))}" target="_blank" rel="noopener">${it.u ? 'Abrir no Cash Barber' : 'Abrir o painel'}</a>`;
+    return `<div class="bx-i${ok && !opc ? ' bx-ok' : ''}"><div><b>${opc ? '' : `<span class="bx-n">${i + 1}</span>`}${esc(it.n)}</b><small>${esc(it.c)}</small>${pg.length ? `<p class="bx-p"><span>${G ? 'Também atualiza:' : 'Atualiza:'}</span>${pg.map(k => `<button type="button" data-tab="${k}">${esc(nomePag(k))}</button>`).join('')}</p>` : ''}</div><div class="bx-a">${st}${bt}</div></div>`; };
+  const card = (g, k, n) => { const x = planDe(g), f = falta(x); return `<button type="button" class="bx-pg${(G ? G.k : '') === k ? ' on' : ''}" data-imppag="${k}" aria-pressed="${(G ? G.k : '') === k}"><b>${esc(n)}</b><span>${x.length} ${x.length > 1 ? 'itens' : 'item'}</span><i class="${f ? '' : 'ok'}">${f ? `${f === 1 ? 'falta' : 'faltam'} ${f}` : 'em dia'}</i></button>`; };
+  const f = falta(l), n = l.length;
+  return `<div class="chart bx" id="bxKit"><h3>O que você quer atualizar?</h3><p class="count" style="margin:4px 0 12px">Escolha a página e baixe só as planilhas dela.</p>
+  <div class="bx-pgs">${GRUPOS_IMP.filter(g => g.pg.split(' ').some(noMenu)).map(g => card(g, g.k, g.n)).join('')}${card(null, '', 'Tudo')}</div>
+  <div class="bx-top bx-sel"><h3>${G ? esc(G.n) : 'Todas as planilhas'}</h3><div class="bx-dir"><span class="bx-cont ${f ? '' : 'ok'}">${f ? `${f === 1 ? 'falta' : 'faltam'} <b>${f}</b> de ${n}` : `em dia (${n} de ${n})`}</span><button type="button" class="btn pr" data-impesc>Escolher os arquivos baixados</button></div></div>
+  <p class="count" style="margin:0 0 4px">${G ? `${n > 1 ? `Só estes ${n} itens já atualizam` : 'Só este item já atualiza'} a página. ` : ''}Baixe, depois toque em <b>Escolher os arquivos baixados</b> ou solte no quadro de cima.</p>
+  ${l.map((it, i) => linha(it, i)).join('')}
+  ${aj.length ? `<details class="bx-g" ${abre('kit-aj-' + (G ? G.k : ''), false)}><summary><b>${G ? 'Completam a página' : 'Opcionais'}</b><span>${aj.length} planilha${aj.length > 1 ? 's' : ''} · só quando quiser</span></summary>${aj.map(it => linha(it, 0, true)).join('')}</details>` : ''}</div>`;
 }
 // ---- leitura e reconhecimento dos arquivos ----
 let bm = { mes: '', modo: 'mes', dia: '', arqs: {}, rank: '', r13: '', prev: null, erro: '', salvando: false };
@@ -5089,21 +5100,22 @@ function tipoBM(cabs){
 }
 const ehContratos = cabs => !tipoCel(cabs) && cabs.some(h => h.includes('plano')) && cabs.some(h => h.includes('venc') || h.includes('cobranca')) && !cabs.some(h => h.startsWith('quem indicou'));
 let bmFila = [];
-function bmProxFila(){ const x = bmFila.shift(); if(!x) return; setTimeout(() => (x.t === 'contratos' ? lerContratos(x.f) : lerPlanilha(x.f)).catch(e => { toast(e.message || 'Não consegui ler ' + x.f.name); bmProxFila(); }), 500); }
+function bmProxFila(){ const x = bmFila.shift(); if(!x) return; setTimeout(() => (x.t === 'assinantes' ? lerCel(x.f) : x.t === 'contratos' ? lerContratos(x.f) : lerPlanilha(x.f)).catch(e => { toast(e.message || 'Não consegui ler ' + (x.f.name || 'os arquivos da Cel Cash')); bmProxFila(); }), 500); }
 async function bmArquivos(files){
-  await carregaSheetJS(); const nao = [];
+  await carregaSheetJS(); const nao = [], cel = [];
   for(const f of files){
     try{
       if(/\.json$/i.test(f.name)){ const j = JSON.parse(await f.text()); const l = Array.isArray(j) ? j : j.visitas || (j.meses ? Object.values(j.meses).flatMap(m => m.linhas || []).filter(v => v && v.d && v.c) : []); if(!l.length || !('d' in l[0])) throw 0; bm.arqs.hist = { nome: f.name, linhas: l }; continue; }
       const wb = await abrePlanilha(f), linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false });
       if(!linhas.length){ nao.push(f.name); continue; }
-      const cabs = Object.keys(linhas[0]).map(normCab); let tp = tipoBM(cabs);
+      const cabs = Object.keys(linhas[0]).map(normCab); if(tipoCel(cabs)){ cel.push(f); continue; } let tp = tipoBM(cabs);
       if(!tp){ const tc = tipoCB(cabs); if(tc && tc !== 'agendamentos' && tc !== 'vendasorigem') tp = 'cb:' + tc; else if(ehContratos(cabs)) tp = 'contratos'; }
       if(!tp){ nao.push(f.name); continue; }
       if(bm.arqs[tp] && tp === 'rel03'){ bm.arqs[tp].linhas = bm.arqs[tp].linhas.concat(linhas); bm.arqs[tp].nome += ' + ' + f.name; bm.arqs[tp].lm = Math.max(bm.arqs[tp].lm || 0, f.lastModified || 0); }
       else bm.arqs[tp] = { nome: f.name, linhas, f, lm: f.lastModified || 0 };
     }catch(x){ nao.push(f.name); }
   }
+  bm.cel = cel; if(cel.length) delete bm.arqs.contratos; // a lista de assinantes vem da Cel Cash
   if(!bm.mesManual){ // mês do Bold pelas datas do Faturamento (ou da agenda até hoje)
     const cont = {}, h = hoje(), A = bm.arqs;
     if(A.rel20){ const c = bmCol(A.rel20.linhas[0], x => x.includes('data')); for(const l of A.rel20.linhas){ const d = dataHoraBR(l[c]).slice(0, 7); if(d) cont[d] = (cont[d] || 0) + 1; } }
@@ -5128,14 +5140,14 @@ async function bmArquivos(files){
   bm.prev = null; bm.res = ''; bm.resumo = null; bm.nao = nao; bm.velhas = velhas; bm.per = per; bm.erro = ''; render();
   // igual o robô: grava sozinho e mostra o resumo no fim
   if(Object.keys(bm.arqs).length) await bmGravar({ disabled: false, textContent: '' });
-  else if(Object.keys(bm.arqs).length || velhas.length || nao.length || per.length) bmResumo([], []);
+  else{ if(velhas.length || nao.length || per.length) bmResumo([], []); if(cel.length){ bm.cel = null; bmFila = [{ t: 'assinantes', f: cel }]; bmProxFila(); } }
 }
 function bmResumo(ok, extra){ // quadro final: entrou, com problema, falta
   const prob = [...(bm.velhas || []).map(v => ({ n: bmNomeK(v.k), msg: v.rep ? 'essa mesma planilha já tinha sido gravada (nada mudou)' : 'é mais antiga que a última gravada (não usei)' })),
     ...(bm.per || []).map(x => ({ n: bmNomeK(x.k), msg: x.msg + (x.info ? '' : ' (não usei este arquivo; baixe de novo e importe)') })),
     ...(bm.nao || []).map(n => ({ n, msg: 'não reconheci este arquivo. É do Kit?' })), ...extra.map(m => ({ n: '', msg: m }))];
-  const A = bm.jaArq || bm.arqs || {}, falta = BAIXAR.filter(it => it.g !== 'opc' && !emDia(it) && !(it.k === 'contratos' && A.contratos) && !(it.k === 'clientes' && A.clientes)).map(x => x.n); bm.jaArq = null;
-  bm.resumo = { ok, prob, falta, pgs: paginasDe(BAIXAR.filter(it => ok.some(n => n.startsWith(it.n)))) }; render(); const b = $('#bmResumo'); if(b) b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const A = bm.jaArq || bm.arqs || {}, G = grupoSel(), pl = planDe(G), falta = pl.filter(it => !emDia(it) && !(it.k === 'contratos' && A.contratos) && !(it.k === 'clientes' && A.clientes)).map(x => x.n); bm.jaArq = null;
+  bm.resumo = { ok, prob, falta, g: G ? G.n : '', nt: pl.length, pgs: paginasDe(BAIXAR.filter(it => ok.some(n => n.startsWith(it.n.split(' (')[0])))) }; render(); const b = $('#bmResumo'); if(b) b.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 const bmNomeK = k => k.startsWith('cb:') ? (CB[k.slice(3)] || {}).nome || k : k === 'contratos' ? 'Contratos VM Club' : BM_NOME[k] || k;
 const bmMarcaK = k => k.startsWith('cb:') ? (Object.keys(CB_TIPO_DE).find(x => CB_TIPO_DE[x] === k.slice(3)) || k.slice(3)) : k;
@@ -5416,10 +5428,10 @@ async function bmGravar(btn){
     }
     { const lm = {}; for(const k of Object.keys(A)) if(A[k].lm) lm[bmMarcaK(k)] = A[k].lm; const fm = [...new Set(feito)];
       await marcaImp(fm.filter(k => !PERF_K.includes(k)), lm); await marcaImp(fm.filter(k => PERF_K.includes(k)), lm, bm.modo === 'mes' ? (p && p.M) || bm.mes : null); }
-    bmFila = []; if(A.contratos && A.contratos.f) bmFila.push({ t: 'contratos', f: A.contratos.f }); if(A.clientes && A.clientes.f) bmFila.push({ t: 'clientes', f: A.clientes.f });
-    const falta = BAIXAR.filter(it => it.g !== 'opc' && !emDia(it) && !(it.k === 'contratos' && A.contratos) && !(it.k === 'clientes' && A.clientes));
-    const okN = [...new Set(feito)].map(k => (BAIXAR.find(x => x.k === k) || {}).n || bmNomeK(k)).concat(bmFila.map(x => x.t === 'contratos' ? 'Contratos VM Club (confira na janela)' : 'Clientes (confira na janela)')).concat(A.hist ? [bmNomeK('hist')] : []);
-    const ext = temPerf && p ? p.avisos.slice() : [], keep = { velhas: bm.velhas, per: bm.per, nao: bm.nao, arqs: {}, jaArq: { contratos: !!A.contratos, clientes: !!A.clientes } };
+    bmFila = []; if(bm.cel && bm.cel.length) bmFila.push({ t: 'assinantes', f: bm.cel }); if(A.contratos && A.contratos.f) bmFila.push({ t: 'contratos', f: A.contratos.f }); if(A.clientes && A.clientes.f) bmFila.push({ t: 'clientes', f: A.clientes.f });
+    const temCel = bmFila.some(x => x.t !== 'clientes'), falta = planDe(grupoSel()).filter(it => !emDia(it) && !(it.k === 'contratos' && temCel) && !(it.k === 'clientes' && A.clientes));
+    const okN = [...new Set(feito)].map(k => (BAIXAR.find(x => x.k === k) || {}).n || bmNomeK(k)).concat(bmFila.map(x => x.t !== 'clientes' ? 'Assinantes (confira na janela)' : 'Clientes (confira na janela)')).concat(A.hist ? [bmNomeK('hist')] : []);
+    const ext = temPerf && p ? p.avisos.slice() : [], keep = { velhas: bm.velhas, per: bm.per, nao: bm.nao, arqs: {}, jaArq: { contratos: temCel, clientes: !!A.clientes } };
     bm = { mes: bm.mes, modo: bm.modo, dia: bm.dia, arqs: {}, rank: '', r13: '', prev: null, erro: '', nao: [], mesManual: bm.mesManual,
       xres: `Gravado: ${okN.length} relatório${okN.length === 1 ? '' : 's'}${temPerf && p && p.mes.length ? ` · Bold Performance de ${nomeMes(p.M, true)} atualizado` : ''}.${bmFila.length ? ' Agora confira os ' + bmFila.map(x => x.t).join(' e os ') + ' na janela que vai abrir.' : ''} ${falta.length ? 'Ainda falta: ' + falta.map(x => x.n).join(', ') + '.' : 'Tudo em dia!'}` };
     Object.assign(bm, keep); bmResumo(okN, ext); bm.arqs = {}; bm.velhas = []; bm.per = []; bm.nao = []; toast('Planilhas gravadas.'); render(); bmProxFila();
@@ -5441,7 +5453,7 @@ function blocoBM(){
     <p class="bm-ok"><b>✓ Entrou (${z.ok.length})</b>${z.ok.length ? ': ' + z.ok.map(esc).join(', ') : ': nada novo'}</p>
     ${z.pgs.length ? `<p class="bx-p"><span>Atualiza:</span>${z.pgs.map(k => `<button type="button" data-tab="${k}">${esc(nomePag(k))}</button>`).join('')}</p>` : ''}
     ${z.prob.length ? `<div class="bm-err"><b>✕ Com problema (${z.prob.length})</b><ul>${z.prob.map(x => `<li>${x.n ? `<b>${esc(x.n)}</b>: ` : ''}${esc(x.msg)}</li>`).join('')}</ul></div>` : ''}
-    <p class="${z.falta.length ? 'bm-falta' : 'bm-ok'}"><b>${z.falta.length ? `Falta baixar (${z.falta.length} de 12)` : '✓ Tudo em dia, nada faltando'}</b>${z.falta.length ? ': ' + z.falta.map(esc).join(', ') + '. Use os links do Kit aqui embaixo.' : ''}</p></div>`)(bm.resumo) : ''}
+    <p class="${z.falta.length ? 'bm-falta' : 'bm-ok'}"><b>${z.falta.length ? `Falta baixar${z.g ? ' para ' + esc(z.g) : ''} (${z.falta.length} de ${z.nt})` : z.g ? `✓ ${esc(z.g)} em dia, nada faltando` : '✓ Tudo em dia, nada faltando'}</b>${z.falta.length ? ': ' + z.falta.map(esc).join(', ') + '. Use os links aqui embaixo.' : ''}</p></div>`)(bm.resumo) : ''}
   ${lst ? `<ul class="bm-l">${lst}</ul>` : ''}
   ${bm.erro ? `<p class="bm-err">${esc(bm.erro)}</p>` : ''}
   ${pp ? `<details class="bm-av" ${abre('bm-av', bm.rank.trim() || bm.r13.trim() || bm.modo === 'dia')}><summary>Textos colados (Rel. 13 e Ranking) e mês do Bold Performance</summary>
