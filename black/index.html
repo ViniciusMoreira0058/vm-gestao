@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>Comunidade Black · VM BARBEARIA</title>
+<meta name="description" content="A comunidade dos clientes Black da VM: contatos de trabalho, empresas parceiras e encontros na barbearia.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VM BARBEARIA">
+<meta property="og:title" content="Comunidade Black da VM">
+<meta property="og:description" content="Contatos de trabalho, empresas parceiras e encontros entre clientes Black. Faça parte do começo.">
+<meta property="og:image" content="https://barbeariavm.com.br/black/capa.jpg?v=1">
+<meta property="og:image:secure_url" content="https://barbeariavm.com.br/black/capa.jpg?v=1">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Comunidade Black da VM BARBEARIA">
+<meta property="og:url" content="https://barbeariavm.com.br/black">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="preload" href="/fonts/LeagueSpartan-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/site/img/salao-g.webp" as="image">
+<style>
+@font-face{font-family:Spartan;font-weight:700;font-display:swap;src:url(/fonts/LeagueSpartan-700.woff2) format('woff2')}
+@font-face{font-family:Pop;font-weight:400;font-display:swap;src:url(/fonts/Poppins-400.woff2) format('woff2')}
+@font-face{font-family:Pop;font-weight:600;font-display:swap;src:url(/fonts/Poppins-600.woff2) format('woff2')}
+:root{--vd:#31BD9F;--vde:#0B7A63;--grn:#11A765;--yel:#FFDE59;--mu:#B5B5B5;--mue:#565656;--bd:#333}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#000;color:#fff;font:16px/1.6 Pop,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Spartan,Pop,sans-serif;font-weight:700;margin:0;letter-spacing:-.03em;text-wrap:balance}
+h2{font-size:clamp(36px,8.4vw,60px);line-height:.98}
+h1 em,h2 em{font-style:normal;color:var(--vd)}
+p{margin:0}a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px;width:100%}
+.sec{padding:clamp(64px,9vw,112px) 0}
+.lead{margin-top:14px;color:var(--mu);max-width:34em;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:12px 26px;border:2px solid transparent;border-radius:8px;font:600 16px/1.2 Pop,sans-serif;text-decoration:none;cursor:pointer}
+.b-vd{background:var(--vd);color:#000}.b-vd:hover{background:#52D3B7}
+.b-ln{background:rgba(0,0,0,.45);border-color:#fff;color:#fff}.b-ln:hover{background:#fff;color:#000}
+.b-pt{background:#000;color:#fff}.b-pt:hover{background:#2B2B2B}
+.btn svg{width:21px;height:21px;flex:none;fill:currentColor}
+:focus-visible{outline:3px solid var(--vd);outline-offset:3px}
+/* capa */
+.hero{position:relative;min-height:max(620px,100svh);display:flex;background:#000 url(/site/img/salao-g.webp) 62% 0/auto 66% no-repeat}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.15) 22%,rgba(0,0,0,.25) 36%,#000 64%)}
+.hero .wrap{position:relative;display:flex;flex-direction:column;padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:40px}
+.hero .logo{width:96px;height:auto}
+.hero .tx{margin-top:auto}
+h1{font-size:clamp(46px,13.2vw,112px);line-height:.92}
+.hero p{margin:18px 0 26px;font-size:clamp(17px,2vw,21px);line-height:1.5;max-width:29em}
+.acoes{display:flex;flex-wrap:wrap;gap:12px}
+@media(max-width:520px){.acoes .btn{width:100%}}
+@media(min-width:860px){.hero{background-size:cover;background-position:50% 40%;min-height:max(620px,min(100svh,880px))}.hero::before{background:linear-gradient(90deg,rgba(0,0,0,.9) 15%,rgba(0,0,0,.62) 62%,rgba(0,0,0,.3)),linear-gradient(transparent 65%,#000)}.hero .wrap{padding-top:44px;padding-bottom:76px}.hero .logo{width:128px}}
+/* o que tem */
+.tem{display:grid;margin-top:44px}
+.tem>div{border-top:1px solid var(--bd);padding:28px 0 32px;display:grid;gap:8px}
+.tem h3{font-size:clamp(28px,6.4vw,38px);line-height:1}
+.tem p{color:#DCDCDC;max-width:36em}
+@media(min-width:860px){.tem>div{grid-template-columns:5fr 7fr;gap:32px;padding:36px 0 40px}.tem p{font-size:18px}}
+/* cartão + formulário */
+.claro{background:#fff;color:#000}
+.claro .lead,.claro .aju{color:var(--mue)}
+.claro h2 em{color:var(--vde)}
+.duas{display:grid;gap:36px}
+@media(min-width:900px){.duas{grid-template-columns:1fr 1fr;gap:72px;align-items:start}}
+.cartao{margin-top:32px;background:#000;color:#fff;border-radius:14px;aspect-ratio:1.62;padding:clamp(18px,5vw,28px);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+@media(min-width:900px){.fixo{position:sticky;top:32px}}
+.cartao .t{display:flex;justify-content:space-between;align-items:center}
+.cartao .t img{width:76px;height:auto}
+.cartao .t b{font:700 25px/1 Spartan,sans-serif;letter-spacing:-.03em;color:var(--vd);padding-top:4px}
+.cartao .n{font:700 clamp(27px,7vw,36px)/1 Spartan,sans-serif;letter-spacing:-.03em;overflow-wrap:anywhere}
+.cartao .e{margin-top:5px;font-weight:600;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.cartao .o{margin-top:3px;font-size:14px;line-height:1.4;color:#CFCFCF;overflow-wrap:anywhere}
+form{display:grid;gap:18px}
+.cp{display:grid;gap:6px;font-weight:600;font-size:15px}
+.cp small,.cx small{font-weight:400;font-size:14px;color:var(--mue)}
+.esc .cp small{color:var(--mu)}
+input[type=text],select{width:100%;min-height:54px;padding:12px 15px;border:1px solid #767676;border-radius:8px;background:#fff;color:#000;font:400 17px Pop,sans-serif}
+select{appearance:none;-webkit-appearance:none;padding-right:42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 13px center/20px no-repeat}
+.esc input[type=text],.esc select{background-color:#111;color:#fff}
+.esc select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+input::placeholder{color:#757575}.esc input::placeholder{color:#9A9A9A}
+input[aria-invalid=true]{border:2px solid #C8261B}
+.erro{color:#C8261B;font-size:14px;font-weight:400}.esc .erro{color:#FF9A90}
+.erro:empty{display:none}
+.cx{display:grid;grid-template-columns:26px 1fr;gap:12px;font-size:15px;line-height:1.5;cursor:pointer;background:#F1F1F1;border-radius:8px;padding:16px}
+.cx input{width:24px;height:24px;margin:0;accent-color:var(--vde)}
+.cx small{display:block;margin-top:3px}
+.aju{font-size:14px}
+/* encontro */
+.enc{display:grid}
+.enc .ft{min-height:380px;background:url(/site/img/quadros.webp) 50% 78%/cover}
+.enc .tx{padding:44px 20px 64px}
+@media(min-width:900px){.enc{grid-template-columns:1fr 1fr}.enc .ft{min-height:640px}.enc .tx{padding:72px 56px;align-self:center;max-width:620px}}
+/* parceiros */
+.troca{margin:28px 0 0;padding:0;list-style:none;display:grid;gap:16px}
+.troca li{display:grid;grid-template-columns:24px 1fr;gap:12px}
+.troca li::before{content:"";width:22px;height:22px;margin-top:2px;border-radius:50%;background:var(--grn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/14px no-repeat}
+/* perguntas */
+.faq{margin-top:32px}
+details{border-top:1px solid var(--bd)}details:last-child{border-bottom:1px solid var(--bd)}
+summary{list-style:none;cursor:pointer;padding:20px 40px 20px 0;font-weight:600;font-size:17px;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:8px;top:26px;width:10px;height:10px;border:solid var(--vd);border-width:0 2px 2px 0;transform:rotate(45deg)}
+details[open] summary::after{transform:rotate(-135deg);top:31px}
+details p{padding:0 0 22px;color:#DCDCDC;max-width:42em}
+.fim{background:var(--yel);color:#000}
+.fim .wrap{padding-top:52px;padding-bottom:52px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
+.fim h2{font-size:clamp(32px,7vw,46px)}.fim p{margin-top:8px;max-width:32em}
+footer{padding:34px 20px calc(38px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mu)}
+footer img{width:84px;height:auto;display:block;margin:0 auto 12px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <img class="logo" src="/bem-vindo/logo-branco.png" alt="VM BARBEARIA" width="533" height="258">
+  <div class="tx">
+    <h1>Comunidade <em>Black</em></h1>
+    <p>Quem corta na cadeira ao lado pode ser seu próximo cliente, fornecedor ou parceiro. Agora vocês vão se conhecer.</p>
+    <div class="acoes"><a class="btn b-vd" href="#participar">Quero participar</a><a class="btn b-ln" href="#parceiro">Tenho uma empresa</a></div>
+  </div>
+</div></header>
+
+<main>
+<section class="sec"><div class="wrap">
+  <h2>Seu plano agora também <em>abre portas</em></h2>
+  <p class="lead">Estamos montando a comunidade com os primeiros clientes Black. Participar já está incluso no seu plano.</p>
+  <div class="tem">
+    <div><h3>Contatos de trabalho</h3><p>Um guia só dos clientes Black, com o nome, o que cada um faz e o contato. Precisou de um serviço? Comece por quem também é da VM.</p></div>
+    <div><h3>Empresas parceiras</h3><p>Condições especiais para cliente Black, combinadas com empresas de Franca. As primeiras a serem convidadas são as dos próprios clientes.</p></div>
+    <div><h3>Encontros na VM</h3><p>Um café na barbearia para você conhecer pessoalmente quem está no guia e contar o que faz.</p></div>
+  </div>
+</div></section>
+
+<section class="sec claro" id="participar"><div class="wrap duas">
+  <div class="fixo">
+    <h2>Monte o seu <em>cartão Black</em></h2>
+    <p class="lead">É assim que os outros clientes Black vão ver você no guia.</p>
+    <div class="cartao" aria-hidden="true">
+      <div class="t"><img src="/bem-vindo/logo-branco.png" alt=""><b>Black</b></div>
+      <div><div class="n" id="c-nm"></div><div class="e" id="c-tr"></div><div class="o" id="c-of"></div></div>
+    </div>
+  </div>
+  <form id="f" novalidate>
+    <label class="cp">Seu nome<input type="text" id="nm" autocomplete="name" maxlength="40" placeholder="Nome e sobrenome" aria-describedby="e-nm"><span class="erro" id="e-nm" role="alert"></span></label>
+    <label class="cp">O que você faz<input type="text" id="tr" autocomplete="organization-title" maxlength="50" placeholder="Ex.: advogado, dono de oficina" aria-describedby="e-tr"><span class="erro" id="e-tr" role="alert"></span></label>
+    <label class="cp">Nome da empresa <small>Se tiver</small><input type="text" id="em" autocomplete="organization" maxlength="40"></label>
+    <label class="cp">Como você pode ajudar outro cliente Black? <small>Uma frase curta</small><input type="text" id="of" maxlength="80" placeholder="Ex.: reviso contratos de aluguel"></label>
+    <label class="cx"><input type="checkbox" id="ok"><span>Autorizo mostrar meu cartão e meu WhatsApp aos outros clientes Black da comunidade.<small>É opcional. Sem marcar, você participa dos encontros e das vantagens, mas não aparece no guia. Para sair do guia, é só pedir na recepção.</small></span></label>
+    <button class="btn b-pt" type="submit"><svg aria-hidden="true"><use href="#i-wa"/></svg>Enviar pelo WhatsApp</button>
+    <p class="aju">O WhatsApp abre com a mensagem pronta. A recepção confere o seu plano e responde por lá.</p>
+  </form>
+</div></section>
+
+<section class="enc">
+  <div class="ft" role="img" aria-label="Sofá e quadros na sala de espera da VM BARBEARIA"></div>
+  <div class="tx">
+    <h2>O primeiro encontro é um <em>café</em></h2>
+    <p class="lead">Antes de a barbearia abrir, na própria VM. Cada um conta em um minuto o que faz e que tipo de contato procura.</p>
+    <p class="lead">A data sai para quem já estiver na comunidade.</p>
+  </div>
+</section>
+
+<section class="sec esc" id="parceiro"><div class="wrap duas">
+  <div>
+    <h2>Sua empresa pode ser <em>parceira</em></h2>
+    <p class="lead">Você oferece uma condição especial aos clientes Black. A VM apresenta a sua empresa a eles.</p>
+    <ul class="troca">
+      <li><span>Uma empresa por ramo no começo, para a indicação valer.</span></li>
+      <li><span>Sem mensalidade: a parceria é uma troca.</span></li>
+      <li><span>Combinado de 3 meses. Depois, os dois lados decidem se continua.</span></li>
+      <li><span>Empresas de clientes Black têm prioridade.</span></li>
+    </ul>
+  </div>
+  <form id="g" novalidate>
+    <label class="cp">Nome da empresa<input type="text" id="p-em" autocomplete="organization" maxlength="50" aria-describedby="e-p-em"><span class="erro" id="e-p-em" role="alert"></span></label>
+    <label class="cp">Ramo<select id="p-ra"><option>Alimentação</option><option>Automotivo</option><option>Saúde e academia</option><option>Roupas e calçados</option><option>Serviços profissionais</option><option>Casa e construção</option><option>Lazer e viagem</option><option>Outro</option></select></label>
+    <label class="cp">O que você ofereceria ao cliente Black<input type="text" id="p-of" maxlength="100" placeholder="Ex.: 15% na primeira revisão" aria-describedby="e-p-of"><span class="erro" id="e-p-of" role="alert"></span></label>
+    <label class="cp">Você é cliente da VM?<select id="p-cl"><option>Sim, do plano Black</option><option>Sim, de outro plano ou avulso</option><option>Ainda não</option></select></label>
+    <button class="btn b-vd" type="submit"><svg aria-hidden="true"><use href="#i-wa"/></svg>Propor parceria</button>
+  </form>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="wrap">
+  <h2>Antes de entrar</h2>
+  <div class="faq">
+    <details open><summary>Quem pode participar?</summary><p>Clientes com o plano Black ativo, de corte, barba ou corte e barba. Se o plano for cancelado, a participação e o cartão no guia terminam junto.</p></details>
+    <details><summary>Meu telefone fica público?</summary><p>Não. O guia será só para clientes Black, e você só aparece se autorizar. Esta página é aberta e não mostra o contato de ninguém.</p></details>
+    <details><summary>Vou receber propaganda o tempo todo?</summary><p>Não. A VM manda só os avisos da comunidade: parceiros novos e encontros. O contato dos outros clientes é para falar com a pessoa, não para lista de vendas.</p></details>
+    <details><summary>A VM garante o serviço dos parceiros?</summary><p>Cada empresa responde pelo próprio serviço. Se algo não sair como combinado, avise a recepção: isso pesa na hora de renovar a parceria.</p></details>
+  </div>
+</div></section>
+
+<section class="fim"><div class="wrap">
+  <div><h2>Ainda não é Black?</h2><p>Serviços ilimitados de segunda a sábado, agenda liberada o mês todo e a comunidade.</p></div>
+  <a class="btn b-pt" href="/p">Conhecer o plano Black</a>
+</div></section>
+</main>
+<footer><img src="/bem-vindo/logo-branco.png" alt="VM BARBEARIA" width="533" height="258">Av. Adhemar Pereira de Barros, 2051, Franca-SP<br>VM BARBEARIA · CNPJ 46.867.713/0001-58</footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-wa" viewBox="0 0 24 24"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.93.95-3.48-.22-.36a9.42 9.42 0 0 1-1.44-5.02c0-5.2 4.23-9.43 9.44-9.43a9.37 9.37 0 0 1 9.43 9.44c0 5.2-4.24 9.43-9.44 9.43zm8.03-17.46A11.3 11.3 0 0 0 12.05.7C5.79.7.7 5.79.7 12.04c0 2 .52 3.95 1.52 5.67L.6 23.3l5.73-1.5a11.32 11.32 0 0 0 5.71 1.46h.01c6.25 0 11.34-5.09 11.34-11.35 0-3.03-1.18-5.88-3.31-8.02z"/></symbol></svg>
+<script src="/planos/config-planos.js"></script>
+<script>
+(function(){
+  // Nada é salvo aqui: os dois formulários só montam a mensagem do WhatsApp.
+  var $=function(i){return document.getElementById(i)};
+  var val=function(i){return $(i).value.trim().replace(/\s+/g,' ')};
+  function cartao(){
+    $('c-nm').textContent=val('nm')||'Seu nome';
+    $('c-tr').textContent=(val('tr')||'O que você faz')+(val('em')?' · '+val('em'):'');
+    $('c-of').textContent=val('of')||'Como você pode ajudar';
+  }
+  function erro(c,m){$('e-'+c).textContent=m;$(c).setAttribute('aria-invalid',!!m);return !m}
+  function confere(lista){
+    var ruim=lista.filter(function(x){return !erro(x[0],val(x[0])?'':x[1])});
+    if(ruim.length)$(ruim[0][0]).focus();
+    return !ruim.length;
+  }
+  function abre(linhas){location.href='https://wa.me/'+window.VM_PLANOS.whatsapp+'?text='+encodeURIComponent(linhas.filter(function(l){return l!==null}).join('\n'))}
+  ['nm','tr','em','of'].forEach(function(i){$(i).addEventListener('input',cartao)});
+  ['nm','tr','p-em','p-of'].forEach(function(i){$(i).addEventListener('input',function(){erro(i,'')})});
+  $('f').addEventListener('submit',function(e){e.preventDefault();
+    if(!confere([['nm','Digite o seu nome.'],['tr','Conte o que você faz.']]))return;
+    abre(['Olá! Sou cliente Black e quero participar da Comunidade Black.','','Nome: '+val('nm'),'O que faço: '+val('tr'),
+      val('em')?'Empresa: '+val('em'):null,val('of')?'Como posso ajudar: '+val('of'):null,'',
+      $('ok').checked?'Autorizo mostrar meu cartão e meu WhatsApp aos outros clientes Black da comunidade.':'Não quero aparecer no guia de contatos.'])});
+  $('g').addEventListener('submit',function(e){e.preventDefault();
+    if(!confere([['p-em','Digite o nome da empresa.'],['p-of','Conte o que você ofereceria.']]))return;
+    abre(['Olá! Quero propor uma parceria com a Comunidade Black da VM.','','Empresa: '+val('p-em'),'Ramo: '+$('p-ra').value,
+      'Condição para cliente Black: '+val('p-of'),'Sou cliente da VM? '+$('p-cl').value])});
+  cartao();
+})();
+</script>
+</body>
+</html>

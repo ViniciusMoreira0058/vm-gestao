@@ -58,6 +58,10 @@
       "destination": "/legendarios/index.html"
     },
     {
+      "source": "/black",
+      "destination": "/black/index.html"
+    },
+    {
       "source": "/sair",
       "destination": "/api/sair"
     },
