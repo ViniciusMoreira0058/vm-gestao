@@ -137,3 +137,26 @@ window.supabase.createClient = function(){
   return c;
 };
 })();
+
+// Demonstração da Gestão de avulsos: um cliente inventado em cada ponto do caminho
+(function(){
+if(!window.VM_DEMO) return;
+const cria = window.supabase.createClient;
+window.supabase.createClient = function(){
+  const c = cria(), D = window.__db; if(D.av_demo) return c; D.av_demo = [1];
+  const dd = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }, ag = new Date().toISOString();
+  const A = (i, nome, dias, novo, futuro) => { const tel = '55169' + String(83450000 + i), prof = ['Lucas', 'Diego', 'Rafael'][i % 3];
+    D.clientes.push({ id: 'av' + i, codigo: 'av-' + i, nome, telefone: tel, email: '', ultima_visita: dd(dias[0]), cadastro: novo ? dd(dias[dias.length - 1]) : '2024-03-10', aguardando: false, criado_em: ag, atualizado_em: ag });
+    if(novo) D.clientes_novos.push({ id: 'avn' + i, codigo: 'av-' + i, nome, telefone: tel, primeiro_atendimento: dd(dias[dias.length - 1]), barbeiro: prof, obs: '' });
+    for(const d of [...dias, ...(futuro ? [-futuro] : [])]) D.cb_registros.push({ tipo: 'agendamentos', chave: 'av|' + i + '|' + d, dia: dd(d), dados: { prof, cliente: nome, origem: 'App', clube: 'Não', status: d < 0 ? 'Agendado' : 'Finalizado', scli: 'Confirmado', dh: dd(d) + ' 10:00' }, importado_em: ag }); return tel; };
+  const E = (tel, nome, n, passo) => D.assin_eventos.push({ id: 'ave' + tel + passo, chave: 'av|' + tel.slice(-9), nome, telefone: tel, dia: dd(n), tipo: 'av_env', passo, motivo: '', detalhe: '', por: 'u3', por_nome: 'Ana', criado_em: new Date(Date.now() - n * 864e5).toISOString() });
+  A(1, 'Andre Primeira Visita', [1], true); A(2, 'Beto Veio Hoje', [0], true); A(3, 'Caio Segunda Visita', [2, 30], true);
+  let t = A(4, 'Davi Terceira Visita', [3, 31, 60], true); E(t, 'Davi Terceira Visita', 29, 'hist'); t = A(5, 'Edu Quarta Visita', [2, 25, 50, 80], true); E(t, 'Edu Quarta Visita', 48, 'hist'); E(t, 'Edu Quarta Visita', 23, 'club');
+  t = A(6, 'Fabio Quinta Visita', [2, 20, 45, 70, 95], true); E(t, 'Fabio Quinta Visita', 68, 'hist'); E(t, 'Fabio Quinta Visita', 43, 'club'); E(t, 'Fabio Quinta Visita', 18, 'google');
+  t = A(7, 'Gil Sexta Visita', [2, 20, 38, 56, 74, 92], true); E(t, 'Gil Sexta Visita', 72, 'hist'); E(t, 'Gil Sexta Visita', 54, 'club'); E(t, 'Gil Sexta Visita', 36, 'google');
+  A(8, 'Heitor Dezoito Dias', [18, 47], false); A(9, 'Ivo Vinte Cinco Dias', [25, 55], false); A(10, 'Joel Quarenta Dias', [41, 70], false); A(11, 'Kaio Sessenta Dias', [60, 95], false); A(12, 'Levi Setenta Dias', [70], false); A(13, 'Miguel Noventa Dias', [92], false); A(14, 'Nilo Tem Horario', [22, 50], false, 3); A(15, 'Cliente Esporádico', [1, 2, 3], false);
+  t = A(16, 'Oscar Mensagem Recente', [20, 34], true); E(t, 'Oscar Mensagem Recente', 18, 'hist');
+  try{ localStorage.setItem('vm-demo-db', JSON.stringify(D)); }catch(e){}
+  return c;
+};
+})();

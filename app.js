@@ -34,6 +34,7 @@ const ICONES = {
   melhorias:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   espera:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
   clientes:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-1.8-5.6-4.5-6.6"/>',
+  avulsos:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>',
   vmclub:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
   feedback:'<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M9 12l2.5 2.5L16 10"/>',
   rotina:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
@@ -79,7 +80,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios','emails','whats','disparos','boasvindas','ausentes','possiveis','todoslinks','site','caixa','comissoes','servicos','performance','meudesempenho','relatorios'];
+const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','avulsos','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios','emails','whats','disparos','boasvindas','ausentes','possiveis','todoslinks','site','caixa','comissoes','servicos','performance','meudesempenho','relatorios'];
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -221,6 +222,7 @@ function avisoPag(k){
   if(k === 'espera') return clientes.filter(c => c.aguardando).length;
   if(k === 'novos') return novosOk && gestao() ? novos.filter(n => !n.barbeiro).length : 0;
   if(k === 'vmclub') return gaConta();
+  if(k === 'avulsos') return avConta();
   if(k === 'formularios') return formPend();
   if(k === 'indicacoes') return indOk ? indic.filter(i => i.status === 'Veio').length : 0;
   if(k === 'rotina'){ const r = gestao() && rotinaOk && tarefas.length ? resumoDia(hoje()) : null; return r ? r.total - r.feitas : 0; }
@@ -326,6 +328,7 @@ function render(){
   if(!hojeCarr && tab === 'painel' && eu && gestao()){ hojeCarr = true; carregarHoje().then(render); }
   if(!boldCarr && tab === 'bold' && pode('bold')){ boldCarr = true; Promise.all([carregarBold(), carregarPedidos()]).then(render); }
   if(tab === 'vmclub' && gestao()){ if(!cbCarr){ cbCarr = true; carregarCB().then(render); } if(!evCarr && !evIndo){ evIndo = true; carregarEv().then(() => { evIndo = false; render(); }); } }
+  if(tab === 'avulsos' && gestao()){ if(!cbCarr){ cbCarr = true; carregarCB().then(render); } if(!evCarr && !evIndo){ evIndo = true; carregarEv().then(() => { evIndo = false; render(); }); } if(!pesqCarr && !pesqIndo){ pesqIndo = true; carregarPesq().then(() => { pesqCarr = true; render(); }); } if(!avHist && !avHistIndo) avCarregaHist().then(render); }
   if(!barbsCarr && tab === 'equipe' && admin()){ barbsCarr = true; Promise.all([carregarBarbs(), finCarr || !pode('financeiro') ? 0 : (finCarr = true, carregarFin()), cbCarr || !gestao() ? 0 : (cbCarr = true, carregarCB())]).then(render); }
   if(!servCarr && tab === 'servicos' && podeServ()) carregarServicos().then(render);
   if(!contasCarr && ((tab === 'caixa' && caixaRec()) || ((tab === 'contas' || tab === 'caixa' || tab === 'painel' || tab === 'financeiro') && soDono()))){ contasCarr = true; carregarContas().then(render); }
@@ -350,10 +353,10 @@ function render(){
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = gaAba === 'saidas' ? gaListaSai(gaDados()) : listaClub(); return; }
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== sitePadrao()){ siteP = sitePadrao(); siteRes = null; siteAp = null; }
   siteTabAnt = tab;
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='whats' ? (admin() ? viewWhats() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='relatorios' ? (admin() ? viewRelatorios() : '') : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='avulsos' ? viewAvulsos() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='whats' ? (admin() ? viewWhats() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='relatorios' ? (admin() ? viewRelatorios() : '') : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
   movGraficos();
   { const a = document.querySelector('.subabas [aria-pressed=true]'); if(a) a.parentNode.scrollLeft = a.offsetLeft - a.parentNode.offsetLeft - 24; }
-  $('#fab').hidden = (tab === 'painel' && admin()) || tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'whats' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'relatorios' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#fab').hidden = tab === 'avulsos' || (tab === 'painel' && admin()) || tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'whats' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'relatorios' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -897,7 +900,7 @@ async function carregarEv(){
   if(!gestao()) return;
   const out = [], desde = addDias(hoje(), -400);
   for(let i = 0; ; i += 1000){
-    const r = await sb.from('assin_eventos').select('*').or(`dia.gte.${desde},tipo.in.(gosta,inicio)`).order('criado_em', { ascending: false }).range(i, i + 999); // o que o cliente gosta e a data corrigida não vencem
+    const r = await sb.from('assin_eventos').select('*').or(`dia.gte.${desde},tipo.in.(gosta,inicio,av_env,av_pula,av_nao,av_pode)`).order('criado_em', { ascending: false }).range(i, i + 999); // o que o cliente gosta e a data corrigida não vencem
     if(r.error){ evOk = false; evs = []; evCarr = true; gaMemo = null; return; }
     out.push(...r.data); if(r.data.length < 1000) break;
   }
@@ -1134,7 +1137,7 @@ const gaUrg = d => d && diasEntre(hoje(), d) <= 2;
 const GA_ETAPAS = [['bv', 0, 'Boas-vindas'], ['nov10', 10, '10 dias'], ['nov30', 30, '30 dias'], ['dia45', 45, '45 dias'], ['dia60', 60, '60 dias']], GA_ACOMP_ATE = 75, GA_MSG30_ATE = 80, GA_MES3 = 90;
 const gaSab = p => ehAntigo(p.plano) ? '' : { Start: 'sabStart', Prime: 'sabPrime', Black: 'sabBlack' }[familia(p.plano)] || '', gaTK = (k, p) => k === 'dia45' ? gaSab(p) : k; // plano antigo e ONE não têm o "Você sabia"
 // a mensagem já marcada continua valendo quando a data de início foi acertada pela Cel Cash
-const gaFeita = (p, k) => p.fez(k + '|' + p.eIni) || p.ev.find(e => { const [n, d] = String(e.passo || '').split('|'); return n === k && /^\d{4}-\d{2}-\d{2}$/.test(d || '') && (e.tipo === 'enviada' || e.tipo === 'resolvido') && Math.abs(diasEntre(d, p.eIni)) <= 30; });
+const gaFeita = (p, k) => p.fez(k + '|' + p.eIni) || (k === 'dia60' && tel9(p.tel).length >= 8 && evs.find(e => e.tipo === 'av_env' && e.passo === 'hist' && tel9(e.telefone) === tel9(p.tel))) || p.ev.find(e => { const [n, d] = String(e.passo || '').split('|'); return n === k && /^\d{4}-\d{2}-\d{2}$/.test(d || '') && (e.tipo === 'enviada' || e.tipo === 'resolvido') && Math.abs(diasEntre(d, p.eIni)) <= 30; });
 function gaEtapas(p){
   if(!p.eIni) return [];
   const l = GA_ETAPAS.filter(([k]) => k !== 'dia45' || gaSab(p)).map(([k, d, n]) => ({ k, n, dia: addDias(p.eIni, d), abre: p.dE >= d, ok: !!gaFeita(p, k) || (k === 'bv' && gaJa(p, /novos assinantes|boas-vindas do plano/i, p.eIni)) }));
@@ -3329,6 +3332,7 @@ function pode(k){
   if(!eu) return false; if(admin()) return true;
   if(k === 'equipe' || k === 'admin' || k === 'relatorios' || k === 'performance' || k === 'entrevista' || k === 'emails' || k === 'whats') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
   if(k === 'nps') return pode('pesquisa') && gestao();
+  if(k === 'avulsos') return pode('vmclub') && gestao();
   if(k === 'boasvindas') return pode('novos') && gestao();
   if(k === 'todoslinks') return gestao();
   if(k === 'feedback') return pode('rotina') && gestao();
@@ -4338,6 +4342,195 @@ document.addEventListener('click', e => {
   if(b.dataset.dsalva || b.dataset.dpadrao){ if(!admin()) return; let o = {}; try{ o = JSON.parse(cfg.msg_disparo || '{}'); }catch(x){}
     const c = DISP.find(x => x.k === dispCat), v = ($('#dsTxt') ? $('#dsTxt').value : c.txt).trim().slice(0, 1000); if(b.dataset.dpadrao || v === c.txt) delete o[dispCat]; else o[dispCat] = v;
     const val = JSON.stringify(o); sb.from('config').upsert({ chave: 'msg_disparo', valor: val }, { onConflict: 'chave' }).then(r => { if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_disparo = val; delete dispTxt[dispCat]; toast(b.dataset.dpadrao ? 'Voltou ao texto padrão.' : 'Texto salvo para todos.'); render(); }); }
+});
+/* ================= GESTÃO DE CLIENTES AVULSOS (31/12, pedido dele): quem paga por visita, a mensagem certa depois de cada visita e o aviso para quem sumiu =================
+   Depois da visita: 1ª pesquisa (no dia seguinte); 2ª história, 3ª VM Club, 4ª Google e 6ª site (2 dias depois). Uma por visita, uma vez por cliente.
+   Sem vir e sem horário: 18, 40, 60 e 90 dias. Depois o app para de chamar. Quem já era cliente entra pela história e segue a mesma ordem, uma a cada visita.
+   Histórico em assin_eventos com tipos próprios (av_...), para não misturar com as contas dos assinantes. */
+const AV_M = [
+  { k: 'pesq', n: 'Pesquisa', v: 1, esp: 1, q: '1 dia depois da 1ª visita' },
+  { k: 'hist', n: 'História da VM', v: 2, esp: 2, q: '2 dias depois da 2ª visita', t: 'Você sabia que a VM BARBEARIA começou no quintal de casa, com uma máquina de cortar cabelo que o Vinicius Moreira ganhou do pai? 🖤\n\nQuer ver essa história completa? É só clicar no link: https://barbeariavm.com.br/historia' },
+  { k: 'club', n: 'Convite do VM Club', v: 3, esp: 2, q: '2 dias depois da 3ª visita', t: 'Fala, {nome}! Aqui é da VM Barbearia. Gostaria de te apresentar o VM Club, nossos planos de assinatura. Dá uma olhada e me chama se tiver interesse ou alguma dúvida: https://barbeariavm.com.br/p' },
+  { k: 'google', n: 'Avaliação no Google', v: 4, esp: 2, q: '2 dias depois da 4ª visita', t: 'Olá, {nome}! Estamos muito felizes em ter você como nosso cliente. Será que você poderia contar no Google como tem sido sua experiência com a gente? É rapidinho e ajuda muito: https://share.google/UqwLh4tT4ehIcESh0' },
+  { k: 'site', n: 'Nosso site', v: 6, esp: 2, q: '2 dias depois da 6ª visita', t: 'Olá, {nome}! Que bom ter você sempre por aqui. Agora a VM Barbearia tem um site, e por lá você agenda seu horário, conhece os planos e fala com a gente quando precisar. Dá uma olhada: https://barbeariavm.com.br' },
+  { k: 'a18', n: '18 dias sem vir', d: 18, q: '18 dias sem vir e sem horário marcado. Para quem passou de 20 dias, o começo vira "Já faz mais de 20 dias"', t: 'Olá, {nome}! Essa semana vai completar 20 dias desde sua última visita aqui na Barbearia. Ainda temos alguns horários disponíveis. Quer que eu deixe um agendado pra você?' },
+  { k: 'a40', n: '40 dias sem vir', d: 40, q: '40 dias sem vir e sem horário marcado', t: 'Olá, {nome}! Passando pra dizer que temos horários disponíveis essa semana. Caso esteja precisando, é só me avisar aqui que eu agendo na hora pra você!' },
+  { k: 'a60', n: '60 dias sem vir', d: 60, q: '60 dias sem vir e sem horário marcado. Depois disso, o texto vira "Já faz mais de 60 dias"', t: 'Fala, {nome}! Aqui é da VM Barbearia. Já faz 60 dias desde sua última visita. Aconteceu alguma coisa que você não conseguiu voltar? Qualquer dúvida, estou à disposição. Se quiser agendar, tenho alguns horários disponíveis, é só me falar.' },
+  { k: 'a90', n: '90 dias sem vir', d: 90, q: '90 dias sem vir. É a última: depois dela, o app para de chamar', t: 'Olá, {nome}! Faz um tempo que você não vem, e não quero ficar te incomodando com mensagem. Quando quiser voltar, é só me chamar aqui. A casa é sua!' }
+];
+const AV_DE = Object.fromEntries(AV_M.map(m => [m.k, m])), AV_VIS = AV_M.filter(m => m.v), AV_AUS = AV_M.filter(m => m.d);
+const AV_DIA = 20, AV_FIM = 120, AV_VALE = 17, AV_GAP = 15, AV_GAP18 = 30; // por dia; até quando conta como cliente; até quando vale a mensagem da visita; dias entre avisos; dias antes do aviso de 18
+const AV_GR = [
+  { k: 'novo', n: 'Primeira visita', r: 'veio 1 vez', d: 'Vieram uma vez, há menos de 18 dias. O objetivo é a segunda visita.' },
+  { k: 'habito', n: 'Criando o hábito', r: '2 ou 3 visitas', d: 'Já voltaram. O objetivo é virar costume e apresentar o VM Club.' },
+  { k: 'casa', n: 'Cliente da casa', r: '4 visitas ou mais', d: 'Vêm sempre. O objetivo é virar assinante.' },
+  { k: 'volta', n: 'Hora de voltar', r: '18 a 59 dias sem vir', d: 'Passou da hora de marcar. Aqui a mensagem faz mais diferença.' },
+  { k: 'sumindo', n: 'Sumindo', r: '60 a 119 dias sem vir', d: 'As últimas tentativas. Depois de 90 dias, o app para de chamar.' }
+];
+let avAba = 'hoje', avGr = 'novo', avQ = '', avMais = 40, avTudo = false, avHist = null, avHistIndo = false, avHistOk = true, avMemo = null, avMemoK = [];
+// Visitas mais antigas que as do carregarCB (120 dias): só nome, dia e clube, guardadas no aparelho por 7 dias para não gastar dados à toa.
+async function avCarregaHist(){
+  if(avHist || avHistIndo || !gestao()) return; avHistIndo = true;
+  const de = addDias(hoje(), -400), ate = addDias(hoje(), -120), CH = 'vm-av-hist1';
+  try{ const s = JSON.parse(localStorage.getItem(CH) || 'null'); if(!window.VM_DEMO && s && diasEntre(s.em, hoje()) >= 0 && diasEntre(s.em, hoje()) < 7) avHist = s.l; }catch(x){}
+  if(!avHist){ const l = [];
+    if(!window.VM_DEMO) for(let i = 0; i < 40; i++){
+      const r = await sb.from('cb_registros').select('dia,cli:dados->>cliente,clube:dados->>clube').eq('tipo', 'agendamentos').gte('dia', de).lt('dia', ate).ilike('dados->>status', '%finaliz%').order('dia').order('chave').range(i * 1000, i * 1000 + 999);
+      if(r.error){ avHistOk = false; break; }
+      for(const x of r.data){ const n = nomeN(nomeAg(x.cli)); if(n) l.push([n, x.dia, /^s/i.test(x.clube || '') ? 1 : 0]); }
+      if(r.data.length < 1000) break; }
+    avHist = l; if(avHistOk && !window.VM_DEMO) try{ localStorage.setItem(CH, JSON.stringify({ em: hoje(), l })); }catch(x){} }
+  avHistIndo = false; avMemo = null;
+}
+const avPronto = () => evCarr && cbCarr && cbEmMem && pesqCarr && !!avHist;
+const avGenerico = n => !n || /esporadic|^avulso|cliente (balcao|avulso|padrao)|nao identificad/.test(n);
+const avTextos = () => { try{ return JSON.parse((cfg && cfg.msg_avulsos) || '{}') || {}; }catch(x){ return {}; } };
+const avTxt = k => avTextos()[k] || AV_DE[k].t;
+const avTel9 = t => { const x = tel9(t); return x.length >= 8 ? x : ''; };
+function avDados(){
+  const K = [cb, clientes, assin, canc, evs, novos, pesqConv, pesqResp, contatosRec, contatosRec.length, pesqConv.length, avHist, hoje()];
+  if(avMemo && K.every((x, i) => x === avMemoK[i])) return avMemo;
+  const h = hoje(), V = new Map(), lim = addDias(h, -120), pega = n => { if(!V.has(n)) V.set(n, { d: new Map(), prof: {}, pu: '' }); return V.get(n); };
+  for(const [n, dia, c] of avHist) if(dia < lim) pega(n).d.set(dia, c);
+  let ate = ''; for(const a of agsFin()){ if(a.dia > h) continue; const n = nomeN(a.cli); if(!n) continue; const v = pega(n); v.d.set(a.dia, a.club || v.d.get(a.dia) ? 1 : 0); if(a.prof){ v.prof[a.prof] = (v.prof[a.prof] || 0) + 1; v.pu = a.prof; } if(a.dia > ate) ate = a.dia; }
+  const aN = new Set(assin.map(a => nomeN(a.nome || ''))), aT = new Set(assin.map(a => avTel9(a.telefone)).filter(Boolean));
+  const C = new Map(); for(const c of clientes){ const n = nomeN(c.nome || ''); if(!n) continue; const o = C.get(n); if(!o || (c.ultima_visita || '') > (o.ultima_visita || '')) C.set(n, c); }
+  const nvC = new Map(), nvN = new Map(); for(const n of novos){ if(n.codigo) nvC.set(n.codigo, n); nvN.set(nomeN(n.nome || ''), n); }
+  const E = new Map(), ET = new Map(), CT = new Map(), PC = new Map(), PN = new Map(), por = (M, k, x) => k && (M.has(k) ? M.get(k).push(x) : M.set(k, [x]));
+  for(const e of evs) /^av_/.test(e.tipo) ? por(E, e.chave, e) : por(ET, avTel9(e.telefone), e);
+  for(const c of contatosRec) if(c.origem !== 'Lista de espera' && c.origem !== 'Avulsos') por(CT, avTel9(c.alvo_tel), c);
+  for(const c of pesqConv){ por(PC, avTel9(c.telefone), c); if(c.novo_id) PN.set(c.novo_id, c); }
+  const fut = comHorarioFuturo(), L = [];
+  for(const n of new Set([...V.keys(), ...C.keys()])){
+    if(avGenerico(n) || aN.has(n)) continue;
+    const c = C.get(n), v = V.get(n), t9 = avTel9(c && c.telefone); if(t9 && aT.has(t9)) continue;
+    const dias = v ? [...v.d.keys()].sort() : [], uAg = dias[dias.length - 1] || '', uCli = c && c.ultima_visita && c.ultima_visita <= h ? c.ultima_visita : '', ult = uCli > uAg ? uCli : uAg;
+    if(!ult || diasEntre(ult, h) >= AV_FIM) continue;
+    if(uAg && v.d.get(uAg) && uAg === ult) continue; // a última visita foi pelo Club: quem cancelou é cuidado em Gestão de assinantes
+    const nVis = dias.length + (uCli > uAg ? 1 : 0), nv = (c && nvC.get(c.codigo)) || nvN.get(n), prim = (nv && nv.primeiro_atendimento) || (c && c.cadastro) || '';
+    const novo = nVis === 1 && !!prim && Math.abs(diasEntre(prim, ult)) <= 30, k = 'av|' + (t9 || n), ev = E.get(k) || [], ct = CT.get(t9) || [], et = ET.get(t9) || [];
+    const barb = v ? Object.entries(v.prof).sort((a, b) => b[1] - a[1] || (a[0] === v.pu ? -1 : 1))[0]?.[0] || '' : (nv && nv.barbeiro) || '';
+    const p = { k, n, nome: (c && c.nome) || n.replace(/\b\w/g, x => x.toUpperCase()), tel: (c && c.telefone) || '', c, nv, dias, club: v ? v.d : new Map(), ult, dV: diasEntre(ult, h), nVis, novo, nEf: novo ? 1 : Math.max(2, nVis), futuro: fut.tem(c ? c.nome : n), barb, ev, ct,
+      conv: (nv && PN.get(nv.id)) || (PC.get(t9) || [])[0] };
+    p.env = ev.filter(e => e.tipo === 'av_env'); p.msg = [p.env[0] && p.env.map(e => e.dia).sort().pop(), ct[0] && ct[0].dia].filter(Boolean).sort().pop() || ''; p.dMsg = p.msg ? diasEntre(p.msg, h) : 999;
+    p.feita = m => { const e = ev.find(e => (e.tipo === 'av_env' || e.tipo === 'av_pula') && e.passo === m.k && (m.v || e.dia >= ult)); if(e) return e;
+      if(m.k === 'pesq' && p.conv) return { dia: diaSP(p.conv.criado_em) };
+      if(m.k === 'hist') return et.find(e => e.tipo === 'enviada' && /^(dia60|hist)\|/.test(e.passo || ''));
+      if(m.k === 'club'){ const x = ct.find(x => x.origem === 'Possíveis assinantes' || /VM Club/i.test(x.tipo || '')); return x && { dia: x.dia }; } };
+    const nc = ev.find(e => e.tipo === 'av_nao' || e.tipo === 'av_pode'); p.nao = (nc && nc.tipo === 'av_nao') || et.find(e => e.tipo === 'nao_chamar' || e.tipo === 'pode_chamar')?.tipo === 'nao_chamar';
+    const rc = ev.find(e => e.tipo === 'av_reclamou' || e.tipo === 'av_resolvido'); p.reclam = rc && rc.tipo === 'av_reclamou' ? rc : null;
+    if(!p.reclam && p.conv){ const r = pesqResp.find(r => r.token === p.conv.token && !r.feito); if(r && pesqInfo(r).destino === 'atencao') p.baixa = r; }
+    const pz = ev.find(e => e.tipo === 'av_espera'); p.espera = pz && pz.dia >= ult && diasEntre(pz.dia, h) < AV_GAP ? pz : null;
+    p.gr = p.dV >= 60 ? 'sumindo' : p.dV >= 18 ? 'volta' : p.nEf >= 4 ? 'casa' : p.novo ? 'novo' : 'habito'; L.push(p);
+  }
+  // família no mesmo WhatsApp: a conversa é uma só, com quem veio por último
+  const T = new Map(); L.sort((a, b) => a.dV - b.dV || b.nVis - a.nVis); for(const p of L){ const t = avTel9(p.tel); if(!t) continue; T.has(t) ? p.junto = T.get(t).nome : T.set(t, p); }
+  for(const p of L) p.pr = avProx(p);
+  avMemoK = K; avMemo = { L, ate, V, por: new Map(L.filter(p => !p.junto).map(p => [p.k, p])) }; return avMemo;
+}
+// Próxima mensagem do cliente: { m, dia } (dia <= hoje = enviar agora) ou { pq: por que não há }
+function avProx(p){
+  const h = hoje();
+  if(p.junto) return { pq: `Mesmo WhatsApp de ${p.junto}: a conversa é uma só.` }; if(!avTel9(p.tel)) return { pq: 'Sem telefone no cadastro.' };
+  if(p.nao) return { pq: 'Pediu para não receber mensagens.' }; if(p.reclam || p.baixa) return { pq: 'Mensagens pausadas até resolver.' };
+  const jaVis = p.env.some(e => AV_DE[e.passo]?.v && e.dia >= p.ult) || p.ev.some(e => e.tipo === 'av_pula' && AV_DE[e.passo]?.v && e.dia >= p.ult) || (p.conv && diaSP(p.conv.criado_em) >= p.ult);
+  if(!jaVis && p.dV <= AV_VALE){ const m = AV_VIS.find(m => m.v <= p.nEf && !(m.k === 'pesq' && !p.novo) && !p.feita(m)); if(m) return { m, dia: addDias(p.ult, m.esp) }; }
+  if(p.futuro) return { pq: 'Já tem horário marcado.' };
+  const N = AV_AUS.filter(m => p.dV >= m.d).pop() || AV_AUS[0], i = AV_AUS.indexOf(N), m = p.feita(N) ? AV_AUS[i + 1] : N; if(!m) return { pq: 'Já recebeu a última mensagem. Só volta a receber se vier.' };
+  const gap = m.k === 'a18' && !p.novo ? AV_GAP18 : AV_GAP; let dia = [addDias(p.ult, m.d), p.msg ? addDias(p.msg, gap) : '', p.espera ? addDias(p.espera.dia, AV_GAP) : ''].sort().pop();
+  const alt = AV_AUS.filter(x => x.d > m.d && addDias(p.ult, x.d) <= dia).pop(); return { m: alt || m, dia };
+}
+const avVez = p => p.pr.m && p.pr.dia <= hoje();
+const avOrd = p => p.pr.m.k === 'pesq' ? 0 : p.pr.m.v ? 1 : 2 + AV_AUS.indexOf(p.pr.m);
+function avFila(){ const D = avDados(), l = D.L.filter(avVez).sort((a, b) => avOrd(a) - avOrd(b) || (a.pr.m.v ? b.dV - a.dV : a.dV - b.dV)), hj = new Set(evs.filter(e => e.tipo === 'av_env' && e.dia === hoje()).map(e => e.chave + e.passo)).size; return { l, hj, dia: Math.max(0, Math.min(l.length, AV_DIA - hj)), fala: D.L.filter(p => (p.reclam || p.baixa) && !p.junto) }; }
+const avConta = () => { try{ return avPronto() && avMemo ? avFila().dia : 0; }catch(x){ return 0; } };
+const avToken = p => p.conv ? p.conv.token : (pesqTok[p.k] = pesqTok[p.k] || pesqNovoToken());
+function avMsg(p, k){
+  if(k === 'pesq') return pesqMsg(primeiro(p.nome), pesqLink(avToken(p)));
+  let t = avTxt(k); if(k === 'a18' && p.dV > 20) t = t.replace(/Essa semana vai completar 20 dias/i, 'Já faz mais de 20 dias'); if(k === 'a60' && p.dV > 62) t = t.replace(/Já faz 60 dias/i, 'Já faz mais de 60 dias');
+  return t.replace(/\{nome\}/gi, () => primeiro(p.nome));
+}
+const avLink = (p, k) => `href="${esc(waTxt({ telefone: tel55(p.tel) }, avMsg(p, k)))}" target="_blank" rel="noopener" data-aven="${k}" data-avk="${esc(p.k)}" ${lg('Avulsos', AV_DE[k].n, p.nome, p.tel)}`;
+const avVisTxt = p => `${p.novo ? '1ª visita' : p.nVis > 1 ? `${p.nVis} visitas` : 'já era cliente'} · ${p.dV === 0 ? 'veio hoje' : p.dV === 1 ? 'veio ontem' : `veio há ${p.dV} dias`}${p.barb ? ' · com ' + esc(primeiro(p.barb)) : ''}`;
+const avSp = p => p.pr.m ? p.pr.dia <= hoje() ? `Enviar agora: ${p.pr.m.n}` : `Próxima: ${p.pr.m.n}, em ${fmtData(p.pr.dia).slice(0, 5)}` : p.pr.pq;
+function avCard(p, chips){
+  const vez = avVez(p), fala = p.reclam || p.baixa, u = p.env[0];
+  const ch = chips && !p.junto && avTel9(p.tel) && !p.nao ? `<div class="av-ch">${AV_M.filter(m => !(m.k === 'pesq' && !p.novo && !p.feita(m))).map(m => { const f = p.feita(m), ag = vez && p.pr.m === m, pl = f && f.tipo === 'av_pula', st = f ? pl ? 'Pulada' : `Enviada ${fmtData(f.dia).slice(0, 5)}` : ag ? 'Enviar agora' : p.pr.m === m ? `Libera ${fmtData(p.pr.dia).slice(0, 5)}` : m.v ? m.v <= p.nEf ? 'Nas próximas visitas' : `${m.v}ª visita` : p.dV >= m.d ? 'Não enviada' : 'Se não voltar';
+    return f || ag ? `<a class="ge-t ${f ? pl ? 'ps' : 'ok' : 'ag'}" ${avLink(p, m.k)}><b>${f && !pl ? '✓ ' : ''}${m.n}</b><small>${st}</small></a>` : `<span class="ge-t fu"><b>${m.n}</b><small>${st}</small></span>`; }).join('')}</div>` : '';
+  return `<div class="hj ge-hj${fala ? ' hj-down' : vez ? ' hj-up' : ''}">${fala || vez ? '<i class="hj-dot"></i>' : ''}<div class="hj-t">${gaNome(p)}<span class="ga-pl">${avVisTxt(p)}</span><span class="ga-m">${esc(fala ? p.reclam ? 'Não gostou: ' + (p.reclam.detalhe || 'falar com o cliente') : 'Resposta da pesquisa pede atenção do dono' : avSp(p))}</span>${p.espera ? `<span>${esc(p.espera.passo === 'marcou' ? 'Disse que marcou' : 'Pediu para falar depois')} em ${fmtData(p.espera.dia).slice(0, 5)}.</span>` : ''}${!chips && vez ? `<span class="av-pv">${esc(avMsg(p, p.pr.m.k))}</span>` : ''}</div>
+  <div class="hj-acts">${p.junto || !avTel9(p.tel) ? '' : `${fala ? `<a class="btn wa" href="${esc(waTxt({ telefone: tel55(p.tel) }, `Olá, ${primeiro(p.nome)}! Aqui é da VM Barbearia.`))}" target="_blank" rel="noopener" ${lg('Avulsos', 'Falar com o cliente', p.nome, p.tel)}>WhatsApp</a>${evOk ? `<button type="button" class="btn g" data-avr="${p.reclam ? 'resolvido' : 'verpesq'}" data-avk="${esc(p.k)}">${p.reclam ? 'Resolvido' : 'Ver resposta'}</button>` : ''}` : vez ? `<a class="btn wa" ${avLink(p, p.pr.m.k)}>Enviar</a>${evOk ? `<button type="button" class="btn g" data-avr="pula" data-avk="${esc(p.k)}">Pular</button>` : ''}` : ''}${evOk && !fala ? p.nao ? `<button type="button" class="btn g" data-avr="pode" data-avk="${esc(p.k)}">Voltar a enviar</button>` : `<button type="button" class="btn g" data-avr="dlg" data-avk="${esc(p.k)}">Ele respondeu</button>` : ''}${u && u.id && u.dia === hoje() && evOk ? `<button type="button" class="lnk" data-gadesfaz="${esc(u.id)}">Desfazer envio</button>` : ''}`}</div>${ch}</div>`;
+}
+function avHojeV(D){
+  const F = avFila(), l = avTudo ? F.l : F.l.slice(0, F.dia), resto = F.l.length - F.dia, enviados = D.L.filter(p => !p.junto && p.env.some(e => e.dia === hoje()));
+  return `<p class="lead">Quem recebe mensagem hoje. Toque em <b>Enviar</b>: o WhatsApp abre com o texto pronto e o app anota. Quando a pessoa responder, toque em <b>Ele respondeu</b>.</p>
+  <div class="flow"><div><strong class="${F.dia ? 't-mid' : 't-up'}">${F.dia}</strong><span>para enviar hoje</span></div><div><strong class="t-up">${F.hj}</strong><span>${F.hj === 1 ? 'enviada' : 'enviadas'} hoje</span></div><div><strong>${resto}</strong><span>nos próximos dias</span></div></div>
+  <p class="count">O app separa ${AV_DIA} por dia, para o WhatsApp não bloquear o número. Primeiro vão os clientes novos, depois quem veio há pouco e, no fim, quem sumiu.</p>
+  ${F.fala.length ? `<h2 class="s">Falar com o cliente</h2><div class="hj-l">${F.fala.map(p => avCard(p)).join('')}</div>` : ''}
+  <h2 class="s">Para enviar</h2><div class="hj-l">${l.map(p => avCard(p)).join('') || `<div class="empty">${F.l.length ? 'As mensagens de hoje já foram enviadas.' : 'Ninguém para chamar agora.'}</div>`}</div>
+  ${resto > 0 ? `<button type="button" class="btn g" data-avtudo="1">${avTudo ? 'Mostrar só as de hoje' : `Ver também as próximas (${resto})`}</button>` : ''}
+  ${enviados.length ? `<h2 class="s">Enviadas hoje</h2><div class="hj-l">${enviados.map(p => avCard(p)).join('')}</div>` : ''}`;
+}
+function avLista(D){ const q = nomeN(avQ), qd = soDig(avQ), l = D.L.filter(p => (q || qd.length >= 3 ? (q && p.n.includes(q)) || (qd.length >= 3 && soDig(p.tel).includes(qd)) : p.gr === avGr)).sort((a, b) => !!avVez(b) - !!avVez(a) || a.dV - b.dV);
+  return l.slice(0, avMais).map(p => avCard(p, true)).join('') + (l.length > avMais ? `<button type="button" class="btn g" data-avmais="1">Mostrar mais (${l.length - avMais})</button>` : '') || '<div class="empty">Ninguém encontrado.</div>'; }
+function avClientesV(D){
+  const cx = (g, i) => { const l = D.L.filter(p => p.gr === g.k), v = l.filter(avVez).length; return `<button type="button" class="hj-k ge-k ge-c${i + 1}" data-avgr="${g.k}" aria-pressed="${avGr === g.k}"><i class="ge-n">${i + 1}</i><b>${g.n}</b><small>${g.r}</small><strong>${l.length}</strong><span>${D.L.length ? Math.round(l.length / D.L.length * 100) : 0}% dos avulsos</span><span class="ge-v${v ? '' : ' ge-v0'}">${v ? `${v} para chamar` : 'Ninguém para chamar'}</span></button>`; };
+  return `<p class="lead"><b>${D.L.length}</b> clientes avulsos vieram nos últimos ${AV_FIM} dias. Cada um muda de grupo sozinho, pelas visitas.</p>
+  <div class="hj-kpis ge-ks">${AV_GR.map(cx).join('')}</div><p class="count">${AV_GR.find(g => g.k === avGr).d}</p>
+  <div class="busca"><input id="avBusca" type="search" placeholder="Buscar nome ou telefone em todos os grupos" value="${esc(avQ)}" autocomplete="off"></div>
+  <div class="ge-leg"><span class="ge-t ag">Enviar agora</span><span class="ge-t ok">✓ Enviada, dá para reenviar</span><span class="ge-t fu">Libera na data ou na visita</span></div>
+  <div class="hj-l" id="avLista">${avLista(D)}</div>`;
+}
+function avNumerosV(D){
+  const ms = [0, 1, 2, 3].map(i => addMes(anoMes(), -i)), M = ms.map(m => { let n = 0, d = 0; for(const [k, v] of D.V){ if(avGenerico(k)) continue; const q = [...v.d].filter(([x, c]) => !c && x.slice(0, 7) === m).length; if(q) n++; if(q > 1) d++; } return { m, n, d }; });
+  const h = hoje(), de = addDias(h, -90), aT = new Set(assin.map(a => avTel9(a.telefone)).filter(Boolean)), aN = new Set(assin.map(a => nomeN(a.nome || ''))), EN = evs.filter(e => e.tipo === 'av_env' && e.dia >= de);
+  const lin = AV_M.map(m => { const X = new Map(); for(const e of EN) if(e.passo === m.k) X.set(e.chave, e); const l = [...X.values()], vol = l.filter(e => { const v = D.V.get(nomeN(e.nome)); return v && [...v.d.keys()].some(d => d > e.dia && diasEntre(e.dia, d) <= 30); }).length, as = l.filter(e => aT.has(avTel9(e.telefone)) || aN.has(nomeN(e.nome))).length; return { m, n: l.length, vol, as }; });
+  const kpi = (v, t, s) => `<div class="kpi"><strong>${v}</strong><span>${t}</span><small>${s}</small></div>`, a = M[0], pc = (x, y) => y ? Math.round(x / y * 100) + '%' : '–', S = k => lin.reduce((t, x) => t + x[k], 0), virou = new Set(EN.filter(e => aT.has(avTel9(e.telefone)) || aN.has(nomeN(e.nome))).map(e => e.chave)).size;
+  return `<p class="lead">A meta é o avulso vir pelo menos 2 vezes no mês e depois virar assinante.</p>
+  <div class="kpis k3">${kpi(a.n, 'avulsos vieram neste mês', `${M[1].n} no mês passado`)}${kpi(`${a.d} <small>(${pc(a.d, a.n)})</small>`, 'vieram 2 vezes ou mais', `${M[1].d} no mês passado (${pc(M[1].d, M[1].n)})`)}${kpi(virou, 'viraram assinantes', 'receberam mensagem nos últimos 90 dias')}</div>
+  <h2 class="s">Mês a mês</h2><div class="tabela"><table><thead><tr><th>Mês</th><th>Avulsos que vieram</th><th>2 vezes ou mais</th><th>Parte</th></tr></thead><tbody>${M.map(x => `<tr><td>${esc(nomeMes(x.m))}</td><td>${x.n}</td><td>${x.d}</td><td>${pc(x.d, x.n)}</td></tr>`).join('')}</tbody></table></div>
+  <h2 class="s">Resultado de cada mensagem, últimos 90 dias</h2><div class="tabela"><table><thead><tr><th>Mensagem</th><th>Enviadas</th><th>Voltaram em até 30 dias</th><th>Viraram assinantes</th></tr></thead><tbody>${lin.map(x => `<tr><td>${x.m.n}</td><td>${x.n}</td><td>${x.n ? `${x.vol} (${pc(x.vol, x.n)})` : '–'}</td><td>${x.n ? x.as : '–'}</td></tr>`).join('')}</tbody></table></div>
+  <p class="count">${S('n') ? '' : 'Os resultados aparecem depois dos primeiros envios. '}As visitas vêm das planilhas importadas. O cadastro "Cliente esporádico" fica fora, porque junta várias pessoas.</p>`;
+}
+const avTxCx = m => `<div class="chart ds-box"><label><b>${esc(m.n)}</b><small>${esc(m.q)}</small><textarea id="avt-${m.k}" rows="6" maxlength="700" ${m.k === 'pesq' ? 'readonly' : ''}>${esc(m.k === 'pesq' ? dispModelo(DISP.find(x => x.k === 'pesqnovos')) : avTxt(m.k))}</textarea></label><div class="ds-acts">${m.k === 'pesq' ? '<button type="button" class="btn g" data-dcat="pesqnovos" data-tab="disparos">Mudar em Mensagens</button>' : `<button type="button" class="btn g" data-avtx="${m.k}">Salvar texto</button>${avTextos()[m.k] ? `<button type="button" class="lnk" data-avtx0="${m.k}">Voltar ao texto original</button>` : ''}`}</div></div>`;
+const avTextosV = () => `<p class="lead">O app troca <b>{nome}</b> pelo primeiro nome do cliente. A mensagem de aniversário fica em Mensagens, grupo Aniversariantes.</p><h2 class="s">Depois da visita</h2><div class="ga-txts">${AV_VIS.map(avTxCx).join('')}</div><h2 class="s">Sem vir</h2><div class="ga-txts">${AV_AUS.map(avTxCx).join('')}</div>`;
+function viewAvulsos(){
+  const cab = `<div class="hd"><div><p class="eyebrow">Da primeira visita ao VM Club</p><h1>Gestão de <em>avulsos</em></h1></div></div>${brush}`;
+  if(!avPronto()) return cab + carregandoHTML('Juntando clientes, visitas e mensagens');
+  if(!cbOk || !clientes.length) return cab + '<div class="empty">Faltam a planilha de clientes e o Relatório 03. Importe em Importar planilhas.</div>';
+  if(!evOk) return cab + '<div class="empty">Não consegui abrir o histórico de mensagens, e sem ele uma mensagem poderia ir duas vezes. Atualize a página e tente de novo.</div>';
+  if(['numeros', 'textos'].includes(avAba) && !admin()) avAba = 'hoje';
+  const D = avDados(), F = avFila(), abas = [['hoje', 'Hoje', F.dia], ['clientes', 'Clientes', D.L.length], ...(admin() ? [['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
+  const velho = D.ate && diasEntre(D.ate, hoje()) > 3 ? `<p class="ga-aviso">As visitas vão só até <b>${esc(fmtData(D.ate))}</b>. Quem veio ou marcou depois pode aparecer como "sem vir". Importe o Relatório 03 antes de enviar.</p>` : '';
+  return cab + `<div class="filt ga-abas" role="group" aria-label="Partes da página">${abas.map(([k, t, n]) => `<button type="button" data-avaba="${k}" aria-pressed="${avAba === k}">${t}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>${velho}${avHistOk ? '' : '<p class="ga-aviso">Não consegui ler as visitas de mais de 120 dias. O número de visitas de alguns clientes pode aparecer menor.</p>'}
+  ${avAba === 'clientes' ? avClientesV(D) : avAba === 'numeros' ? avNumerosV(D) : avAba === 'textos' ? avTextosV() : avHojeV(D)}`;
+}
+const avGrava = async (p, tipo, passo, detalhe) => { const ok = await gaGrava({ chave: p.k, nome: p.nome, telefone: p.tel, tipo, passo, detalhe }); avMemo = null; return ok; };
+function avDlg(p){
+  cliMsg = null; cliAtual = null; atual = null; gaIt = null;
+  $('#frm').innerHTML = `<h2>O que ${esc(primeiro(p.nome))} respondeu?</h2><div class="msgs">${[['marcou', 'Marcou horário', 'Os avisos param por 15 dias. Marque o horário no Cash Barber.'], ['depois', 'Agora não', 'O app só volta a chamar depois de 15 dias.'], ['reclamou', 'Não gostou de alguma coisa', 'Para as mensagens e coloca em Falar com o cliente.'], ['nao', 'Não quer receber mensagens', 'O app não chama mais.']].map(([k, n, d]) => `<button type="button" class="msg" data-avr="${k}" data-avk="${esc(p.k)}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>
+  <label>O que aconteceu (só se não gostou)<input id="av-det" maxlength="300" placeholder="Ex.: esperou muito no sábado"></label>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Fechar</button></div></div>`;
+  $('#dlg').showModal(); $('#dlg').scrollTop = 0;
+}
+document.addEventListener('input', e => { if(e.target.id !== 'avBusca') return; avQ = e.target.value; avMais = 40; $('#avLista').innerHTML = avLista(avDados()); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-avaba],[data-avgr],[data-avtudo],[data-avmais],[data-aven],[data-avr],[data-avtx],[data-avtx0]'); if(!b) return; const d = b.dataset;
+  if(d.avaba){ avAba = d.avaba; avQ = ''; avMais = 40; return render(); }
+  if(d.avgr){ avGr = d.avgr; avQ = ''; avMais = 40; return render(); }
+  if(d.avtudo){ avTudo = !avTudo; return render(); }
+  if(d.avmais){ avMais += 40; $('#avLista').innerHTML = avLista(avDados()); return; }
+  if(d.avtx || d.avtx0){ if(!admin()) return; const k = d.avtx || d.avtx0, o = avTextos(), v = $('#avt-' + k).value.trim().slice(0, 700); if(d.avtx0 || !v || v === AV_DE[k].t) delete o[k]; else o[k] = v;
+    const val = JSON.stringify(o), r = await sb.from('config').upsert({ chave: 'msg_avulsos', valor: val }, { onConflict: 'chave' }); if(r.error) return toast('Não salvou: ' + r.error.message); cfg.msg_avulsos = val; toast('Texto salvo para todos.'); return render(); }
+  const p = avDados().por.get(d.avk); if(!p) return;
+  if(d.aven){ // o link do WhatsApp abre sozinho; aqui só anota
+    if(d.aven === 'pesq' && !p.conv){ const o = { token: avToken(p), novo_id: p.nv ? p.nv.id : null, nome: p.nome, telefone: p.tel, barbeiro: p.barb || '', primeiro_atendimento: p.ult }, r = await sb.from('pesquisa_convites').insert(o).select(); if(r.error) toast('O link abriu, mas não registrei a pesquisa: ' + r.error.message); else pesqConv.unshift(r.data[0] || o); }
+    if(await avGrava(p, 'av_env', d.aven, `Visita de ${fmtData(p.ult)}`)) toast('Anotado. Se não chegou a enviar, toque em Desfazer envio.'); return setTimeout(render, 300); }
+  if(d.avr === 'dlg') return avDlg(p);
+  if(d.avr === 'verpesq'){ tab = 'pesquisa'; pesqAba = 'respostas'; try{ history.replaceState(null, '', '#pesquisa'); }catch(x){} render(); return scrollTo(0, 0); }
+  const det = ($('#av-det')?.value || '').trim(); if(d.avr === 'reclamou' && !det) { toast('Escreva o que aconteceu.'); return $('#av-det').focus(); }
+  const [t, ps] = { marcou: ['av_espera', 'marcou'], depois: ['av_espera', 'depois'], reclamou: ['av_reclamou', ''], nao: ['av_nao', ''], pode: ['av_pode', ''], resolvido: ['av_resolvido', ''], pula: ['av_pula', p.pr.m ? p.pr.m.k : ''] }[d.avr]; if(d.avr === 'pula' && !ps) return render();
+  b.disabled = true; if(!await avGrava(p, t, ps, d.avr === 'reclamou' ? det : '')){ b.disabled = false; return; }
+  if($('#dlg').open) $('#dlg').close(); toast(d.avr === 'pula' ? 'Pulada. O app não oferece mais esta mensagem.' : 'Anotado.'); render();
 });
 /* ================= E-MAILS AOS CLIENTES (pedido 29/12): escolher quem recebe, escrever, testar e enviar ================= */
 // Quem recebe = base de clientes + assinantes + ex-assinantes + planilha da Cel Cash, uma vez por pessoa.
@@ -5501,6 +5694,7 @@ const MENU = [
   { n: 'Agenda', ic: 'agenda', l: ['agenda'] },
   { g: 'Clientes', n: 'Clientes', ic: 'clientes', l: ['clientes', 'novos', 'espera', 'ausentes', 'possiveis'] },
   { g: 'Clientes', n: 'Gestão de assinantes', ic: 'vmclub', l: ['vmclub', 'boasvindas', 'indicacoes'] },
+  { g: 'Clientes', n: 'Gestão de avulsos', ic: 'avulsos', l: ['avulsos'] },
   { g: 'Clientes', n: 'Mensagens', ic: 'disparos', l: ['disparos', 'whats', 'emails'] },
   { g: 'Clientes', n: 'Links e formulários', ic: 'todoslinks', l: ['todoslinks', 'formularios', 'pesquisa', 'nps', 'entrevista', 'site'] },
   { g: 'Dia a dia', n: 'Rotina e feedback', ic: 'rotina', l: ['rotina', 'feedback', 'comprar'] },
@@ -5527,7 +5721,7 @@ function noMenu(k){
 const menuItens = () => MENU.map(m => { const l = m.l.filter(noMenu), so = l.length === 1 && m.l.length > 1; return { ...m, l, n: so ? NOME_SUB[l[0]] || SEC[l[0]]?.nome || m.n : m.l[0] === 'financeiro' && l.length && l[0] !== 'financeiro' ? 'Caixa e preços' : m.n, ic: so && ICONES[l[0]] ? l[0] : m.ic }; }).filter(m => m.l.length);
 const NOME_ABA = { clientes: 'Todos os clientes', novos: 'Novos', espera: 'Aguardando horário', ausentes: 'Ausentes', vmclub: 'Assinantes', disparos: 'Mensagens por grupo', whats: 'Disparo no WhatsApp', todoslinks: 'Links para enviar', formularios: 'Formulários', site: 'Visitas do site', rotina: 'Rotina do dia', cashbarber: 'Relatórios Cash Barber', admin: 'Backup e administração' };
 const nomePag = k => NOME_SUB[k] || SEC[k]?.nome || k;
-const NOME_SUB = { agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', emails: 'E-mails', whats: 'WhatsApp', boasvindas: 'Boas-vindas', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Gestão de assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', equipe: 'Equipe', relatorios: 'Relatórios', rotina: 'Rotina da recepção', comprar: 'Comprar e consertar', servicos: 'Serviços e preços', financeiro: 'Financeiro', cashbarber: 'Relatórios Cash Barber', hoje: 'Hoje', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { avulsos: 'Gestão de avulsos', agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', emails: 'E-mails', whats: 'WhatsApp', boasvindas: 'Boas-vindas', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Gestão de assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', equipe: 'Equipe', relatorios: 'Relatórios', rotina: 'Rotina da recepção', comprar: 'Comprar e consertar', servicos: 'Serviços e preços', financeiro: 'Financeiro', cashbarber: 'Relatórios Cash Barber', hoje: 'Hoje', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const m = menuItens().find(x => x.l.includes(tab)); if(!m || m.l.length < 2) return '';
   return `<nav class="subabas" aria-label="${esc(m.n)}">${m.l.map(k => { const n = avisoPag(k); return `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(NOME_ABA[k] || nomePag(k))}${n ? ` <b>${n}</b>` : ''}</button>`; }).join('')}</nav>`;
@@ -7789,6 +7983,7 @@ const RL = [
   { g: 'Clientes', k: 'novos', n: 'Clientes novos', d: 'Quem veio pela primeira vez, com qual barbeiro e se virou assinante.', p: 1, c: ['cb'], f: P => [['Clientes novos', novos.filter(n => P.tudo || rlNo(n.primeiro_atendimento, P)).map(n => { const a = assinDeNovo(n), v = veioNovo(n); return { 'Nome': n.nome, 'WhatsApp': numWa(n.telefone), 'Primeiro atendimento': n.primeiro_atendimento || '', 'Veio': rlSN(v), 'Barbeiro': n.barbeiro || '', 'Virou assinante': rlSN(a), 'Plano': a ? plTela(a.plano) : '', 'Observação': n.obs || '' }; })]] },
   { g: 'Clientes', k: 'ausentes', n: 'Clientes ausentes', d: 'Sem vir há 45 dias ou mais e sem horário marcado.', c: ['perf', 'cb'], f: () => { const g = [ausDe, ausAte, ausBarb]; let l; try{ [ausDe, ausAte, ausBarb] = [45, 99999, '']; l = listaAusentes(); } finally { [ausDe, ausAte, ausBarb] = g; } return [['Clientes ausentes', l.map(x => ({ 'Nome': x.c.nome, 'WhatsApp': numWa(x.c.telefone), 'E-mail': x.c.email || '', 'Última visita': x.uv, 'Dias sem vir': x.dias, 'Último barbeiro': x.barb || '' }))]]; } },
   { g: 'Clientes', k: 'possiveis', n: 'Possíveis assinantes', d: 'Vêm com frequência e ainda pagam avulso, com o plano sugerido.', c: ['cb', 'perf'], f: () => { const g = psBarb; let l; try{ psBarb = ''; l = listaPossiveis(); } finally { psBarb = g; } return [['Possíveis assinantes', l.map(x => ({ 'Nome': x.c.nome, 'WhatsApp': numWa(x.c.telefone), 'Plano sugerido': x.plano, 'Visitas em 90 dias': x.n, 'Vem a cada (dias)': x.media, 'Última visita': x.ult, 'Barbeiro': x.barb || '' }))]]; } },
+  { g: 'Clientes', k: 'avulsos', n: 'Clientes avulsos', d: 'Quem paga por visita: grupo, visitas, última visita e a próxima mensagem.', c: ['cb', 'ev', 'pesq'], f: async () => { await avCarregaHist(); await rlEspera(() => !!avHist); return [['Clientes avulsos', avDados().L.map(p => ({ 'Nome': p.nome, 'WhatsApp': numWa(p.tel), 'Grupo': AV_GR.find(g => g.k === p.gr).n, 'Visitas': p.nVis, 'Última visita': p.ult, 'Dias sem vir': p.dV, 'Barbeiro': p.barb || '', 'Tem horário marcado': rlSN(p.futuro), 'Mensagem': avSp(p) }))]]; } },
   { g: 'Clientes', k: 'espera', n: 'Aguardando horário', d: 'Lista de espera, com a preferência de cada um.', f: () => [['Aguardando horário', clientes.filter(c => c.aguardando).map(c => ({ 'Nome': c.nome, 'WhatsApp': numWa(c.telefone), 'Esperando desde': rlDia(c.aguardando_desde), 'Preferência': c.preferencia || '', 'Observação': c.obs || '' }))]] },
   { g: 'Clientes', k: 'mensagens', n: 'Mensagens enviadas', d: 'Quem recebeu mensagem pelo app, qual e quem enviou.', p: 1, f: async P => [['Mensagens enviadas', (await rlPega('contatos', '*', 'dia', P, 'id')).sort((a, b) => String(b.em).localeCompare(String(a.em))).map(c => ({ 'Dia': c.dia, 'Cliente': c.alvo_nome, 'WhatsApp': numWa(c.alvo_tel), 'Mensagem': c.tipo, 'Página': c.origem, 'Enviada por': c.por_nome }))]] },
   { g: 'VM Club', k: 'assinantes', n: 'Assinantes', d: 'Todos os contratos ativos: plano, valor, vencimento, situação e última visita.', c: ['cb', 'ev'], f: () => { const D = gaDados(); return [['Assinantes', assin.map(a => rlAssin(a, D))]]; } },
