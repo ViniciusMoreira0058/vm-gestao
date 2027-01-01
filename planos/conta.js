@@ -5,7 +5,7 @@
   if(q.has('teste')){ try{ localStorage.setItem('vm-site-teste', '1'); }catch(e){} }
   try{ if(localStorage.getItem('vm-site-teste')) return; }catch(e){}
   if(q.has('previa') || q.get('demo') === '1') return; // aberto pelo app para conferir: não conta
-  if(/^(localhost|127\.)/.test(location.hostname)) return;
+  if(/^(localhost|127\.)|-git-/.test(location.hostname)) return; // computador de teste e links de demonstração: não conta
   var v; try{ v = localStorage.getItem('vm-site-v'); if(!v){ v = ''; var a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; for(var i = 0; i < 16; i++) v += a[Math.floor(Math.random() * a.length)]; localStorage.setItem('vm-site-v', v); } }catch(e){ v = 'semstorage' + Math.floor(Math.random() * 1e6); }
   var o = (q.get('o') || q.get('utm_source') || '').toLowerCase();
   var ua = navigator.userAgent || '';
