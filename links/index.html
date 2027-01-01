@@ -142,13 +142,18 @@ footer img{width:90px;opacity:.85;display:block;margin:0 auto 8px}
 (function(){
   // Aberto agora / fechado, no horário de Brasília
   var H = {0:null,1:[9,20],2:[9,20],3:[9,20],4:[9,20],5:[9,20],6:[8,18]};
+  // DATAS: dias com horário especial; null = fechado. Iguais às do site/site.js
+  var DATAS = { '2026-12-31':[9,18], '2027-01-01':null, '2027-01-02':null, '2027-01-03':null, '2027-01-04':null, '2027-01-05':null };
+  function p2(v){ return String(v).padStart(2,'0'); }
+  function iso(q){ return q.getFullYear() + '-' + p2(q.getMonth() + 1) + '-' + p2(q.getDate()); }
+  function hor(q){ var k = iso(q); return k in DATAS ? DATAS[k] : H[q.getDay()]; }
   var n = new Date(new Date().toLocaleString('en-US', {timeZone:'America/Sao_Paulo'})), d = n.getDay(), h = n.getHours() + n.getMinutes()/60;
-  document.querySelectorAll('.hr').forEach(function(r){ if(r.dataset.d.split(',').indexOf(String(d)) >= 0) r.classList.add('hj'); });
-  var c = document.getElementById('agora'), t = c.querySelector('em'), x = H[d];
+  if(!(iso(n) in DATAS)) document.querySelectorAll('.hr').forEach(function(r){ if(r.dataset.d.split(',').indexOf(String(d)) >= 0) r.classList.add('hj'); });
+  var c = document.getElementById('agora'), t = c.querySelector('em'), x = hor(n);
   if(x && h >= x[0] && h < x[1]){ c.classList.add('on'); t.textContent = 'Aberto agora · até ' + String(x[1]).padStart(2,'0') + 'h'; }
-  else { var k = d, add = 0; if(x && h < x[0]) add = 0; else { do{ k = (k + 1) % 7; add++; } while(!H[k]); }
-    var nm = add === 0 ? 'hoje' : add === 1 ? 'amanhã' : ['domingo','segunda','terça','quarta','quinta','sexta','sábado'][k];
-    t.textContent = 'Fechado · abre ' + nm + ' às ' + String(H[k][0]).padStart(2,'0') + 'h'; }
+  else { var add = x && h < x[0] ? 0 : 1, q; for(;; add++){ q = new Date(n.getFullYear(), n.getMonth(), n.getDate() + add); if(hor(q)) break; }
+    var nm = add === 0 ? 'hoje' : add === 1 ? 'amanhã' : ['domingo','segunda','terça','quarta','quinta','sexta','sábado'][q.getDay()] + (add > 2 ? ', ' + p2(q.getDate()) + '/' + p2(q.getMonth() + 1) + ',' : '');
+    t.textContent = 'Fechado · abre ' + nm + ' às ' + p2(hor(q)[0]) + 'h'; }
 })();
 </script>
 <script>
