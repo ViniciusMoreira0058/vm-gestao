@@ -80,7 +80,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
 const hoje = () => iso(new Date());
 function primeiraQuinta(){ const n=new Date(); for(let m=0;m<3;m++){ const d=new Date(n.getFullYear(),n.getMonth()+m,1); while(d.getDay()!==4) d.setDate(d.getDate()+1); if(iso(d)>=hoje()) return iso(d); } }
 
-const ABAS = ['hoje','agenda','painel','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','avulsos','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios','emails','whats','disparos','boasvindas','ausentes','possiveis','todoslinks','site','caixa','comissoes','servicos','performance','meudesempenho','relatorios'];
+const ABAS = ['hoje','agenda','painel','plano','contas','equipe','importar','novos','pesquisa','nps','rotina','feedback','comprar','indicacoes','espera','clientes','vmclub','avulsos','metas','financeiro','gestaodono','admin','cashbarber','bold','entrevista','formularios','emails','whats','disparos','boasvindas','ausentes','possiveis','todoslinks','site','caixa','comissoes','servicos','performance','meudesempenho','relatorios'];
 let items = [], perfis = [], eu = null, tab = 'painel', filtro = 'abertos', canal = null;
 try { const h = location.hash.slice(1); if(ABAS.includes(h)||SEC[h]) tab = h; } catch(e){}
 
@@ -318,6 +318,7 @@ const movT = (k, dur) => { let t0 = movIni.get(k); if(t0 === undefined) movIni.s
 const movEntrou = () => { if(tab !== movPag){ movPag = tab; movParado = false; movIni.clear(); rlQuando.clear(); } };
 const movChave = (el, sel) => { const c = el.closest('.dc'), l = c ? [...c.querySelectorAll(sel)] : [...$('#view').querySelectorAll(sel)].filter(x => !x.closest('.dc')); return `${c ? (c.querySelector('h3') || c).textContent.slice(0, 60) : ''}|${sel}|${l.indexOf(el)}`; };
 function movGraficos(){ if(tab === 'vmclub' && gaAba === 'etapas' && $('.ge-ks')){ const t = movT('etapas', 900); if(t >= 0){ $('#view').style.setProperty('--an', `-${Math.round(t)}ms`); for(const e of $('#view').querySelectorAll('.ge-ks,.ge-bar')) e.classList.add('an'); } }
+  if(tab === 'plano' && $('.pl')){ const t = movT('plano', 900); if(t >= 0){ $('.pl').style.setProperty('--an', `-${Math.round(t)}ms`); $('.pl').classList.add('an'); } }
   if(tab !== 'painel') return; for(const sel of ['.gx', '.hb', '.pt']) for(const el of $('#view').querySelectorAll(sel)){ const t = movT(movChave(el, sel), 700); if(t >= 0){ el.style.setProperty('--an', `-${Math.round(t)}ms`); el.classList.add('an'); } } }
 // Número errado (31/12, pedido dele): o cadastro de origem traz o WhatsApp de outra pessoa. O dono marca na ficha e o app
 // apaga esse número só dessa pessoa, em todas as páginas, mesmo quando a planilha traz de novo. Número novo volta a valer sozinho
@@ -341,8 +342,8 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
 function render(){
   limpaTelErrado();
   tab = saiuDoMenu(tab) || tab; movEntrou();
-  if(!finCarr && (tab === 'financeiro' || tab === 'gestaodono' || tab === 'painel') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
-  if(!movPronto() && !movIndo && !movTent && ['painel', 'gestaodono', 'metas', 'performance'].includes(tab) && gestao()){ movTent = true; carregarMov().then(render); }
+  if(!finCarr && (tab === 'plano' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'painel') && pode('financeiro')){ finCarr = true; carregarFin().then(render); }
+  if(!movPronto() && !movIndo && !movTent && ['painel', 'plano', 'gestaodono', 'metas', 'performance'].includes(tab) && gestao()){ movTent = true; carregarMov().then(render); }
   if(!cbCarr && tab === 'importar' && gestao()){ cbCarr = true; carregarCB().then(render); }
   if(!bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar') && admin()){ bCmdCarr = true; carregarCmd().then(render); } else if(bCmdCarr && (tab === 'painel' || tab === 'bold' || tab === 'importar')) vigiaCmd();
   if(!hojeCarr && tab === 'painel' && eu && gestao()){ hojeCarr = true; carregarHoje().then(render); }
@@ -354,7 +355,7 @@ function render(){
   if(!contasCarr && ((tab === 'caixa' && caixaRec()) || ((tab === 'contas' || tab === 'caixa' || tab === 'painel' || tab === 'financeiro') && soDono()))){ contasCarr = true; carregarContas().then(render); }
   if(tab === 'caixa' && soDono() && !cxCarr[cxMes || anoMes()]) carregarCx(cxMes || anoMes()).then(render);
   if(!comPedCarr && tab === 'comissoes' && admin()){ comPedCarr = true; carregarPedCom().then(render); }
-  if(!perfCarr && (tab === 'comissoes' || tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || (tab === 'painel' && admin()) || ((tab === 'contas' || tab === 'caixa' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
+  if(!perfCarr && (tab === 'comissoes' || tab === 'performance' || tab === 'meudesempenho' || (tab === 'painel' && meuBarb()) || ((tab === 'painel' || tab === 'plano') && admin()) || ((tab === 'contas' || tab === 'caixa' || tab === 'financeiro') && soDono()))){ perfCarr = true; carregarPerf().then(render); }
   if(!barbsCarr && eu && !admin()){ barbsCarr = true; carregarBarbs().then(render); }
   if(tab === 'possiveis' && gestao() && !cbCarr){ cbCarr = true; carregarCB().then(render); }
   if(tab === 'ausentes' && gestao()){ if(!cbCarr || (cbEm && Date.now() - cbEm > 5 * 60000)){ cbCarr = true; cbEm = Date.now(); carregarCB().then(render); } if(!perfCarr){ perfCarr = true; carregarPerf().then(render); } }
@@ -373,10 +374,10 @@ function render(){
   if(tab==='vmclub' && $('#buscaClub') && document.activeElement === $('#buscaClub')){ $('#clublist').innerHTML = gaAba === 'saidas' ? gaListaSai(gaDados()) : listaClub(); return; }
   if(tab === 'site' && siteTabAnt !== 'site' && siteP !== sitePadrao()){ siteP = sitePadrao(); siteRes = null; siteAp = null; }
   siteTabAnt = tab;
-  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='avulsos' ? viewAvulsos() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='whats' ? (admin() ? viewWhats() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='relatorios' ? (admin() ? viewRelatorios() : '') : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
+  $('#view').innerHTML = subAbas() + (tab==='hoje' ? viewHoje() : tab==='agenda' ? viewAgenda() : tab==='painel' ? painel() : tab==='contas' ? viewContas() : tab==='caixa' ? viewCaixa() : tab==='servicos' ? (podeServ() ? viewServicos() : '') : tab==='comissoes' ? (admin() ? viewComissoes() : '') : tab==='equipe' ? equipe() : tab==='espera' ? viewEspera() : tab==='clientes' ? viewClientes() : tab==='avulsos' ? viewAvulsos() : tab==='vmclub' ? viewClub() : tab==='importar' ? viewImportar() : tab==='novos' ? viewNovos() : tab==='pesquisa' ? (pode('pesquisa') && gestao() ? viewPesquisa() : '') : tab==='nps' ? (pode('nps') ? viewNps() : '') : tab==='disparos' ? viewDisparos() : tab==='emails' ? (admin() ? viewEmails() : '') : tab==='whats' ? (admin() ? viewWhats() : '') : tab==='boasvindas' ? (pode('boasvindas') ? viewBoasVindas() : '') : tab==='ausentes' ? (pode('ausentes') ? viewAusentes() : '') : tab==='possiveis' ? (pode('possiveis') ? viewPossiveis() : '') : tab==='todoslinks' ? (pode('todoslinks') ? viewTodosLinks() : '') : tab==='site' ? (admin() ? viewSite() : '') : tab==='rotina' ? viewRotina() : tab==='feedback' ? (pode('feedback') ? viewFeedback() : '') : tab==='indicacoes' ? viewIndic() : tab==='comprar' ? viewCompras() : tab==='plano' ? (admin() ? viewPlano() : '') : tab==='metas' ? viewMetas() : tab==='financeiro' ? viewFin() : tab==='gestaodono' ? viewDono() : tab==='admin' ? viewAdmin() : tab==='cashbarber' ? viewCB() : tab==='relatorios' ? (admin() ? viewRelatorios() : '') : tab==='bold' ? viewBold() : tab==='entrevista' ? (admin() ? viewEntrevista() : '') : tab==='formularios' ? (pode('formularios') ? viewFormularios() : '') : tab==='performance' ? (pode('performance') ? viewPerf() : '') : tab==='meudesempenho' ? `<div class="pf-meuw">${viewMeu()}</div>` : secao(tab));
   movGraficos();
   { const a = document.querySelector('.subabas [aria-pressed=true]'); if(a) a.parentNode.scrollLeft = a.offsetLeft - a.parentNode.offsetLeft - 24; }
-  $('#fab').hidden = tab === 'avulsos' || (tab === 'painel' && admin()) || tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'whats' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'relatorios' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
+  $('#fab').hidden = tab === 'avulsos' || tab === 'plano' || (tab === 'painel' && admin()) || tab === 'agenda' || tab === 'contas' || tab === 'caixa' || tab === 'servicos' || tab === 'comissoes' || tab === 'hoje' || tab === 'novos' || tab === 'pesquisa' || tab === 'nps' || tab === 'disparos' || tab === 'emails' || tab === 'whats' || tab === 'boasvindas' || tab === 'ausentes' || tab === 'possiveis' || tab === 'site' || tab === 'todoslinks' || tab === 'equipe' || tab === 'vmclub' || tab === 'importar' || tab === 'rotina' || tab === 'feedback' || tab === 'comprar' || tab === 'indicacoes' || tab === 'metas' || tab === 'financeiro' || tab === 'gestaodono' || tab === 'admin' || tab === 'cashbarber' || tab === 'relatorios' || tab === 'bold' || tab === 'entrevista' || tab === 'formularios' || tab === 'performance' || tab === 'meudesempenho' || ((tab==='espera'||tab==='clientes') && !clientesOk);
   $('#fab').textContent = tab==='reunioes' ? '+ Agendar' : tab==='espera' ? '+ Na espera' : tab==='clientes' ? '+ Cliente' : '+ Novo';
 }
 
@@ -3350,7 +3351,7 @@ const PADRAO_ACESSO = {
 const acessosDe = p => p.papel === 'dono' || p.papel === 'admin' ? SECOES.map(s => s[0]) : Array.isArray(p.acessos) ? p.acessos : (PADRAO_ACESSO[p.papel] || PADRAO_ACESSO.equipe);
 function pode(k){
   if(!eu) return false; if(admin()) return true;
-  if(k === 'equipe' || k === 'admin' || k === 'relatorios' || k === 'performance' || k === 'entrevista' || k === 'emails' || k === 'whats') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
+  if(k === 'plano' || k === 'equipe' || k === 'admin' || k === 'relatorios' || k === 'performance' || k === 'entrevista' || k === 'emails' || k === 'whats') return false; if(k === 'formularios') return pode('pesquisa') && gestao(); if(k === 'painel' || k === 'hoje') return true;
   if(k === 'nps') return pode('pesquisa') && gestao();
   if(k === 'avulsos') return pode('vmclub') && gestao();
   if(k === 'boasvindas') return pode('novos') && gestao();
@@ -3417,7 +3418,7 @@ document.addEventListener('change', e => {
 
 /* ================= FINANCEIRO ================= */
 let finDe = '', finAte = '';
-let fin = [], finOk = true, finPer = 'mes', impFin = null, finImps = [], finTotal = 0, finAviso = '';
+let finLido = false, fin = [], finOk = true, finPer = 'mes', impFin = null, finImps = [], finTotal = 0, finAviso = '';
 const brl = (v, dec = 2) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: dec, maximumFractionDigits: dec });
 const brlK = v => v >= 1000 ? 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : brl(v, 0);
 const numBR = v => { if(typeof v === 'number') return v; const s = String(v ?? '').replace(/[^\d,.-]/g, ''); if(!s) return 0; return Number(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s) || 0; };
@@ -3438,7 +3439,8 @@ function agregaFin(l){ // linhas soltas -> mesmo formato do resumo do banco
     x.n++; x.valor += Number(f.valor) || 0; if(f.externo){ x.en++; x.ev += Number(f.valor) || 0; } }
   return [...m.values()];
 }
-async function carregarFin(){
+async function carregarFin(){ try{ await carregarFin_(); } finally { finLido = true; } }
+async function carregarFin_(){
   if(!pode('financeiro')) return;
   finAviso = '';
   const r = await sb.rpc('fin_resumo');
@@ -5735,7 +5737,7 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && e.target.id
 // MENU (30/12): cada linha é um item do menu; as páginas dele viram abas no topo. Página nova: entra aqui, num item que já existe.
 // g = grupo, n = nome no menu, ic = ícone, l = páginas
 const MENU = [
-  { n: 'Dashboard', ic: 'painel', l: ['painel', 'gestaodono', 'metas'] },
+  { n: 'Dashboard', ic: 'painel', l: ['painel', 'plano', 'gestaodono', 'metas'] },
   { n: 'Agenda', ic: 'agenda', l: ['agenda'] },
   { g: 'Clientes', n: 'Clientes', ic: 'clientes', l: ['clientes', 'novos', 'espera', 'ausentes', 'possiveis'] },
   { g: 'Clientes', n: 'Gestão de assinantes', ic: 'vmclub', l: ['vmclub', 'boasvindas', 'indicacoes'] },
@@ -5766,7 +5768,7 @@ function noMenu(k){
 const menuItens = () => MENU.map(m => { const l = m.l.filter(noMenu), so = l.length === 1 && m.l.length > 1; return { ...m, l, n: so ? NOME_SUB[l[0]] || SEC[l[0]]?.nome || m.n : m.l[0] === 'financeiro' && l.length && l[0] !== 'financeiro' ? 'Caixa e preços' : m.n, ic: so && ICONES[l[0]] ? l[0] : m.ic }; }).filter(m => m.l.length);
 const NOME_ABA = { clientes: 'Todos os clientes', novos: 'Novos', espera: 'Aguardando horário', ausentes: 'Ausentes', vmclub: 'Assinantes', disparos: 'Mensagens por grupo', whats: 'Disparo no WhatsApp', todoslinks: 'Links para enviar', formularios: 'Formulários', site: 'Visitas do site', rotina: 'Rotina do dia', cashbarber: 'Relatórios Cash Barber', admin: 'Backup e administração' };
 const nomePag = k => NOME_SUB[k] || SEC[k]?.nome || k;
-const NOME_SUB = { avulsos: 'Gestão de avulsos', agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', emails: 'E-mails', whats: 'WhatsApp', boasvindas: 'Boas-vindas', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Gestão de assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', equipe: 'Equipe', relatorios: 'Relatórios', rotina: 'Rotina da recepção', comprar: 'Comprar e consertar', servicos: 'Serviços e preços', financeiro: 'Financeiro', cashbarber: 'Relatórios Cash Barber', hoje: 'Hoje', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
+const NOME_SUB = { plano: 'Planejamento', avulsos: 'Gestão de avulsos', agenda: 'Agenda', feedback: 'Feedback', clientes: 'Clientes', espera: 'Aguardando horário', novos: 'Clientes novos', pesquisa: 'Pesquisa do cliente novo', nps: 'Pesquisa NPS', formularios: 'Todos os formulários', disparos: 'Mensagens', emails: 'E-mails', whats: 'WhatsApp', boasvindas: 'Boas-vindas', ausentes: 'Clientes ausentes', possiveis: 'Possíveis assinantes', site: 'Site e links', todoslinks: 'Todos os links', comissoes: 'Comissões', get caixa(){ return soDono() ? 'Fluxo de caixa' : 'Entradas e saídas'; }, contas: 'Contas a pagar', vmclub: 'Gestão de assinantes', indicacoes: 'Indicações', painel: 'Dashboard', gestaodono: 'Gestão do dono', metas: 'Metas do mês', importar: 'Importar planilhas', equipe: 'Equipe', relatorios: 'Relatórios', rotina: 'Rotina da recepção', comprar: 'Comprar e consertar', servicos: 'Serviços e preços', financeiro: 'Financeiro', cashbarber: 'Relatórios Cash Barber', hoje: 'Hoje', bold: 'Robô Bold', entrevista: 'Pré Entrevista', performance: 'Bold Performance', meudesempenho: 'Meu desempenho', admin: 'Backup e administração' };
 function subAbas(){
   const m = menuItens().find(x => x.l.includes(tab)); if(!m || m.l.length < 2) return '';
   return `<nav class="subabas" aria-label="${esc(m.n)}">${m.l.map(k => { const n = avisoPag(k); return `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${esc(NOME_ABA[k] || nomePag(k))}${n ? ` <b>${n}</b>` : ''}</button>`; }).join('')}</nav>`;
@@ -7995,6 +7997,374 @@ document.addEventListener('focusout', e => { if(e.target.classList && e.target.c
 document.addEventListener('keydown', e => { const g = e.target.classList && e.target.classList.contains('gx') ? e.target : null; if(!g) return; const c = dsG[g.dataset.gx], n = c.x.length, i = g.dataset.i === undefined ? n - 1 : +g.dataset.i;
   if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault(); dsDica(g, g.dataset.i === undefined ? n - 1 : i + (e.key === 'ArrowRight' ? 1 : -1)); } else if(e.key === 'Escape') dsSome(g); else if(e.key === 'Enter' && c.x[i] && c.x[i].k) dsMuda(() => { dsPer = 'm:' + c.x[i].k; }); });
 
+/* ================= PLANEJAMENTO (01/01; em 02/01 virou ferramenta, pedido dele): plano de qualquer ano, montado na tela. Só dono e admin =================
+   Nada daqui é fixo de um ano ou de uma barbearia: piso, metas, calendário, ações e premissas ficam no plano salvo. O que está no código são só modelos para começar.
+   Guardado em metas (mes = ano, alvo 'plano'): { criado, fonte, piso, pct, sup, sem, fecha, datas, tri, rotina, acoes, ini, sim, prem, feitas }. Realizado = finStats/projCasa, as mesmas contas do app. */
+let PL_ANO, PL_MESES, PL_REF; // ano aberto na tela, os 12 meses dele e o dezembro anterior
+const plPoeAno = a => { PL_ANO = String(a); PL_MESES = Array.from({ length: 12 }, (_, i) => PL_ANO + '-' + String(i + 1).padStart(2, '0')); PL_REF = addMes(PL_ANO + '-01', -1); };
+plPoeAno(anoMes().slice(0, 4));
+const PL_FECHA0 = { 2027: ['2027-01-02', '2027-01-04', '2027-01-05'] }; // recesso já avisado aos clientes: só preenche a tela de montar, dá para tirar lá
+// de onde sai o piso do mês
+const PL_FONTE = { dez: ['Dezembro do ano anterior', 'O mês mais forte vira o mínimo. É o mais puxado.'], melhor: ['Melhor mês do ano anterior', 'Repetir o recorde todo mês.'], med3: ['Mês normal', 'Média dos 3 meses antes de dezembro.'], med12: ['Média do ano anterior', 'O mais leve. Bom para quem está começando.'], valor: ['Digitar um valor', 'Você define o mínimo de cada mês.'] };
+// quanto cada mês fica acima do piso, em %
+const PL_JEITO = { calmo: ['Conservador', [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 10]], padrao: ['Sugerido', [0, 0, 1, 2, 3, 3, 4, 5, 6, 7, 7, 15]], forte: ['Ousado', [0, 1, 3, 5, 6, 7, 8, 10, 12, 14, 15, 25]] };
+const PL_PREM = { ex: 40, rampa: 3 }; // preço médio do extra e meses até as ações renderem por completo, quando o dono não define
+const PL_SEM = [1, 2, 3, 4, 5, 6], PL_DSEM = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const PL_ALAV = [
+  { k: 'nov', n: 'Assinantes novos por mês', max: 35, un: 'por mês', d: 'Convite na 3ª visita, indicação e anúncio dos planos.', tab: 'possiveis' },
+  { k: 'sai', n: 'Assinantes que saem por mês', max: 25, un: 'por mês', inv: 1, d: 'Cobrar no dia, no 3º e no 7º dia segura boa parte das saídas.', tab: 'vmclub' },
+  { k: 'av', n: 'Avulsos a mais por dia', max: 10, un: 'por dia', d: 'Chamar os ausentes para segunda, terça e quarta.', tab: 'ausentes' },
+  { k: 'tk', n: 'Aumento no ticket do avulso', max: 25, rs: 1, un: 'por atendimento', d: 'Corte e barba juntos, sobrancelha e reajuste.', tab: 'servicos' },
+  { k: 'ex', n: 'Extras a mais por dia', max: 12, un: 'por dia', d: 'Hidratação, limpeza facial e selagem, também para assinante.', tab: 'performance' },
+  { k: 'pr', n: 'Produtos a mais por dia', max: 10, un: 'por dia', d: 'Pomada no fim de todo corte e kit nas datas de presente.', tab: 'performance' }
+];
+// cenários prontos, no tamanho da barbearia: contratos ativos, movimento, ticket, extras e produtos de hoje
+function plSims(C){ const b = C.base, d = C.dm, n = b.cont, v = (x, p) => Math.max(1, Math.round(x * p)), o = (a, s, av, tk, ex, pr) => ({ nov: n ? v(n, a) : 0, sai: n ? v(n, s) : 0, av: v(b.pagas / d, av), tk: v(b.tk, tk), ex: v(b.ex / d, ex), pr: v(b.pr / d, pr) });
+  const g = n ? v(n, .045) : 0; return { parado: ['Sem mudar nada', { nov: g, sai: g, av: 0, tk: 0, ex: 0, pr: 0 }], plano: ['Plano sugerido', o(.06, .034, .13, .086, .53, .67)], forte: ['Acelerado', o(.076, .03, .19, .1, 1.05, 1.33)] }; }
+const plAlavs = C => PL_ALAV.filter(a => C.clube || (a.k !== 'nov' && a.k !== 'sai')), plMax = (C, a, v) => Math.max(a.max, v, a.k === 'nov' ? Math.ceil(C.base.cont * .13) : a.k === 'sai' ? Math.ceil(C.base.cont * .09) : a.k === 'av' ? Math.ceil(C.base.pagas / C.dm * .6) : 0);
+const PL_TRI = [['Arrumar a base', 'Segurar os assinantes, trazer de volta quem sumiu e colocar a equipe na meta.'], ['Crescer o clube', 'Mais assinantes novos, upgrade de plano e dias fracos cheios.'], ['Subir o ticket', 'Extras, produtos, Dia dos Pais e reajuste de preços.'], ['Colher e bater recorde', 'Agenda de fim de ano aberta cedo, dezembro cheio e plano do próximo ano.']];
+// datas que mexem com a agenda, calculadas para qualquer ano (Páscoa pelo algoritmo de Gauss/Meeus)
+function plDatasAno(ano){
+  const Y = +ano, a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), k = h + l - 7 * m + 114;
+  const pas = `${Y}-${String(Math.floor(k / 31)).padStart(2, '0')}-${String(k % 31 + 1).padStart(2, '0')}`, n = (mes, ds, q) => { let d = `${Y}-${mes}-01`; while(new Date(d + 'T12:00').getDay() !== ds) d = addDias(d, 1); return addDias(d, 7 * (q - 1)); };
+  return [[addDias(pas, -47), 'Carnaval: encher a semana anterior'], [pas, 'Páscoa'], [n('05', 0, 2), 'Dia das Mães: vale-presente e pai com filho'], [`${Y}-06-12`, 'Dia dos Namorados: semana de agenda cheia'], [n('08', 0, 2), 'Dia dos Pais: kit e vale-presente'], [addDias(n('11', 4, 4), 1), 'Black Friday: planos e produtos'], [`${Y}-12-24`, 'Véspera de Natal: um dos dias mais disputados'], [`${Y}-12-31`, 'Último dia do ano: agenda cheia']].map(([d, t], i) => ({ id: 'd' + i, d, t }));
+}
+const PL_ROT = [['Toda segunda', 'Importar as planilhas e olhar quanto falta por dia, na aba Mês.'], ['Toda quinta', 'Reunião de 15 minutos: resultado da semana e uma ação para todos.'], ['Dia 15', 'Se o ritmo estiver abaixo do piso, chamar os ausentes e fazer uma campanha curta.'], ['Último dia do mês', 'Fechar o mês, ver a correção de rota e combinar a meta de cada barbeiro.']];
+// MODELO de ações: é copiado para o plano quando ele é criado, e lá cada uma pode ser mudada ou apagada. m = mês, t = o que fazer, d = por que e como, q = quem, tab = onde fazer no app
+const PL_ACOES = [
+  { id: 'a1', m: '01', t: 'Apresentar as metas do ano à equipe', d: 'Na reunião geral. Mostre a meta em quantidade (atendimentos, extras, produtos), não em faturamento.', q: 'Dono', tab: 'reunioes' },
+  { id: 'a2', m: '01', t: 'Combinar a meta de cada barbeiro', d: 'Conversa individual. A parte de cada um está na aba Mês.', q: 'Dono', tab: 'performance' },
+  { id: 'a3', m: '01', t: 'Cobrar o assinante atrasado no dia, no 3º e no 7º dia', d: 'Cobrança que não entra é um dos motivos que mais tiram assinante.', q: 'Recepção', tab: 'vmclub' },
+  { id: 'a4', m: '01', t: 'Chamar todos os clientes ausentes', d: 'Janeiro começa devagar. Comece pelos que não vêm há 30 a 60 dias.', q: 'Recepção', tab: 'ausentes' },
+  { id: 'a5', m: '02', t: 'Encher a semana antes do Carnaval', d: 'Mensagem uma semana antes para quem costuma vir no mês.', q: 'Recepção', tab: 'disparos' },
+  { id: 'a6', m: '02', t: 'Convidar todo avulso para o clube na 3ª visita', d: 'Quem chega à 3ª visita quase sempre volta. É a melhor hora do convite.', q: 'Recepção', tab: 'avulsos' },
+  { id: 'a7', m: '03', t: 'Treinar a oferta de extras', d: 'Uma frase pronta por barbeiro. Treinar na quinta e medir por 2 semanas.', q: 'Dono', tab: 'performance' },
+  { id: 'a8', m: '03', t: 'Fechar o 1º trimestre e decidir os investimentos', d: 'Obra, cadeira nova ou outra unidade só se os três meses ficaram no piso.', q: 'Dono' },
+  { id: 'b1', m: '04', t: 'Oferecer upgrade a quem usa o plano inteiro', d: 'Quem usa tudo o que o plano dá aceita melhor o plano de cima.', q: 'Recepção', tab: 'vmclub' },
+  { id: 'b2', m: '04', t: 'Testar anúncio dos planos por 30 dias', d: 'Valor pequeno e fixo. Continue só se cada assinante novo custar menos que uma mensalidade.', q: 'Dono', tab: 'site' },
+  { id: 'b3', m: '05', t: 'Campanha de indicação entre assinantes', d: 'Cada assinante indica um amigo. Acompanhe quem fechou plano.', q: 'Recepção', tab: 'indicacoes' },
+  { id: 'b4', m: '05', t: 'Encher segunda, terça e quarta', d: 'São os dias com mais cadeira vazia. Chame os ausentes já com um horário sugerido.', q: 'Recepção', tab: 'ausentes' },
+  { id: 'b5', m: '06', t: 'Semana dos Namorados', d: 'Abrir a agenda duas semanas antes e oferecer limpeza facial e hidratação.', q: 'Equipe', tab: 'disparos' },
+  { id: 'b6', m: '06', t: 'Fechar o semestre e rever as metas', d: 'Se a meta foi batida nos três meses, suba o restante do ano. Se não, refaça a conta no simulador.', q: 'Dono' },
+  { id: 'c1', m: '07', t: 'Montar kits e vale-presente do Dia dos Pais', d: 'Comprar os produtos em julho para vender a partir de 25/07.', q: 'Dono', tab: 'comprar' },
+  { id: 'c2', m: '08', t: 'Campanha do Dia dos Pais', d: 'Pai e filho no mesmo horário, kit na recepção e mensagem para todos.', q: 'Equipe', tab: 'disparos' },
+  { id: 'c3', m: '08', t: 'Competição de produtos entre os barbeiros', d: 'Um mês, com prêmio simples para quem mais vender a cada 100 atendimentos.', q: 'Dono', tab: 'performance' },
+  { id: 'c4', m: '09', t: 'Reajustar preços e planos', d: 'Use a inflação do ano como referência. Avise os assinantes 30 dias antes.', q: 'Dono', tab: 'servicos' },
+  { id: 'c5', m: '09', t: 'Conferir os impostos com o contador', d: 'Faturando mais, a faixa do Simples pode mudar. Peça a conta antes do fim do ano.', q: 'Dono' },
+  { id: 'd1', m: '10', t: 'Preparar a equipe para o fim do ano', d: 'Definir folgas, horário estendido e se precisa de mais um barbeiro.', q: 'Dono', tab: 'equipe' },
+  { id: 'd2', m: '11', t: 'Abrir a agenda de dezembro', d: 'Assinante primeiro, depois os avulsos. Cada um já sai com horário marcado.', q: 'Recepção', tab: 'agenda' },
+  { id: 'd3', m: '11', t: 'Black Friday dos planos e produtos', d: 'Oferta só para plano novo, sem mexer no preço de quem já assina.', q: 'Equipe', tab: 'disparos' },
+  { id: 'd4', m: '12', t: 'Dezembro com agenda cheia todos os dias', d: 'Reposição na hora pela lista de espera e extra oferecido em todo atendimento.', q: 'Equipe', tab: 'espera' },
+  { id: 'd5', m: '12', t: 'Fechar o ano e definir o novo piso', d: 'O dezembro deste ano vira o piso do próximo.', q: 'Dono' }
+];
+let plAba = 'ano', plMes = '', plTri = -1, plSimR = null, plW = null; // plW: rascunho da tela de montar ou ajustar
+const plD = () => metaDe(PL_ANO, 'plano') || {};
+const plSalvo = C => ({ ...plSims(C).plano[1], ...(C.D.sim || {}) }), plSim = C => ({ ...plSalvo(C), ...(plSimR || {}) }); // plSim: o que está na tela do simulador; só o salvo vale no resto
+const plTriD = () => { const t = plD().tri; return Array.isArray(t) && t.length === 4 ? t : PL_TRI; }, plRot = () => { const t = plD().rotina; return Array.isArray(t) && t.length === 4 ? t : PL_ROT; };
+const plDt = (D, m) => (D.datas || []).filter(x => x.d.slice(0, 7) === m).sort((a, b) => a.d.localeCompare(b.d)).map(x => `${x.d.slice(8)}/${x.d.slice(5, 7)} ${x.t}`);
+const plAnos = () => [...new Set([...metas.filter(x => x.alvo === 'plano' && x.dados && x.dados.criado).map(x => x.mes), anoMes().slice(0, 4), String(+anoMes().slice(0, 4) + 1), PL_ANO])].sort();
+const plAtual = () => anoMes() < PL_MESES[0] ? PL_MESES[0] : anoMes() > PL_MESES[11] ? PL_MESES[11] : anoMes();
+// dias em que a barbearia abre no mês, a partir de um dia
+const plDias = (C, m, de) => { let n = 0; for(let d = m + '-01'; d <= ultDia(m); d = addDias(d, 1)) if(C.sem.includes(new Date(d + 'T12:00').getDay()) && !FERIADOS.includes(d.slice(5)) && !C.fecha.includes(d) && (!de || d >= de)) n++; return n; };
+function plCalc(o = {}){
+  const S = finStats(fin).porMes, tot = m => S[m] ? S[m].com + S[m].ass : 0, D = { ...plD(), ...o }, h = anoMes(), Pm = D.prem || {};
+  const sem = Array.isArray(D.sem) && D.sem.length ? D.sem : PL_SEM, dm = Math.round(sem.length * 52 / 12), fecha = D.fecha || [];
+  const ultRef = fin.reduce((x, f) => f.dia.slice(0, 7) === PL_REF && f.tipo !== 'Assinatura' && f.dia > x ? f.dia : x, '');
+  // mês normal: os 3 últimos meses fechados antes de dezembro, que é mês de festa
+  const b3m = []; for(let k = 1; k <= 12 && b3m.length < 3; k++){ const m = addMes(PL_REF, -k); if(m < h && tot(m)) b3m.push(m); }
+  const b3 = b3m.map(m => S[m]), med = k => b3.length ? b3.reduce((t, x) => t + x[k], 0) / b3.length : 0, base = { com: med('com'), ass: med('ass'), pagas: med('pagas'), n: b3.length, ms: b3m.slice().reverse() }; if(Number(Pm.ass) >= 0 && Pm.ass !== undefined) base.ass = Number(Pm.ass); base.comA = base.com; base.assA = med('ass'); base.tkA = base.pagas ? base.com / base.pagas : 0;
+  if(Number(Pm.com)) base.com = Number(Pm.com); { const k = Number(Pm.tk) || base.tkA; if(k && (Number(Pm.com) || Number(Pm.tk))) base.pagas = base.com / k; } base.tot = base.com + base.ass; // o dono pode informar o mês normal, para quem ainda não tem histórico
+  const antes = PL_MESES.map(m => tot(addMes(m, -12))).filter(v => v > 0), fontes = { dez: tot(PL_REF), melhor: antes.length ? Math.max(...antes) : 0, med3: base.tot, med12: antes.length ? antes.reduce((x, y) => x + y, 0) / antes.length : 0, valor: Number(D.piso) || 0 };
+  const fonte = PL_FONTE[D.fonte] ? D.fonte : 'dez', piso = fontes[fonte], pct = Array.isArray(D.pct) && D.pct.length === 12 ? D.pct.map(Number) : PL_JEITO.padrao[1], sup = Number(D.sup) || 8;
+  const arr = v => Math.ceil(v / 100) * 100, M = PL_MESES.map((m, i) => { const meta = pct[i] ? arr(piso * (1 + pct[i] / 100)) : Math.round(piso), real = tot(m), est = m < h ? 'fim' : m === h ? 'agora' : 'fut';
+    return { m, i, piso: Math.round(piso), meta, sup: arr(meta * (1 + sup / 100)), pct: pct[i], ant: tot(addMes(m, -12)), real, est, tem: real > 0 }; });
+  const soma = (l, k) => l.reduce((t, x) => t + x[k], 0), ano = { cheio: M.every(x => x.ant > 0), piso: soma(M, 'piso'), meta: soma(M, 'meta'), sup: soma(M, 'sup'), real: soma(M, 'real'), ant: soma(M, 'ant') };
+  base.tk = base.pagas ? base.com / base.pagas : 0;
+  const vs = assin.map(a => Number(a.valor)).filter(v => v > 0); base.cont = assin.length; base.mensA = vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : 0; base.mens = Number(Pm.mens) || base.mensA;
+  const R = perf.filter(r => b3m.includes(r.mes) && !ehDonoNome(r.barbeiro) && !r._eq), sR = k => R.reduce((t, r) => t + Number(r[k] || 0), 0) / (b3m.length || 1);
+  base.ex = sR('extras'); base.pr = sR('produtos_qtd'); base.ppr = base.pr ? sR('fat_produtos') / base.pr : 0; if(!(base.ppr >= 15 && base.ppr <= 150)) base.ppr = 45; base.pprA = base.ppr; base.ppr = Number(Pm.pr) || base.ppr; base.pex = Number(Pm.ex) || PL_PREM.ex;
+  base.sazA = base.comA && S[PL_REF] && PL_REF < h ? Math.max(1, S[PL_REF].com / base.comA) : 1; base.saz = Pm.saz === undefined || Pm.saz === '' ? base.sazA : 1 + Number(Pm.saz) / 100; // quanto dezembro rende a mais nas comandas
+  const fechados = M.filter(x => x.est === 'fim' && x.tem), abertos = M.filter(x => x.est !== 'fim');
+  const rampa = Number(Pm.rampa) || PL_PREM.rampa, i0 = Number(D.ini) || 0, r = i => i < i0 ? 0 : Math.min(1, (i - i0 + 1) / rampa); // quanto das ações já rende em cada mês
+  return { M, ano, piso, fonte, fontes, pct, sup, base, ultRef, D, fechados, abertos, S, sem, dm, fecha, rampa, i0, r, clube: base.ass > 0 || base.cont > 0 };
+}
+// com 2 meses fechados ou mais, a previsão dos próximos acompanha o que a barbearia vem fazendo: realizado ÷ previsto pelo plano salvo
+function plRitmo(C){ if(C.rit) return C.rit; const F = C.fechados; if(F.length < 2 || !C.base.tot) return C.rit = 1; const L = plSimula(C, plSalvo(C), 1).L, pv = F.reduce((t, x) => t + L[x.i].v, 0); return C.rit = pv ? Math.min(1.5, Math.max(.6, F.reduce((t, x) => t + x.real, 0) / pv)) : 1; }
+// resultado do simulador: as ações entram aos poucos e os assinantes vão somando mês a mês. Mês já fechado entra com o realizado
+function plSimula(C, s, cru){ // cru: só a previsão, sem trocar pelo realizado (serve para medir o ritmo)
+  const rit = cru ? 1 : plRitmo(C);
+  const b = C.base, P = { nov: [], av: [], tk: [], ex: [], pr: [] }, L = C.M.map((x, i) => { if(!cru && x.est === 'fim' && x.tem) return { ass: (C.S[x.m] || {}).ass || 0, v: x.real }; const r = C.r(i), z = i === 11 ? b.saz : 1;
+    const p = { nov: (s.nov - s.sai) * Math.max(0, i - C.i0 + .5) * b.mens, av: r * s.av * C.dm * (b.tk + s.tk) * z, tk: r * b.pagas * s.tk * z, ex: r * s.ex * C.dm * b.pex * z, pr: r * s.pr * C.dm * b.ppr * z };
+    for(const k in P) P[k].push(p[k] * rit); return { ass: Math.max(0, b.ass + p.nov) * rit, v: (Math.max(0, b.ass + p.nov) + b.com * z + p.av + p.tk + p.ex + p.pr) * rit }; });
+  const tot = Object.fromEntries(Object.entries(P).map(([k, l]) => [k, l.reduce((a, c) => a + c, 0)]));
+  return { L, tot, ano: L.reduce((t, x) => t + x.v, 0), prim: L.findIndex((x, i) => L.slice(i).every((y, j) => y.v >= C.M[i + j].piso)) };
+}
+const plSit = x => x.est === 'fut' ? ['A seguir', ''] : x.est === 'agora' ? (x.tem ? x.real >= x.sup ? ['Super meta', 'up'] : x.real >= x.meta ? ['Meta batida', 'up'] : x.real >= x.piso ? ['Piso garantido', 'up'] : ['Em andamento', 'mid'] : ['Começando', 'mid']) : !x.tem ? ['Sem dados', ''] : x.real >= x.sup ? ['Super meta', 'up'] : x.real >= x.meta ? ['Meta batida', 'up'] : x.real >= x.piso ? ['Piso garantido', 'mid'] : ['Abaixo do piso', 'down'];
+const plChip = x => { const [t, c] = plSit(x); return `<span class="pl-st${c ? ' ' + c : ''}">${t}</span>`; };
+const plFeitas = () => plD().feitas || {}, plAcoes = () => [...(plD().acoes || [])].sort((a, b) => a.m.localeCompare(b.m));
+const plNMes = m => { const n = new Date(m + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long' }); return n[0].toUpperCase() + n.slice(1); };
+// relê o que está salvo antes de gravar; sem conexão, não grava nada (senão apagaria o plano)
+async function plRele(){ const ant = metas; await carregarMetas(); if(metasOk) return true; metas = ant; metasOk = true; toast('Sem conexão agora. Nada foi alterado, tente de novo.'); return false; }
+async function plSalva(o, msg, dep){ // dep: o que muda na tela depois de salvar
+  if(!await plRele()) return false; const dados = { ...plD(), ...(typeof o === 'function' ? o() : o) }; for(const k in dados) if(dados[k] === null) delete dados[k];
+  const r = await sb.from('metas').upsert({ mes: PL_ANO, alvo: 'plano', dados, atualizado_em: new Date().toISOString() }, { onConflict: 'mes,alvo' }).select();
+  if(r.error){ toast('Não consegui salvar: ' + r.error.message); return false; } await carregarMetas(); if(dep) dep(); if(msg) toast(msg); movParado = true; render(); return true;
+}
+// meses daqui para a frente em que a meta do app (Dashboard, Financeiro e Bold) está diferente do plano
+const plDif = C => C.abertos.filter(x => Number((metaDe(x.m, 'casa') || {}).fat || 0) !== x.meta);
+
+const plBaseT = C => { const P = C.D.prem || {}; return P.com !== undefined || P.ass !== undefined ? 'informado por você' : `média de ${C.base.ms.map(m => nomeMes(m)).join(', ')}`; };
+
+/* ---- aba Ano ---- */
+function plHero(C){
+  const A = C.ano, p = v => Math.min(100, v / A.sup * 100), n = C.abertos.length, real = C.fechados.reduce((t, x) => t + x.real, 0), prec = n ? (A.meta - real) / n : 0, cresce = A.ant ? Math.round((A.meta / A.ant - 1) * 100) : 0;
+  const ok = C.fechados.filter(x => x.real >= x.piso).length;
+  return `<section class="pl-hero"><div class="pl-h1"><div><small>Meta de ${PL_ANO}</small><strong>${dsBr(A.meta)}</strong><p>${A.cheio ? `${Math.abs(cresce)}% ${cresce >= 0 ? 'acima' : 'abaixo'} dos ${dsBr(A.ant)} de ${+PL_ANO - 1}` : ''}</p></div>
+    <div class="pl-h2"><div><small>Já entrou</small><b>${dsBr(A.real)}</b></div><div><small>${n ? `Precisa por mês, nos ${n} que faltam` : 'Resultado'}</small><b>${n ? dsBr(Math.max(0, prec)) : Math.round(A.real / A.meta * 100) + '%'}</b></div><div><small>Meses no piso</small><b>${ok} de ${C.fechados.length || 12}</b></div></div></div>
+    <div class="pl-tr" role="img" aria-label="${Math.round(A.real / A.meta * 100)}% da meta do ano"><i style="width:${p(A.real).toFixed(2)}%"></i><u style="left:${p(A.piso).toFixed(2)}%"></u><u class="m" style="left:${p(A.meta).toFixed(2)}%"></u><u class="s" style="left:100%"></u></div><p class="pl-hl"><span>Piso do ano <b>${dsBr(A.piso)}</b></span><span class="m">Meta <b>${dsBr(A.meta)}</b></span><span class="s">Super meta <b>${dsBr(A.sup)}</b></span></p></section>`;
+}
+function plGraf(C){
+  const mx = Math.max(...C.M.map(x => Math.max(x.sup, x.real, x.ant))) * 1.04, h = v => (v / mx * 100).toFixed(2), sel = C.M.find(x => x.m === (plMes || plAtual()));
+  const S = sel, [st] = plSit(S);
+  return dsCard('Os 12 meses', 'Toque num mês para ver a meta dele.', `<div class="pl-g"><span class="pl-gp"><s style="bottom:${h(C.piso)}%"><b>Piso ${dsBr(C.piso)}</b></s></span>${C.M.map(x => `<button type="button" class="pl-c${x === S ? ' on' : ''}" data-plsel="${x.m}" aria-pressed="${x === S}" aria-label="${plNMes(x.m)}: meta ${dsBr(x.meta)}${x.tem ? `, realizado ${dsBr(x.real)}` : ''}"><span class="pl-cb"><i class="an" style="height:${h(x.ant)}%"></i><i class="mt" style="height:${h(x.meta)}%"></i>${x.tem ? `<i class="re ${x.est === 'fim' ? x.real >= x.meta ? 'up' : x.real >= x.piso ? 'mid' : 'down' : ''}" style="height:${h(x.real)}%"></i>` : ''}</span><em>${nomeMes(x.m)}</em></button>`).join('')}</div>
+    <p class="gx-leg"><span><i class="pl-l-an"></i>${+PL_ANO - 1}</span><span><i class="pl-l-mt"></i>Meta ${PL_ANO}</span><span><i style="background:#0A0A0A"></i>Mês em andamento</span><span><i style="background:#11A765"></i>Meta batida</span><span><i style="background:#F0B429"></i>Só o piso</span><span><i style="background:#E5484D"></i>Abaixo do piso</span></p>
+    <div class="pl-sel"><div><b>${plNMes(S.m)}</b>${plChip(S)}</div><p><span>Piso <b>${dsBr(S.piso)}</b></span><span>Meta <b>${dsBr(S.meta)}</b></span><span>Super <b>${dsBr(S.sup)}</b></span><span>${nomeMes(S.m)}/${String(+PL_ANO - 1).slice(2)} <b>${S.ant ? dsBr(S.ant) : '–'}</b></span>${S.tem ? `<span>Realizado <b>${dsBr(S.real)}</b></span>` : ''}</p><button type="button" class="btn pr" data-plver="${S.m}">Abrir ${plNMes(S.m).toLowerCase()}</button></div>`, { w: 12 });
+}
+function plTris(C){
+  const F = plFeitas(), A = plAcoes();
+  return `<div class="pl-tris">${plTriD().map(([n, d], q) => { const l = C.M.slice(q * 3, q * 3 + 3), s = k => l.reduce((t, x) => t + x[k], 0), meta = s('meta'), real = s('real'), ag = l.some(x => x.est === 'agora'), ac = A.filter(a => Math.floor((+a.m - 1) / 3) === q), ft = ac.filter(a => F[a.id]).length, pr = Math.round(real / meta * 100), fim = l.every(x => x.est === 'fim');
+    return `<button type="button" class="pl-t${ag ? ' ag' : ''}" data-pltri="${q}"><small>${q + 1}º trimestre · ${nomeMes(l[0].m)} a ${nomeMes(l[2].m)}</small><strong>${esc(n)}</strong><p>${esc(d)}</p><div class="pl-tv"><b>${dsBr(meta)}</b><span>piso ${dsBr(s('piso'))}</span></div><div class="pl-tb"><i class="${fim ? real >= meta ? 'up' : real >= s('piso') ? 'mid' : 'down' : ''}" style="width:${Math.min(100, pr)}%"></i></div><div class="pl-tf"><span>${real ? pr + '% da meta' : 'ainda não começou'}</span><span>${ac.length ? `${ft} de ${ac.length} ações` : 'sem ações'}</span></div></button>`; }).join('')}</div>`;
+}
+function plRota(C){
+  const F = C.fechados; if(!C.abertos.length) return ''; const metaF = F.reduce((t, x) => t + x.meta, 0), real = F.reduce((t, x) => t + x.real, 0), d = real - metaF, n = C.abertos.length, pisoF = F.reduce((t, x) => t + x.piso, 0);
+  if(!F.length && !C.base.tot) return ''; if(!F.length){ const s = plSimula(C, plSims(C).parado[1]), falta = C.piso - C.base.tot;
+    return dsCard('O tamanho do desafio', '', `<div class="pl-des"><div><small>Mês normal</small><b>${dsBr(C.base.tot)}</b><span>${plBaseT(C)}</span></div><div><small>Piso de ${PL_ANO}</small><b>${dsBr(C.piso)}</b><span>${esc(PL_FONTE[C.fonte][0].toLowerCase())}</span></div><div class="k"><small>${falta > 0 ? 'Falta por mês' : 'Folga por mês'}</small><b>${dsBr(Math.abs(falta))}</b><span>${dsBr(Math.abs(falta) / C.dm)} por dia de trabalho</span></div></div>
+      <p class="pl-nota">${C.fonte === 'dez' && falta > 0 ? 'Dezembro é mês de festa, e por isso o piso é puxado. ' : ''}Se nada mudar, o ano fecha perto de <b>${dsBr(s.ano)}</b>. ${falta > 0 ? 'Os primeiros meses são os mais difíceis, porque as ações levam um tempo para render.' : ''}</p><div class="ds-bt"><button type="button" class="btn pr" data-plaba="como">Ver como chegar</button></div>`, { w: 12 }); }
+  const novo = (C.ano.meta - real) / n;
+  return dsCard('Correção de rota', F.length === 1 ? `Com ${nomeMes(F[0].m, 1)} fechado.` : `Com ${F.length} meses fechados.`, `<div class="pl-des"><div><small>Deveria ter entrado</small><b>${dsBr(metaF)}</b><span>piso ${dsBr(pisoF)}</span></div><div><small>Entrou</small><b>${dsBr(real)}</b><span>${Math.round(real / metaF * 100)}% da meta</span></div><div class="k ${d >= 0 ? 'up' : 'down'}"><small>${d >= 0 ? 'Na frente' : 'Atrasado'}</small><b>${dsBr(Math.abs(d))}</b><span>${d >= 0 ? 'de folga' : `${dsBr(-d / n)} a mais em cada mês que falta`}</span></div></div>
+    <p class="pl-nota">${d >= 0 ? `Para fechar a meta do ano bastam <b>${dsBr(Math.max(0, novo))}</b> por mês.` : `Para ainda fechar a meta do ano, a média dos ${n} meses que faltam precisa ser <b>${dsBr(novo)}</b>.`}</p>`, { w: 12 });
+}
+/* ---- aba Mês ---- */
+function plMesHTML(C){
+  const x = C.M.find(y => y.m === (plMes || plAtual())), s = plSalvo(C), Z = plSimula(C, s), r = C.r(x.i), ag = x.est === 'agora', J = ag ? projCasa(x.m) : null, temDado = ag && x.tem;
+  const deHoje = ag ? (temDado && J.ate >= hoje() ? addDias(hoje(), 1) : hoje()) : '', abertos = plDias(C, x.m), resta = ag ? plDias(C, x.m, deHoje) : x.est === 'fim' ? 0 : abertos;
+  const ass = ag ? Math.max(J.assinPj || 0, Math.min(Z.L[x.i].ass, x.meta)) : Math.min(Z.L[x.i].ass, x.meta), com = Math.max(0, x.meta - ass), comFeita = (C.S[x.m] || {}).com || 0, tk = C.base.tk + r * s.tk;
+  const comResta = Math.max(0, com - comFeita), porDia = resta ? comResta / resta : 0, avMes = C.base.tk ? Math.ceil(com / tk) : 0, pagas = (C.S[x.m] || {}).pagas || 0;
+  const deg = [['Piso', x.piso], ['Meta', x.meta], ['Super meta', x.sup]], mx = Math.max(x.sup, x.real), comeca = x.est !== 'fut' && dsPerfOk(), D = comeca ? dadosCasa(x.m) : null;
+  const Q = [{ n: 'Atendimentos avulsos', m: avMes, v: x.tem ? pagas : null, s: resta ? `${fmtNum(Math.max(0, avMes - pagas) / resta, 1)} por dia` : '' }, ...(C.clube ? [{ n: 'Assinantes novos', m: s.nov, v: D ? D.real.assinantes : null, s: `e no máximo ${s.sai} ${s.sai === 1 ? 'saída' : 'saídas'}` }] : []),
+    { n: 'Serviços extras', m: Math.round(C.base.ex + r * s.ex * C.dm), v: D ? D.real.extras : null, s: 'hidratação, limpeza, selagem' }, { n: 'Produtos', m: Math.round(C.base.pr + r * s.pr * C.dm), v: D ? D.real.produtos : null, s: 'unidades vendidas' }];
+  const ac = plAcoes().filter(a => a.m === x.m.slice(5)), dt = plDt(C.D, x.m);
+  return `<div class="pl-nav"><button type="button" class="btn g" data-plver="${x.i ? C.M[x.i - 1].m : ''}" ${x.i ? '' : 'disabled'} aria-label="Mês anterior">‹</button><select id="plSelMes" aria-label="Escolher o mês">${C.M.map(y => `<option value="${y.m}" ${y === x ? 'selected' : ''}>${plNMes(y.m)} de ${PL_ANO}</option>`).join('')}</select><button type="button" class="btn g" data-plver="${x.i < 11 ? C.M[x.i + 1].m : ''}" ${x.i < 11 ? '' : 'disabled'} aria-label="Próximo mês">›</button>${plChip(x)}</div>
+  <div class="dg">${dsCard(x.est === 'fim' ? 'Como fechou' : 'Os três degraus do mês', x.est === 'fim' ? '' : `${abertos} dias abertos${ag && resta !== abertos ? `, faltam ${resta}` : ''}.`, `<div class="pl-deg">${deg.map(([n, v], k) => { const ok = x.real >= v; return `<div class="${ok ? 'ok' : ''}"><small>${n}</small><b>${dsBr(v)}</b><span>${ok ? 'alcançado' : x.est === 'fim' ? `faltaram ${dsBr(v - x.real)}` : x.tem ? `faltam ${dsBr(v - x.real)}` : !k ? 'o mínimo do mês' : k === 1 ? (x.pct ? `${fmtNum(x.pct)}% acima do piso` : 'igual ao piso') : 'para comemorar'}</span></div>`; }).join('')}</div>
+    <div class="pl-tr cl"><i class="${x.est === 'fim' ? x.real >= x.meta ? 'up' : x.real >= x.piso ? 'mid' : 'down' : ''}" style="width:${(x.real / mx * 100).toFixed(1)}%"></i>${deg.map(([, v]) => `<u style="left:${(v / mx * 100).toFixed(1)}%"></u>`).join('')}</div>
+    <p class="pl-nota">${x.tem ? `Entrou <b>${dsBr(x.real)}</b>.` : ''} ${temDado && J.dp >= 6 ? `No ritmo de hoje, o mês fecha em <b>${dsBr(J.proj)}</b>.` : ''} ${x.ant ? `${plNMes(x.m)} de ${+PL_ANO - 1} fez ${dsBr(x.ant)}.` : ''}</p>`, { w: 7 })}
+  ${dsCard('De onde vem a meta', 'Assinaturas previstas no simulador; o resto é comanda.', dsPartes([{ n: 'Assinaturas', v: ass, c: DS_COR.b, t: dsBr(ass) }, { n: 'Comandas (serviços, extras e produtos)', v: com, c: DS_COR.a, t: dsBr(com) }]) + (resta ? `<div class="pl-dia"><b>${dsBr(porDia)}</b><span>em comandas por dia, nos ${resta} dias abertos ${ag ? 'que faltam' : 'do mês'}</span></div>` : ''), { w: 5 })}
+  ${dsCard('Metas em quantidade', 'É isto que a equipe e a recepção acompanham.', `<div class="pl-qs">${Q.map(q => { const p = q.v === null || !q.m ? 0 : q.v / q.m * 100; return `<div><small>${esc(q.n)}</small><strong>${q.v === null ? '' : `${fmtNum(q.v)}<i> de </i>`}${q.m ? fmtNum(q.m) : '–'}</strong><div class="pl-tb"><i class="${p >= 100 ? 'up' : ''}" style="width:${Math.min(100, p).toFixed(1)}%"></i></div><span>${esc(q.s)}</span></div>`; }).join('')}</div>`, { w: 12 })}
+  ${plEquipe(C, x)}
+  ${dsCard(`O que fazer em ${plNMes(x.m).toLowerCase()}`, dt.map(esc).join(' · '), ac.length ? `<div class="pl-as">${ac.map(plAcao).join('')}</div>` : dsVazio('Nenhuma ação neste mês.'), { w: 6 })}</div>`;
+}
+// parte de cada barbeiro: a meta do mês dividida na proporção do que cada um fez nos 3 últimos meses fechados
+function plEquipe(C, x){
+  if(!dsPerfOk()) return dsCard('A parte de cada barbeiro', '', dsVazio(perfCarr && !perfPronto ? 'Carregando os números da equipe.' : 'Aparece quando os relatórios dos barbeiros forem importados.'), { w: 6 });
+  const u = x.m <= anoMes() ? x.m : anoMes(), ms = [1, 2, 3].map(n => addMes(u, -n)).filter(m => C.S[m]), casa = ms.reduce((t, m) => t + C.S[m].com + C.S[m].ass, 0);
+  const L = barbsPerf().map(n => { const l = ms.map(m => fatDe(rowMes(n, m))).filter(Boolean); return { n, tot: l.reduce((a, b) => a + b, 0), med: l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0 }; }).filter(o => o.med);
+  if(!L.length || !casa) return dsCard('A parte de cada barbeiro', '', dsVazio('Faltam os números dos últimos meses.'), { w: 6 });
+  const somaM = L.reduce((t, o) => t + o.med, 0), parte = Math.min(1, L.reduce((t, o) => t + o.tot, 0) / casa), alvo = x.meta * parte, l = L.map(o => ({ ...o, meta: Math.round(alvo * o.med / somaM / 50) * 50 })).sort((a, b) => b.meta - a.meta);
+  return dsCard('A parte de cada barbeiro', `Sugestão pelo que cada um fez em média nos últimos ${ms.length} meses. O dono e o balcão completam a meta.`, l.map(o => { const c = Math.round((o.meta / o.med - 1) * 100); return `<button type="button" class="pl-b" data-tab="performance" data-dsver="${esc(o.n)}"><span><b>${esc(nomeTela(o.n))}</b><small>média ${dsBr(o.med)}</small></span><span><strong>${dsBr(o.meta)}</strong><small class="${c > 20 ? 't-down' : ''}">${c > 0 ? '+' : ''}${c}%</small></span></button>`; }).join('') + '<p class="count">Toque num barbeiro para combinar a meta com ele no Bold Performance.</p>', { w: 6 });
+}
+/* ---- aba Como chegar ---- */
+function plResHTML(C, s){
+  const Z = plSimula(C, s), N = plSimula(C, plSims(C).parado[1]), mx = Math.max(...Z.L.map(x => x.v), ...C.M.map(x => x.meta)) * 1.05, h = v => (v / mx * 100).toFixed(1), d = Z.ano - C.ano.meta, dp = Z.ano - C.ano.piso, falta = Z.L.map((x, i) => [x.v, C.M[i]]).filter(([v, m]) => v < m.piso);
+  const nA = { nov: 'Assinantes (entradas menos saídas)', av: 'Avulsos a mais', tk: 'Ticket do avulso', ex: 'Extras', pr: 'Produtos' }, al = Object.entries(Z.tot).filter(([k]) => k !== 'nov' || C.clube).map(([k, v]) => ({ n: nA[k], v: Math.max(0, v), t: (v < 0 ? '−' : '+') + dsBr(Math.abs(v)), c: v < 0 ? DS_COR.r : DS_COR.b })).sort((a, b) => b.v - a.v);
+  return `<div class="pl-res ${d >= 0 ? 'up' : dp >= 0 ? 'mid' : 'down'}"><small>Com estes números, ${PL_ANO} fecha em</small><strong>${dsBr(Z.ano)}</strong><p>${d >= 0 ? `Bate a meta do ano, com ${dsBr(d)} de sobra.` : dp >= 0 ? `Passa o piso do ano. Faltam ${dsBr(-d)} para a meta.` : `Faltam ${dsBr(-dp)} para o piso do ano.`}</p></div>
+  <div class="pl-sg">${Z.L.map((x, i) => `<div title="${plNMes(C.M[i].m)}: ${dsBr(x.v)}"><span><i class="${x.v >= C.M[i].meta ? 'up' : x.v >= C.M[i].piso ? 'mid' : 'down'}" style="height:${h(x.v)}%"></i><u style="bottom:${h(C.M[i].piso)}%"></u></span><em>${nomeMes(C.M[i].m)}</em></div>`).join('')}</div>
+  <p class="gx-leg"><span><i style="background:#11A765"></i>Bate a meta</span><span><i style="background:#F0B429"></i>Passa o piso</span><span><i style="background:#E5484D"></i>Abaixo do piso</span><span><i class="pl-l-ps"></i>Piso</span></p>
+  <p class="pl-nota">${falta.length ? `Abaixo do piso em ${falta.map(([, m]) => nomeMes(m.m)).join(', ')}.` : 'Nenhum mês abaixo do piso.'} Sem mudar nada, o ano fecharia em ${dsBr(N.ano)}.</p>
+  <h4>O que cada ação soma no ano</h4>${dsBarras(al)}`;
+}
+const plMini = (C, s) => { const a = plSimula(C, s).ano; return `${PL_ANO} fecha em <b>${dsBr(a)}</b> <i class="pl-st ${a >= C.ano.meta ? 'up' : a >= C.ano.piso ? 'mid' : 'down'}">${a >= C.ano.meta ? 'bate a meta' : a >= C.ano.piso ? 'passa o piso' : 'abaixo do piso'}</i>`; };
+function plComo(C){
+  if(!C.base.tot) return `<div class="dg">${dsCard('Simulador', '', `<p class="pl-nota">Ainda não há meses fechados no app. Diga quanto a barbearia faz num mês normal e o simulador mostra o que falta para a meta.</p><div class="ds-bt"><button type="button" class="btn pr" id="plPrem">Informar o mês normal</button><button type="button" class="btn g" data-tab="importar">Importar planilhas</button></div>`, { w: 12 })}</div>`;
+  const s = plSim(C), SM = plSims(C), AL = plAlavs(C), mv = movPronto() ? clubMov(addMes(anoMes(), -3) + '-01', ultDia(addMes(anoMes(), -1))) : null, hoje3 = mv && (mv.entraram || mv.sairam) ? { nov: Math.round(mv.entraram / 3), sai: Math.round(mv.sairam / 3) } : {};
+  const ref = { av: `hoje são ${fmtNum(C.base.pagas / C.dm, 1)} por dia`, tk: `hoje é ${brl(C.base.tk)}`, ex: C.base.ex ? `hoje são ${fmtNum(C.base.ex / C.dm, 1)} por dia` : '', pr: C.base.pr ? `hoje são ${fmtNum(C.base.pr / C.dm, 1)} por dia` : '', nov: hoje3.nov !== undefined ? `média de 3 meses: ${hoje3.nov}` : '', sai: hoje3.sai !== undefined ? `média de 3 meses: ${hoje3.sai}` : '' };
+  const igual = o => AL.every(a => s[a.k] === o[a.k]);
+  return `<div class="dg"><section class="chart dc pl-sims"><div class="dc-h"><div><h3>Simulador</h3><p>Arraste e veja o ano mudar.</p></div></div><p class="pl-mini" id="plMini">${plMini(C, s)}</p>
+    <div class="filt pl-pre" role="group" aria-label="Cenário">${Object.entries(SM).map(([k, [n, o]]) => `<button type="button" data-plpre="${k}" aria-pressed="${igual(o)}">${n}</button>`).join('')}</div>
+    ${AL.map(a => { const mx = plMax(C, a, s[a.k]); return `<label class="pl-sl"><span><b>${a.n}</b><output id="plo-${a.k}">${a.rs ? dsBr(s[a.k]) : fmtNum(s[a.k])}</output></span><input type="range" min="0" max="${mx}" step="1" value="${s[a.k]}" data-plsim="${a.k}" aria-label="${a.n}" style="--p:${s[a.k] / mx * 100}%"><small>${ref[a.k] ? `<i>${ref[a.k]}</i> · ` : ''}${a.d} <button type="button" class="lnk" data-tab="${a.tab}">Abrir</button></small></label>`; }).join('')}
+    <div class="ds-bt"><button type="button" class="btn pr" id="plSimOk">Salvar como meu plano</button></div></section>
+    <section class="chart dc" id="plRes">${plResHTML(C, s)}</section>
+    ${dsCard('Como a conta é feita', '', `<p class="pl-nota">Parte do mês normal (${plBaseT(C)}): ${C.clube ? `${dsBr(C.base.ass)} de assinaturas e ` : ''}${dsBr(C.base.com)} de comandas. ${C.fechados.length ? 'Mês já fechado entra com o que foi realizado. ' : ''}${Math.abs(plRitmo(C) - 1) >= .01 ? `Os próximos seguem o ritmo dos meses fechados, ${Math.abs(Math.round((C.rit - 1) * 100))}% ${C.rit > 1 ? 'acima' : 'abaixo'} do previsto. ` : ''}${C.rampa > 1 ? `As ações rendem aos poucos, em ${C.rampa} meses.` : 'As ações rendem por completo desde o começo.'} ${C.clube ? `Cada assinante vale ${dsBr(C.base.mens)} por mês. ` : ''}Extra vale ${dsBr(C.base.pex)} e produto ${dsBr(C.base.ppr)}. ${C.base.saz > 1 ? `As comandas de dezembro sobem ${Math.round((C.base.saz - 1) * 100)}%. ` : ''}É uma estimativa, não uma garantia.</p><div class="ds-bt"><button type="button" class="btn g" id="plPrem">Mudar estes valores</button></div>`, { w: 12 })}</div>`;
+}
+/* ---- aba Plano de ação ---- */
+function plAcao(a){
+  const f = plFeitas()[a.id], pode_ = a.tab && noMenu(a.tab);
+  return `<div class="pl-a${f ? ' ok' : ''}"><button type="button" class="pl-ck" data-plok="${esc(a.id)}" aria-pressed="${!!f}" aria-label="${f ? 'Desmarcar' : 'Marcar como feita'}: ${esc(a.t)}">${f ? IC('<path d="M5 12.5l4.5 4.5L19 7.5"/>') : ''}</button><div><b>${esc(a.t)}</b>${a.d ? `<p>${esc(a.d)}</p>` : ''}<small>${esc(a.q || 'Dono')}${f ? ` · feita em ${esc(fmtData(f))}` : ''}${pode_ ? ` · <button type="button" class="lnk" data-tab="${a.tab}">${esc(nomePag(a.tab))}</button>` : ''} · <button type="button" class="lnk" data-pledita="${esc(a.id)}" aria-label="Editar: ${esc(a.t)}">Editar</button></small></div></div>`;
+}
+function plPlano(C){
+  const A = plAcoes(), F = plFeitas(), ft = A.filter(a => F[a.id]).length, q0 = Math.floor((+plAtual().slice(5) - 1) / 3), Q = plTri < 0 ? q0 : plTri, T = plTriD(), l = C.M.slice(Q * 3, Q * 3 + 3);
+  return `<div class="pl-topo"><div class="filt" role="group" aria-label="Trimestre">${T.map((_, q) => `<button type="button" data-plq="${q}" aria-pressed="${q === Q}">${q + 1}º tri</button>`).join('')}</div><button type="button" class="btn g" id="plNova">+ Nova ação</button><button type="button" class="btn g" id="plTxt">Editar focos e rotina</button><span class="count">${ft} de ${A.length} feitas no ano</span></div>
+  <div class="pl-foco"><small>Foco do ${Q + 1}º trimestre</small><strong>${esc(T[Q][0])}</strong><p>${esc(T[Q][1])} Meta: ${dsBr(l.reduce((t, x) => t + x.meta, 0))}.</p></div>
+  <div class="dg">${l.map(x => { const ac = A.filter(a => a.m === x.m.slice(5)), dt = plDt(C.D, x.m); return dsCard(plNMes(x.m), `Meta ${dsBr(x.meta)}${dt.length ? ' · ' + dt.map(esc).join(' · ') : ''}`, ac.length ? `<div class="pl-as">${ac.map(plAcao).join('')}</div>` : dsVazio('Nenhuma ação neste mês.'), { w: 4 }); }).join('')}
+  ${dsCard('Rotina para não perder a meta', '', `<div class="pl-rot">${plRot().map(([a, b]) => `<div><b>${esc(a)}</b><p>${esc(b)}</p></div>`).join('')}</div>`, { w: 12 })}</div>`;
+}
+/* ---- página ---- */
+const PL_ABAS = [['ano', 'Ano'], ['mes', 'Mês'], ['como', 'Como chegar'], ['plano', 'Plano de ação']];
+/* ---- montar ou ajustar o plano, passo a passo ---- */
+const PL_PASSOS = ['Piso', 'Metas', 'Calendário', 'Ações'];
+function plwNovo(){
+  const C = plCalc({ fonte: 'dez' }), D = plD(), f = ['dez', 'med3', 'med12'].find(k => C.fontes[k] > 0) || 'valor';
+  return D.criado ? { passo: 0, edita: 1, fonte: C.D.fonte && PL_FONTE[D.fonte] ? D.fonte : f, piso: D.piso || '', pct: [...plCalc().pct], sup: plCalc().sup, sem: [...plCalc().sem], fecha: [...(D.fecha || [])], datas: [...(D.datas || [])] }
+    : { passo: 0, fonte: f, piso: '', pct: [...PL_JEITO.padrao[1]], sup: 8, sem: [...PL_SEM], fecha: [...(PL_FECHA0[PL_ANO] || [])], datas: plDatasAno(PL_ANO), modelo: 'sug' };
+}
+const plwDados = w => ({ fonte: w.fonte, piso: Number(w.piso) > 0 ? Number(w.piso) : null, pct: w.pct.map(v => Math.min(300, Math.max(0, Number(v) || 0))), sup: Math.min(50, Math.max(1, Number(w.sup) || 8)), sem: [...w.sem].sort(), fecha: [...w.fecha].sort(), datas: w.datas });
+const plwRes = C => `<div><small>Piso do ano</small><b>${dsBr(C.ano.piso)}</b></div><div><small>Meta</small><b>${dsBr(C.ano.meta)}</b></div><div><small>Super meta</small><b>${dsBr(C.ano.sup)}</b></div>${C.ano.cheio ? `<div><small>${+PL_ANO - 1} fez</small><b>${dsBr(C.ano.ant)}</b></div>` : ''}`;
+// dias fechados seguidos viram um período só na tela
+function plwPer(l){ const o = []; [...l].sort().forEach(d => { const u = o[o.length - 1]; if(u && addDias(u[1], 1) === d) u[1] = d; else if(u && addDias(u[1], 2) === d && new Date(addDias(u[1], 1) + 'T12:00').getDay() === 0) u[1] = d; else o.push([d, d]); }); return o; }
+const plDm = d => d.slice(8) + '/' + d.slice(5, 7);
+function plwAcoes(w, C){ // ações com que o plano começa
+  if(w.modelo === 'zero') return []; const base = w.modelo === 'sug' ? PL_ACOES.filter(a => C.clube || !['vmclub', 'avulsos', 'indicacoes', 'site'].includes(a.tab)) : ((metaDe(w.modelo, 'plano') || {}).acoes || []), de = PL_ANO === anoMes().slice(0, 4) ? anoMes().slice(5) : '01';
+  return base.filter(a => a.m >= de).map(a => ({ ...a }));
+}
+function plWiz(C){
+  const w = plW, p = w.passo, outros = metas.filter(x => x.alvo === 'plano' && x.dados && x.dados.criado && x.mes !== PL_ANO).map(x => x.mes).sort();
+  const op = (at, v, on, t, d, x = '') => `<button type="button" class="pl-op" ${at}="${v}" aria-pressed="${on}"><span><b>${esc(t)}</b><small>${esc(d)}</small></span>${x ? `<strong>${x}</strong>` : ''}</button>`;
+  const corpo = p === 0 ? `<h3>Qual é o mínimo que um mês de ${PL_ANO} pode fazer?</h3><p>Esse é o piso. Abaixo dele, o mês ficou devendo.</p><div class="pl-ops">${Object.entries(PL_FONTE).map(([k, [t, d]]) => op('data-plwf', k, w.fonte === k, t, d, k === 'valor' ? '' : C.fontes[k] ? dsBr(C.fontes[k]) : '<i>sem dados</i>')).join('')}</div>${w.fonte === 'valor' ? `<label>Piso do mês (R$)<input type="number" inputmode="decimal" min="0" step="0.01" data-plwi="piso" value="${esc(w.piso)}" placeholder="Ex.: 40000"></label>` : ''}`
+    : p === 1 ? `<h3>Quanto você quer crescer acima do piso?</h3><p>Escolha um ritmo, ou diga onde quer fechar o ano e o app divide entre os meses.</p><div class="filt" role="group" aria-label="Ritmo">${Object.entries(PL_JEITO).map(([k, [n, v]]) => `<button type="button" data-plwj="${k}" aria-pressed="${v.every((x, i) => x === Number(w.pct[i]))}">${n}</button>`).join('')}</div>
+      <div class="two"><label>Quero fechar o ano em (R$)<input type="number" inputmode="decimal" min="0" step="1000" data-plwi="alvo" value="${esc(w.alvo || '')}" placeholder="${Math.round(C.ano.meta)}"><small id="plwA"></small></label><label>Super meta, acima da meta (%)<input type="number" inputmode="numeric" min="1" max="50" data-plwi="sup" value="${esc(w.sup)}"></label></div>
+      <p>Quanto cada mês fica acima do piso, em %:</p><div class="pl-aj">${C.M.map((x, i) => `<label>${plNMes(x.m)}<input type="number" inputmode="decimal" min="0" max="300" step="any" data-plwm="${i}" value="${esc(w.pct[i])}"><small id="plwv${i}">${dsBr(x.meta)}</small></label>`).join('')}</div>`
+    : p === 2 ? `<h3>Em que dias a barbearia abre?</h3><p>O app usa isto para calcular a meta de cada dia.</p><div class="filt pl-sem" role="group" aria-label="Dias da semana">${PL_DSEM.map((n, i) => `<button type="button" data-plws="${i}" aria-pressed="${w.sem.includes(i)}">${n}</button>`).join('')}</div>
+      <h4>Recesso e feriados em que fecha</h4><div class="pl-tags">${plwPer(w.fecha).map(([a, b]) => `<span>${a === b ? plDm(a) : `${plDm(a)} a ${plDm(b)}`}<button type="button" data-plwx="${a}|${b}" aria-label="Tirar ${plDm(a)}">×</button></span>`).join('') || '<small>Nenhum. Domingo, 25/12 e 01/01 já contam como fechados.</small>'}</div>
+      <div class="pl-add"><label>De<input type="date" id="plwDe" min="${PL_ANO}-01-01" max="${PL_ANO}-12-31"></label><label>Até (opcional)<input type="date" id="plwAte" min="${PL_ANO}-01-01" max="${PL_ANO}-12-31"></label><button type="button" class="btn g" id="plwFec">Adicionar</button></div>
+      <h4>Datas importantes do ano</h4><div class="pl-dts">${[...w.datas].sort((a, b) => a.d.localeCompare(b.d)).map(x => `<div><b>${plDm(x.d)}</b><span>${esc(x.t)}</span><button type="button" class="lnk" data-plwd="${esc(x.id)}" aria-label="Tirar ${esc(x.t)}">Tirar</button></div>`).join('') || '<small>Nenhuma data.</small>'}</div>
+      <div class="pl-add"><label>Dia<input type="date" id="plwDt" min="${PL_ANO}-01-01" max="${PL_ANO}-12-31"></label><label class="l">O que é<input id="plwTx" maxlength="90" placeholder="Ex.: Aniversário da barbearia"></label><button type="button" class="btn g" id="plwDat">Adicionar</button></div>`
+    : w.edita ? `<h3>Confira antes de salvar</h3><p>As ações, os focos e a rotina são editados na aba Plano de ação. O que já foi marcado como feito continua.</p><div><button type="button" class="lnk t-down" id="plwApaga">Apagar o planejamento de ${PL_ANO}</button></div>`
+    : `<h3>Com que ações você quer começar?</h3><p>Depois você edita, apaga e cria quantas quiser.</p><div class="pl-ops">${op('data-plwo', 'sug', w.modelo === 'sug', 'Modelo sugerido', 'Ações de barbearia para cada trimestre, com responsável.', `${plwAcoes({ modelo: 'sug' }, C).length} ações`)}${outros.map(a => op('data-plwo', a, w.modelo === a, `Copiar de ${a}`, 'As mesmas ações, focos e rotina, sem as marcas de feito.', `${plwAcoes({ modelo: a }, C).length} ações`)).join('')}${op('data-plwo', 'zero', w.modelo === 'zero', 'Começar em branco', 'Você escreve todas.')}</div>`;
+  return `<div class="pl-mo"><ol class="pl-ps">${PL_PASSOS.map((n, i) => `<li><button type="button" data-plwp="${i}" ${i === p ? 'aria-current="step"' : ''} ${C.piso || i <= p ? '' : 'disabled'}><i>${i + 1}</i>${w.edita && i === 3 ? 'Conferir' : n}</button></li>`).join('')}</ol>
+    <div class="pl-wr" id="plwRes" aria-live="polite">${plwRes(C)}</div><section class="chart dc pl-wc">${corpo}</section>
+    <div class="pl-wf"><button type="button" class="btn g" id="plwSai">${w.edita ? 'Cancelar' : 'Sair'}</button><span></span>${p ? `<button type="button" class="btn g" data-plwp="${p - 1}">Voltar</button>` : ''}${p < 3 ? `<button type="button" class="btn ${w.edita ? 'g' : 'pr'}" id="plwVai" data-plwp="${p + 1}" ${C.piso ? '' : 'disabled'}>Continuar</button>` : ''}${p === 3 || w.edita ? `<button type="button" class="btn pr" id="plwOk" ${C.piso ? '' : 'disabled'}>${w.edita ? 'Salvar' : 'Criar planejamento'}</button>` : ''}</div></div>`;
+}
+// divide a meta do ano entre os meses: o formato do ritmo sugerido, na altura que o dono pediu
+function plwDivide(alvo, piso){ const f = (alvo / (piso * 12) - 1) * 100, P = PL_JEITO.padrao[1], m = P.reduce((a, b) => a + b, 0) / 12, k = Math.min(1, f / m); return f < 0 ? null : P.map(v => Math.round((f + (v - m) * k) * 10) / 10); }
+function plwVe(){ const C = plCalc(plwDados(plW)); $('#plwRes').innerHTML = plwRes(C); C.M.forEach((x, i) => { const e = $('#plwv' + i); if(e) e.textContent = dsBr(x.meta); }); ['#plwVai', '#plwOk'].forEach(k => { if($(k)) $(k).disabled = !C.piso; }); document.querySelectorAll('.pl-ps button').forEach((b, i) => { b.disabled = !C.piso && i > plW.passo; }); document.querySelectorAll('[data-plwj]').forEach(b => b.setAttribute('aria-pressed', String(PL_JEITO[b.dataset.plwj][1].every((v, i) => v === Number(plW.pct[i]))))); return C; }
+async function plwGrava(w, b){
+  b.disabled = true; const C = plCalc(plwDados(w)), novo = !w.edita, orig = w.modelo && /^\d/.test(w.modelo) ? metaDe(w.modelo, 'plano') || {} : {};
+  const ok = await plSalva({ ...plwDados(w), ...(novo ? { criado: hoje(), ini: PL_ANO === anoMes().slice(0, 4) ? +anoMes().slice(5) - 1 : 0, acoes: plwAcoes(w, C), feitas: {}, tri: orig.tri || (C.clube ? null : [['Arrumar a base', 'Trazer de volta quem sumiu e colocar a equipe na meta.'], ['Encher os dias fracos', 'Mais movimento de segunda a quarta.'], PL_TRI[2], PL_TRI[3]]), rotina: orig.rotina || null, prem: orig.prem || null, sim: dsPerfOk() ? plSims(C).plano[1] : null } : {}) }, novo ? `Planejamento de ${PL_ANO} criado` : 'Planejamento salvo', () => { plW = null; plAba = 'ano'; });
+  if(ok) scrollTo(0, 0); else b.disabled = false;
+}
+function plInicio(){ // ano ainda sem plano
+  const w = plwNovo(), C = plCalc(plwDados(w));
+  return `<section class="pl-hero pl-ini"><div><small>${C.piso ? `Sugestão para ${PL_ANO}` : `Planejamento de ${PL_ANO}`}</small><strong>${C.piso ? dsBr(C.ano.meta) : 'Vamos montar?'}</strong><p>${C.piso ? `Piso de ${dsBr(C.piso)} por mês (${PL_FONTE[w.fonte][0].toLowerCase()})${C.ano.cheio ? `, ${Math.abs(Math.round((C.ano.meta / C.ano.ant - 1) * 100))}% ${C.ano.meta >= C.ano.ant ? 'acima' : 'abaixo'} de ${+PL_ANO - 1}` : ''}.` : 'Ainda não há faturamento importado para sugerir. Você pode digitar o piso.'}</p></div>
+    <div class="pl-inb"><button type="button" class="btn w" id="plwAbre">Montar passo a passo</button>${C.piso ? '<button type="button" class="btn v" id="plwJa">Usar a sugestão pronta</button>' : ''}</div></section>
+  <div class="pl-tris">${[['Piso', 'O mínimo de cada mês, tirado do seu histórico ou digitado.'], ['Metas', 'Do mês, do trimestre e do ano, no ritmo que você escolher.'], ['Calendário', 'Dias que abre, recesso e datas que enchem a agenda.'], ['Ações', 'O que fazer, quem faz e em que mês. Comece por um modelo.']].map(([t, d], i) => `<div class="pl-t"><small>Passo ${i + 1}</small><strong>${t}</strong><p>${d}</p></div>`).join('')}</div>`;
+}
+function viewPlano(){
+  const anos = `<label class="pl-an">Ano<select id="plAno">${(metasOk ? plAnos() : [PL_ANO]).map(a => `<option ${a === PL_ANO ? 'selected' : ''}>${a}</option>`).join('')}</select></label>`, cab = bt => `<div class="hd"><div><p class="eyebrow">Só você e o admin veem</p><h1>Planejamento ${PL_ANO}</h1></div><div class="pl-bts">${anos}${bt || ''}</div></div>${brush}`;
+  if(!metasOk) return cab() + faltaSQL('as metas'); if(!finOk) return cab() + faltaSQL('o Financeiro');
+  if(!finCarr || !finLido) return cab() + carregandoHTML('Carregando o faturamento');
+  if(plW) return cab() + `<div class="ds-corpo pl">${plWiz(plCalc(plwDados(plW)))}</div>`;
+  if(!plD().criado) return cab() + `<div class="ds-corpo pl">${plInicio()}</div>`;
+  const C = plCalc();
+  if(!C.piso) return cab() + `<div class="empty">O piso deste plano usa o faturamento de ${esc(nomeMes(PL_REF, 1))}, que ainda não está no app. <button type="button" class="lnk" data-tab="importar">Importar planilhas</button> ou <button type="button" class="lnk" id="plAjusta">mudar o piso</button></div>`;
+  const dif = plDif(C), inc = C.fonte === 'dez' && C.ultRef && C.ultRef < PL_REF + '-31';
+  const corpo = plAba === 'mes' ? plMesHTML(C) : plAba === 'como' ? plComo(C) : plAba === 'plano' ? plPlano(C) : plHero(C) + plTris(C) + `<div class="dg">${plGraf(C)}${plRota(C)}</div>`;
+  return cab('<button type="button" class="btn g" id="plPdf">Baixar PDF</button><button type="button" class="btn g" id="plAjusta">Ajustar</button>') + `
+  <div class="ds-barra"><div class="ds-abas" role="tablist">${PL_ABAS.map(([k, n]) => `<button type="button" role="tab" data-plaba="${k}" aria-selected="${plAba === k}">${n}</button>`).join('')}</div></div>
+  ${inc ? `<p class="pl-av">O faturamento de dezembro está importado só até ${esc(fmtData(C.ultRef))}, então o piso ainda vai subir. <button type="button" class="lnk" data-tab="importar">Importar o resto</button></p>` : ''}
+  ${dif.length && plAba !== 'como' ? `<div class="pl-av"><span>${dif.length === C.abertos.length ? 'Estas metas ainda não valem no resto do app.' : `${dif.length === 1 ? '1 mês está' : dif.length + ' meses estão'} com outra meta no resto do app.`}</span><button type="button" class="btn pr" id="plUsa">Usar estas metas no app</button></div>` : ''}
+  <div class="ds-corpo pl">${corpo}</div>`;
+}
+const plMuda = f => { f(); movParado = true; render(); };
+// grava as metas do plano como metas da barbearia de cada mês: passam a valer na Dashboard, no Financeiro e no Bold Performance
+async function plAbreUsar(){
+  if(!await plRele()) return;
+  const C = plCalc(), l = C.abertos, ja = l.filter(x => { const f = Number((metaDe(x.m, 'casa') || {}).fat || 0); return f && f !== x.meta; }), s = plSalvo(C), perfT = dsPerfOk(); cliAtual = null; atual = null;
+  $('#frm').innerHTML = `<h2>Usar estas metas no app</h2><p style="margin:0">A meta de faturamento de ${l.length === 1 ? plNMes(l[0].m).toLowerCase() : `${nomeMes(l[0].m)} a ${nomeMes(l[l.length - 1].m)}`} passa a valer na Dashboard, no Financeiro e no Bold Performance. As metas em quantidade entram junto nos meses em que você ainda não definiu.</p>
+  ${ja.length ? `<p class="pl-av" style="margin:0">Você já tinha meta em ${ja.map(x => `${nomeMes(x.m)} (${dsBr(metaDe(x.m, 'casa').fat)}, vai para ${dsBr(x.meta)})`).join(', ')}.</p>` : ''}
+  <div class="acts"><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="plUsaOk">Usar estas metas</button></div>`; $('#dlg').showModal();
+  $('#plUsaOk').onclick = async e => { e.target.disabled = true; const ag = new Date().toISOString();
+    const linhas = l.map(x => { const r = C.r(x.i), q = C.clube ? { assinantes: s.nov } : {}; if(perfT && C.base.ex) q.extras = Math.round(C.base.ex + r * s.ex * C.dm); if(perfT && C.base.pr) q.produtos = Math.round(C.base.pr + r * s.pr * C.dm); return { mes: x.m, alvo: 'casa', dados: { ...q, ...(metaDe(x.m, 'casa') || {}), fat: x.meta }, atualizado_em: ag }; });
+    const r = await sb.from('metas').upsert(linhas, { onConflict: 'mes,alvo' }).select(); if(r.error){ toast('Não consegui salvar: ' + r.error.message); e.target.disabled = false; return; }
+    await carregarMetas(); $('#dlg').close(); toast('Metas valendo no app todo'); movParado = true; render(); };
+}
+const plDlg = h => { cliAtual = null; atual = null; $('#frm').innerHTML = h + '<div class="acts"><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="plDok">Salvar</button></div>'; $('#dlg').showModal(); };
+function plAbreAcao(id){ // nova ou editar
+  const a = plAcoes().find(x => x.id === id), q0 = a ? +a.m : plTri < 0 ? +plAtual().slice(5) : plTri * 3 + 1;
+  plDlg(`<h2>${a ? 'Editar ação' : 'Nova ação'}</h2><label>O que fazer<input id="pnT" required maxlength="120" value="${esc(a ? a.t : '')}"></label><label>Como (opcional)<textarea id="pnD" maxlength="400">${esc(a ? a.d || '' : '')}</textarea></label><div class="two"><label>Mês<select id="pnM">${PL_MESES.map((m, i) => `<option value="${m.slice(5)}" ${i + 1 === q0 ? 'selected' : ''}>${plNMes(m)}</option>`).join('')}</select></label><label>Quem faz<input id="pnQ" maxlength="60" value="${esc(a ? a.q || '' : 'Dono')}"></label></div>${a ? '<div><button type="button" class="lnk t-down" id="pnX">Apagar esta ação</button></div>' : ''}`);
+  $('#plDok').onclick = async e => { const t = $('#pnT').value.trim(); if(!t) return toast('Escreva o que fazer.'); e.target.disabled = true; const m = $('#pnM').value, n = { m, t, d: $('#pnD').value.trim(), q: $('#pnQ').value.trim() || 'Dono' };
+    if(await plSalva(() => { const l = plD().acoes || []; return { acoes: a ? l.map(x => x.id === id ? { ...x, ...n } : x) : [...l, { id: 'm' + Date.now(), ...n }] }; }, a ? 'Ação salva' : 'Ação adicionada', () => { plTri = Math.floor((+m - 1) / 3); })) $('#dlg').close(); else e.target.disabled = false; };
+  if(a) $('#pnX').onclick = async e => { const b = e.target; if(!b.dataset.ok){ b.dataset.ok = 1; b.textContent = 'Tocar de novo para apagar'; return; } b.disabled = true; if(await plSalva(() => { const f = { ...plFeitas() }; delete f[id]; return { acoes: (plD().acoes || []).filter(x => x.id !== id), feitas: f }; }, 'Ação apagada')) $('#dlg').close(); else b.disabled = false; };
+}
+function plAbreTxt(){ // focos dos trimestres e rotina
+  const T = plTriD(), R = plRot(), bl = (l, k, n) => l.map(([a, b], i) => `<div class="pl-tx"><label>${n(i)}<input data-pt="${k}${i}a" maxlength="60" value="${esc(a)}"></label><label>${k === 't' ? 'Foco' : 'O que fazer'}<textarea data-pt="${k}${i}b" maxlength="240" rows="2">${esc(b)}</textarea></label></div>`).join('');
+  plDlg(`<h2>Focos e rotina de ${PL_ANO}</h2>${bl(T, 't', i => `${i + 1}º trimestre`)}<h3 style="margin:6px 0 0">Rotina</h3>${bl(R, 'r', () => 'Quando')}`);
+  const le = (k, l) => l.map(([a, b], i) => [$(`[data-pt=${k}${i}a]`).value.trim() || a, $(`[data-pt=${k}${i}b]`).value.trim()]);
+  $('#plDok').onclick = async e => { e.target.disabled = true; if(await plSalva({ tri: le('t', T), rotina: le('r', R) }, 'Textos salvos')) $('#dlg').close(); else e.target.disabled = false; };
+}
+function plAbrePrem(){ // valores usados na conta do simulador; em branco = o app calcula
+  const C = plCalc(), P = C.D.prem || {}, f = (k, t, ph, mx) => `<label>${t}<input type="number" inputmode="decimal" min="0" max="${mx}" step="any" id="pr-${k}" value="${esc(P[k] === undefined ? '' : P[k])}" placeholder="${esc(ph)}"></label>`;
+  plDlg(`<h2>Valores da conta</h2><p style="margin:0;color:var(--mut)">Em branco, o app usa o que calculou dos seus números, que aparece em cinza.</p><div class="two">${f('com', 'Comandas num mês normal (R$)', fmtNum(C.base.comA, 2), 9999999)}${f('tk', 'Ticket médio do avulso (R$)', fmtNum(C.base.tkA, 2), 5000)}${f('ass', 'Assinaturas num mês normal (R$)', fmtNum(C.base.assA, 2), 9999999)}${C.clube ? f('mens', 'Assinante por mês (R$)', fmtNum(C.base.mensA, 2), 5000) : ''}${f('ex', 'Serviço extra (R$)', String(PL_PREM.ex), 5000)}${f('pr', 'Produto (R$)', fmtNum(C.base.pprA, 2), 5000)}${f('rampa', 'Meses até as ações renderem por completo', String(PL_PREM.rampa), 12)}${f('saz', 'Quanto dezembro sobe nas comandas (%)', String(Math.round((C.base.sazA - 1) * 100)), 200)}</div>`);
+  $('#plDok').onclick = async e => { e.target.disabled = true; const o = {}; for(const [k, mx] of [['com', 9999999], ['tk', 5000], ['ass', 9999999], ['mens', 5000], ['ex', 5000], ['pr', 5000], ['rampa', 12], ['saz', 200]]){ const i = $('#pr-' + k); if(i && i.value !== '' && Number(i.value) >= 0) o[k] = Math.min(mx, k === 'rampa' ? Math.max(1, Math.round(Number(i.value))) : Number(i.value)); } if(o.com && !o.tk && !C.base.tkA){ e.target.disabled = false; return toast('Informe também o ticket médio.'); } if(await plSalva({ prem: Object.keys(o).length ? o : null }, 'Valores salvos')) $('#dlg').close(); else e.target.disabled = false; };
+}
+document.addEventListener('click', async e => {
+  if(tab !== 'plano' || !admin()) return; const t = e.target.closest('#view [data-plaba],#view [data-plsel],#view [data-plver],#view [data-pltri],#view [data-plq],#view [data-plpre],#view [data-plok],#view [data-pledita],#view [data-plwp],#view [data-plwf],#view [data-plwj],#view [data-plws],#view [data-plwx],#view [data-plwd],#view [data-plwo],#view [id^=plw],#plSimOk,#plAjusta,#plUsa,#plNova,#plPdf,#plTxt,#plPrem'); if(!t || t.disabled) return; const d = t.dataset;
+  if(d.plaba){ plMuda(() => { plAba = d.plaba; }); if(scrollY > 300) scrollTo(0, 0); }
+  else if(d.plsel) plMuda(() => { plMes = d.plsel; });
+  else if(d.plver){ const longe = plAba !== 'mes'; plMuda(() => { plMes = d.plver; plAba = 'mes'; }); if(longe) scrollTo(0, 0); }
+  else if(d.pltri){ plMuda(() => { plTri = +d.pltri; plAba = 'plano'; }); scrollTo(0, 0); }
+  else if(d.plq) plMuda(() => { plTri = +d.plq; });
+  else if(d.plpre) plMuda(() => { plSimR = { ...plSims(plCalc())[d.plpre][1] }; });
+  else if(d.plok){ t.disabled = true; const liga = !plFeitas()[d.plok]; if(!await plSalva(() => { const f = { ...plFeitas() }; if(liga) f[d.plok] = hoje(); else delete f[d.plok]; return { feitas: f }; })) t.disabled = false; }
+  else if(d.pledita) plAbreAcao(d.pledita);
+  // montar ou ajustar
+  else if(t.id === 'plwAbre' || t.id === 'plAjusta'){ plMuda(() => { plW = plwNovo(); }); scrollTo(0, 0); }
+  else if(t.id === 'plwJa') plwGrava(plwNovo(), t);
+  else if(t.id === 'plwSai'){ plMuda(() => { plW = null; }); scrollTo(0, 0); }
+  else if(t.id === 'plwOk') plwGrava(plW, t);
+  else if(t.id === 'plwApaga'){ if(!d.ok){ t.dataset.ok = 1; t.textContent = 'Tocar de novo para apagar. As metas já usadas no app continuam.'; return; } t.disabled = true; if(!await plSalva(() => Object.fromEntries(Object.keys(plD()).map(k => [k, null])), 'Planejamento apagado', () => { plW = null; plSimR = null; })) t.disabled = false; }
+  else if(d.plwp){ plMuda(() => { plW.passo = +d.plwp; }); scrollTo(0, 0); }
+  else if(d.plwf){ plMuda(() => { plW.fonte = d.plwf; }); if(d.plwf === 'valor') $('[data-plwi=piso]').focus(); }
+  else if(d.plwj) plMuda(() => { plW.pct = [...PL_JEITO[d.plwj][1]]; plW.alvo = ''; });
+  else if(d.plws) plMuda(() => { const k = +d.plws, l = plW.sem.includes(k) ? plW.sem.filter(x => x !== k) : [...plW.sem, k]; if(l.length) plW.sem = l; });
+  else if(d.plwx) plMuda(() => { const [a, b] = d.plwx.split('|'); plW.fecha = plW.fecha.filter(x => x < a || x > b); });
+  else if(d.plwd) plMuda(() => { plW.datas = plW.datas.filter(x => x.id !== d.plwd); });
+  else if(d.plwo) plMuda(() => { plW.modelo = d.plwo; });
+  else if(t.id === 'plwFec'){ const a = $('#plwDe').value, b = $('#plwAte').value || a; if(!a || a.slice(0, 4) !== PL_ANO || b.slice(0, 4) !== PL_ANO) return toast(`Escolha um dia de ${PL_ANO}.`); if(b < a) return toast('O fim vem antes do começo.'); plMuda(() => { const s = new Set(plW.fecha); for(let x = a; x <= b; x = addDias(x, 1)) s.add(x); plW.fecha = [...s]; }); }
+  else if(t.id === 'plwDat'){ const a = $('#plwDt').value, x = $('#plwTx').value.trim(); if(!a || a.slice(0, 4) !== PL_ANO) return toast(`Escolha um dia de ${PL_ANO}.`); if(!x) return toast('Escreva o que é essa data.'); plMuda(() => { plW.datas = [...plW.datas, { id: 'x' + Date.now(), d: a, t: x }]; }); }
+  else if(t.id === 'plSimOk'){ t.disabled = true; const s = plSim(plCalc()); if(await plSalva({ sim: s }, 'Plano salvo')) plSimR = null; else t.disabled = false; }
+  else if(t.id === 'plUsa') plAbreUsar(); else if(t.id === 'plNova') plAbreAcao(); else if(t.id === 'plTxt') plAbreTxt(); else if(t.id === 'plPrem') plAbrePrem();
+  else if(t.id === 'plPdf'){ t.disabled = true; try{ await pdfPlano(); }catch(x){ toast('Não deu para gerar: ' + x.message); } t.disabled = false; }
+});
+document.addEventListener('input', e => { const d = e.target.dataset || {};
+  if(d.plsim){ const k = d.plsim, a = PL_ALAV.find(x => x.k === k), C = plCalc(), SM = plSims(C); plSimR = { ...plSim(C), [k]: +e.target.value }; e.target.style.setProperty('--p', e.target.value / e.target.max * 100 + '%'); $('#plo-' + k).textContent = a.rs ? dsBr(plSimR[k]) : fmtNum(plSimR[k]); $('#plRes').innerHTML = plResHTML(C, plSimR); $('#plMini').innerHTML = plMini(C, plSimR); document.querySelectorAll('[data-plpre]').forEach(b => b.setAttribute('aria-pressed', String(plAlavs(C).every(x => plSimR[x.k] === SM[b.dataset.plpre][1][x.k])))); }
+  else if(plW && d.plwm !== undefined){ plW.pct[+d.plwm] = e.target.value; plW.alvo = ''; if($('[data-plwi=alvo]')) $('[data-plwi=alvo]').value = ''; plwVe(); }
+  else if(plW && d.plwi){ plW[d.plwi] = e.target.value; if(d.plwi === 'alvo'){ const v = Number(e.target.value), C = plCalc(plwDados(plW)), l = v > 0 ? plwDivide(v, C.piso) : null; $('#plwA').textContent = v > 0 && !l ? `Abaixo do piso do ano, que é ${dsBr(C.ano.piso)}.` : ''; if(l){ plW.pct = l; l.forEach((x, i) => { $(`[data-plwm="${i}"]`).value = x; }); } } plwVe(); }
+});
+document.addEventListener('change', e => { if(e.target.id === 'plSelMes') plMuda(() => { plMes = e.target.value; }); else if(e.target.id === 'plAno') plMuda(() => { plPoeAno(e.target.value); plMes = ''; plTri = -1; plSimR = null; plW = null; }); });
+async function pdfPlano(){
+  toast('Gerando o PDF…'); const C = plCalc(), s = plSalvo(C), Z = plSimula(C, s), A = await pdfAssets(), { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  doc.addFileToVFS('B.ttf', A.ls); doc.addFont('B.ttf', 'X', 'bold'); doc.addFileToVFS('R.ttf', A.p4); doc.addFont('R.ttf', 'X', 'normal');
+  const W = 210, M = 16, CZ = [115, 115, 115], PT = [10, 10, 10], VD = [17, 167, 101], AM = [240, 180, 41], VM = [229, 72, 77]; let pg = 0, y = 0;
+  const tx = (t, x, y, o = {}) => { doc.setFont('X', o.b ? 'bold' : 'normal'); doc.setFontSize(o.f || 9.5); doc.setTextColor(...(o.c || PT)); doc.text(Array.isArray(t) ? t : String(t), x, y, { align: o.r ? 'right' : o.m ? 'center' : 'left' }); };
+  const fundo = () => { if(pg++) doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, 297, 'F'); doc.addImage(A.rc, 'JPEG', 0, 297 - W * 880 / 1240, W, W * 880 / 1240, 'relevoP', 'FAST'); tx('VM BARBEARIA · CNPJ 46.867.713/0001-58 · uso interno', M, 290, { f: 8, c: CZ }); tx(`Emitido em ${fmtData(hoje())} · página ${pg}`, W - M, 290, { f: 8, c: CZ, r: 1 }); y = 24; };
+  const tit = t => { tx(t, M, y, { b: 1, f: 13 }); y += 7; };
+  fundo(); doc.addImage(A.logoP, 'PNG', M, 12, 34, 34 * 258 / 533, 'logoVMp', 'FAST'); tx(`Planejamento ${PL_ANO}`, M, 41, { b: 1, f: 24 }); tx(C.ano.cheio ? `Em ${+PL_ANO - 1} a barbearia faturou ${dsBr(C.ano.ant)}. Piso do mês: ${PL_FONTE[C.fonte][0].toLowerCase()}.` : 'Metas do mês, do trimestre e do ano.', M, 48, { f: 10.5, c: CZ });
+  const kw = (W - 2 * M - 8) / 3; [['Piso do ano', C.ano.piso, AM], ['Meta do ano', C.ano.meta, VD], ['Super meta', C.ano.sup, PT]].forEach(([t, v, c], i) => { const x = M + i * (kw + 4); doc.setFillColor(246, 246, 246); doc.rect(x, 55, kw, 23, 'F'); doc.setFillColor(...c); doc.rect(x, 55, 1.6, 23, 'F'); tx(t, x + 6, 62, { f: 9, c: CZ }); tx(dsBr(v), x + 6, 72, { b: 1, f: 16 }); });
+  y = 90; tit('Metas de cada mês');
+  const X = [M, 76, 104, 132, 160, W - M], cab = ['Mês', `${+PL_ANO - 1}`, 'Piso', 'Meta', 'Super meta', 'Realizado']; cab.forEach((c, i) => tx(c, X[i], y, { b: 1, f: 8.5, c: CZ, r: i > 0 })); y += 2.5; doc.setDrawColor(190, 190, 190); doc.line(M, y, W - M, y); y += 5.5;
+  C.M.forEach((x, i) => { [plNMes(x.m), x.ant ? dsBr(x.ant) : '–', dsBr(x.piso), dsBr(x.meta), dsBr(x.sup), x.tem ? dsBr(x.real) : '–'].forEach((v, k) => tx(v, X[k], y, { r: k > 0, b: k === 3 || k === 0, c: k === 5 && x.est === 'fim' && x.tem ? x.real >= x.piso ? [11, 122, 75] : VM : k === 1 ? CZ : PT })); y += 6.6;
+    if(i % 3 === 2){ const l = C.M.slice(i - 2, i + 1), so = k => l.reduce((t, z) => t + z[k], 0); doc.setFillColor(240, 240, 240); doc.rect(M, y - 4.6, W - 2 * M, 6.8, 'F'); [`${(i + 1) / 3}º trimestre`, so('ant') ? dsBr(so('ant')) : '–', dsBr(so('piso')), dsBr(so('meta')), dsBr(so('sup')), so('real') ? dsBr(so('real')) : '–'].forEach((v, k) => tx(v, X[k] + (k ? k === 5 ? -2 : 0 : 2), y, { r: k > 0, b: 1, f: 9 })); y += 8.6; } });
+  y += 5; tit('O tamanho do desafio'); const corta = (t, w, f, b) => { doc.setFont('X', b ? 'bold' : 'normal'); doc.setFontSize(f); return doc.splitTextToSize(t, w); }, par = (t, f = 10) => { const l = corta(t, W - 2 * M, f); tx(l, M, y, { f }); y += l.length * 5 + 3; };
+  par(!C.base.tot ? 'Ainda não há meses fechados para comparar.' : `Um mês normal (${plBaseT(C)}) fez ${dsBr(C.base.tot)}. Para chegar ao piso ${C.piso > C.base.tot ? `faltam ${dsBr(C.piso - C.base.tot)} por mês, ou ${dsBr((C.piso - C.base.tot) / C.dm)} por dia de trabalho` : 'não falta nada'}. Se nada mudar, o ano fecha perto de ${dsBr(plSimula(C, plSims(C).parado[1]).ano)}.`);
+  fundo(); tit('Como chegar'); par(`Com o plano abaixo, o ano fecha perto de ${dsBr(Z.ano)}. É uma estimativa: as ações rendem aos poucos.`);
+  plAlavs(C).forEach(a => { tx(a.n, M, y, { b: 1, f: 10 }); tx(a.rs ? dsBr(s[a.k]) : fmtNum(s[a.k]), W - M, y, { b: 1, f: 11, r: 1 }); tx(a.d, M, y + 4.8, { f: 9, c: CZ }); doc.setDrawColor(230, 230, 230); doc.line(M, y + 8, W - M, y + 8); y += 13; });
+  y += 3; tit('Previsão mês a mês, contra o piso'); const gh = 52, bw = (W - 2 * M) / 12, mx = Math.max(...Z.L.map(x => x.v), C.piso) * 1.1, py = y + 4 + gh; Z.L.forEach((x, i) => { const hh = x.v / mx * gh, m = C.M[i]; doc.setFillColor(...(x.v >= m.meta ? VD : x.v >= m.piso ? AM : VM)); doc.rect(M + i * bw + 2, py - hh, bw - 4, hh, 'F'); tx((x.v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }), M + i * bw + bw / 2, py - hh - 1.5, { f: 8, m: 1, b: 1 }); tx(nomeMes(m.m), M + i * bw + bw / 2, py + 5, { f: 8.5, m: 1, c: CZ }); }); const pl = py - C.piso / mx * gh; doc.setDrawColor(10, 10, 10); doc.setLineWidth(.5); doc.line(M, pl, W - M, pl); doc.setLineWidth(.2);
+  y = py + 12; tx(`Em R$ mil. Linha preta: piso de ${dsBr(C.piso)}. Verde bate a meta, amarelo passa o piso, vermelho fica abaixo.`, M, y, { f: 8.5, c: CZ });
+  fundo(); const AC = plAcoes(), F = plFeitas(); tit('Plano de ação');
+  plTriD().forEach(([n, d], q) => { if(y > 245) fundo(); doc.setFillColor(10, 10, 10); doc.rect(M, y - 5, W - 2 * M, 8, 'F'); tx(`${q + 1}º trimestre: ${n}`, M + 3, y + .4, { b: 1, f: 10.5, c: [255, 255, 255] }); y += 9;
+    for(const a of AC.filter(a => Math.floor((+a.m - 1) / 3) === q)){ const t = corta(a.t, 128, 9.8, 1), dl = a.d ? corta(a.d, 155, 9) : [], hh = t.length * 4.6 + dl.length * 4.2 + 3; if(y + hh > 280) fundo(); doc.setDrawColor(...(F[a.id] ? VD : [150, 150, 150])); if(F[a.id]){ doc.setFillColor(...VD); doc.rect(M, y - 3.2, 3.8, 3.8, 'FD'); } else doc.rect(M, y - 3.2, 3.8, 3.8); tx(nomeMes(PL_ANO + '-' + a.m), M + 7, y, { f: 9, c: CZ }); tx(t, M + 18, y, { b: 1, f: 9.8 }); tx(corta(a.q || '', 30, 9)[0] || '', W - M, y, { f: 9, c: CZ, r: 1 }); y += t.length * 4.6; if(a.d) tx(dl, M + 18, y, { f: 9, c: CZ }); y += dl.length * 4.2 + 3; } y += 4; });
+  baixarBlob(doc.output('blob'), `PLANEJAMENTO ${PL_ANO}.pdf`);
+}
+
 /* ================= RELATÓRIOS (30/12, pedido dele): uma planilha por área, com os dados completos. Só dono e admin ================= */
 let rlPer = 'mes', rlDe = '', rlAte = '', rlIndo = '';
 const RL_PER = [['mes', 'Este mês'], ['ant', 'Mês passado'], ['3m', '3 meses'], ['12m', '12 meses'], ['tudo', 'Tudo'], ['datas', 'Escolher datas']];
@@ -8077,6 +8447,8 @@ const RL = [
   { g: 'Gestão', k: 'faturamento', n: 'Faturamento', d: 'Cada lançamento do Cash Barber, mais os totais por dia e por barbeiro.', p: 1, so: () => pode('financeiro'), f: async P => { const l = (await rlPega('financeiro', '*', 'dia', P, 'id')).sort((a, b) => String(a.data_hora || a.dia).localeCompare(String(b.data_hora || b.dia))), S = kf => { const o = {}; for(const x of l){ const k = kf(x), y = o[k] = o[k] || { n: 0, v: 0 }; y.n++; y.v += Number(x.valor) || 0; } return Object.entries(o); }, prof = x => x.profissional ? canonBarb(x.profissional) : 'Sem profissional';
     return [['Lançamentos', l.map(x => ({ 'Dia': x.dia, 'Hora': String(x.data_hora || '').slice(11, 16), 'Tipo': x.tipo, 'Comanda': x.comanda || '', 'Cliente': x.cliente || '', 'Profissional': x.profissional ? canonBarb(x.profissional) : '', 'Valor (R$)': rlN(x.valor), 'Pagamento externo': rlSN(x.externo) }))],
       ['Por dia', S(x => x.dia).sort((a, b) => a[0].localeCompare(b[0])).map(([k, y]) => ({ 'Dia': k, 'Lançamentos': y.n, 'Total (R$)': rlN(y.v) }))], ['Por profissional', S(prof).sort((a, b) => b[1].v - a[1].v).map(([k, y]) => ({ 'Profissional': k, 'Lançamentos': y.n, 'Total (R$)': rlN(y.v) }))]]; } },
+  { g: 'Gestão', k: 'plano', n: 'Planejamento do ano', d: 'Piso, meta, super meta e realizado de cada mês, mais o plano de ação.', so: () => pode('financeiro'), c: ['fin'], f: () => { const C = plCalc(), F = plFeitas(); return [['Metas do ano', C.M.map(x => ({ 'Mês': nomeMes(x.m, 1), 'Ano anterior (R$)': rlN(x.ant), 'Piso (R$)': rlN(x.piso), 'Meta (R$)': rlN(x.meta), 'Super meta (R$)': rlN(x.sup), 'Realizado (R$)': rlN(x.real), 'Situação': plSit(x)[0] }))],
+      ['Plano de ação', plAcoes().map(a => ({ 'Mês': nomeMes(PL_ANO + '-' + a.m, 1), 'Ação': a.t, 'Como': a.d || '', 'Quem': a.q || '', 'Feita em': F[a.id] || '' }))]]; } },
   { g: 'Gestão', k: 'caixa', n: 'Fluxo de caixa', d: 'Tudo que entrou e tudo que foi pago, igual à página Fluxo de caixa.', p: 1, so: () => soDono(), c: ['contas', 'fin'], f: async P => { const ds = [...fin.map(f => f.dia), ...contas.map(c => c.pago_em), ...entradasMan.map(c => c.vencimento)].filter(Boolean).sort(), ini = P.ini > (ds[0] || P.ini) ? P.ini : ds[0] || P.ini, fim = P.fim < ultDia(anoMes()) ? P.fim : [ultDia(anoMes()), ds[ds.length - 1] || ''].sort()[1];
     const ms = []; for(let m = ini.slice(0, 7); m <= fim.slice(0, 7); m = addMes(m, 1)) ms.push(m); for(const m of ms){ await carregarCx(m); if(!cxFin[m]) await rlEspera(() => cxFin[m]); if(cxFin[m].erro) throw new Error(cxFin[m].erro); } const X = movCaixa(ini, fim), dia = (a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora);
     return [['Resumo', [...X.cE.map(([c, v]) => ({ 'Movimento': 'Entrada', 'Categoria': c, 'Total (R$)': rlN(v) })), ...X.cS.map(([c, v]) => ({ 'Movimento': 'Saída', 'Categoria': c, 'Total (R$)': rlN(v) })), { 'Movimento': 'Saldo', 'Categoria': 'entrou menos saiu', 'Total (R$)': rlN(X.tE - X.tS) }]],
