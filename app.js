@@ -880,7 +880,12 @@ const GA_TXT = { // dá para mudar em Gestão de assinantes > Textos. Textos rev
   cobsaldo: { n: 'Cobrança: 1º aviso, sem saldo ou limite', q: 'Quando a Cel Cash informa saldo ou limite', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. A mensalidade do seu VM Club não passou no cartão. Quer usar outro cartão ou prefere que a gente combine um dia melhor para tentar de novo?' },
   cobcartao: { n: 'Cobrança: 1º aviso, problema no cartão', q: 'Quando a Cel Cash informa senha vencida ou cartão inválido', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. O cartão da sua mensalidade do VM Club precisa ser cadastrado de novo, o banco não aceitou os dados. Quer que eu te ajude a atualizar?' },
   cob2: { n: 'Cobrança: 2º aviso', q: '3 dias depois do vencimento', t: 'Oi, {nome}! Sua mensalidade do VM Club ainda está em aberto. Quer usar outro cartão? Se preferir, resolvemos no balcão.' },
-  cob3: { n: 'Cobrança: último aviso', q: '7 dias depois do vencimento', t: 'Oi, {nome}! Não quero que você perca o seu plano. Aconteceu alguma coisa ou é só o cartão? Me conta que a gente encontra o melhor jeito.' },
+  cob3: { n: 'Cobrança: 3º aviso', q: '7 dias depois do vencimento', t: 'Oi, {nome}! Não quero que você perca o seu plano. Aconteceu alguma coisa ou é só o cartão? Me conta que a gente encontra o melhor jeito.' },
+  cob15: { n: 'Cobrança: 15 dias, plano pausado', q: '15 dias depois do vencimento. O app escreve os dias em {dias}', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. A mensalidade do seu VM Club está em aberto há {dias} dias, e por isso o seu plano fica pausado até o pagamento entrar. Quase sempre é só trocar o cartão. Quer que eu te ajude agora?' },
+  cob30: { n: 'Cobrança: 30 dias, conversa', q: '30 dias depois do vencimento', t: 'Oi, {nome}! A mensalidade do seu VM Club já está em aberto há {dias} dias. Se o valor pesou ou a sua rotina mudou, pode me falar com sinceridade, que a gente vê junto o melhor jeito de resolver. Como fica melhor para você?' },
+  cob45: { n: 'Cobrança: 45 dias, aviso de cancelamento', q: '45 dias depois do vencimento. O app escreve o prazo em {data}', t: 'Oi, {nome}! A mensalidade do seu VM Club está em aberto há {dias} dias. Se o pagamento não entrar até {data}, o plano será cancelado. Eu queria muito que você continuasse com a gente. Quer acertar agora ou prefere combinar um dia?' },
+  cob60: { n: 'Cobrança: 60 dias, plano cancelado', q: 'Depois de cancelar na Cel Cash', t: 'Oi, {nome}! Como a mensalidade do VM Club continuou em aberto, o seu plano foi cancelado hoje e não haverá novas cobranças. Você continua bem-vindo na VM: pode vir sem plano e, quando quiser voltar para o Club, é só me chamar aqui. Um abraço!' },
+  cobprom: { n: 'Cobrança: combinou de pagar e não entrou', q: 'Um dia depois da data combinada, que o app escreve em {data}', t: 'Oi, {nome}! Passando para lembrar da mensalidade do VM Club, que a gente combinou para {data}. Ela ainda não apareceu como paga aqui. Conseguiu resolver ou precisa de ajuda com o cartão?' },
   quer: { n: 'Quer cancelar', q: 'Na hora em que pedir', t: 'Claro, {nome}, eu te ajudo com isso. Antes, posso saber o que aconteceu?' },
   quer2: { n: 'Quer cancelar, motivo já anotado', q: 'Quando a recepção cadastrou o pedido', t: 'Oi, {nome}! Aqui é da VM BARBEARIA. Recebi seu pedido para cancelar o VM Club e queria entender melhor o que aconteceu. Posso te ligar ou prefere me contar por aqui? Se decidir sair mesmo assim, eu cuido do cancelamento.' },
   nov10: { n: '10 dias de plano', q: '10 dias depois de assinar', t: 'Olá, {nome}! Já faz 10 dias que você faz parte do VM Club. O que está achando até agora? Se tiver qualquer dúvida sobre o plano ou para agendar, me chama aqui que eu te ajudo 😊' },
@@ -909,13 +914,13 @@ const GA_TXT = { // dá para mudar em Gestão de assinantes > Textos. Textos rev
   can90: { n: 'Último convite', q: '90 dias depois do cancelamento', t: 'Oi, {nome}! Passando para dizer que você continua bem-vindo aqui. Se quiser voltar, me chama que eu cuido de tudo. Um abraço!' }
 };
 const GA_SEMVIR = 20; // dias sem vir (30/12, pedido dele; antes 14)
-const GA_EV = { assinou: 'Assinou', saiu: 'Cancelou', voltou: 'Voltou a assinar', reapareceu: 'Voltou para a lista (era falha do relatório)', mudou_plano: 'Mudou de plano', atrasou: 'Mensalidade em aberto', pagou: 'Pagou', enviada: 'Mensagem', resolvido: 'Marcado como resolvido', pediu_cancelar: 'Pediu para cancelar', ficou: 'Decidiu ficar', vai_cancelar: 'Vai cancelar', motivo: 'Motivo do cancelamento', reclamou: 'Reclamou', reclamacao_ok: 'Reclamação resolvida', nao_chamar: 'Pediu para não receber mensagens', pode_chamar: 'Pode receber mensagens de novo', gosta: 'Do que gosta', inicio: 'Data de início corrigida', up_quer: 'Quer mudar de plano', up_aceitou: 'Aceitou mudar de plano', up_pensar: 'Vai pensar na mudança de plano', up_nao: 'Não quis mudar de plano' };
+const GA_EV = { assinou: 'Assinou', saiu: 'Cancelou', voltou: 'Voltou a assinar', reapareceu: 'Voltou para a lista (era falha do relatório)', mudou_plano: 'Mudou de plano', atrasou: 'Mensalidade em aberto', pagou: 'Pagou', promessa: 'Combinou de pagar em', disse_pagou: 'Disse que já pagou', enviada: 'Mensagem', resolvido: 'Marcado como resolvido', pediu_cancelar: 'Pediu para cancelar', ficou: 'Decidiu ficar', vai_cancelar: 'Vai cancelar', motivo: 'Motivo do cancelamento', reclamou: 'Reclamou', reclamacao_ok: 'Reclamação resolvida', nao_chamar: 'Pediu para não receber mensagens', pode_chamar: 'Pode receber mensagens de novo', gosta: 'Do que gosta', inicio: 'Data de início corrigida', up_quer: 'Quer mudar de plano', up_aceitou: 'Aceitou mudar de plano', up_pensar: 'Vai pensar na mudança de plano', up_nao: 'Não quis mudar de plano' };
 const gaAtras = a => /atras/i.test(a.status || '');
 // textos antigos de 10 e 30 dias salvos na aba Textos antes de 30/12: ele aprovou os curtos, então os salvos com estas frases não valem mais. O que for salvo daqui para a frente leva a marca _v e vale sempre
 const GA_TXT_VELHO = { nov10: /link que te mandei|j[aá] faz 10 dias que voc[eê] est[aá] no VM Club/i, nov30: /tudo nos conformes/i };
 const gaTextos = () => { try{ const o = JSON.parse((cfg && cfg.msg_assinantes) || '{}') || {}; if(!o._v) for(const k in GA_TXT_VELHO) if(GA_TXT_VELHO[k].test(o[k] || '')) delete o[k]; return o; }catch(x){ return {}; } };
 const gaTxt = k => gaTextos()[k] || GA_TXT[k].t;
-const gaFill = (k, p) => gaTxt(k).replace(/\{com barbeiro\}/gi, p.barb ? ' com o ' + primeiro(p.barb) : '').replace(/\{plano\}/gi, (p.plano || 'VM Club').replace(/\s*\(ANTIGO\)/i, '')).replace(/\{tempo\}/gi, () => gaTempo(p)).replace(/\{nome\}/gi, primeiro(p.nome));
+const gaFill = (k, p) => gaTxt(k).replace(/\{dias\}/gi, () => p.dAtr).replace(/\{data\}/gi, () => gcData(k, p)).replace(/\{com barbeiro\}/gi, p.barb ? ' com o ' + primeiro(p.barb) : '').replace(/\{plano\}/gi, (p.plano || 'VM Club').replace(/\s*\(ANTIGO\)/i, '')).replace(/\{tempo\}/gi, () => gaTempo(p)).replace(/\{nome\}/gi, primeiro(p.nome));
 async function carregarEv(){
   if(!gestao()) return;
   const out = [], desde = addDias(hoje(), -400);
@@ -997,8 +1002,11 @@ async function lerCel(files){
     return { nome: l.nome.replace(/\s+/g, ' ').slice(0, 120), email: q.email, telefone: q.tel, plano: pl.slice(0, 120), cobranca: d ? ('Recusado: ' + (d.m || 'sem motivo informado')).slice(0, 60) : 'Cel Cash', vencimento: d ? d.v : cDia(l) ? celProx(cDia(l)) : null, valor: reaisNum(l.valor), status: d ? 'Atrasado' : 'Regular' }; });
   // mesma pessoa que ganhou telefone ou e-mail agora: não é saída nem assinatura nova
   for(const q of pess.values()) for(const a of q.ant){ a.telefone = q.tel; a.email = q.email; }
+  // arquivo baixado só do mês atual: quem devia de antes some dele e pareceria ter pago
+  const minV = F.inadimplentes.map(l => dataBR(l.vencimento)).filter(Boolean).sort()[0] || '9999', nAt = new Set(at.map(l => nomeK(l.nome))), sumiu = [...new Set(assin.filter(a => gaAtras(a) && a.vencimento && a.vencimento < minV && nAt.has(nomeK(a.nome))).map(a => a.nome))];
   const ks = new Set(lista.map(chaveAssin)), fora = assin.filter(a => /manual/i.test(a.cobranca || '') && !ks.has(chaveAssin(a)));
   const nm = l => l.slice(0, 8).map(esc).join(', ') + (l.length > 8 ? ` e mais ${l.length - 8}` : ''), av = [];
+  if(sumiu.length) av.push(`<b>Confira antes de gravar:</b> ${nm(sumiu)} ${sumiu.length > 1 ? 'estavam' : 'estava'} em aberto e o arquivo de inadimplentes não traz vencimentos tão antigos. Se ele foi baixado só deste mês, cancele e baixe de novo com os últimos 90 dias. Se gravar assim, o app entende que ${sumiu.length > 1 ? 'pagaram' : 'pagou'}.`);
   if(!F.clientes) av.push('Sem o arquivo de clientes (todos-clientes), assinante novo pode entrar sem telefone.');
   if(dupl.length) av.push(`<b>Nome repetido com telefones diferentes</b>, entrou sem telefone: ${nm(dupl)}.`);
   if(semTel.length) av.push(`<b>Sem telefone</b> (${semTel.length}): ${nm(semTel)}. Complete o cadastro na Cel Cash.`);
@@ -1441,6 +1449,43 @@ document.addEventListener('click', async e => { const x = e.target.closest('[dat
   if(x.dataset.upf){ if(x.dataset.upf === 'mais') upMais += 60; else { upF = x.dataset.upf; upMais = 60; } return render(); }
   const u = gaUpL(gaDados()).find(u => u.p.k === x.dataset.gak && u.k === x.dataset.gaup && ['chamar', 'menor'].includes(u.sit)); if(!u) return;
   if(await gaGrava({ ...gaBase(u.p), tipo: 'enviada', passo: gaUpPasso(u), detalhe: gaUpDet(u) })){ toast('Anotado em Esperando resposta. Se não enviou, abra a ficha e toque em Desfazer.'); setTimeout(render, 300); } });
+/* ---------- Inadimplentes (02/01/2027, pedido dele): uma mensagem para cada tempo de atraso; aos 60 dias avisa e cancela ----------
+   Ordem: lembrete no dia, no 3º e no 7º dia, ligação no 10º, plano pausado aos 15, conversa aos 30, aviso com data aos 45, cancelamento aos 60.
+   Travas: o primeiro contato é sempre o lembrete; no máximo uma mensagem a cada 2 dias; ninguém é cancelado sem o aviso com a data, e o prazo tem no mínimo 7 dias.
+   O app não cancela na Cel Cash: ele mostra quem cancelar e só depois libera a mensagem de despedida. */
+const GC_FIM = 60, GC_PRAZO = 7, GC_PROM = 15;
+const GC = [['cob1', 0, '1º aviso'], ['cob2', 3, '2º aviso'], ['cob3', 7, '3º aviso'], ['cobLig', 10, 'Ligação'], ['cob15', 15, 'Plano pausado'], ['cob30', 30, 'Conversa'], ['cob45', 45, 'Aviso com data'], ['cob60', GC_FIM, 'Cancelamento']];
+const GC_F = [{ n: 'Lembrete', r: '0 a 14 dias', d: 'Quase sempre é só o cartão. Três mensagens leves (no dia, no 3º e no 7º dia) e uma ligação no 10º.' }, { n: 'Plano pausado', r: '15 a 29 dias', d: 'Uma mensagem aos 15 dias, avisando que o plano fica pausado até o pagamento entrar.' }, { n: 'Conversa', r: '30 a 44 dias', d: 'Uma mensagem aos 30 dias, para entender se o valor pesou ou se a rotina mudou.' }, { n: 'Último aviso', r: '45 dias ou mais', d: 'Uma mensagem aos 45 dias com a data em que o plano será cancelado. Quem já passou de 60 dias sem receber esse aviso fica aqui até o prazo acabar.' }, { n: 'Cancelar', r: '60 dias, já avisado', d: 'O prazo do aviso acabou. Cancele na Cel Cash, toque em "Já cancelei" e o app libera a mensagem de despedida.' }];
+const gcV = p => p.a.vencimento || '', gcDiaDe = t => (String(t || '').match(/(\d{2})\/(\d{2})\/(\d{4})/) || []).slice(1).reverse().join('-');
+// prazo do aviso de 45 dias: o que foi escrito na mensagem; antes de enviar, a véspera dos 60 dias ou daqui a 7, o que for depois
+function gcPrazo(p){ const v = gcV(p), e = p.fez('cob45|' + v), m = d => { const x = v ? addDias(v, GC_FIM - 1) : '', y = addDias(d, GC_PRAZO); return x > y ? x : y; }; return e ? gcDiaDe(e.detalhe) || m(e.dia) : m(hoje()); }
+const gcProm = p => { const l = p.ev.filter(e => e.tipo === 'promessa' && String(e.passo).split('|')[1] === gcV(p)); return l.length ? { dia: String(l[0].passo).split('|')[2], n: l.length } : null; };
+const gcData = (k, p) => fmtData(k === 'cobprom' ? (gcProm(p) || {}).dia || '' : gcPrazo(p));
+function gcS(p){
+  if(p.gc) return p.gc;
+  const v = gcV(p), h = hoje(), d = p.dAtr, fez = k => p.fez(`${k}|${v}`), item = o => ({ p, pri: 2, cor: 'down', ...o }), R = p.gc = { feitas: GC.filter(g => fez(g[0])).length, prom: gcProm(p) };
+  const t = d ? `Mensalidade em aberto há ${d} dia${d > 1 ? 's' : ''}` : 'Mensalidade em aberto, vence hoje', av = fez('cob45'), prazo = av ? gcPrazo(p) : '', fim = fez('cobfim'), pode = d >= GC_FIM && !!av && h > prazo;
+  R.fase = pode || fim ? 5 : d >= 45 ? 4 : d >= 30 ? 3 : d >= 15 ? 2 : 1;
+  // disse que pagou: espera a próxima planilha da Cel Cash confirmar
+  const dp = p.ev.find(e => e.tipo === 'disse_pagou' && e.passo === 'pago|' + v), imp = p.a.importado_em || '';
+  if(dp && !(Date.parse(imp) > Date.parse(dp.criado_em))) return Object.assign(R, { sit: 'pago', txt: `Disse que já pagou em ${fmtData(dp.dia)}. Confirma na próxima planilha da Cel Cash.` });
+  if(dp) R.nota = `Disse que pagou em ${fmtData(dp.dia)}, mas a planilha mais nova ainda mostra em aberto.`;
+  if(fim){ R.nota = Date.parse(imp) > Date.parse(fim.criado_em) ? `Marcado como cancelado em ${fmtData(fim.dia)}, mas ainda aparece ativo na última planilha. Confira na Cel Cash.` : '';
+    if(!fez('cob60') && !p.naoChamar) return Object.assign(R, { item: item({ passo: 'cob60|' + v, msg: 'cob60', t: 'Plano cancelado: avisar o cliente', s: 'Última mensagem. Agradece e deixa a porta aberta.' }) });
+    return Object.assign(R, { sit: 'fim', txt: 'Cancelado. Sai desta lista na próxima planilha da Cel Cash.' }); }
+  if(R.prom && R.prom.dia >= h) return Object.assign(R, { sit: 'prom', txt: `Combinou de pagar em ${fmtData(R.prom.dia)}${R.prom.n > 1 ? `, é a ${R.prom.n}ª vez que combina` : ''}. As mensagens esperam até lá.` });
+  const ult = p.ev.find(e => /^cob/.test(e.passo) && String(e.passo).split('|')[1] === v), gap = Math.min(ult ? diasEntre(ult.dia, h) : 99, p.dMsg), pr = R.prom && `cobprom|${v}|${R.prom.dia}`;
+  if(R.prom && !p.fez(pr) && !p.naoChamar) return Object.assign(R, { item: item({ passo: pr, msg: 'cobprom', t, s: `Combinou de pagar em ${fmtData(R.prom.dia)} e ainda não entrou.` }) });
+  if(pode) return Object.assign(R, { item: item({ passo: 'cobfim|' + v, ac: 'baixa', mot: 'Problema no cartão ou na cobrança', t: `${t}: cancelar o plano`, s: `Foi avisado do prazo de ${fmtData(prazo)}. Confira se não pagou, cancele na Cel Cash e toque em "Já cancelei".` }) });
+  const antigo = !R.feitas && gaJa(p, /inadimpl|cobran/i, v || addDias(h, -10)); let i = GC.length - 2; while(i && GC[i][1] > d) i--;
+  if(!R.feitas && !antigo) i = 0; // ninguém recebe aviso mais sério sem antes um lembrete
+  const [k, , n] = GC[i], veio = GC.slice(i, -1).some(g => fez(g[0])) || (!i && antigo), px = GC[GC.findIndex(g => g[1] > d)];
+  if(veio) return Object.assign(R, { txt: av ? `Prazo do aviso: ${fmtData(prazo)}. Se não pagar, o cancelamento entra aqui no dia seguinte.` : px && v ? `Próximo passo: ${px[2].toLowerCase()}, em ${fmtData(addDias(v, px[1]))}.` : 'Aguardando a resposta do cliente.' });
+  if(p.naoChamar) return Object.assign(R, k === 'cob45' || (!R.feitas && d >= 45) ? { item: item({ passo: 'cob45|' + v, ac: 'avisar', det: 'Prazo: ' + gcData('cob45', p), t, s: `Não quer receber mensagens. Avise por ligação ou no balcão que o plano será cancelado se não pagar até ${gcData('cob45', p)}.` }) } : { txt: 'Pediu para não receber mensagens. Fale quando vier na barbearia.' });
+  if(gap < 2) return Object.assign(R, { txt: `Já recebeu mensagem ${gap ? 'ontem' : 'hoje'}. ${n} libera em ${fmtData(addDias(h, 2 - gap))}.` });
+  if(k === 'cobLig') return Object.assign(R, { item: item({ passo: 'cobLig|' + v, ac: 'ligar', t, s: 'Recebeu os avisos e não resolveu. Ligue e entenda o que houve.' }) });
+  return Object.assign(R, { item: item({ passo: `${k}|${v}`, msg: i ? k : p.tRec ? 'cob' + p.tRec : 'cob1', ...(k === 'cob45' ? { det: 'Prazo: ' + gcData('cob45', p) } : {}), t, s: k === 'cob1' ? (p.rec ? `Cartão recusado: ${p.rec}. ` : '') + 'Primeiro aviso. Confira antes se já pagou.' : k === 'cob45' ? `Último aviso. O prazo escrito na mensagem é ${gcData('cob45', p)}.` : { cob2: 'Já recebeu o primeiro aviso.', cob3: 'Ainda não resolveu. Pergunte se aconteceu alguma coisa.', cob15: 'Avise que o plano fica pausado e ajude a trocar o cartão.', cob30: 'Entenda se o valor pesou ou se a rotina mudou, e ofereça uma saída.' }[k] || '' }) });
+}
 function gaPasso(p){ // o próximo passo de quem ainda assina
   const cob = n => `cob${n}|${p.a.vencimento || ''}`, item = o => ({ p, ...o });
   if(p.reclam) return item({ pri: 1, cor: 'down', passo: 'reclam|' + p.reclam.id, ac: 'reclam', t: 'Reclamação em aberto', s: p.reclam.detalhe || 'Resolver antes de mandar qualquer outra mensagem.' });
@@ -1448,14 +1493,7 @@ function gaPasso(p){ // o próximo passo de quem ainda assina
     : item({ pri: 3, cor: 'down', passo: p.quer.passo, urg: gaUrg(p.quer.prazo), msg: p.quer.mot ? 'quer2' : 'quer', t: `Pediu para cancelar${p.quer.dia && p.quer.dia <= hoje() ? ' em ' + fmtData(p.quer.dia) : ''}`, s: p.quer.mot ? [`Motivo: ${p.quer.mot}${p.quer.det ? ` (${p.quer.det})` : ''}.`, gaPrazoTxt(p.quer.prazo), p.quer.por ? `Anotado por ${p.quer.por}.` : ''].filter(Boolean).join(' ') : 'Pergunte o motivo e ofereça uma alternativa só.' });
   if(p.vai){ const z = gaPrazo(p.vai), ps = 'baixa|' + p.vai.id; // decidiu sair: não deixar cobrar de novo
     return p.fez(ps) || diasEntre(p.vai.dia, hoje()) > 60 ? null : item({ pri: 3, cor: 'down', passo: ps, urg: gaUrg(z), ac: 'baixa', t: 'Decidiu cancelar: fazer o cancelamento na Cel Cash', s: [gaPrazoTxt(z), 'Cancele antes da próxima cobrança.'].filter(Boolean).join(' ') }); }
-  if(p.atras){
-    const f = [1, 2, 3].map(n => p.fez(cob(n))), d = p.dAtr, t = d ? `Mensalidade em aberto há ${d} dia${d > 1 ? 's' : ''}` : 'Mensalidade em aberto, vence hoje', gap = f.find((x, i) => x && !f.slice(i + 1).some(Boolean)), g = gap ? diasEntre(gap.dia, hoje()) : 99;
-    const antigo = !f[0] && !f[1] && !f[2] && gaJa(p, /inadimpl|cobran/i, p.a.vencimento || addDias(hoje(), -10));
-    if(!f[0] && !f[1] && !f[2] && !antigo) return p.naoChamar ? null : item({ pri: 2, cor: 'down', passo: cob(1), msg: p.tRec ? 'cob' + p.tRec : 'cob1', t, s: (p.rec ? `Cartão recusado: ${p.rec}. ` : '') + 'Primeiro aviso. Confira antes se já pagou.' });
-    if(!f[1] && !f[2]) return d >= 3 && (antigo ? p.dMsg : g) >= 2 && !p.naoChamar ? item({ pri: 2, cor: 'down', passo: cob(2), msg: 'cob2', t, s: 'Já recebeu o primeiro aviso.' }) : null;
-    if(!f[2]) return d >= 7 && g >= 2 && !p.naoChamar ? item({ pri: 2, cor: 'down', passo: cob(3), msg: 'cob3', t, s: 'Já recebeu dois avisos. Este é o último.' }) : null;
-    return g >= 2 && !p.fez(cob('Lig')) ? item({ pri: 2, cor: 'down', passo: cob('Lig'), ac: 'ligar', t, s: 'Recebeu os três avisos. Ligar e entender o que houve.' }) : null;
-  }
+  if(p.atras) return gcS(p).item || null;
   const nb = gaBaixa(p); if(nb) return item({ pri: 3, cor: 'down', passo: 'nota|' + nb.id, msg: 'nota', ...(p.naoChamar ? { ac: 'ligar' } : {}), t: `Deu nota ${nb.nota} na pesquisa`, s: gaBxTxt(nb).slice(0, 220) || 'Entender o que aconteceu ainda hoje.' });
   if(p.naoChamar) return null;
   if(p.dE <= 104){
@@ -1469,7 +1507,7 @@ function gaPasso(p){ // o próximo passo de quem ainda assina
   return null;
 }
 function gaPassoSaiu(p){ // o próximo passo de quem saiu
-  const b = iso(new Date(p.c.cancelado_em)), item = o => ({ p, saiu: true, ...o }), d = p.dSai, x = n => `${n}|${b}`, falou = p.fez(x('can0')) || (p.c.contatado_em && iso(new Date(p.c.contatado_em)) >= b);
+  const b = iso(new Date(p.c.cancelado_em)), item = o => ({ p, saiu: true, ...o }), d = p.dSai, x = n => `${n}|${b}`, falou = p.ev.some(e => /^cob60\|/.test(e.passo) && e.tipo === 'enviada' && Math.abs(diasEntre(e.dia, p.emSai || hoje())) <= 20) || p.fez(x('can0')) || (p.c.contatado_em && iso(new Date(p.c.contatado_em)) >= b);
   if(p.reclam) return item({ pri: 1, cor: 'down', passo: 'reclam|' + p.reclam.id, ac: 'reclam', t: 'Reclamação em aberto', s: p.reclam.detalhe || 'Resolver antes de mandar qualquer outra mensagem.' });
   if(p.fim) return null;
   const quando = `${p.exata ? 'Cancelou' : 'Cancelamento visto'} ${d ? `em ${fmtData(p.emSai)}, há ${d} dia${d > 1 ? 's' : ''}` : 'hoje'}`;
@@ -1498,6 +1536,7 @@ const gaBtn = i => {
   const d = `data-gak="${esc(i.p.k)}"`, z = gaZap(i.p), t = z + (i.p.tel ? `<a class="btn g" href="tel:+${esc(soDig(i.p.tel))}">Ligar</a>` : '');
   if(i.ac === 'motivo') return `${z}<button type="button" class="btn pr" data-ga="motivo" ${d}>Anotar motivo</button>`;
   if(i.ac === 'desfecho') return `${z}<button type="button" class="btn pr" data-ga="desfecho" ${d}>Anotar</button>`;
+  if(i.ac === 'avisar') return `${i.p.tel ? `<a class="btn g" href="tel:+${esc(soDig(i.p.tel))}">Ligar</a>` : ''}<button type="button" class="btn pr" data-ga="feito" ${d}>Já avisei</button>`;
   if(i.ac === 'baixa') return `${z}<button type="button" class="btn pr" data-ga="feito" ${d}>Já cancelei</button>`;
   if(i.ac === 'reclam') return `${t}<button type="button" class="btn pr" data-ga="reclamok" ${d}>Resolvida</button>`;
   if(i.ac === 'ligar') return `${t}<button type="button" class="btn pr" data-ga="feito" ${d}>Já liguei</button>`;
@@ -1537,14 +1576,14 @@ function viewClub(){
   if(!gaPronto()) return cab + carregandoHTML('Juntando assinantes, visitas e mensagens');
   if(['painel', 'numeros', 'textos'].includes(gaAba) && !admin()) gaAba = 'assinantes';
   const D = gaDados(), em = assin[0]?.importado_em ? iso(new Date(assin[0].importado_em)) : '', velho = em ? diasEntre(em, hoje()) : 0, atr = D.pess.filter(p => p.atras).length;
-  const abas = [['assinantes', 'Assinantes', nAssin()], ['etapas', 'Etapas', ''], ['upgrade', 'Upgrade', evOk ? gaUpL(D).filter(u => u.sit === 'chamar').length : ''], ['cobranca', 'Cobrança', atr], ['saidas', 'Cancelamento', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['painel', 'Painel', ''], ['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
+  const abas = [['assinantes', 'Assinantes', nAssin()], ['etapas', 'Etapas', ''], ['upgrade', 'Upgrade', evOk ? gaUpL(D).filter(u => u.sit === 'chamar').length : ''], ['cobranca', 'Inadimplentes', atr], ['saidas', 'Cancelamento', D.sai.filter(p => p.dSai <= 30 && !p.fim).length + D.pess.filter(p => p.quer || p.vai).length], ...(admin() ? [['painel', 'Painel', ''], ['numeros', 'Números', ''], ['textos', 'Textos', '']] : [])];
   const aviso = velho >= 1 ? `<p class="ga-aviso">Os contratos são de <b>${esc(fmtData(em))}</b>${velho > 1 ? `, ${velho} dias atrás` : ', ontem'}. Quem pagou depois disso ainda aparece em aberto: confira antes de cobrar.${admin() ? ' Importe os três arquivos da Cel Cash de hoje.' : ' Peça para o Vinicius importar as planilhas.'}</p>` : '';
   const visV = D.ate && diasEntre(D.ate, hoje()) > 3 && ['etapas', 'upgrade'].includes(gaAba) ? `<p class="ga-aviso">As visitas vão só até <b>${esc(fmtData(D.ate))}</b>. Quem veio depois pode aparecer como "sem vir". Importe o Relatório 03 para atualizar.</p>` : '';
   return cab + `<div class="busca ga-topo"><p class="lead">${em ? `Última atualização: <b>${esc(fmtData(em))} às ${new Date(assin[0].importado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</b>` : ''}</p><div class="ga-bts">${evOk ? '<button class="btn g" type="button" data-ga="novopedido">Pediu para cancelar</button>' : ''}${imp}</div></div>
   <div class="filt ga-abas" role="group" aria-label="Partes da página">${abas.map(([k, t, n]) => `<button type="button" data-gaaba="${k}" aria-pressed="${gaAba === k}">${t}${n !== '' ? ` (${n})` : ''}</button>`).join('')}</div>${aviso}${visV}
   ${gaAba === 'etapas' ? gaEtapasV(D) : gaAba === 'upgrade' ? gaUpV(D) : gaAba === 'cobranca' ? gaCobranca(D) : gaAba === 'saidas' ? gaSaidas(D) : gaAba === 'painel' ? gaPainel(D) : gaAba === 'numeros' ? gaNumeros(D) : gaAba === 'textos' ? gaTextosV() : gaAssin(D)}`;
 }
-const gaPassoNome = ps => { const k = String(ps || '').split('|')[0]; return k === 'bv' ? 'Boas-vindas' : k === 'cobLig' || /^lig/.test(k) ? 'Ligação' : GA_TXT[k] ? GA_TXT[k].n : k === 'dia45' ? '45 dias de plano' : k === 'nov7' ? 'Novo sem horário' : k === 'nov90' ? '3 meses de plano' : k === 'motivo' ? 'Motivo' : k === 'baixa' ? 'Cancelar na Cel Cash' : ''; };
+const gaPassoNome = ps => { const k = String(ps || '').split('|')[0]; return k === 'bv' ? 'Boas-vindas' : k === 'cobfim' ? 'Cancelar na Cel Cash' : k === 'cobLig' || /^lig/.test(k) ? 'Ligação' : GA_TXT[k] ? GA_TXT[k].n : k === 'dia45' ? '45 dias de plano' : k === 'nov7' ? 'Novo sem horário' : k === 'nov90' ? '3 meses de plano' : k === 'motivo' ? 'Motivo' : k === 'baixa' ? 'Cancelar na Cel Cash' : ''; };
 const gaEvTxt = e => { const n = gaPassoNome(e.passo), b = GA_EV[e.tipo] || e.tipo; return (e.tipo === 'enviada' ? 'Mensagem: ' + (n || 'enviada') : e.tipo === 'resolvido' && n ? n + ': resolvido' : b) + (e.motivo ? ': ' + e.motivo : '') + (e.detalhe ? (e.motivo ? ' (' + e.detalhe + ')' : ': ' + e.detalhe) : ''); };
 const nAssin = (l = assin) => new Set(l.map(a => nomeK(a.nome))).size; // por nome: família pode dividir o mesmo telefone
 function gaAssin(D){
@@ -1556,13 +1595,54 @@ function gaAssin(D){
   ${filtroClub === 'uso' ? `<div id="clublist">${listaUso()}</div>` : `<div class="busca"><input id="buscaClub" type="search" placeholder="Buscar nome, telefone ou plano" value="${esc(buscaClub)}" autocomplete="off"></div>
   <p class="count">${P.tudo ? `São ${base.length} contratos de ${nAssin(base)} pessoas.` : `${base.length} contrato${base.length === 1 ? '' : 's'} com vencimento ${P.rot}.`}${base.some(a => ehAntigo(a.plano)) ? ` ${base.filter(a => ehAntigo(a.plano)).length} são de planos antigos, já somados nos grupos.` : ''} Toque no nome para ver a ficha com o histórico.</p><div class="list" id="clublist">${listaClub()}</div>`}`;
 }
-function gaCobranca(D){
-  const P = gaRange('cobranca'), l = D.pess.filter(p => p.atras && gaNoPer('cobranca', p.a.vencimento)).sort((a, b) => b.dAtr - a.dAtr);
-  return `<p class="lead">Quem venceu e não pagou. A recepção chama no dia, no 3º e no 7º dia para trocar o cartão, e depois liga.</p>${gaPerBar('cobranca')}
-  ${P.tudo ? '' : `<p class="count"><b>${l.length}</b> em aberto com vencimento ${P.rot}.</p>`}
-  <div class="hj-l">${l.map(p => { const i = gaPasso(p), n = [1, 2, 3].filter(x => p.fez(`cob${x}|${p.a.vencimento || ''}`)).length, u = p.ev.find(e => /^cob/.test(e.passo) && e.passo.endsWith('|' + (p.a.vencimento || '')));
-    return `<div class="hj hj-down"><i class="hj-dot"></i><div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${p.a.vencimento ? p.dAtr > 0 ? `Venceu em ${esc(fmtData(p.a.vencimento))}, há ${p.dAtr} dia${p.dAtr === 1 ? '' : 's'}` : `Vence hoje, ${esc(fmtData(p.a.vencimento))}` : 'Em aberto, sem data de vencimento'}</span>${p.rec ? `<span>Cartão recusado: ${esc(p.rec)}</span>` : ''}<span>${n ? `${n} de 3 avisos enviados${u ? `, o último em ${esc(fmtData(u.dia))} por ${esc(u.por_nome)}` : ''}` : 'Nenhum aviso registrado nesta página'}</span></div><div class="hj-acts">${i && evOk ? gaBtn(i) : `${evOk ? '<small class="ga-semtel">aguardando</small>' : ''}${gaZap(p)}`}</div></div>`; }).join('') || `<div class="empty">${P.tudo ? 'Ninguém com mensalidade em aberto.' : `Ninguém em aberto com vencimento ${P.rot}.`}</div>`}</div>`;
+let gcF = 'hoje';
+// pausa a cobrança: reclamação, pedido para cancelar ou quem já decidiu sair
+const gcPausa = p => p.reclam ? 'Reclamação em aberto: resolva antes de cobrar.' : p.quer ? 'Pediu para cancelar: converse antes de cobrar.' : p.vai ? 'Decidiu cancelar: faça o cancelamento na Cel Cash.' : '';
+const gcVez = p => evOk && !gcPausa(p) && !!gcS(p).item;
+function gcChips(p){
+  const v = gcV(p), S = gcS(p), at = S.item && !gcPausa(p) ? S.item.passo.split('|')[0] : '';
+  return `<div class="av-ch">${GC.map(([k, d, n]) => { const f = p.fez(`${k}|${v}`), ag = at === k || (k === 'cob60' && at === 'cobfim'), st = f ? `${k === 'cobLig' ? 'Feita' : f.tipo === 'resolvido' ? 'Resolvido' : 'Enviada'} ${fmtData(f.dia).slice(0, 5)}` : at === 'cobfim' && ag ? 'Cancele primeiro' : ag ? k === 'cobLig' ? 'Ligar agora' : S.item.ac ? 'Avisar agora' : 'Enviar agora' : p.dAtr >= d && k !== 'cob60' && GC.slice(GC.findIndex(g => g[0] === k) + 1, -1).some(g => p.fez(`${g[0]}|${v}`) || g[1] <= p.dAtr) ? 'Não enviada' : v && addDias(v, d) > hoje() ? `Libera ${fmtData(addDias(v, d)).slice(0, 5)}` : 'Na sequência';
+    const cor = f ? 'ok' : ag ? 'ag' : st === 'Não enviada' ? 'ps' : 'fu', x = `<b>${f ? '✓ ' : ''}${n}</b><small>${d ? d + ' dias' : 'No dia'}</small><em>${st}</em>`, mk = k === 'cob1' ? p.tRec ? 'cob' + p.tRec : 'cob1' : k;
+    return p.tel && !p.naoChamar && k !== 'cobLig' && f ? `<a class="ge-t ${cor}" href="${esc(waTxt({ telefone: p.tel }, gaFill(mk, p)))}" target="_blank" rel="noopener" title="Enviar de novo" ${gaLg({ p, msg: mk })}>${x}</a>` : `<span class="ge-t ${cor}">${x}</span>`; }).join('')}</div>`;
 }
+function gcCard(p){
+  const S = gcS(p), ps = gcPausa(p), i = evOk ? gaPasso(p) : null, vez = gcVez(p), v = gcV(p);
+  return `<div class="hj ge-hj gc-hj${ps ? ' hj-mid' : vez ? ' hj-down' : ''}">${ps || vez ? '<i class="hj-dot"></i>' : ''}<div class="hj-t">${gaNome(p)}<span class="ga-pl">${esc(plTela(p.plano))}</span><span class="ga-m">${v ? p.dAtr > 0 ? `Venceu em ${esc(fmtData(v))}, há <b>${p.dAtr} dia${p.dAtr === 1 ? '' : 's'}</b>` : `Vence hoje, ${esc(fmtData(v))}` : 'Em aberto, sem data de vencimento'}</span>${p.rec ? `<span>Cartão recusado: ${esc(p.rec)}</span>` : ''}<span>${esc(ps || (S.item ? S.item.s.replace(/^Cartão recusado: .*?\. (?=Primeiro)/, '') : S.txt || ''))}</span>${S.nota ? `<span class="t-down">${esc(S.nota)}</span>` : ''}${vez && S.item.msg && p.tel ? `<span class="av-pv">${esc(gaMsg(S.item))}</span>` : ''}</div>
+  <div class="hj-acts">${i && evOk ? gaBtn(i) : gaZap(p)}${evOk && !ps && S.sit !== 'fim' && !(S.item && S.item.msg === 'cob60') ? `<button type="button" class="btn g" data-gcr="${esc(p.k)}">Ele respondeu</button>` : ''}</div>${evOk ? gcChips(p) : ''}</div>`;
+}
+function gaCobranca(D){
+  const P = gaRange('cobranca'), T = D.pess.filter(p => p.atras && gaNoPer('cobranca', gcV(p))).sort((a, b) => b.dAtr - a.dAtr), hj = T.filter(gcVez), esp = T.filter(p => ['prom', 'pago'].includes(gcS(p).sit)), pz = T.filter(gcPausa);
+  const F = [['hoje', 'Para fazer hoje', hj], ['todos', 'Todos', T], ['espera', 'Combinaram ou disseram que pagaram', esp], ['pausa', 'Cobrança pausada', pz]], nF = +gcF, l = nF ? T.filter(p => gcS(p).fase === nF) : (F.find(f => f[0] === gcF) || F[0])[2];
+  const cx = (f, i) => { const x = T.filter(p => gcS(p).fase === i + 1), n = x.filter(gcVez).length; return `<button type="button" class="hj-k ge-k gc-${i + 1}" data-gcf="${i + 1}" aria-pressed="${nF === i + 1}"><i class="ge-n">${i + 1}</i><b>${f.n}</b><small>${f.r}</small><strong>${x.length}</strong><span class="ge-v${n ? '' : ' ge-v0'}">${n ? `${n} para fazer hoje` : 'Nada para hoje'}</span></button>`; };
+  return `<p class="lead">Quem está com a mensalidade em aberto. Cada tempo de atraso tem a sua mensagem, e o app mostra a certa para cada cliente. Ao pagar, a pessoa sai daqui na próxima planilha da Cel Cash.</p>${gaPerBar('cobranca')}
+  <div class="hj-kpis ge-ks">${GC_F.map(cx).join('')}</div>
+  <div class="filt" role="group" aria-label="Quem mostrar">${F.map(([k, n, x]) => `<button type="button" data-gcf="${k}" aria-pressed="${gcF === k}">${n} (${x.length})</button>`).join('')}</div>
+  <p class="count ge-tx">${nF ? `<b>${GC_F[nF - 1].n}.</b> ${GC_F[nF - 1].d}` : gcF === 'espera' ? 'As mensagens param até o dia combinado. Se o pagamento não aparecer, a pessoa volta para a lista de hoje.' : gcF === 'pausa' ? 'Têm reclamação ou pedido para cancelar. O app não cobra antes de isso ser resolvido.' : 'No máximo uma mensagem a cada 2 dias. Ninguém é cancelado sem antes receber o aviso com a data.'}</p>
+  <div class="hj-l">${l.map(gcCard).join('') || `<div class="empty">${!T.length ? P.tudo ? 'Ninguém com mensalidade em aberto.' : `Ninguém em aberto com vencimento ${P.rot}.` : gcF === 'hoje' ? 'Tudo feito por hoje.' : 'Ninguém aqui agora.'}</div>`}</div>`;
+}
+// depois de qual mensagem a pessoa pagou: mostra se a sequência está funcionando
+function gcNumeros(no){
+  const N = {}; let t = 0; for(const e of evs){ if(e.tipo !== 'pagou' || !no(e.dia)) continue; const u = evs.find(x => x.chave === e.chave && x.tipo === 'enviada' && /^cob\d/.test(x.passo) && String(x.passo).split('|')[1] === e.passo && x.criado_em <= e.criado_em); if(u){ const k = u.passo.split('|')[0]; N[k] = (N[k] || 0) + 1; t++; } }
+  return t ? `<div class="chart"><h3>Última mensagem antes de pagar</h3>${hbarras(GC.filter(g => N[g[0]]).map(g => ({ rotulo: g[2], v: N[g[0]] })))}</div>` : '';
+}
+let gcP = null;
+function gcDlg(p){
+  gcP = p; gaIt = null; cliMsg = null; cliAtual = null; atual = null; const op = (k, t, d) => `<label class="chk"><input type="radio" name="gc-op" value="${k}"><span><b>${t}</b><small>${d}</small></span></label>`;
+  $('#frm').innerHTML = `<h2>O que o cliente respondeu?</h2><p style="margin:0;color:var(--mut);font-size:13px">${esc(p.nome)} · ${esc(plTela(p.plano))}</p>
+  <div class="ga-jl">${op('prom', 'Combinou um dia para pagar', 'As mensagens esperam até esse dia.')}${op('pago', 'Disse que já pagou', 'Sai da lista de hoje até a próxima planilha confirmar.')}${op('sair', 'Quer cancelar', 'Abre o pedido de cancelamento.')}</div>
+  <label id="gc-dx" hidden>Dia combinado<input type="date" id="gc-dia" min="${hoje()}" max="${addDias(hoje(), GC_PROM)}"><small>No máximo ${GC_PROM} dias para a frente.</small></label>
+  <div class="acts"><div></div><div><button type="button" class="btn g" id="cancel">Cancelar</button><button type="button" class="btn t" id="gc-ok">Salvar</button></div></div>`;
+  if(!$('#dlg').open) $('#dlg').showModal();
+}
+document.addEventListener('change', e => { if(e.target.name === 'gc-op') $('#gc-dx').hidden = e.target.value !== 'prom'; });
+document.addEventListener('click', async e => { const b = e.target.closest('[data-gcf],[data-gcr],#gc-ok'); if(!b) return;
+  if(b.dataset.gcf){ gcF = b.dataset.gcf; return render(); }
+  if(b.dataset.gcr){ const p = gaDados().por.get(b.dataset.gcr); return p && gcDlg(p); }
+  const p = gcP, o = (document.querySelector('[name=gc-op]:checked') || {}).value, d = $('#gc-dia').value; if(!p) return; if(!o) return toast('Escolha o que ele respondeu.');
+  if(o === 'sair') return gaPedido(p);
+  if(o === 'prom' && (!d || d < hoje() || d > addDias(hoje(), GC_PROM))) return toast(`Escolha um dia entre hoje e ${fmtData(addDias(hoje(), GC_PROM))}.`);
+  b.disabled = true; if(!await gaGrava({ ...gaBase(p), ...(o === 'prom' ? { tipo: 'promessa', passo: `promessa|${gcV(p)}|${d}`, detalhe: fmtData(d) } : { tipo: 'disse_pagou', passo: 'pago|' + gcV(p) }) })){ b.disabled = false; return; }
+  gcP = null; $('#dlg').close(); toast(o === 'prom' ? `Anotado. Se não entrar até ${fmtData(d)}, o app avisa.` : 'Anotado. O app confere na próxima planilha.'); render(); });
 // pedido em aberto: aparece sempre, com qualquer período escolhido, para ninguém ficar sem contato
 function gaPediu(p){
   const i = evOk ? gaPasso(p) : null, o = p.quer || p.vai, det = o.mot || o.motivo || '', x = p.quer ? p.quer.det : p.vai.detalhe, por = p.quer ? p.quer.por : p.vai.por_nome;
@@ -1605,6 +1685,7 @@ function gaNumeros(D){
   <h2 class="s">Resultado do trabalho</h2>
   <div class="kpis k3">${kpi(R.pediu.size ? `${R.ficou.size} de ${R.pediu.size}` : '–', 'pediram para cancelar e ficaram', R.pediu.size ? (R.aberto ? `${R.aberto} ainda sem resposta` : 'todos com resposta') : 'nenhum pedido no período')}${kpi(cobP ? `${pgP} de ${cobP}` : '–', 'pagaram depois da mensagem', cobP ? '' : 'nenhuma cobrança no período')}${kpi(R.voltou.size, un(R.voltou.size, 'cancelou e voltou', 'cancelaram e voltaram'), '')}${kpi(evs.filter(e => e.tipo === 'enviada' && no(e.dia)).length, 'mensagens enviadas', 'relacionamento, cobrança e cancelamento')}${kpi(val(mant), 'por mês, mantidos', 'mensalidades de quem ficou, pagou ou voltou')}${kpi(brl(sai.reduce((t, p) => t + Number(p.c.valor || 0), 0), 0), 'por mês, perdidos', 'mensalidades de quem cancelou')}</div>
   ${M.length ? `<div class="chart"><h3>Quantos cancelam por mês</h3>${hbarras(M.map(x => ({ rotulo: x.rot, v: x.p, t: `${gePct(x.s, x.b)} (${x.s} de ${x.b})` })))}<p class="count">De quem era assinante no começo do mês, quantos cancelaram. O mês atual vai até hoje.</p></div>` : ''}
+  ${gcNumeros(no)}
   <h2 class="s">Agora</h2>
   <div class="kpis">${kpi(brl(tot, 0), 'mensalidades ativas', `${assin.length} contratos`)}${kpi(brl(abV, 0), 'em aberto', `${ab.length} contrato${ab.length === 1 ? '' : 's'}`)}${kpi(D.pess.filter(p => p.quer || p.vai).length, 'querem cancelar', '')}</div>
   <div class="chart"><h3>Por que cancelaram ${esc(rot)}</h3>${sai.length ? hbarras(Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([rotulo, v]) => ({ rotulo, v, c: rotulo === 'Sem motivo anotado' ? 'mid' : '' }))) : `<p class="vazio">Nenhum cancelamento ${esc(rot)}.</p>`}</div>
@@ -1673,12 +1754,12 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
   b.disabled = true; await carregarNps(); gpD = null; render(); });
 // textos separados por assunto (30/12, ok dele)
 const GA_TF = { nov10: 1, nov30: 1, sabStart: 2, sabPrime: 2, sabBlack: 2, dia60: 2, mes3: 3, mes4: 3, mes6: 4, mes9: 4, aniv: 5, meio: 5, ola: 5 };
-const GA_TG = [['etapas', 'Etapas', Object.keys(GA_TF), 'O relacionamento, na ordem em que o cliente recebe.'], ['cobranca', 'Cobrança', ['cob1', 'cobsaldo', 'cobcartao', 'cob2', 'cob3'], 'Para quem está com a mensalidade em aberto.'], ['cancel', 'Cancelamento', ['quer', 'quer2', 'can0', 'canmud', 'cancart', 'can30', 'can90'], 'Para quem pediu para cancelar e para quem já cancelou.'], ['upgrade', 'Upgrade', ['upone', 'upstart', 'upprime', 'upmenor'], 'Para oferecer outro plano.'], ['cuidado', 'Nota baixa e sem vir', ['nota', 'semvir'], 'Para quem precisa de cuidado antes de qualquer outra mensagem.']];
+const GA_TG = [['etapas', 'Etapas', Object.keys(GA_TF), 'O relacionamento, na ordem em que o cliente recebe.'], ['cobranca', 'Cobrança', ['cob1', 'cobsaldo', 'cobcartao', 'cob2', 'cob3', 'cob15', 'cob30', 'cob45', 'cob60', 'cobprom'], 'Para quem está com a mensalidade em aberto.'], ['cancel', 'Cancelamento', ['quer', 'quer2', 'can0', 'canmud', 'cancart', 'can30', 'can90'], 'Para quem pediu para cancelar e para quem já cancelou.'], ['upgrade', 'Upgrade', ['upone', 'upstart', 'upprime', 'upmenor'], 'Para oferecer outro plano.'], ['cuidado', 'Nota baixa e sem vir', ['nota', 'semvir'], 'Para quem precisa de cuidado antes de qualquer outra mensagem.']];
 let gaTg = 'etapas';
 const gaTxCx = k => { const c = GA_TXT[k]; return `<div class="chart ds-box"><label><b>${esc(c.n)}</b><small>${esc(c.q)}</small><textarea id="gat-${k}" rows="6" maxlength="700">${esc(gaTxt(k))}</textarea></label><div class="ds-acts"><button type="button" class="btn g" data-gatxt="${k}">Salvar texto</button>${gaTextos()[k] ? `<button type="button" class="lnk" data-gapadrao="${k}">Voltar ao texto original</button>` : ''}</div></div>`; };
 document.addEventListener('click', e => { const b = e.target.closest('[data-gatg]'); if(!b) return; gaTg = b.dataset.gatg; for(const x of document.querySelectorAll('[data-gatg]')) x.setAttribute('aria-pressed', String(x === b)); for(const s of document.querySelectorAll('[data-gatgs]')) s.hidden = s.dataset.gatgs !== gaTg; }); // sem redesenhar, para não perder texto ainda não salvo
 function gaTextosV(){
-  return `<p class="lead">As mensagens que a recepção envia. O app troca <b>{nome}</b>, <b>{plano}</b> e <b>{com barbeiro}</b> sozinho. <b>{tempo}</b> vira o tempo de Club, <b>{link}</b> vira o link pessoal da pesquisa e <b>{diferença}</b>, o valor a mais do plano novo. Em <b>{dia e hora}</b>, a recepção escreve o horário antes de enviar. As boas-vindas ficam em Mensagens, grupo Novos assinantes.</p>
+  return `<p class="lead">As mensagens que a recepção envia. O app troca <b>{nome}</b>, <b>{plano}</b> e <b>{com barbeiro}</b> sozinho. <b>{tempo}</b> vira o tempo de Club, <b>{link}</b> vira o link pessoal da pesquisa e <b>{diferença}</b>, o valor a mais do plano novo. Na cobrança, <b>{dias}</b> vira os dias em aberto e <b>{data}</b>, o prazo ou o dia combinado. Em <b>{dia e hora}</b>, a recepção escreve o horário antes de enviar. As boas-vindas ficam em Mensagens, grupo Novos assinantes.</p>
   <div class="filt" role="group" aria-label="Assunto">${GA_TG.map(([k, n, l]) => `<button type="button" data-gatg="${k}" aria-pressed="${gaTg === k}">${n} (${l.length})</button>`).join('')}</div>
   ${GA_TG.map(([g, n, l, q]) => `<section data-gatgs="${g}" ${gaTg === g ? '' : 'hidden'}><p class="count">${q}</p>${g === 'etapas' ? GA_ET.map((e, i) => `<h2 class="s">${geSelo(e.k)}</h2><div class="ga-txts">${l.filter(k => GA_TF[k] === i + 1).map(gaTxCx).join('')}</div>`).join('') : `<div class="ga-txts">${l.map(gaTxCx).join('')}</div>`}</section>`).join('')}`;
 }
@@ -1745,7 +1826,7 @@ async function gaSalva(btn){
 async function gaEnviou(i){
   await gaPesqGrava(String(i.passo).split('|')[0], i.p);
   if(!evOk || i.p.fez(i.passo)) return;
-  if(await gaGrava({ ...gaBase(i.p), tipo: 'enviada', passo: i.passo }) && i.p.c && /^can/.test(i.passo)){ const c = i.p.c, up = { contatado_em: new Date().toISOString() }; if(c.status === 'A contatar') up.status = 'Contatado';
+  if(await gaGrava({ ...gaBase(i.p), tipo: 'enviada', passo: i.passo, detalhe: i.det || '' }) && i.p.c && /^can/.test(i.passo)){ const c = i.p.c, up = { contatado_em: new Date().toISOString() }; if(c.status === 'A contatar') up.status = 'Contatado';
     const r = await sb.from('cancelados').update(up).eq('id', c.id).select(); if(!r.error && r.data?.[0]) Object.assign(c, r.data[0]); gaMemo = null; }
   toast('Anotado. Se não chegou a enviar, abra a ficha e toque em Desfazer.'); setTimeout(render, 300);
 }
@@ -1772,7 +1853,7 @@ document.addEventListener('click', async e => {
   if(k.startsWith('up_')) return gaUpGrava(p, k, b);
   const T = { reclamok: 'reclamacao_ok', naochamar: 'nao_chamar', podechamar: 'pode_chamar' }; b.disabled = true;
   const i = k === 'feito' ? (p.c ? gaPassoSaiu(p) : gaPasso(p)) : null; if(k === 'feito' && !i) return render();
-  const ok = await gaGrava({ ...gaBase(p), tipo: i ? 'resolvido' : T[k], passo: i ? i.passo : '' }); if(!ok){ b.disabled = false; return; }
+  const ok = await gaGrava({ ...gaBase(p), tipo: i ? 'resolvido' : T[k], passo: i ? i.passo : '', detalhe: i && i.det || '', motivo: i && i.mot || '' }); if(!ok){ b.disabled = false; return; }
   toast(i ? 'Resolvido' : 'Anotado'); if($('#dlg').open) $('#dlg').close(); render();
 });
 
@@ -5036,7 +5117,7 @@ document.addEventListener('click', async e => {
 // O que baixar no Cash Barber (checklist com link e situação)
 const CB_URL = 'https://painel.cashbarber.com.br';
 const BAIXAR = [ // 12/12 (pedido dele): 12 por semana (o Ranking vale 1 vez por mês); o resto o app calcula
-  { g: 'semana', k: 'contratos', cel: true, p: 'vmclub avulsos novos painel disparos', n: 'Assinantes (3 arquivos da Cel Cash)', c: 'Na Cel Cash, baixe e importe os três juntos: relatorio-contrato-venda, todos-clientes e relatorio-transacoes (com o filtro inadimplentes)' },
+  { g: 'semana', k: 'contratos', cel: true, p: 'vmclub avulsos novos painel disparos', n: 'Assinantes (3 arquivos da Cel Cash)', c: 'Na Cel Cash, baixe e importe os três juntos: relatorio-contrato-venda, todos-clientes e relatorio-transacoes (com o filtro inadimplentes e os últimos 90 dias)' },
   { g: 'semana', k: 'clientes', p: 'clientes novos avulsos disparos emails whats', n: 'Clientes', u: '/cliente', c: 'Lista de clientes > Exportar todos' },
   { g: 'semana', k: 'rel20', p: 'financeiro caixa painel performance comissoes', n: 'Faturamento (Rel. 20)', u: '/relatorio/relatorio20', c: 'Financeiro > Faturamento · Mês atual > Exportar CSV' },
   { g: 'semana', k: 'rel03', p: 'agenda ausentes possiveis vmclub avulsos performance cashbarber', n: 'Agendamentos (Rel. 03)', u: '/relatorio/relatorio03', c: 'Últimos 30 dias > Exportar CSV. Depois de novo: de hoje até daqui 60 dias' },
